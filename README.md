@@ -1037,9 +1037,10 @@ The coach is Coach Waters, a Meshy-generated character (about 10k triangles, 24 
   objects the coaches grab so they are clearly visible… they grab it with both arms straight up and item is above head… add
   this rigged animations of uppering both arms with object"). Every coach's file has a clip of its own, **CarryUp**
   (`tools/blender/carry_up_clip.py`, plain Python, safe on a file with a face): his IdleScan with the eight arm bones (collar
-  bones, upper arms, forearms, hands) turned to the raised pose, the collar bones shrugged 22°, each wrist by two-bone IK straight
-  up from the shoulder at 96% of the arm's reach, out to the side by as much as clears his head (a coach's head is wider than his
-  shoulders: the cap, the afro, measured on each body), the elbows out, the palms in. The game does not play it as a clip: it lays
+  bones, upper arms, forearms, hands) turned to the raised pose, the collar bones shrugged 22°, each arm straight up from its
+  shoulder (two-bone IK, the wrist right above the shoulder at 99.7% of the arm's reach: since 29 November 2026 "12 o'clock",
+  the creator's, not the V wide of the head it was first; the arms brush the sides of the bigger heads, Coach Fontaine's afro
+  most). The game does not play it as a clip: it lays
   its arm rotations over whatever plays (`lift` in `CoachRig.update`, coach-model.mjs `raiseArms`), so the legs run, walk or
   stand and the raised arms sway with the chest, going up and down over 0.2 s (`LIFT_TIME`). The item (`liftCarry`, render only)
   sits above his head between the hands: its middle over the hands' middle, its underside at the fingertips, or no lower than
