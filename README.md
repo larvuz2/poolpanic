@@ -909,8 +909,9 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
     sim.mjs), chlorine over 75 (sore eyes), a cleanup, or the coach carrying the chlorine. **The fins** (the tubes, the tray) show
     when a guest asks for them, and always at the Wave Pool, where every guest wants a tube. **The hand** (IN HAND) shows only
     when it holds something. The panel goes when it has nothing in it. C, F and the other keys always work.
-  - **No Interact button**: E does it, and the prompt over the coach says what E will do when there is something to do. The
-    on-screen controls keep their own Interact.
+  - **No Interact button**: E does it, and the prompt under the coach's feet says what E will do when there is something to do
+    (over his head until 29 November 2026, when it covered what he holds up there: the creator, "should not happen… put it
+    somewhere else"). The on-screen controls keep their own Interact.
   - **The status box** at the bottom left shows only when it has news (an incident, a job's next step); its calm lines and the
     keys' reminder are gone, except in the first lesson.
   - **The floor's station names** (E · FIN RACK…) show within 6 m of the coach (`STATION_LABEL_NEAR`); **over the coach** nothing
@@ -1082,6 +1083,22 @@ The coach is Coach Waters, a Meshy-generated character (about 10k triangles, 24 
   quantized, a JPEG picture; the fit's middle and longest side, the stand-in hidden, what is kept outside it, the code-built item
   alone when nothing asked for the model). Seen in Chromium with software drawing (each model rendered from three sides, and
   every item over Coach Waters' head in a shift); not yet on the creator's machines.
+- **What he carries glows (29 November 2026,** the creator: "let's add like a glow or something so we can emphasize more that
+  they're items… sliders so I can move the parameters of the glow position or type… even with like colors"). Render only:
+  `dist/scene/item-glow.mjs` gives the item in a coach's hands a glow when he picks it up (scene.mjs `syncOneCoach`, never the
+  Coach Cam's hands, never in a headless world) in four layers, each on or off: a **halo** (a disc of light round the item,
+  facing the camera: soft, a ring or rays), a **rim** (its edges lit, an additive overlay drawn on its own meshes), an
+  **outline** (its meshes drawn again a little bigger from the inside, a solid line round it) and **sparkles** (stars
+  twinkling round it), in one colour and strength, pulsing; the halo's and the sparkles' middle can be moved off the item's.
+  Sizes are in item sizes (the mean of its two longest sides, so a pole's halo is not as long as the pole). `GLOW` is the look
+  the game draws (now a soft gold halo and a gold rim, pulsing gently), to be replaced by the creator's choice: the **Coach
+  Carry Bench** runs this same file and has a Glow panel (presets, the layers, the halo's shape, colours and any colour,
+  sliders for strength, size, position, the rim's edge, the outline's width, the sparkles and the pulse, a day and a night
+  backdrop) whose Save stores the look beside the placements. The glow is marked so the overhead fit leaves it out
+  (coach-model.mjs `fitOverhead`); it is made again on a model that arrives after it; each frame only its numbers change; the
+  shift's warm-up compiles it. Check: `item-glow-check.mjs`. Seen in Chromium with software drawing (the bench's presets, and
+  the gold glow from the game's camera at the club and the Lazy River); the additive light depends on the tone mapping and the
+  venue's light, so how strong it reads is for the creator's machines to judge.
 - `dist/scene/coach-model.mjs` is pure view code and `coach-model-check.mjs` covers it. The GLB comes from `tools/blender` (`smooth_joints.py`, `game_export.py`, then `ground_clips.py`, which stands his clips on the floor); replacing `dist/assets/coach-panic.glb` replaces him in both the game and the viewer.
 
 ## The swimmers' models

@@ -104,10 +104,11 @@ function fitOverhead(carry) {
   carry.updateWorldMatrix(true, true);
   _box.makeEmpty();
   const inverse = new THREE.Matrix4().copy(carry.matrixWorld).invert();
-  // (what shows: not a prop's stand-in hidden behind its model, prop-models.mjs; not a fish not yet in the net; each part
+  // (what shows: not a prop's stand-in hidden behind its model, prop-models.mjs; not a fish not yet in the net; not its glow,
+  // item-glow.mjs; each part
   // measured in the group's own frame, however the group is turned now)
   carry.traverseVisible((o) => {
-    if (!o.isMesh || o.material?.depthWrite === false) return;
+    if (!o.isMesh || o.userData.glow || o.material?.depthWrite === false) return;
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
     _box.union(_part.copy(o.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(inverse, o.matrixWorld)));
   });

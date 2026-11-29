@@ -31,6 +31,7 @@ import {
   medkitObject,
 } from "./props.mjs";
 import { carriedModel, loadProp, propAsked, propReady, CARRY_PROPS } from "./prop-models.mjs";
+import { itemGlow, GLOW } from "./item-glow.mjs";
 
 const hash = (n) => {
   const s = Math.sin(n * 127.1) * 43758.5453;
@@ -392,6 +393,7 @@ export class IncidentView {
         ])
           g.add(w.carryObject(kind) || new THREE.Group());
         g.add(this.carryModel("medkit"), this.carryModel("flashlight"));
+        itemGlow(THREE, g, w.glowLook || GLOW); // (its shaders and pictures too)
         return g;
       });
     }
