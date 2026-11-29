@@ -274,14 +274,12 @@ export function buildPool(
     w.poolLamps = { material: lens, base: new THREE.Color(0xbff4ff) };
   }
   // Invisible lane volumes for click assignment.
+  // (a pool that is one place to click, the rooftop's water, is clicked anywhere on it; a guided shift's one lane roped off in
+  // the middle of the Community Pool is a lane like any other: spatial.mjs withLanes)
+  const whole = lanes.length === 1 && !venue.laneRopes;
   lanes.forEach((x, i) => {
     const m = new THREE.Mesh(
-      // (a pool that is one place to click, the rooftop's water, is clicked anywhere on it)
-      new THREE.BoxGeometry(
-        lanes.length === 1 ? halfX * 2 - 0.3 : 3.18,
-        0.2,
-        lanes.length === 1 ? halfZ * 2 - 0.2 : 16.5,
-      ),
+      new THREE.BoxGeometry(whole ? halfX * 2 - 0.3 : 3.18, 0.2, whole ? halfZ * 2 - 0.2 : 16.5),
       new THREE.MeshBasicMaterial({ visible: false }),
     );
     m.position.set(x, -0.12, 0);
@@ -293,8 +291,10 @@ export function buildPool(
     // Lane ropes: blue and cream mid-pool, red within the turn zones.
     const floatGeo = new THREE.SphereGeometry(0.115, 8, 6);
     const count = 72;
-    for (let j = 0; j <= lanes.length; j++) {
-      const x = -halfX + 0.2 + j * 3.2;
+    // (along each lane's edges: a basin full of lanes has them 3.2 m apart from wall to wall, a guided shift's fewer lanes their own)
+    const ropeXs =
+      venue.laneRopes || Array.from({ length: lanes.length + 1 }, (_, j) => -halfX + 0.2 + j * 3.2);
+    for (const x of ropeXs) {
       w.rod([x, -0.19, -halfZ], [x, -0.19, halfZ], 0.022, 0xd4e5d2);
       const buckets = [[], [], []];
       for (let k = 0; k < count; k++) {
@@ -320,8 +320,8 @@ export function buildPool(
     }
   }
   if (blocks) {
-    // Starting blocks with tilted tops, grips and visible lane numbers.
-    lanes.forEach((x, i) => {
+    // Starting blocks with tilted tops, grips and visible lane numbers (where the basin has them: spatial.mjs `blockXs`).
+    (venue.blockXs || lanes).forEach((x, i) => {
       w.box(0.65, 0.85, 0.75, 0xd1ded3, x, 0.48, -9.15, 0.07);
       const top = w.box(1.18, 0.19, 1.1, w.mat(blockTop, { roughness: 0.45 }), x, 0.97, -9.13, 0.08);
       top.rotation.x = 0.12;

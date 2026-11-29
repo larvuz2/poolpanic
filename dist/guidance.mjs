@@ -62,7 +62,8 @@ export function laneVerdict(sim, p, lane) {
       : { good: true, text: "Aqua together 👍" };
   if (aquaHere) return { good: false, text: "Aqua in the way 😬" };
   if (others.every((a) => a.type === p.type)) return { good: true, text: "Good match 👍" };
-  if (others.length < 2) return { good: true, text: "Sharing 👍" };
+  // (two to a lane split it; in the guided shift that teaches speeds two of different speeds do not, sim.mjs `config.sorting`)
+  if (others.length < 2 && !sim.config?.sorting) return { good: true, text: "Sharing 👍" };
   const mine = SPEED[p.type],
     slowest = Math.min(...others.map((a) => SPEED[a.type])),
     fastest = Math.max(...others.map((a) => SPEED[a.type]));

@@ -89,8 +89,9 @@ export const WetSpots = {
   },
   // A swimmer has just climbed out onto the deck at `where`: one in five drips a wet spot there.
   climbedOut(sim, p, where) {
-    // (the guided first shift is lanes and nothing else: no wet spots, 5 November 2026)
-    if (sim.config.tutorial === 1 || sim.config.tutorial === true) return null;
+    // (the guided first shift is lanes and nothing else: no wet spots, 5 November 2026; nor the guided shifts with their own few
+    // guests, 29 November 2026, `config.arrivals`)
+    if (sim.config.tutorial === 1 || sim.config.tutorial === true || sim.config.arrivals) return null;
     // (a perk or the day's rule makes more of them drip: `perks.drip`, the mop on wheels, a wet floor day)
     if (
       wetRandom(sim) >= (sim.venue.wetChance ?? T.chance) * (sim.perks?.drip || 1) ||

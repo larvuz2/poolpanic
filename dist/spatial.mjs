@@ -313,7 +313,7 @@ function makeVenue(spec) {
     ...(river || onsen ? [] : [{ x: 0, z: 0, hx: pool.solidX, hz: pool.solidZ, kind: "pool" }]),
     ...(spec.blocks === false
       ? []
-      : spec.lanes.map((x) => ({ x, z: -9.15, hx: 0.6, hz: 0.56, kind: "block" }))),
+      : (spec.blockXs || spec.lanes).map((x) => ({ x, z: -9.15, hx: 0.6, hz: 0.56, kind: "block" }))),
     { ...spec.sanitation.bin, hx: 0.62, hz: 0.62, kind: "waste-bin", minLevel: 3 },
     ...spec.furniture.filter((f) => f.hx).map((f) => ({ x: f.x, z: f.z, hx: f.hx, hz: f.hz, kind: f.kind })),
     { x: spec.fixtures.mop.x, z: spec.fixtures.mop.z, hx: 0.34, hz: 0.34, kind: "mop-bucket" },
@@ -464,6 +464,31 @@ function makeVenue(spec) {
     },
   };
   return venue;
+}
+
+// The guided shifts' pools (29 November 2026, the creator: "let's start on same venue but with a pool of only 1 lane so it's easy
+// to understand… then level 2 a pool of two lanes"): the same building and basin (the Community Pool dressed as the Harbourside
+// keeps its model, its blocks and its water), with fewer lanes roped off in the middle of it, one or two. A shift asks for one with
+// `config.lanes` (sim.mjs); without it nothing changes. The starting blocks stay where the basin has them (`blockXs`: the model's
+// three, and the coach still walks round them), and the lane ropes run along the lanes' own edges (`laneRopes`, scene/pool.mjs).
+export const LANE_SETS = { 1: [0], 2: [-1.6, 1.6] };
+const laneVariants = new Map();
+export function withLanes(venue, count) {
+  const lanes = LANE_SETS[count];
+  if (!venue || !lanes || venue.river || venue.onsen || venue.dive) return venue;
+  const key = venue.id + ":" + count;
+  if (!laneVariants.has(key))
+    laneVariants.set(
+      key,
+      makeVenue({
+        ...venue,
+        lanes,
+        basin: { halfX: venue.pool.halfX },
+        blockXs: venue.blockXs || venue.lanes,
+        laneRopes: [...new Set(lanes.flatMap((x) => [x - 1.6, x + 1.6]))].sort((a, b) => a - b),
+      }),
+    );
+  return laneVariants.get(key);
 }
 
 // The fin station's place in every pool that hands out fins (18 November 2026, the creator: "the fin station should be in the

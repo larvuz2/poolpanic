@@ -2,7 +2,7 @@ import { crewConfig, normalCrew } from "./crew.mjs";
 import { prepareDeck, resolveDeck, deckHeading } from "./deck-physics.mjs";
 import { waitingInWater, heldInWater } from "./rescue.mjs";
 import { ChaosController, HOLD_LIMIT } from "./chaos.mjs";
-import { ENTRY, VENUES, createCoach } from "./spatial.mjs";
+import { ENTRY, VENUES, createCoach, withLanes } from "./spatial.mjs";
 import { BOOKINGS, applyBooking } from "./bookings.mjs";
 import { WetSpots, wetSpotAt, slippedInWet } from "./incidents/wet.mjs";
 import { influencerAt, trippedOverInfluencer } from "./incidents/influencer.mjs";
@@ -530,8 +530,11 @@ export class PoolSimulation extends ChaosController {
     // (a co-op crew of two or three plays the same shift with more of everything: crew.mjs)
     const crew = Array.isArray(options.crew) && options.crew.length ? normalCrew(options.crew) : ["waters"];
     const config = crewConfig(booking ? applyBooking(base, booking) : base, crew.length);
+    // (a guided shift's pool has one lane or two, roped off in the middle of the usual basin: `config.lanes`, spatial.mjs withLanes)
     const venue =
-      typeof options.venue === "object" ? options.venue : VENUES[options.venue || config.venue || "club"];
+      typeof options.venue === "object"
+        ? options.venue
+        : withLanes(VENUES[options.venue || config.venue || "club"], config.lanes);
     super(venue);
     this.level = lvl;
     this.difficulty = Math.min(3, this.level);
@@ -831,6 +834,14 @@ export class PoolSimulation extends ChaosController {
     this.emit("sit-down", { id: p.id });
   }
   director() {
+    // A guided shift's own guests (tutorial.mjs, 29 November 2026): who comes and when, written in the shift (`config.arrivals`,
+    // seconds after the first arrival can come), so the lesson always meets the same swimmers.
+    if (Array.isArray(this.config.arrivals))
+      return this.config.arrivals.map((a) => ({
+        at: this.venue.arrival.firstDelay + a.at,
+        type: a.type,
+        sick: false,
+      }));
     // Level 1's own four guests (a shift the week stretches to more swimmers draws them like any other level).
     if (this.level === 1 && this.config.total <= 4)
       return ["beginner", "intermediate", "beginner", "intermediate"].map((type, i) => ({
@@ -1055,6 +1066,14 @@ export class PoolSimulation extends ChaosController {
       p.waitLimit *= 2.5;
       Object.assign(p, { sick: false, crampAt: Infinity });
       if (lessonFins) Object.assign(p, { needsFins: true, midFins: false, finsFirst: true, problem: "fins" });
+      // (a guided shift with its own guests, `config.arrivals`: nobody else asks for fins, before the swim or in it)
+      else if (this.config.arrivals)
+        Object.assign(p, {
+          needsFins: false,
+          midFins: false,
+          finsFirst: false,
+          problem: p.problem === "fins" ? null : p.problem,
+        });
     }
     if (type === "rider") riderSpawn(this, p);
     if (this.venue.waves) batherSpawn(this, p);
@@ -1942,7 +1961,13 @@ export class PoolSimulation extends ChaosController {
       }
       if (this.contamination < 30) this.warnedWater = false;
     }
-    if (this.time >= this.config.duration && !this.clockHeld()) {
+    // (a guided shift that is over once its few guests have all come and gone: `config.endWhenDone`, the first one's four swimmers)
+    const allDone =
+      this.config.endWhenDone &&
+      this.nextArrival >= this.schedule.length &&
+      this.people.length > 0 &&
+      this.people.every((p) => p.status === "gone");
+    if ((this.time >= this.config.duration || allDone) && !this.clockHeld()) {
       this.status = "ended";
       for (const p of this.people) {
         if (
@@ -1981,7 +2006,10 @@ export class PoolSimulation extends ChaosController {
       laps = swimmers.filter((p) => p.type !== "aqua" && p.type !== "child"),
       kids = this.venue.kids ? this.people.filter((p) => p.status === "swim" && p.type === "child") : [],
       aqua = swimmers.filter((p) => p.type === "aqua");
-    const circle = n >= 3;
+    // (two to a lane split it, from three they swim in a circle; in the guided shift that teaches speeds, `config.sorting`, two
+    // of different speeds share one line too, so a Pro behind a beginner is held up: tutorial.mjs, the second guided shift)
+    const circle =
+      n >= 3 || (!!this.config.sorting && laps.length > 1 && laps.some((a) => a.type !== laps[0].type));
     const ordered = [...laps].sort((a, b) => a.p - b.p);
     const desired = new Map();
     for (const p of laps) {
@@ -2071,7 +2099,8 @@ export class PoolSimulation extends ChaosController {
             ahead.h -= 8;
             p.hadCollision = true;
             this.emit("collision", { x: p.x, z: p.z, id: p.id });
-            if (this.level > 1 && !p.problem && this.random() < 0.26) {
+            // (no lost goggles in a guided shift with its own guests: its lesson is the lanes, `config.arrivals`)
+            if (this.level > 1 && !p.problem && !this.config.arrivals && this.random() < 0.26) {
               p.problem = "goggles";
               this.clutter.push({
                 id: ++this.uid,
@@ -2167,9 +2196,14 @@ export class PoolSimulation extends ChaosController {
     // (the fins first: the guest who asks for them is the second to come, so the cramp waits for them too)
     const fins = this.people.find((p) => p.finsFirst);
     if (this.people.length < 2 || finsWaiting(fins)) return;
+    // (in a guided shift with its own few guests, `config.arrivals`, the fins guest may have the cramp when nobody else is in the
+    // water, so the lesson always comes)
+    const own = !!this.config.arrivals;
     const p = this.people
-      .filter((q) => q.status === "swim" && !q.finsFirst && !q.vip && !q.problem && !q.racer)
-      .sort((a, b) => b.workTime - a.workTime || a.id - b.id)[0];
+      .filter((q) => q.status === "swim" && (own || !q.finsFirst) && !q.vip && !q.problem && !q.racer)
+      .sort(
+        (a, b) => (own ? +!!a.finsFirst - +!!b.finsFirst : 0) || b.workTime - a.workTime || a.id - b.id,
+      )[0];
     if (!p) return;
     this.lessonCramp = p.id;
     p.crampAt = p.workTime + 3;

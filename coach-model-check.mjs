@@ -5,8 +5,12 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import * as THREE from "./dist/assets/three.module.js";
 import { PoolSimulation } from "./dist/sim.mjs";
+import { readFileSync } from "node:fs";
 import {
   CLIPS,
+  LIFT_CLIP,
+  LIFT_BONES,
+  LIFT_LONGEST,
   WALK_SPEED,
   CoachRig,
   activeChoice,
@@ -418,6 +422,144 @@ assert.ok(
   "the classic coach shows again",
 );
 
+// Carrying something (29 November 2026): held up over his head with both arms, twice its size. A stand-in model with the
+// skeleton's arm bones and a CarryUp clip: on his feet the arms go up to CarryUp's pose over whatever plays (the run's legs
+// keep running), in a fifth of a second, and the item sits above the head between the hands; in the water it is SwimRing as
+// ever and the arms come down; at a job (the mop swept), they are not raised. The six coaches' files have the clip.
+{
+  const up = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 2.6);
+  const stand = new THREE.Group();
+  stand.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.7, 0.3), new THREE.MeshBasicMaterial()));
+  const bones = {};
+  const head = new THREE.Bone();
+  head.name = "Head";
+  head.position.set(0, 1.35, 0);
+  stand.add(head);
+  for (const [side, x] of [
+    ["Left", 0.2],
+    ["Right", -0.2],
+  ]) {
+    let parent = stand;
+    for (const [part, y] of [
+      ["Shoulder", 1.2],
+      ["Arm", 0.0],
+      ["ForeArm", -0.25],
+      ["Hand", -0.25],
+    ]) {
+      const bone = new THREE.Bone();
+      bone.name = side + part;
+      bone.position.set(part === "Shoulder" ? x : 0, y, 0);
+      parent.add(bone);
+      parent = bones[bone.name] = bone;
+    }
+  }
+  const lift = new THREE.AnimationClip(
+    LIFT_CLIP,
+    1,
+    LIFT_BONES.map(
+      (name) =>
+        new THREE.QuaternionKeyframeTrack(name + ".quaternion", [0, 1], [...up.toArray(), ...up.toArray()]),
+    ),
+  );
+  const withLift = Object.fromEntries(
+    Object.values(CLIPS).map((name) => [name, new THREE.AnimationClip(name, 6, [])]),
+  );
+  withLift[LIFT_CLIP] = lift;
+  useCoachTemplate({ scene: stand, clips: withLift, clone: (g) => g.clone() });
+  world.swapCoach("classic");
+  world.swapCoach("panic");
+  const v = world.coach.userData;
+  assert.ok(v.rig?.lift, "the model's CarryUp gives the raised arms");
+  assert.deepEqual(
+    v.rig.lift.bones.map((b) => b.bone.name),
+    LIFT_BONES,
+  );
+  const s2 = new PoolSimulation(3, 56);
+  s2.schedule = [];
+  world.resetActors();
+  s2.start();
+  let t2 = 0;
+  const frame = (n = 1) => {
+    for (let i = 0; i < n; i++) world.sync(s2, (t2 += 1 / 60), 1 / 60);
+  };
+  frame(5);
+  assert.equal(v.rig.lifted, 0, "nothing carried: the arms are the clip's");
+  s2.coach.carry = "fins";
+  frame(6);
+  assert.ok(
+    v.rig.lifted > 0.3 && v.rig.lifted < 1,
+    "they go up over a fifth of a second (" + v.rig.lifted + ")",
+  );
+  frame(10);
+  assert.equal(v.rig.lifted, 1, "and stay up");
+  const hand = new THREE.Vector3();
+  for (const name of LIFT_BONES)
+    assert.ok(v.model.getObjectByName(name).quaternion.angleTo(up) < 1e-6, name + " in CarryUp's pose");
+  v.model.getObjectByName("LeftHand").getWorldPosition(hand);
+  v.root.worldToLocal(hand);
+  assert.ok(v.carry.scale.x > 1.99 && v.carry.scale.x < 2.01, "twice its size: " + v.carry.scale.x);
+  assert.ok(v.carry.position.y > hand.y, "above the hands");
+  assert.ok(v.carry.position.y > 1.35 + v.rig.lift.crown - 0.1 - 1e-6, "and over the top of the head");
+  assert.ok(Math.abs(v.carry.position.x) < 0.25, "between them");
+  // Running: the legs' clip plays, the arms stay up.
+  s2.coach.vx = 4;
+  frame(3);
+  assert.equal(v.rig.current, "run", "running with it");
+  assert.equal(v.rig.lifted, 1, "the arms still up");
+  s2.coach.vx = 0;
+  // At a job (the mop swept): the arms come down, the item as it was.
+  s2.coach.carry = "mop";
+  s2.coach.busy = { kind: "mop", t: 0, length: 2 };
+  frame(20);
+  assert.equal(v.rig.lifted, 0, "mopping: not held up");
+  s2.coach.busy = null;
+  frame(20);
+  assert.equal(v.rig.lifted, 1, "the mop carried: held up");
+  assert.ok(v.carry.scale.x <= LIFT_LONGEST / 0.9, "a pole never doubled past " + LIFT_LONGEST + " m");
+  // In the water with the ring: SwimRing, as ever, and the arms are the clip's.
+  s2.coach.carry = "lifering";
+  s2.coach.swimming = true;
+  frame(20);
+  assert.equal(v.rig.current, "swimRing", "swimming with the ring: SwimRing");
+  assert.equal(v.rig.lifted, 0, "nothing held up in the water");
+  s2.coach.swimming = false;
+  s2.coach.carry = null;
+  frame(20);
+  assert.equal(v.rig.lifted, 0);
+  // The classic coach holds it up too.
+  world.swapCoach("classic");
+  const c = world.coach.userData;
+  s2.coach.carry = "fins";
+  frame(2);
+  assert.ok(
+    c.arms.every((a) => Math.abs(a.rotation.x - Math.PI) < 1e-6),
+    "the classic arms up",
+  );
+  assert.ok(c.carry.position.y > 1.5 && c.carry.scale.x > 1.99, "the item over his head, twice its size");
+  s2.coach.carry = null;
+  world.swapCoach("panic");
+  // The six coaches' files: CarryUp, a rotation for each arm bone, over IdleScan's length.
+  for (const file of [
+    "coach-panic",
+    "coach-brooks",
+    "coach-rivers",
+    "coach-storm",
+    "coach-fontaine",
+    "coach-marsh",
+  ]) {
+    const glb = readFileSync(`dist/assets/${file}.glb`);
+    const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString("utf8"));
+    const clip = json.animations.find((a) => a.name === LIFT_CLIP);
+    assert.ok(clip, file + " has " + LIFT_CLIP);
+    const rotated = new Set(
+      clip.channels.filter((c) => c.target.path === "rotation").map((c) => json.nodes[c.target.node].name),
+    );
+    for (const name of LIFT_BONES) assert.ok(rotated.has(name), file + ": " + name);
+    const idle = json.animations.find((a) => a.name === "IdleScan");
+    assert.equal(clip.channels.length, idle.channels.length, file + ": IdleScan's tracks, the arms replaced");
+  }
+}
+
 console.log(
-  "Coach model checks passed: the models always (a classic choice never saved), a walk in on every level ending on the spawn point, the clip rules (SwimRing whenever he swims with the life ring, and only then), the swap in the scene, and a model that breaks is dropped.",
+  "Coach model checks passed: the models always (a classic choice never saved), a walk in on every level ending on the spawn point, the clip rules (SwimRing whenever he swims with the life ring, and only then), the swap in the scene, a model that breaks is dropped, and what he carries held up over his head with both arms (CarryUp over the legs' clip, in all six coaches' files), twice its size, but not in the water or at a job.",
 );

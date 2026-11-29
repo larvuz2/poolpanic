@@ -45,10 +45,9 @@ import {
   rerollPick,
   rerollPrice,
   textsPassed,
-  TUTORIAL_SECONDS,
   LESSON_POOL,
-  LESSON_EXTRA,
-  lessonDue,
+  guidedDue,
+  guidedShift,
 } from "./week.mjs";
 import { scene, money } from "./marina.mjs";
 import { ART } from "./story.mjs";
@@ -85,11 +84,17 @@ export function installWeek({
     forcedPool
       ? Array(SHIFTS_PER_WEEK).fill(forcedPool)
       : w.pools || weekPools(w.chapter, w.seed, openPools(save.ladder, w.chapter));
+  // The day's shift, made the guided one when a lesson is due (week.mjs guidedShift).
+  const build = (w, card) => {
+    const sh = buildShift(planned(w), card, save.known, save.seen),
+      guided = w === save.week ? guidedDue(save) : 0;
+    return guided ? guidedShift(sh, guided) : sh;
+  };
   // The week as buildShift reads it: its pools, the gear the coach wears now, and the challenges done (the day rules open).
-  // (the second guided shift is at the Community Pool, whatever the week drew for the day: week.mjs lessonDue; one door)
+  // (a guided shift is at the Community Pool, whatever the week drew for the day: week.mjs guidedDue; one door)
   const planned = (w) => {
     const pools = [...itinerary(w)],
-      lesson = w === save.week && lessonDue(save);
+      lesson = w === save.week && guidedDue(save) > 0;
     if (lesson) pools[w.shift] = LESSON_POOL;
     return { ...w, pools, gear: save.gear, done: save.done, ...(lesson && { lesson: true }) };
   };
@@ -226,7 +231,9 @@ export function installWeek({
         ? {
             name: sh.finale
               ? "THE SEASON FINALE · " + upper(sh.place)
-              : "NEW POOL · " + upper(sh.place) + " · A LITTLE EASIER THE FIRST TIME",
+              : sh.intro.lesson
+                ? "LESSON " + sh.intro.lesson + " OF 3 · " + sh.intro.name
+                : "NEW POOL · " + upper(sh.place) + " · A LITTLE EASIER THE FIRST TIME",
             rule: sh.intro.rule,
             action: sh.intro.action,
             icon: sh.icon,
@@ -246,8 +253,8 @@ export function installWeek({
     // A gift comes first: a veteran's Monday, or Marina's after a deluxe date (three perks, one to take, for nothing).
     if (w.pick?.gift && pickOffer(save).length) return openGift();
     const ch = chapterNow();
-    shift = buildShift(planned(w), null, save.known, save.seen);
-    options = shift.cards.map((c) => buildShift(planned(w), c.id, save.known, save.seen));
+    shift = build(w, null);
+    options = shift.cards.map((c) => build(w, c.id));
     const o = outlook(w),
       single = shift.cards.length === 1,
       first = options[0] || shift;
@@ -315,16 +322,10 @@ export function installWeek({
   }
   function pick(cardId) {
     pickedCard = cardId;
-    shift = buildShift(planned(save.week), cardId, save.known, save.seen);
-    // The guided first shift (Phase 1, tutorial.mjs): the first shift of a player's first run teaches the job, a little longer
-    // than the gentle minute. Played or skipped once, never again (`save.tutorial`, set by finishShift or by skipTutorial).
-    if (!save.tutorial && shift.step === 0 && !save.week.veteran)
-      shift = { ...shift, config: { ...shift.config, tutorial: 1, duration: TUTORIAL_SECONDS } };
-    // The second (5 November 2026): fins and a cramp, from the third shift, until it is done (`save.lesson2`). No big moment.
-    else if (lessonDue(save)) {
-      const { big, ...config } = shift.config;
-      shift = { ...shift, config: { ...config, tutorial: 2, duration: config.duration + LESSON_EXTRA } };
-    }
+    // (a guided shift when one is due, Phase 1, tutorial.mjs; three since 29 November 2026, week.mjs GUIDED: one lane and four
+    // beginners on the run's first shift; two lanes and two speeds from the second, until passed, `save.sorting`; two lanes,
+    // fins and a cramp from the third, until done, `save.lesson2`. Played, or their tips skipped, once each, never again.)
+    shift = build(save.week, cardId);
     $("week-dialog").close();
     hideMenu();
     crumb(
@@ -811,7 +812,9 @@ export function installWeek({
   }
   // The player skipped the guided first shift's tips: never again.
   function skipTutorial() {
-    if (shift?.config?.tutorial === 2) save.lesson2 = true;
+    const kind = shift?.config?.tutorial;
+    if (kind === 2) save.lesson2 = true;
+    else if (kind === 3) save.sorting = true;
     else save.tutorial = true;
     persist();
   }

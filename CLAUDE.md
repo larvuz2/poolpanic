@@ -144,8 +144,10 @@ table glaring round the hall, `dist/scene/officials.mjs`), the **Aqua
    **Phase 0** (fix what's broken: the booking bug, cramps spaced out, every pool's star targets recalibrated with cramps on, a
    30 s limit on held clocks, unique names, the results card at 720p, game-over wording, wishes and incidents met, signs only
    for met incidents, a short Help) is **done**. **Phase 1, the first ten minutes** (a guided first shift that teaches by doing,
-   `dist/tutorial.mjs`, since 5 November 2026 two: the first shift lanes only, the third at the Community Pool fins (the rack moved
-   by the waiting line) then a cramp rescue, repeated until done, `lessonDue`; its fins marked with metres like the life ring, `near` in coach.mjs; a card and a two-levels-easier shift the first time each pool appears, `POOL_INTROS`; the lane choice judged
+   `dist/tutorial.mjs`, since 29 November 2026 three, all at the Community Pool roped off to fewer lanes with their own few
+   guests and over when they have gone, `GUIDED`, `guidedShift`, `guidedDue` in week.mjs: the first shift one lane and four
+   beginners; from the second, two lanes, beginners and Pros, passed only sorted, repeated until passed, `save.sorting`; then
+   two lanes, fins (the station by the waiting line) and a cramp rescue, repeated until done, `lessonDue`; then the game as it is; its fins marked with metres like the life ring, `near` in coach.mjs; a card and a two-levels-easier shift the first time each pool appears, `POOL_INTROS`; the lane choice judged
    at once, `laneVerdict`; one meaning per key, the numbers for places, Z waves, B bar; the old map off the main screen; a calmer
    HUD, since 5 November 2026 less of it: the Water Check, the fins and the hand only when needed, no Interact button, tags only
    where who goes where is a choice or a guest needs the coach, and the HUD the Overcooked way: nothing over the pool, the shift's
@@ -315,6 +317,10 @@ the app and depot ids, the store page, the price, written proof that the AI tool
   warning, a prevention window, a comic failure with a cost, a physical recovery. Add one only when all four are understandable.
 - Characters have a classic (balls and boxes) fallback that plays when a model has not loaded; keep it working. `?nomodels` turns every model off
   for a page (crash hunting).
+- **A coach on his feet holds up what he carries over his head with both arms, twice its size** (29 November 2026, the creator's:
+  "both arms straight up and item is above head"): every coach's file has CarryUp (`tools/blender/carry_up_clip.py`), laid over
+  the arms of whatever clip plays (`lift`, `liftCarry` in `dist/scene/coach-model.mjs`); a new coach gets it too. Not in the
+  water, at a job or sliding on ice (README "Coach Waters — the coach's model").
 - **The coach swimming with the life ring plays SwimRing, never Swim or Run**: both arms held out still ahead of him round the ring, only the legs
   kick. It is the coach's alone and only while he holds the ring in the water (the dive included); the creator asked for this and wants it
   remembered (`CoachRig.update`, `coach-model-check.mjs`, `rig-check.mjs`).
