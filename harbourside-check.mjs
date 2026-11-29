@@ -123,17 +123,39 @@ assert.ok(world.windowGlass?.length && world.lightShafts?.length, "glass for the
     "the model's basin hidden for the narrow pool",
   );
   assert.equal(named(root, "S_tile_pool_mosaic").visible, true, "and kept in every other shift");
-  const lids = [];
-  narrow.scene.traverse((o) => o.name === "narrow-pool-deck" && lids.push(o));
-  assert.equal(lids.length, 2, "deck either side of the narrow pool");
+  // (the model's surround brought in round it: the deck's hole the narrow pool's, the blue band and the ladders moved in)
+  const extent = (mesh, keep) => {
+    const pos = mesh.geometry.attributes.position,
+      v = new THREE.Vector3();
+    let max = 0;
+    for (const i of new Set(mesh.geometry.index.array)) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      if (keep(v)) max = Math.max(max, Math.abs(v.x));
+    }
+    return max;
+  };
+  nroot.updateMatrixWorld(true);
+  const lost = VENUES.club.pool.halfX - 1.8;
+  const hole = (r) =>
+    extent(named(r, "S_tile_deck_tile"), (v) => Math.abs(v.x) < 6 && Math.abs(Math.abs(v.z) - 8.3) < 0.01);
   assert.ok(
-    lids.every((l) => l.geometry.attributes.color && l.geometry.attributes.uv),
-    "with the deck's colour and tiles",
+    Math.abs(hole(nroot) - 1.8) < 0.01,
+    "the deck's hole the narrow pool's: the deck covers the rest",
   );
+  assert.ok(Math.abs(hole(root) - VENUES.club.pool.halfX) < 0.01, "and the big pool's in every other shift");
+  const band = (r) =>
+    extent(
+      named(r, "S_tile_wall_sea"),
+      (v) => Math.abs(v.x) < 6.3 && Math.abs(v.z) < 9.6 && Math.abs(v.y) < 0.05,
+    );
   assert.ok(
-    lids.every((l) => narrow.liveProps.includes(l)),
-    "never merged into a batch",
+    Math.abs(band(root) - band(nroot) - lost) < 0.01,
+    "the blue tile band moved in round the narrow pool",
   );
+  const ladders = (r) =>
+    extent(named(r, "S_metal"), (v) => v.y > 0.5 && Math.abs(v.z) < 5.9 && Math.abs(v.x) < 6.3);
+  assert.ok(Math.abs(ladders(root) - ladders(nroot) - lost) < 0.01, "the ladders and posts moved in with it");
+  narrow.scene.traverse((o) => assert.notEqual(o.name, "narrow-pool-deck"));
   const cut = named(nroot, "S_metal"),
     whole = named(root, "S_metal"),
     model = named(gltf.scene, "S_metal");

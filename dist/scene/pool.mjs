@@ -211,7 +211,9 @@ export function buildPool(
         }
       }
     }
-    // Rounded stone coping and drainage channels.
+    // Rounded stone coping and drainage channels (`coping: false`: the venue's model brings its own round the basin, the
+    // Harbourside's for a narrow lesson pool: scene/harbourside.mjs warpBasin).
+    if (copingLook === false) return;
     const stone = copingLook?.map || plasterTexture({ seed: 31, strength: 0.12 });
     if (!copingLook?.map) stone.repeat.set(3, 3);
     w.textures.push(stone);

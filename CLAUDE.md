@@ -144,8 +144,8 @@ table glaring round the hall, `dist/scene/officials.mjs`), the **Aqua
    **Phase 0** (fix what's broken: the booking bug, cramps spaced out, every pool's star targets recalibrated with cramps on, a
    30 s limit on held clocks, unique names, the results card at 720p, game-over wording, wishes and incidents met, signs only
    for met incidents, a short Help) is **done**. **Phase 1, the first ten minutes** (a guided first shift that teaches by doing,
-   `dist/tutorial.mjs`, since 29 November 2026 three, all at the Community Pool in a pool one lane wide, then two (its basin as wide as its lanes, the Harbourside's own taken out
-   for them: `withLanes`, `clearBasin`, `narrowBasin`, `deckOver`), with their own few
+   `dist/tutorial.mjs`, since 29 November 2026 three, all at the Community Pool in a pool one lane wide, then two (its basin as wide as its lanes, the Harbourside's coping, tile
+   bands, ladders and deck brought in round it: `withLanes`, `narrowBasin`, `warpBasin`), with their own few
    guests and over when they have gone, `GUIDED`, `guidedShift`, `guidedDue` in week.mjs: the first shift one lane and four
    beginners; from the second, two lanes, beginners and Pros, passed only sorted, repeated until passed, `save.sorting`; then
    two lanes, fins (the station by the waiting line) and a cramp rescue, repeated until done, `lessonDue`; then the game as it is; its fins marked with metres like the life ring, `near` in coach.mjs; a card and a two-levels-easier shift the first time each pool appears, `POOL_INTROS`; the lane choice judged
