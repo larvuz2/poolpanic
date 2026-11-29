@@ -3785,9 +3785,10 @@ function updateContext() {
             : "Drag to look around",
     );
   } else {
-    const p = world.project(c.x, (c.y || 0) + 2.2, c.z);
+    // Under his feet (29 November 2026, the creator: over his head it covered what he holds up there, "should not happen").
+    const p = world.project(c.x, c.y || 0, c.z);
     putStyle(prompt, "left", Math.max(90, Math.min(view.w - 90, p.x)) + "px");
-    putStyle(prompt, "top", Math.max(110, Math.min(view.h - 108, p.y)) + "px");
+    putStyle(prompt, "top", Math.max(110, Math.min(view.h - 140, p.y + 12)) + "px");
   }
   prompt.classList.toggle("slipped", c.slipTime > 0);
   prompt.classList.toggle("can-interact", !!near);

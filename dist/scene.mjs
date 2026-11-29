@@ -46,6 +46,7 @@ import { divePose } from "./scene/dive-view.mjs";
 import { onsenPose } from "./scene/onsen-view.mjs";
 import { SOAK } from "./onsen.mjs";
 import { carriedModel, propModel } from "./scene/prop-models.mjs";
+import { itemGlow, GLOW } from "./scene/item-glow.mjs";
 import { roofPose, roofFloorAt } from "./scene/roof-view.mjs";
 import { surfaceAt } from "./waves.mjs";
 import { seatState, seated, syncWheelchairs, clearWheelchairs } from "./scene/senior-view.mjs";
@@ -1813,11 +1814,18 @@ export class PoolWorld extends SceneKit {
     cu.carry.visible = !!c.carry;
     cu.carry.scale.setScalar(1 + (c.feedback || 0) * 1.1);
     if (c.carry !== cu.carryKind) {
+      cu.glow?.dispose();
+      cu.glow = null;
       cu.carry.clear();
       cu.carryKind = c.carry;
       const item = this.carryObject(c.carry);
-      if (item) cu.carry.add(item);
+      if (item) {
+        cu.carry.add(item);
+        // (lit up so it reads as an item from the game's camera: item-glow.mjs, the creator's look from the Coach Carry Bench)
+        if (!this.headless) cu.glow = itemGlow(THREE, item, this.glowLook || GLOW);
+      }
     }
+    cu.glow?.update(time);
     if (c.carry === "tray") {
       let k = 0;
       for (const o of cu.carry.children[0]?.children || NONE)
