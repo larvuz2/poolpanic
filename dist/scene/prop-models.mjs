@@ -6,8 +6,31 @@
 // does not load keeps its stand-in, so the game never waits on one.
 //
 // `fit` sizes the model from its own bounding box: `height` (metres, to the top) or `size` (the longest side), standing on the group's
-// floor (y = 0) and centred over its origin. The files keep the orientation Tripo gives (+y up, the front to +z).
+// floor (y = 0) and centred over its origin, or with `center` its box's middle at that point; `turn` turns it about y round that
+// middle. The files keep the orientation Tripo gives (+y up, the front to +z).
+//
+// The things a coach carries (29 November 2026, the creator: "I want the actual assets… generated from Meshy or one of those.
+// Very well optimized"): `carry-<item>`, a Meshy 7.1 model each from a GPT Image 2.5 picture (tools/carry_props.sh: about 3,000
+// triangles, a 512 texture, 100 to 180 KB), loaded behind the menu (app.mjs) and fitted by `carriedModel` to the box of the
+// code-built item it replaces, which stays as its stand-in.
 import { THREE } from "./kit.mjs";
+
+export const CARRY_ITEMS = [
+  "fins",
+  "tube",
+  "lifering",
+  "flashlight",
+  "medkit",
+  "chlorine",
+  "relief",
+  "goggles",
+  "treats",
+  "mop",
+  "fishnet",
+  "skimmer",
+  "tray",
+];
+export const CARRY_PROPS = CARRY_ITEMS.map((item) => "carry-" + item);
 
 export const PROP_FILES = {
   mop: "props/mop.glb",
@@ -61,12 +84,16 @@ export const PROP_FILES = {
   bathhouse: "props/bathhouse.glb",
   "yu-sign": "props/yu-sign.glb",
   "snow-rock": "props/snow-rock.glb",
+  // What the coaches carry (above)
+  ...Object.fromEntries(CARRY_PROPS.map((name) => [name, "props/" + name + ".glb"])),
 };
 const templates = new Map(),
   loading = new Map(),
   waiting = new Map();
 
 export const propReady = (name) => templates.has(name);
+// (asked for: loaded or on its way)
+export const propAsked = (name) => templates.has(name) || loading.has(name);
 export function loadProp(name, base = new URL("../assets/", import.meta.url).href) {
   if (templates.has(name)) return Promise.resolve(templates.get(name));
   if (!PROP_FILES[name]) return Promise.resolve(null);
@@ -125,12 +152,42 @@ function dress(group) {
     centre = t.box.getCenter(new THREE.Vector3()),
     k = fit.height ? fit.height / size.y : fit.size ? fit.size / Math.max(size.x, size.y, size.z) : 1;
   const model = t.scene.clone(true);
-  model.position.set(-centre.x, -t.box.min.y, -centre.z);
+  model.position.set(-centre.x, fit.center ? -centre.y : -t.box.min.y, -centre.z);
   const holder = new THREE.Group();
   holder.name = "prop-model";
+  if (fit.center) holder.position.fromArray(fit.center);
+  holder.rotation.y = fit.turn || 0;
   holder.scale.setScalar(k);
   holder.add(model);
   group.add(holder);
   const stand = group.getObjectByName("stand-in");
   if (stand) stand.visible = false;
+}
+
+// A carried item: the model `name` (one of CARRY_PROPS) in the place and at the size of `old`, the code-built item (its solid parts'
+// box: the same middle, the same longest side), which is its stand-in until the model is in, and for good when the model was not
+// asked for (?nomodels, the checks) or did not load. `keep`: children of `old` the game shows or hides on the item (the fish in the
+// net, the skimmer's catch), moved out of the stand-in so they stay. `turn`: the model turned about y (the Coach Cam's net, seen from
+// behind, reaches away from the camera).
+const _solid = new THREE.Box3(),
+  _part = new THREE.Box3();
+export function carriedModel(name, old, keep = [], turn = 0) {
+  if (!propAsked(name)) return old;
+  old.updateMatrixWorld(true);
+  _solid.makeEmpty();
+  old.traverseVisible((o) => {
+    if (!o.isMesh || o.material?.depthWrite === false) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    _solid.union(_part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+  });
+  if (_solid.isEmpty()) return old;
+  const size = _solid.getSize(new THREE.Vector3()),
+    centre = _solid.getCenter(new THREE.Vector3());
+  const group = propModel(
+    name,
+    { size: Math.max(size.x, size.y, size.z), center: centre.toArray(), turn },
+    (stand) => stand.add(old),
+  );
+  for (const o of keep) if (o) group.add(o);
+  return group;
 }

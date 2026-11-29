@@ -25,10 +25,12 @@ import {
   fishObject,
   fishNetObject,
   finsObject,
+  gogglesObject,
   treatsObject,
   flashlightObject,
   medkitObject,
 } from "./props.mjs";
+import { carriedModel, loadProp, propAsked, propReady, CARRY_PROPS } from "./prop-models.mjs";
 
 const hash = (n) => {
   const s = Math.sin(n * 127.1) * 43758.5453;
@@ -369,6 +371,30 @@ export class IncidentView {
       g.add(w.decal(w.glowMap, 0.9, 0.9, 0xfff1b0, 0.7, true));
       return g;
     });
+    // (one of every carried item, their models' pictures sent to the graphics card before the first is picked up; one still on its
+    // way asks for another warm-up when it is in)
+    if (!w.headless) {
+      for (const name of CARRY_PROPS)
+        if (propAsked(name) && !propReady(name)) loadProp(name).then((t) => t && again());
+      tryAdd(() => {
+        const g = new THREE.Group();
+        for (const kind of [
+          "fins",
+          "lifering",
+          "skimmer",
+          "chlorine",
+          "relief",
+          "goggles",
+          "tray",
+          "mop",
+          "fishnet",
+          "treats",
+        ])
+          g.add(w.carryObject(kind) || new THREE.Group());
+        g.add(this.carryModel("medkit"), this.carryModel("flashlight"));
+        return g;
+      });
+    }
     for (const extra of w.warmExtras || []) tryAdd(extra);
     return cast;
   }
@@ -556,14 +582,16 @@ export class IncidentView {
     if (u.carryKind !== carry) {
       u.mouth.clear();
       u.carryKind = carry;
+      // (the coach's own models of them, prop-models.mjs: what he takes back is what the dog ran off with)
       if (carry === "fins") {
-        const f = finsObject(w);
+        const f = carriedModel("carry-fins", finsObject(w));
         f.scale.setScalar(0.7);
         f.rotation.set(Math.PI / 2, 0, Math.PI / 2);
         u.mouth.add(f);
       } else if (carry === "goggles") {
-        w.box(0.4, 0.1, 0.12, COLORS.navy, 0, 0, 0, 0.03, u.mouth);
-        for (const x of [-0.11, 0.11]) w.box(0.13, 0.09, 0.03, 0xbfe8db, x, 0, 0.07, 0.02, u.mouth);
+        const g = carriedModel("carry-goggles", gogglesObject(w));
+        g.scale.setScalar(0.9);
+        u.mouth.add(g);
       }
     }
   }
@@ -938,14 +966,21 @@ export class IncidentView {
       }
     }
   }
+  // (each its Meshy model in the place of the code-built one, prop-models.mjs `carriedModel`; the net's fish and the torch's glow
+  // kept apart, so they show whichever is drawn)
   carryModel(kind) {
-    if (kind === "mop") return mopObject(this.w);
-    if (kind === "fishnet") return fishNetObject(this.w);
-    if (kind === "treats") return treatsObject(this.w);
-    if (kind === "medkit") return medkitObject(this.w);
+    const w = this.w;
+    if (kind === "mop") return mopObject(w);
+    if (kind === "fishnet") {
+      const net = fishNetObject(w);
+      return carriedModel("carry-fishnet", net, [net.getObjectByName("net-fish")]);
+    }
+    if (kind === "treats") return carriedModel("carry-treats", treatsObject(w));
+    if (kind === "medkit") return carriedModel("carry-medkit", medkitObject(w));
     if (kind === "flashlight") {
-      const g = flashlightObject(this.w);
-      const glow = this.w.decal(this.w.glowMap, 0.9, 0.9, 0xfff1b0, 0.7, true);
+      const g = new THREE.Group();
+      g.add(carriedModel("carry-flashlight", flashlightObject(w)));
+      const glow = w.decal(w.glowMap, 0.9, 0.9, 0xfff1b0, 0.7, true);
       glow.position.z = 0.4;
       g.add(glow);
       return g;
