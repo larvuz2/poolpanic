@@ -62,6 +62,8 @@ import {
   coachMood,
   crewModelReady,
   HEAVY_JOBS,
+  liftCarry,
+  liftClassic,
 } from "./scene/coach-model.mjs";
 import { attachSwimmerModel, dropSwimmerModel, setQueasy } from "./scene/swimmer-models.mjs";
 import { finsObject, lifeRingObject, skimmerObject, pooObject, bucket } from "./scene/props.mjs";
@@ -535,6 +537,8 @@ function laneGlowTexture() {
   laneGlow.colorSpace = THREE.SRGBColorSpace;
   return laneGlow;
 }
+// (an empty list to loop over: nothing made each frame)
+const NONE = Object.freeze([]);
 const SHARP_SLOTS = ["map", "normalMap", "roughnessMap", "emissiveMap", "aoMap"];
 // The shadows' own materials (13 November 2026). three.js draws every shadow with one depth material, and works its shader out
 // again each time the thing it draws changes kind: a character on a skeleton, then a bench, then the crowd (one mesh drawn many
@@ -1665,6 +1669,18 @@ export class PoolWorld extends SceneKit {
     } else if (kind === "goggles") {
       this.box(0.44, 0.12, 0.14, COLORS.navy, 0, 0, 0, 0.03, g);
       for (const x of [-0.12, 0.12]) this.box(0.15, 0.1, 0.03, 0xbfe8db, x, 0, 0.08, 0.02, g);
+    } else if (kind === "tray") {
+      // The bar's tray (29 November 2026: held up over his head it is seen): round and silver, a margarita on it for each one
+      // still to serve (`c.tray`, syncOneCoach).
+      this.cyl(0.25, 0.23, 0.03, 0xc9d3d8, 0, 0, 0, g, 20);
+      for (let i = 0; i < 3; i++) {
+        const glass = propModel("margarita", { height: 0.18 }, (st) =>
+          this.cyl(0.08, 0.02, 0.12, 0xe8f2b0, 0, 0.1, 0, st, 10),
+        );
+        glass.name = "tray-glass";
+        glass.position.set(Math.cos(i * 2.09) * 0.13, 0.015, Math.sin(i * 2.09) * 0.13);
+        g.add(glass);
+      }
     } else return null;
     return g;
   }
@@ -1773,6 +1789,11 @@ export class PoolWorld extends SceneKit {
       const item = this.carryObject(c.carry);
       if (item) cu.carry.add(item);
     }
+    if (c.carry === "tray") {
+      let k = 0;
+      for (const o of cu.carry.children[0]?.children || NONE)
+        if (o.name === "tray-glass") o.visible = k++ < (c.tray || 0);
+    }
     if (c.carry === "lifering") {
       cu.carry.position.set(0, 1.02, 0.55);
       cu.arms.forEach((a) => a.rotation.set(-1.15, 0, 0));
@@ -1819,6 +1840,21 @@ export class PoolWorld extends SceneKit {
       if (waste) waste.visible = !!c.skimmerLoaded;
       cu.carry.visible = !(c.scoopTimer > 0);
     }
+    // Something carried, on his feet and with nothing else to do with his hands: held up over his head with both arms, twice
+    // its size (29 November 2026, the creator: "so they are clearly visible… both arms straight up and item is above head").
+    // The model raises its arms over whatever its legs are doing (coach-model.mjs `lift`, the file's CarryUp), the classic
+    // coach his two arms. Not in the water (SwimRing), at a job (the mop swept, a guest calmed, the massage), sliding on ice.
+    const lifting =
+      !!c.carry &&
+      cu.carry.visible &&
+      cu.carry.children.length > 0 &&
+      !c.swimming &&
+      !c.waterTransition &&
+      !c.busy &&
+      !c.calming &&
+      !massaging &&
+      !(c.onIce && c.sliding);
+    if (!rig) liftClassic(cu, lifting);
     if (rig) {
       try {
         // What troubles him (render only): a new incident (the jolt), a heavy job, something urgent going unanswered.
@@ -1845,7 +1881,9 @@ export class PoolWorld extends SceneKit {
           startle,
           urgent: cine ? !!cine.urgent : urgency >= 80,
           massage: massaging,
+          lift: lifting,
         });
+        liftCarry(cu, rig);
         rig.face?.update(dt, {
           mood: coachMood({
             slipping: c.slipTime > 0,
@@ -2235,7 +2273,8 @@ export class PoolWorld extends SceneKit {
   laneSpots() {
     const v = this.venue,
       P = v.pool || {};
-    if ((v.kids || v.lanes.length === 1) && P.halfX && P.halfZ)
+    // (one place to click, the Kids Pool's or the rooftop's water; not a guided shift's one lane roped off: spatial.mjs withLanes)
+    if ((v.kids || (v.lanes.length === 1 && !v.laneRopes)) && P.halfX && P.halfZ)
       return [{ x: 0, w: P.halfX * 2 - 0.5, l: P.halfZ * 2 - 0.6 }];
     return v.lanes.map((x) => ({ x, w: 3.0, l: 16 }));
   }

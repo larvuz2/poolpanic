@@ -34,6 +34,144 @@ export const CLIPS = {
   // The massage table (23 October 2026): both hands on a guest's back, pressing in turn like a cook chopping a salad.
   massage: "Massage",
 };
+// Carrying something (29 November 2026, the creator: "they grab it with both arms straight up and item is above head"): the
+// file's CarryUp (tools/blender/carry_up_clip.py) is not played as a clip but laid over the arms of whatever plays (`lift`): the
+// legs run, walk or stand, the arms go up to the CarryUp pose in the chest's own frame, and the scene puts the item, twice its
+// size, above the head between the hands (scene.mjs `liftCarry`). In and out over LIFT_TIME seconds.
+export const LIFT_CLIP = "CarryUp";
+export const LIFT_BONES = [
+  "LeftShoulder",
+  "LeftArm",
+  "LeftForeArm",
+  "LeftHand",
+  "RightShoulder",
+  "RightArm",
+  "RightForeArm",
+  "RightHand",
+];
+export const LIFT_TIME = 0.2;
+// The raised arms of a model: each arm bone and its CarryUp rotation, and the two hands. None without the clip (an older
+// file): the item is then carried at the chest as before.
+export function liftPose(model, clip) {
+  if (!clip) return null;
+  const bones = [];
+  for (const name of LIFT_BONES) {
+    const track = clip.tracks.find((t) => t.name === name + ".quaternion");
+    const bone = model.getObjectByName(name);
+    if (!track || !bone) return null;
+    bones.push({ bone, q: new THREE.Quaternion().fromArray(track.values, 0) });
+  }
+  const head = model.getObjectByName("Head");
+  return {
+    bones,
+    hands: [model.getObjectByName("LeftHand"), model.getObjectByName("RightHand")],
+    head,
+    // (how far the top of the head, the cap or the hair, is over the head's joint: a held thing stays over it)
+    crown: head ? crownOf(model, head) : 0,
+  };
+}
+const _a = new THREE.Vector3(),
+  _b = new THREE.Vector3(),
+  _h = new THREE.Vector3(),
+  _m = new THREE.Matrix4(),
+  _box = new THREE.Box3(),
+  _part = new THREE.Box3();
+// (a skinned mesh's points are in the model's own frame at its bind pose, metres, whatever its node's turn and scale: the
+// armature's 0.01)
+function crownOf(model, head) {
+  model.updateWorldMatrix(true, true);
+  _m.copy(model.matrixWorld).invert();
+  _box.makeEmpty();
+  model.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    _box.union(o.geometry.boundingBox);
+  });
+  head.getWorldPosition(_h).applyMatrix4(_m);
+  return _box.isEmpty() ? 0 : Math.max(0, _box.max.y - _h.y);
+}
+// Held up, a thing is this many times its size (the creator: "duplicate the size… so they are clearly visible"), but never
+// longer than LIFT_LONGEST metres (a mop doubled would be a pole of two across the deck).
+export const LIFT_SIZE = 2;
+export const LIFT_LONGEST = 1.3;
+// The fingertips over the wrists, and how far a held thing may sink into the top of a big head of hair, in metres.
+const HAND_TIP = 0.06,
+  CROWN_SINK = 0.1;
+// Where the item sits once held up, in its group's own frame: its solid parts (not a glow, which has no depth of its own),
+// a pole (nearly twice as long as it is wide or more: the mop, the fish net, the skimmer) turned to lie across, over the head, from
+// hand to hand; its middle and its underside, and how much it grows. Null for nothing solid.
+function fitOverhead(carry) {
+  carry.updateWorldMatrix(true, true);
+  _box.makeEmpty();
+  const inverse = new THREE.Matrix4().copy(carry.matrixWorld).invert();
+  // (what shows: not a prop's stand-in hidden behind its model, prop-models.mjs; not a fish not yet in the net; each part
+  // measured in the group's own frame, however the group is turned now)
+  carry.traverseVisible((o) => {
+    if (!o.isMesh || o.material?.depthWrite === false) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    _box.union(_part.copy(o.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(inverse, o.matrixWorld)));
+  });
+  if (_box.isEmpty()) return null;
+  const extent = _box.getSize(new THREE.Vector3()),
+    [longest, next] = [extent.x, extent.y, extent.z].sort((a, b) => b - a),
+    q = new THREE.Quaternion();
+  if (longest > 1.8 * next && extent.x !== longest)
+    q.setFromEuler(
+      new THREE.Euler(0, extent.z === longest ? Math.PI / 2 : 0, extent.y === longest ? Math.PI / 2 : 0),
+    );
+  _box.applyMatrix4(_m.makeRotationFromQuaternion(q));
+  const middle = _box.getCenter(new THREE.Vector3());
+  return {
+    x: middle.x,
+    y: _box.min.y,
+    z: middle.z,
+    q,
+    grow: Math.min(LIFT_SIZE, LIFT_LONGEST / (longest || 1)),
+  };
+}
+// The carried item (`u.carry`, posed for the chest by the scene this frame) moved up over the head between the raised hands,
+// twice its size, as far as the arms are up (after `rig.update`). Render only.
+export function liftCarry(u, rig) {
+  const w = rig.lifted;
+  if (!(w > 0) || !rig.lift || !u.carry.visible || !u.carry.children.length) return;
+  const e = w * w * (3 - 2 * w);
+  if (u.liftKind !== u.carryKind) {
+    u.liftFit = fitOverhead(u.carry);
+    u.liftKind = u.carryKind;
+  }
+  const fit = u.liftFit;
+  if (!fit) return;
+  const [left, right] = rig.lift.hands;
+  left.getWorldPosition(_a);
+  right.getWorldPosition(_b);
+  u.root.worldToLocal(_a.add(_b).multiplyScalar(0.5));
+  let floor = _a.y + HAND_TIP;
+  if (rig.lift.head) {
+    u.root.worldToLocal(rig.lift.head.getWorldPosition(_h));
+    floor = Math.max(floor, _h.y + rig.lift.crown - CROWN_SINK);
+  }
+  const size = u.carry.scale.x * (1 + (Math.max(1, fit.grow) - 1) * e);
+  _b.set(_a.x - fit.x * size, floor - fit.y * size, _a.z - fit.z * size);
+  u.carry.position.lerp(_b, e);
+  u.carry.quaternion.slerp(fit.q, e);
+  u.carry.scale.setScalar(size);
+}
+// The classic coach (balls and boxes) holds it up too: both arms up, the item over the head.
+const CLASSIC_TOP = 1.8;
+export function liftClassic(u, lifting) {
+  if (!lifting || !u.carry.visible || !u.carry.children.length) return;
+  if (u.liftKind !== u.carryKind) {
+    u.liftFit = fitOverhead(u.carry);
+    u.liftKind = u.carryKind;
+  }
+  const fit = u.liftFit;
+  if (!fit) return;
+  const size = u.carry.scale.x * Math.max(1, fit.grow);
+  u.arms.forEach((a) => a.rotation.set(Math.PI, 0, 0));
+  u.carry.position.set(-fit.x * size, CLASSIC_TOP - fit.y * size, -fit.z * size);
+  u.carry.quaternion.copy(fit.q);
+  u.carry.scale.setScalar(size);
+}
 // The jobs the coach heaves at (sim.startBusy kinds): Haul plays through them.
 export const HEAVY_JOBS = new Set(["haul", "help-out", "straighten", "breaker"]);
 // Seconds of standing still with something urgent going on before he freaks out.
@@ -138,6 +276,8 @@ export class CoachRig {
     this.idleFor = 0;
     this.scratchAfter = CoachRig.scratchDelay();
     this.freakFor = 0;
+    this.lift = null; // the raised arms (liftPose), and how far up they are, 0 to 1
+    this.lifted = 0;
     this.to("idle", 0);
   }
   static scratchDelay() {
@@ -161,6 +301,7 @@ export class CoachRig {
   // busy: a timed job in hand. ice: "skate" or "slide" on the hot springs' ice (coach.mjs `onIce`, `sliding`).
   // heavy: the job in hand is a heave (HEAVY_JOBS). startle: a new incident has just started (one frame). urgent: something
   // that cannot wait is going on (the loudest alert's urgency is high). massage: working on a guest at the massage table.
+  // lift: holding up what he carries (the arms only: LIFT_CLIP).
   update(
     dt,
     {
@@ -174,6 +315,7 @@ export class CoachRig {
       startle = false,
       urgent = false,
       massage = false,
+      lift = false,
     } = {},
   ) {
     let want;
@@ -246,6 +388,15 @@ export class CoachRig {
     this.rate += (rate - this.rate) * Math.min(1, dt * 14);
     if (PACED.has(this.current)) this.actions[this.current].setEffectiveTimeScale(this.rate);
     this.mixer.update(dt);
+    this.raiseArms(dt, lift && !prone);
+  }
+  // The arms over whatever the clip did to them: turned toward CarryUp's by how far up they are (eased).
+  raiseArms(dt, up) {
+    if (!this.lift) return;
+    this.lifted = clamp(this.lifted + (up ? dt : -dt) / LIFT_TIME, 0, 1);
+    if (this.lifted <= 0) return;
+    const w = this.lifted * this.lifted * (3 - 2 * this.lifted);
+    for (const { bone, q } of this.lift.bones) bone.quaternion.slerp(q, w);
   }
 }
 
@@ -326,6 +477,7 @@ export function attachCoachModel(group, choice = activeChoice(), look = "waters"
     actions[key] = action;
   }
   u.rig = new CoachRig(mixer, actions);
+  u.rig.lift = liftPose(model, t.clips[LIFT_CLIP]);
   // His face: the bones coach_face.py put in the file (none in an older file: then nothing moves but the clips).
   const face = new CoachFace(model);
   u.rig.face = face.ok ? face : null;

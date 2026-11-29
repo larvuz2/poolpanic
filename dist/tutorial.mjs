@@ -1,12 +1,15 @@
 // The guided shifts (Phase 1, 19 October 2026; split in two on 5 November 2026, the creator: "let the first level only be assigning
 // swimmers into the swim lanes, and then we have a second level, the third or fourth, for fins… and then also for a cramp. I think
-// that's it for the tutorial"). They teach the job by doing it, one short line at a time, instead of a page of rules:
-//   1. the run's first shift (`config.tutorial` 1): send a swimmer to a lane, and that is all;
-//   2. its third shift, always at the Community Pool (`config.tutorial` 2, week.mjs `LESSON_STEP`): carry fins to the guest who asks
-//      for them (the rack a few steps from the waiting line), then rescue a swimmer with a cramp: the ring, the dive, the swim, the
-//      climb out, the ring back on its hook. Not finished, it comes back the next shift until it is (or the tips are skipped).
-// The simulation sets the stage (sim.mjs: everyone patient, no illness, the fins guest and the lesson's cramp in the second; no wet
-// spots in the first, incidents/wet.mjs; the second's incidents wait until its lessons are done, chaos.mjs). This module only reads
+// that's it for the tutorial"; three since 29 November 2026, each in the Community Pool with its lanes roped off to one or two,
+// week.mjs GUIDED). They teach the job by doing it, one short line at a time, instead of a page of rules:
+//   1. the run's first shift (`config.tutorial` 1): one lane and four beginners: send each to the lane, and that is all;
+//   2. from its second shift (`config.tutorial` 3): two lanes, 🐢 beginners and ⚡ Pros: one lane each, or the shift is not passed
+//      (and comes back the next shift until it is);
+//   3. from its third, once the second is passed (`config.tutorial` 2, week.mjs `LESSON_STEP`): carry fins to the guest who asks
+//      for them (the station a few steps from the waiting line), then rescue a swimmer with a cramp: the ring, the dive, the swim,
+//      the climb out, the ring back on its hook. Not finished, it comes back the next shift until it is (or the tips are skipped).
+// The simulation sets the stage (sim.mjs: everyone patient, no illness, nobody else asking for fins, no wet spots, the fins guest
+// and the lesson's cramp in the third; two speeds in one lane held up in the second and third, `sorting`). This module only reads
 // the simulation and says what to do next.
 //
 // Each lesson has `ready` (its moment has come), `done` (the player did it) and `text`. The current tip is the first lesson that
@@ -30,19 +33,56 @@ const FIRST = [
     id: "lane",
     ready: (sim, seen) => seen.selectDone,
     done: (sim, seen) => seen.assigned > 0,
-    text: () => "Now click a lane in the pool: they glow. A swimmer on their own swims fastest.",
+    text: (sim) =>
+      sim.lanes.length === 1
+        ? "Now click the lane in the pool: it glows."
+        : "Now click a lane in the pool: they glow. A swimmer on their own swims fastest.",
   },
   {
     id: "more",
     ready: (sim, seen) => seen.assigned > 0 && queued(sim).length > 0,
     done: (sim, seen) => seen.assigned >= 3,
     skip: (sim, seen) => seen.assigned >= 3,
-    text: () =>
-      "That's the job! Keep sending them: slow swimmers in one lane, fast ones in another, so nobody gets stuck behind.",
+    text: (sim) =>
+      sim.lanes.length === 1
+        ? "That's the job! Send each swimmer in as they come."
+        : "That's the job! Keep sending them: slow swimmers in one lane, fast ones in another, so nobody gets stuck behind.",
   },
 ];
 
-// The second: fins, then a cramp.
+// The second: two lanes, two speeds.
+const pros = (sim) => queued(sim).filter((p) => p.type === "advanced");
+const guests = (sim) => sim.config.arrivals?.length || sim.config.total || 6;
+const SORTING = [
+  {
+    id: "speeds",
+    ready: (sim) => queued(sim).length > 0,
+    done: (sim, seen) => seen.assigned > 0,
+    text: (sim) =>
+      "Two lanes now, and two speeds: 🐢 beginners swim slowly, ⚡ Pros swim fast. Send " +
+      (queued(sim)[0]?.name || "this swimmer") +
+      " to a lane.",
+  },
+  {
+    id: "pro",
+    ready: (sim, seen) => seen.assigned > 0 && !seen.pros && pros(sim).length > 0,
+    done: (sim, seen) => seen.pros > 0,
+    skip: (sim, seen) => seen.pros > 0,
+    text: (sim) =>
+      "⚡ " +
+      pros(sim)[0].name +
+      " is a Pro! Give them the other lane: stuck behind a beginner, a Pro gets grumpy.",
+  },
+  {
+    id: "sort",
+    ready: (sim, seen) => seen.pros > 0 && queued(sim).length > 0,
+    done: (sim, seen) => seen.assigned >= guests(sim),
+    skip: (sim, seen) => seen.assigned >= guests(sim),
+    text: () => "Keep them sorted: 🐢 with 🐢, ⚡ with ⚡. Mix them up and you won't score enough to pass!",
+  },
+];
+
+// The third: fins, then a cramp.
 const SECOND = [
   {
     id: "fins",
@@ -105,29 +145,33 @@ const SECOND = [
   },
 ];
 
-export const LESSON_SETS = { 1: FIRST, 2: SECOND };
+export const LESSON_SETS = { 1: FIRST, 2: SECOND, 3: SORTING };
 export const LESSONS = FIRST; // (the first shift's, as before)
 export const FINALES = {
   1: "That's the job, coach! Keep them happy: a happy streak multiplies your points.",
   2: "You're a real lifeguard now! Fins and rescues: you've got this.",
+  3: "Sorted! Slow with slow, fast with fast: that's the secret of the job.",
 };
 export const FINALE = FINALES[1];
 export const FINALE_SECONDS = 6;
 
 export class Tutor {
   constructor(set = 1) {
-    this.set = set === 2 ? 2 : 1;
+    this.set = set === 2 || set === 3 ? set : 1;
     this.lessons = LESSON_SETS[this.set];
     this.done = new Set();
     this.armed = new Set();
-    this.seen = { assigned: 0, selectDone: false, rescued: false };
+    this.seen = { assigned: 0, pros: 0, selectDone: false, rescued: false };
     this.finishedAt = null;
     this.skipped = false;
   }
   // Read what happened this frame (the simulation's events), then work out the tip to show.
   update(sim, events = [], now = sim.time) {
     for (const e of events) {
-      if (e.type === "assigned") this.seen.assigned++;
+      if (e.type === "assigned") {
+        this.seen.assigned++;
+        if (sim.get?.(e.id)?.type === "advanced") this.seen.pros++;
+      }
       if (e.type === "save" && e.kind === "rescue") this.seen.rescued = true;
     }
     // (the ring handed over: the rescue is no longer waiting for it)

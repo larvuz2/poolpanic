@@ -201,21 +201,137 @@ const TIER_SCALE = [
 export const tierScale = (tier) => TIER_SCALE[Math.max(1, Math.min(TOP_TIER, Math.floor(tier) || 1)) - 1];
 // The first shift of a run: level 1 stretched to a gentle minute, easy to pass.
 export const FIRST_SHIFT = { duration: 60, total: 7 };
-// The guided first shift (Phase 1, tutorial.mjs) is the gentle minute played a little longer, so its lessons fit.
-export const TUTORIAL_SECONDS = 90;
-// The second guided shift (5 November 2026, tutorial.mjs): fins, then a cramp, on the run's third shift, always at the Community
-// Pool, the pool of the first lesson, with no big moment; its incidents wait until the lessons are done. Not finished, it comes
-// back the next shift until it is (or its tips are skipped): `save.lesson2`.
+// The guided shifts (Phase 1, tutorial.mjs; three since 29 November 2026, the creator: "let's start on same venue but with a pool
+// of only 1 lane so it's easy to understand… and be finished easy and quick after like 4 swimmers… then level 2 a pool of two
+// lanes and swimmers with different speeds are introduced so if you assign the wrong lane you won't get enough points to pass
+// level… now level 3 is two lanes but now we have to deliver fins and a cramp… and that's it, game continues as it is after
+// this"). All three at the Community Pool with its lanes roped off in the middle of the basin (`lanes`, spatial.mjs withLanes),
+// with their own few guests (`arrivals`: seconds after the first can come), over as soon as the last has gone (`endWhenDone`),
+// no VIP, Marco, golden guest, incident or big moment:
+//   1 (`config.tutorial` 1, the run's first shift): one lane and four beginners; easy to pass.
+//   2 (`config.tutorial` 3, from the second shift): two lanes, 🐢 beginners and ⚡ Pros; two speeds in one lane share one line
+//     (`sorting`, sim.mjs), so a Pro behind a beginner is held up, and a coach who mixes them does not score the pass
+//     (`passScore`: measured 29 November 2026, beginners and Pros sorted 1518 to 1656 points whether sent at once or after 10 s,
+//     every lane mixed 165 to 780, one swimmer in the wrong lane 340 to 1245). Not passed, it comes back the next shift:
+//     `save.sorting`.
+//   3 (`config.tutorial` 2, from the third shift, once the second is passed): two lanes, fins for the guest who asks, then a
+//     cramp to rescue. Not finished, it comes back the next shift (`save.lesson2`).
+// (The numbers are what the shifts are recorded with: 2 was the fins and cramp lesson before the second came, 5 November 2026.)
+// The levels the simulation plays them at are their own (`tier`), whatever the week draws, so the lessons are the same for all.
+const B = "beginner",
+  PRO = "advanced";
+const arrive = (types, gap) => types.map((type, i) => ({ at: i * gap, type }));
+export const GUIDED = {
+  1: {
+    lesson: 1,
+    card: { name: "ONE LANE", rule: "Four swimmers, one lane.", action: "Send each one into the lane." },
+    tier: 1,
+    lanes: 1,
+    duration: 90,
+    arrivals: arrive([B, B, B, B], 4),
+    thresholds: [400, 700, 900],
+  },
+  3: {
+    lesson: 2,
+    card: {
+      name: "TWO SPEEDS",
+      rule: "Two lanes. 🐢 Beginners swim slowly, ⚡ Pros swim fast.",
+      action: "Beginners in one lane, Pros in the other. Mix them and you won't pass.",
+    },
+    tier: 2,
+    lanes: 2,
+    sorting: true,
+    duration: 120,
+    arrivals: arrive([B, PRO, PRO, B, B, PRO], 4),
+    thresholds: [1100, 1350, 1550],
+    passScore: 1100,
+  },
+  2: {
+    lesson: 3,
+    card: {
+      name: "FINS AND A CRAMP",
+      rule: "One guest won't swim without fins, and then a swimmer gets a cramp.",
+      action: "Fins from the station first, then grab a life ring and jump in.",
+    },
+    tier: 2,
+    lanes: 2,
+    sorting: true,
+    duration: 150,
+    arrivals: arrive([B, B, PRO, PRO, B, PRO, B, PRO], 5),
+    thresholds: [700, 1300, 1700],
+    passScore: 300,
+  },
+};
+// (the first one's length: the gentle minute played a little longer, so its lessons fit)
+export const TUTORIAL_SECONDS = GUIDED[1].duration;
 export const LESSON_STEP = 2;
-// (and 45 s longer than the day's shift, so the fins, the rescue and a little of the shift itself fit)
-export const LESSON_EXTRA = 45;
 export const LESSON_POOL = "club";
-export const lessonDue = (save) =>
-  !!save.tutorial &&
-  !save.lesson2 &&
-  !!save.week &&
-  stepOf(save.week) >= LESSON_STEP &&
-  !(save.week.chapter === FINALE_WEEK && save.week.shift === SHIFTS_PER_WEEK - 1);
+// Which guided shift the run's next shift is (1, 3 or 2 as above), or 0: none. Never the finale Saturday nor the overtime.
+export function guidedDue(save) {
+  const w = save.week;
+  if (!w || w.overtime || (w.chapter === FINALE_WEEK && w.shift === SHIFTS_PER_WEEK - 1)) return 0;
+  const step = stepOf(w);
+  if (!save.tutorial) return step === 0 && !w.veteran ? 1 : 0;
+  if (save.lesson2) return 0;
+  if (!save.sorting) return step >= 1 ? 3 : 0;
+  return step >= LESSON_STEP ? 2 : 0;
+}
+// (the fins and cramp one: as before, the run's third shift or later)
+export const lessonDue = (save) => guidedDue(save) === 2;
+// The day's shift made the guided one: its pool, lanes, guests, length, targets and pass; no VIP, Marco, golden guest, incident,
+// twist or big moment; wishes that fit a shift of a few guests and no trouble.
+export function guidedShift(shift, kind) {
+  const g = GUIDED[kind];
+  if (!g) return shift;
+  const {
+    big: _big,
+    star: _star,
+    vipAt: _vips,
+    golden: _golden,
+    daredevilAt: _daredevils,
+    opening: _opening,
+    intro: _intro,
+    mix: _mix,
+    finChance: _fins,
+    maxChaos: _max,
+    ...base
+  } = shift.config;
+  const config = {
+    ...base,
+    tutorial: kind,
+    lanes: g.lanes,
+    ...(g.sorting && { sorting: true }),
+    duration: g.duration,
+    total: g.arrivals.length,
+    arrivals: g.arrivals.map((a) => ({ ...a })),
+    endWhenDone: true,
+    thresholds: [...g.thresholds],
+    ...(g.passScore && { passScore: g.passScore }),
+    aqua: false,
+    chaos: [],
+    twist: null,
+  };
+  const shape = {
+    index: shift.step,
+    tier: g.tier,
+    total: config.total,
+    incidents: [],
+    vips: 0,
+    daredevils: 0,
+    lanes: true,
+    dive: false,
+  };
+  const wishes = drawWishes(
+    shape,
+    stream((Math.imul(shift.step + 1, 2654435761) ^ (kind * 40503)) >>> 0),
+    shift.chapter?.pay ?? 1,
+    shift.wishes.length || WISHES_PER_SHIFT,
+  );
+  const plan = { ...shift.plan, chaos: [], twist: null, incidents: [], surprise: null };
+  // (the door says which lesson it is: `intro` with `lesson`, week-ui showDoor)
+  const intro = { ...g.card, lesson: g.lesson };
+  return { ...shift, tier: g.tier, config, plan, wishes, pass: passMark(config), intro, guided: kind };
+}
 // VIPs (a big tip, short patience) in every shift (the creator, 16 October 2026: "always"): one in the gentle first minute, two from
 // the next, one more every three shifts (at most six).
 export const vipCount = (step) => (step <= 0 ? 1 : Math.min(6, 2 + Math.floor(step / 3)));
@@ -2028,7 +2144,9 @@ export const PAY = { base: 15, star: 15, third: 25 };
 // A shift is passed when its score reaches the pass mark, half of its first star: below it the pool was a mess and the shift
 // pays nothing (the week goes on). It is on screen before the shift and in the HUD during it.
 export const PASS_SHARE = 0.5;
-export const passMark = (config) => Math.max(50, Math.round((config.thresholds[0] * PASS_SHARE) / 50) * 50);
+// (a guided shift names its own: `passScore`, the sorting lesson's)
+export const passMark = (config) =>
+  config.passScore ?? Math.max(50, Math.round((config.thresholds[0] * PASS_SHARE) / 50) * 50);
 
 // What a shift pays into the Date Fund: a little for finishing, more for each star, by the chapter and the door's pay.
 export function shiftPay(stars, chapter, card) {
@@ -2307,6 +2425,7 @@ export function normalizeWeekSave(saved = {}) {
     seen,
     tutorial: !!s.tutorial,
     lesson2: !!s.lesson2,
+    sorting: !!s.sorting,
     ladder,
     album,
     stars,
@@ -2360,6 +2479,8 @@ export function finishShift(save, shift, summary, stats = {}) {
     save.recent = [...save.recent.filter((p) => p !== shift.pool), shift.pool];
   if (shift.config?.tutorial) save.tutorial = true;
   if (shift.config?.tutorial === 2 && summary.lessons) save.lesson2 = true;
+  // (the sorting lesson is done once passed: sorted lanes are the pass, GUIDED)
+  if (shift.config?.tutorial === 3 && passed) save.sorting = true;
   // What lasts: the stars, and the best at this pool.
   const starsBefore = save.stars || 0;
   save.stars = starsBefore + stars;
