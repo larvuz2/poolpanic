@@ -6,9 +6,9 @@ and item is above head… add this rigged animations of uppering both arms with 
 clip is IdleScan's own tracks (every bone, the face's too, as that clip keys them) with only the eight arm bones' rotations
 replaced, so nothing else in the file changes and the feet stand where IdleScan's do (on the floor, ground_clips.py's work kept).
 
-The arms: the collar bones shrugged up, each upper arm and forearm by two-bone IK so the wrist is above the shoulder, out to the
-side by as much as clears the head (a coach's head is wider than his shoulders: measured on the body at rest, the afro's
-too), nearly straight, the elbow out. In the chest bone's own frame, so in the game the raised arms sway with the body of
+The arms: the collar bones shrugged up, each arm straight up (two-bone IK, the wrist right above the shoulder: the creator's
+"12 o'clock", 29 November 2026; the first version leaned them out wide of the head, an 11 o'clock V).
+In the chest bone's own frame, so in the game the raised arms sway with the body of
 whatever clip plays under them. The game plays it as a layer on the arms only (scene/coach-model.mjs `lift`): the legs keep
 running, walking or standing, the arms go up, and the item, twice its size, sits above the head between the hands. The file
 plays it whole too (the Anim Bench): standing, scanning about, the arms up.
@@ -31,11 +31,11 @@ CLIP = "CarryUp"
 BASE = "IdleScan"
 ARMS = [s + n for s in ("Left", "Right") for n in ("Shoulder", "Arm", "ForeArm", "Hand")]
 SHRUG = 22.0  # degrees the collar bones turn up
-STRAIGHT = 0.96  # the wrist this share of the arm's reach from the shoulder: nearly straight, the elbow just soft
-CLEAR = 0.07  # metres the wrist stays outside the widest part of the head
-FORWARD = 0.02  # metres in front of the shoulder (a hair, so the hands are not behind the head)
+STRAIGHT = 0.997  # the wrist this share of the arm's reach from the shoulder: the arm straight
+OUT = 0.0  # metres the wrist is out to the side of the shoulder: none, the arm straight up (the creator: "12 o'clock")
+FORWARD = 0.0  # metres the wrist is in front of the shoulder (- behind)
 POLE = (1.0, 0.0, -0.35)  # the elbow points out to the side and a little back
-TWIST = -40.0  # degrees the forearm turns so the palms face in, toward the item
+TWIST = 0.0  # no turn about the arm: a turned upper arm swings the forearm off the vertical (one in, one out)
 
 
 def head_half_width(rig):
@@ -56,10 +56,8 @@ def arm_quats(rig, debug=False):
     hands = {}
     for side in ("Left", "Right"):
         reach = (pose.length[side + "ForeArm"] + pose.length[side + "Hand"]) * STRAIGHT
-        shoulder = pose.position(side + "Arm")
-        out = max(0.05, half + CLEAR - abs(float(shoulder[0])))
-        up = math.sqrt(max(0.0, reach * reach - out * out - FORWARD * FORWARD))
-        _, wrist = pose.arm(side, (out, up, FORWARD), POLE, frame_of="Spine", twist=TWIST)
+        up = math.sqrt(max(0.0, reach * reach - OUT * OUT - FORWARD * FORWARD))
+        _, wrist = pose.arm(side, (OUT, up, FORWARD), POLE, frame_of="Spine", twist=TWIST)
         hands[side] = wrist
     pose.settle()
     quats = {}
