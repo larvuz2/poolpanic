@@ -104,6 +104,46 @@ for (const k of ["fishNetRack", "flashlightRack", "skimmerRack", "fuseLever", "w
   assert.ok(world[k], k + " is there, as in the classic pool");
 assert.ok(world.windowGlass?.length && world.lightShafts?.length, "glass for the storm, shafts for the sun");
 
+// ---- a guided shift's pool one lane wide (29 November 2026, spatial.mjs withLanes): the model's basin out in that world only,
+// the game's narrow basin in, deck either side of it
+{
+  const { withLanes, VENUES } = await import("./dist/spatial.mjs");
+  const narrow = new PoolWorld(container, () => {}, { headless: true, venue: withLanes(VENUES.club, 1) });
+  const nroot = narrow.scene.getObjectByName("harbourside");
+  const named = (r, n) => {
+    let found = null;
+    r.traverse((o) => {
+      if (!found && o.isMesh && o.name === n) found = o;
+    });
+    return found;
+  };
+  assert.equal(
+    named(nroot, "S_tile_pool_mosaic").visible,
+    false,
+    "the model's basin hidden for the narrow pool",
+  );
+  assert.equal(named(root, "S_tile_pool_mosaic").visible, true, "and kept in every other shift");
+  const lids = [];
+  narrow.scene.traverse((o) => o.name === "narrow-pool-deck" && lids.push(o));
+  assert.equal(lids.length, 2, "deck either side of the narrow pool");
+  assert.ok(
+    lids.every((l) => l.geometry.attributes.color && l.geometry.attributes.uv),
+    "with the deck's colour and tiles",
+  );
+  assert.ok(
+    lids.every((l) => narrow.liveProps.includes(l)),
+    "never merged into a batch",
+  );
+  const cut = named(nroot, "S_metal"),
+    whole = named(root, "S_metal"),
+    model = named(gltf.scene, "S_metal");
+  assert.notEqual(cut.geometry, model.geometry, "the cut mesh has a geometry of its own");
+  assert.ok(cut.geometry.index.count < model.geometry.index.count, "the old basin's ladders and posts out");
+  assert.equal(whole.geometry, model.geometry, "every other shift's model untouched");
+  assert.ok(Math.abs(narrow.water.geometry.parameters.width - 3.5) < 1e-6, "the water one lane wide");
+  assert.ok(narrow.clearFloorAO && !world.clearFloorAO, "the old basin's baked edge cleared there only");
+}
+
 // the fins go as they are rented, the doors swing as guests come and go, the near wall is only for the Coach Cam
 const sim = new PoolSimulation(1, 70);
 sim.schedule = [];
@@ -167,5 +207,5 @@ assert.ok(
 assert.ok(classes.size <= 26, classes.size + " material classes");
 
 console.log(
-  `Harbourside checks passed: the model (${(glbBytes / 1e6).toFixed(1)} MB, ${Math.round(triangles / 1000)}k triangles, ${classes.size} materials) and its pictures (${(pictureBytes / 1e6).toFixed(2)} MB); the classic pool till it is in; the same hit boxes and labels; the fins, rings, doors and near wall at work; ${drawn(world)} draw calls against ${drawn(classic)}.`,
+  `Harbourside checks passed: the model (${(glbBytes / 1e6).toFixed(1)} MB, ${Math.round(triangles / 1000)}k triangles, ${classes.size} materials) and its pictures (${(pictureBytes / 1e6).toFixed(2)} MB); the classic pool till it is in; the same hit boxes and labels; the fins, rings, doors and near wall at work; a lesson's pool one lane wide in the model's hall; ${drawn(world)} draw calls against ${drawn(classic)}.`,
 );

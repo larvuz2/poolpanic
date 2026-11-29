@@ -274,8 +274,8 @@ export function buildPool(
     w.poolLamps = { material: lens, base: new THREE.Color(0xbff4ff) };
   }
   // Invisible lane volumes for click assignment.
-  // (a pool that is one place to click, the rooftop's water, is clicked anywhere on it; a guided shift's one lane roped off in
-  // the middle of the Community Pool is a lane like any other: spatial.mjs withLanes)
+  // (a pool that is one place to click, the rooftop's water or a guided shift's pool one lane wide, is clicked anywhere on it:
+  // spatial.mjs withLanes)
   const whole = lanes.length === 1 && !venue.laneRopes;
   lanes.forEach((x, i) => {
     const m = new THREE.Mesh(

@@ -2305,7 +2305,7 @@ export class PoolWorld extends SceneKit {
   laneSpots() {
     const v = this.venue,
       P = v.pool || {};
-    // (one place to click, the Kids Pool's or the rooftop's water; not a guided shift's one lane roped off: spatial.mjs withLanes)
+    // (one place to click: the Kids Pool's or the rooftop's water, and a guided shift's pool one lane wide, spatial.mjs withLanes)
     if ((v.kids || (v.lanes.length === 1 && !v.laneRopes)) && P.halfX && P.halfZ)
       return [{ x: 0, w: P.halfX * 2 - 0.5, l: P.halfZ * 2 - 0.6 }];
     return v.lanes.map((x) => ({ x, w: 3.0, l: 16 }));

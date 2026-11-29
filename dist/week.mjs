@@ -205,7 +205,7 @@ export const FIRST_SHIFT = { duration: 60, total: 7 };
 // of only 1 lane so it's easy to understand… and be finished easy and quick after like 4 swimmers… then level 2 a pool of two
 // lanes and swimmers with different speeds are introduced so if you assign the wrong lane you won't get enough points to pass
 // level… now level 3 is two lanes but now we have to deliver fins and a cramp… and that's it, game continues as it is after
-// this"). All three at the Community Pool with its lanes roped off in the middle of the basin (`lanes`, spatial.mjs withLanes),
+// this"). All three at the Community Pool in a pool one lane wide, then two (`lanes`, spatial.mjs withLanes),
 // with their own few guests (`arrivals`: seconds after the first can come), over as soon as the last has gone (`endWhenDone`),
 // no VIP, Marco, golden guest, incident or big moment:
 //   1 (`config.tutorial` 1, the run's first shift): one lane and four beginners; easy to pass.
