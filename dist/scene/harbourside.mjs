@@ -62,6 +62,7 @@ const WINDOWS = {
   width: 4,
 };
 export const HARBOUR_SUN = new THREE.Vector3(0.72, 0.62, 0.34).normalize(); // (toward the sun)
+const NO_CLEAR = new THREE.Vector4(0, 0, 0, 0);
 
 let ready = null,
   loading = null;
@@ -121,6 +122,7 @@ function venueShader(material, w, { deck = false } = {}) {
       shader.uniforms.uPaint = { value: T.floor_paint };
       shader.uniforms.uFloorAO = { value: T.floor_ao };
       shader.uniforms.uPaintRect = { value: new THREE.Vector3(P.x0, P.z0, P.span) };
+      shader.uniforms.uClearAO = { value: w.clearFloorAO || NO_CLEAR };
     }
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vHarbour;")
@@ -132,7 +134,9 @@ function venueShader(material, w, { deck = false } = {}) {
       "#include <common>",
       "#include <common>\nvarying vec3 vHarbour;\nuniform float uTime;\nuniform float uCaustic;\n" +
         CAUSTIC_GLSL +
-        (deck ? "\nuniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;" : ""),
+        (deck
+          ? "\nuniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;\nuniform vec4 uClearAO;"
+          : ""),
     );
     if (deck)
       fragment = fragment
@@ -147,6 +151,8 @@ function venueShader(material, w, { deck = false } = {}) {
           "#include <aomap_fragment>",
           `#include <aomap_fragment>
           float floorAO = texture2D(uFloorAO, paintUv).r;
+          // (none over a narrow pool's old basin, where the big basin's edge was baked in: buildHarbourside)
+          floorAO = mix(floorAO, 1.0, step(abs(vHarbour.x - uClearAO.x), uClearAO.z) * step(abs(vHarbour.z - uClearAO.y), uClearAO.w));
           reflectedLight.indirectDiffuse *= floorAO;
           reflectedLight.indirectSpecular *= floorAO;`,
         );
@@ -241,22 +247,36 @@ function makeMaterials(w) {
 export function buildHarbourside(w, venue) {
   const H = harbourModel(),
     info = H.info;
+  // A guided shift's pool one or two lanes wide (spatial.mjs withLanes): the model's own basin is taken out and the game draws
+  // a basin as wide as the lanes, in the model's mosaic, with deck over the rest of the old one (narrowBasin, deckOver).
+  const built = venue.builtBasin,
+    narrow = !!built && venue.pool.halfX < built.halfX - 0.01;
+  w.clearFloorAO = narrow ? new THREE.Vector4(0, -0.45, built.halfX + 0.75, built.halfZ + 1.15) : null;
   // the water, the lane ropes and pennants and the lanes' pick volumes; the basin, blocks, ladders and posts are the model's
-  buildPool(w, venue, w.look.water, {
-    basin: false,
-    blocks: false,
-    ladderAt: [],
-    posts: false,
-    pennants: [0xef6a4c, 0xf3e6c9, 0x1d3557],
-    ropes: [0xf4f1ea, 0x2f7fc4, 0xef6a4c],
-  });
+  buildPool(
+    w,
+    venue,
+    w.look.water,
+    narrow
+      ? narrowBasin(H, venue)
+      : {
+          basin: false,
+          blocks: false,
+          ladderAt: [],
+          posts: false,
+          pennants: [0xef6a4c, 0xf3e6c9, 0x1d3557],
+          ropes: [0xf4f1ea, 0x2f7fc4, 0xef6a4c],
+        },
+  );
   w.water.material.uniforms.uSun.value.copy(HARBOUR_SUN);
   const root = H.scene.clone(true);
   root.name = "harbourside";
   moveFinRack(root, venue.stations.fins);
+  if (narrow) clearBasin(root, built);
   w.scene.add(root);
   (w.liveProps ||= []).push(root); // (the model is batched already: never again by scene.mjs)
   const material = makeMaterials(w);
+  if (narrow) deckOver(w, root, venue, material, H);
   const glass = [];
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -283,6 +303,197 @@ export function buildHarbourside(w, venue) {
   beams(w);
   motes(w);
   glows(w, info.lights);
+}
+
+// ---- a guided shift's narrow pool (29 November 2026, the creator: "a pool of only a one lane width, very thin… then 2 lane") ----
+// The model's tiles are mapped flat from above (their UVs a straight function of x and z): fitted here from the model itself, so
+// the game's basin and the deck laid over the old one match the model's tile size, and the deck its tiles' very joints.
+function planarFit(mesh, keep) {
+  const g = mesh.geometry,
+    pos = g.attributes.position,
+    uv = g.attributes.uv,
+    index = g.index,
+    count = index ? index.count : pos.count,
+    at = (i) => (index ? index.getX(i) : i);
+  if (!uv) return null;
+  mesh.updateWorldMatrix(true, false);
+  const p = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()],
+    n = new THREE.Vector3(),
+    e1 = new THREE.Vector3(),
+    e2 = new THREE.Vector3(),
+    seen = new Set(),
+    rows = [];
+  for (let t = 0; t < count; t += 3) {
+    for (let k = 0; k < 3; k++) p[k].fromBufferAttribute(pos, at(t + k)).applyMatrix4(mesh.matrixWorld);
+    n.crossVectors(e1.subVectors(p[1], p[0]), e2.subVectors(p[2], p[0])).normalize();
+    if (Math.abs(n.y) < 0.99 || !keep(p[0], p[1], p[2])) continue;
+    for (let k = 0; k < 3; k++) {
+      const i = at(t + k);
+      if (seen.has(i)) continue;
+      seen.add(i);
+      rows.push([p[k].x, p[k].z, uv.getX(i), uv.getY(i)]);
+    }
+    if (rows.length > 600) break;
+  }
+  if (rows.length < 6) return null;
+  // least squares: u = a x + b z + c, v = d x + e z + f
+  const A = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ],
+    bu = [0, 0, 0],
+    bv = [0, 0, 0];
+  for (const [x, z, u, v] of rows) {
+    const r = [x, z, 1];
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) A[i][j] += r[i] * r[j];
+      bu[i] += r[i] * u;
+      bv[i] += r[i] * v;
+    }
+  }
+  const M = new THREE.Matrix3().set(...A[0], ...A[1], ...A[2]).invert().elements; // (column-major)
+  const solve = (b) => [0, 1, 2].map((i) => M[i] * b[0] + M[i + 3] * b[1] + M[i + 6] * b[2]);
+  const u = solve(bu),
+    v = solve(bv);
+  let err = 0;
+  for (const [x, z, uu, vv] of rows)
+    err += (u[0] * x + u[1] * z + u[2] - uu) ** 2 + (v[0] * x + v[1] * z + v[2] - vv) ** 2;
+  return { u, v, rms: Math.sqrt(err / rows.length), perMetre: Math.hypot(u[0], v[0]) || 1 };
+}
+function meshNamed(root, name) {
+  let found = null;
+  root.traverse((o) => {
+    if (!found && o.isMesh && o.name === name) found = o;
+  });
+  return found;
+}
+// The game's basin in the model's look: its mosaic on the floor and the walls (at the model's tile size), navy lines and band,
+// steel ladders, cream coping, the model's ropes and pennants, blocks at the lanes' ends.
+function narrowBasin(H, venue) {
+  const T = H.textures,
+    P = venue.pool,
+    width = P.halfX * 2,
+    length = P.halfZ * 2 + 0.4,
+    mosaic = meshNamed(H.scene, "S_tile_pool_mosaic"),
+    fit = mosaic && planarFit(mosaic, (a) => a.y < -1.5),
+    k = fit?.perMetre || 1;
+  const tiles = (rx, ry) => {
+    const t = T.pool_mosaic.clone();
+    t.repeat.set(rx, ry);
+    t.needsUpdate = true;
+    return t;
+  };
+  return {
+    floorMap: tiles((width + 0.05) * k, length * k),
+    wallMap: tiles(length * k, 1.2 * k),
+    line: 0x1d3557,
+    band: 0x1d3557,
+    coping: { color: 0xece4d4, roughness: 0.55 },
+    ladders: { color: 0xd9dee2, metalness: 0.8, rung: 0xc9d1d6 },
+    blockTop: 0x2f7fc4,
+    pennants: [0xef6a4c, 0xf3e6c9, 0x1d3557],
+    ropes: [0xf4f1ea, 0x2f7fc4, 0xef6a4c],
+  };
+}
+// The model's basin taken out, in this copy only (the narrow pool's shift; every other shift has it as it was): its mosaic hidden,
+// and of every other mesh the triangles over the old basin, its coping, blocks, ladders, posts and lights, all but the deck's flat
+// floor, which the deck laid over (deckOver) and the game's coping meet. A mesh that loses some gets a geometry of its own: the
+// same attributes, a shorter index.
+function clearBasin(root, built) {
+  const hx = built.halfX + 0.75,
+    z0 = -(built.halfZ + 1.6),
+    z1 = built.halfZ + 0.7;
+  root.updateMatrixWorld(true);
+  const p = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.name === "S_tile_pool_mosaic") {
+      o.visible = false;
+      return;
+    }
+    if (/^(Door_|Fins_|Hand)/.test(o.name) || o.name === "NearWall" || o.name === "ShadowOnly") return;
+    const g = o.geometry,
+      pos = g.attributes.position;
+    let index = g.index?.array;
+    if (!index) index = Uint32Array.from({ length: pos.count }, (_, i) => i);
+    const kept = [];
+    let dropped = 0;
+    for (let t = 0; t < index.length; t += 3) {
+      let cx = 0,
+        cz = 0,
+        flat = true;
+      for (let k = 0; k < 3; k++) {
+        p[k].fromBufferAttribute(pos, index[t + k]).applyMatrix4(o.matrixWorld);
+        cx += p[k].x / 3;
+        cz += p[k].z / 3;
+        flat &&= Math.abs(p[k].y) < 0.03;
+      }
+      if (!flat && Math.abs(cx) < hx && cz > z0 && cz < z1) dropped++;
+      else kept.push(index[t], index[t + 1], index[t + 2]);
+    }
+    if (!dropped) return;
+    const ng = new THREE.BufferGeometry();
+    for (const [name, attribute] of Object.entries(g.attributes)) ng.setAttribute(name, attribute);
+    ng.setIndex(kept);
+    ng.computeBoundingBox();
+    ng.computeBoundingSphere();
+    o.geometry = ng;
+  });
+}
+// Deck over the old basin either side of the narrow one: the model's own deck material (its tiles fitted to the model's joints,
+// its paint and light), from the game's coping out past the old coping.
+function deckOver(w, root, venue, material, H) {
+  const built = venue.builtBasin,
+    inner = venue.pool.halfX,
+    outer = built.halfX + 0.62,
+    hz = built.halfZ + 0.55;
+  const deck = meshNamed(H.scene, "S_tile_deck_tile");
+  const fit = deck && planarFit(deck, (a, b, c) => Math.abs(a.y) < 0.02 && Math.abs(a.x) > built.halfX + 0.5);
+  // (its vertex colour: the deck floor's own, on average; the material reads one, and black is what a mesh without one shows)
+  const colour = deck?.geometry.attributes.color,
+    dpos = deck?.geometry.attributes.position;
+  let tint = null;
+  if (colour) {
+    const sum = [0, 0, 0, 0],
+      v = new THREE.Vector3();
+    let n = 0;
+    for (let i = 0; i < dpos.count && n < 800; i++) {
+      v.fromBufferAttribute(dpos, i).applyMatrix4(deck.matrixWorld);
+      if (Math.abs(v.y) > 0.02) continue;
+      sum[0] += colour.getX(i);
+      sum[1] += colour.getY(i);
+      sum[2] += colour.getZ(i);
+      sum[3] += colour.itemSize > 3 ? colour.getW(i) : 1;
+      n++;
+    }
+    if (n) tint = sum.map((c) => c / n);
+  }
+  tint ||= [1, 1, 1, 1];
+  for (const side of [-1, 1]) {
+    const x0 = side * inner,
+      x1 = side * outer;
+    const geo = new THREE.PlaneGeometry(Math.abs(x1 - x0), hz * 2);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate((x0 + x1) / 2, 0.004, 0);
+    const pos = geo.attributes.position,
+      uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i),
+        z = pos.getZ(i);
+      if (fit && fit.rms < 0.02)
+        uv.setXY(i, fit.u[0] * x + fit.u[1] * z + fit.u[2], fit.v[0] * x + fit.v[1] * z + fit.v[2]);
+      else uv.setXY(i, x * (fit?.perMetre || 1), z * (fit?.perMetre || 1));
+    }
+    const c = new Float32Array(pos.count * 4);
+    for (let i = 0; i < pos.count; i++) c.set(tint, i * 4);
+    geo.setAttribute("color", new THREE.BufferAttribute(c, 4));
+    const lid = new THREE.Mesh(geo, material("tile_deck_tile"));
+    lid.name = "narrow-pool-deck";
+    lid.receiveShadow = true;
+    w.scene.add(lid);
+    w.liveProps.push(lid); // (its own colours and tiles: never merged into a batch)
+  }
 }
 
 // The fin rack (its table, the crate and the three pairs, Fins_1..3) is baked into the model where it stood until 5 November 2026,

@@ -1,6 +1,6 @@
 // The guided shifts (Phase 1, 19 October 2026; split in two on 5 November 2026, the creator: "let the first level only be assigning
 // swimmers into the swim lanes, and then we have a second level, the third or fourth, for fins… and then also for a cramp. I think
-// that's it for the tutorial"; three since 29 November 2026, each in the Community Pool with its lanes roped off to one or two,
+// that's it for the tutorial"; three since 29 November 2026, each at the Community Pool in a pool one lane wide or two,
 // week.mjs GUIDED). They teach the job by doing it, one short line at a time, instead of a page of rules:
 //   1. the run's first shift (`config.tutorial` 1): one lane and four beginners: send each to the lane, and that is all;
 //   2. from its second shift (`config.tutorial` 3): two lanes, 🐢 beginners and ⚡ Pros: one lane each, or the shift is not passed

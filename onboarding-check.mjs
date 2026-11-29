@@ -88,8 +88,8 @@ const app = readFileSync("dist/app.mjs", "utf8"),
   assert.ok(s.seen.includes(sh.pool) && s.tutorial, "played: seen, and the tutorial done");
 }
 
-// 2) The guided shifts (three since 29 November 2026, week.mjs GUIDED), played through by a script, all at the Community Pool with
-// its lanes roped off: the first one lane and four beginners (select, lane, a few more, the well done; over as soon as the four have
+// 2) The guided shifts (three since 29 November 2026, week.mjs GUIDED), played through by a script, all at the Community Pool in a
+// pool one lane wide, then two: the first one lane and four beginners (select, lane, a few more, the well done; over as soon as the four have
 // gone, three stars); the second two lanes, beginners and Pros (sorted, they pass; mixed, they do not); the third two lanes, fins
 // from the station by the line, the guest to a lane, then a cramp, the ring, the dive, the swim, the climb out and the ring back on
 // its hook. No VIP, Marco, golden guest, incident or big moment in any of them.
@@ -149,9 +149,19 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   assert.equal(s.lanes.length, 1, "one lane");
   assert.equal(s.venue.id, "club");
   assert.deepEqual(s.venue.lanes, [0]);
-  assert.equal(s.venue.pool.halfX, VENUES.club.pool.halfX, "in the same basin");
-  assert.deepEqual(s.venue.blockXs, VENUES.club.lanes, "with the building's three blocks");
-  assert.deepEqual(s.venue.laneRopes, [-1.6, 1.6], "roped off in the middle");
+  // (a pool one lane wide, the creator's "very thin": its walls 0.2 beyond the lane's ropes, a block at its end, as long as the
+  // usual one; the building's own basin kept for the scene to cover, spatial.mjs withLanes)
+  assert.equal(s.venue.pool.halfX, 1.8, "a basin one lane wide");
+  assert.equal(s.venue.pool.halfZ, VENUES.club.pool.halfZ, "as long as the usual one");
+  assert.ok(
+    s.venue.blockXs == null && s.venue.obstacles.filter((o) => o.kind === "block").length === 1,
+    "one block",
+  );
+  assert.equal(s.venue.builtBasin.halfX, VENUES.club.pool.halfX, "the building's basin kept for the scene");
+  assert.ok(
+    s.venue.isDeck(3, 0, 3, 0.3) && !s.venue.isDeck(0.5, 0, 3, 0.3),
+    "deck where the big basin's water was",
+  );
   s.start();
   const tutor = new Tutor(1);
   const tip = () => tutor.update(s, s.events.splice(0));
@@ -212,6 +222,16 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   // The second: two lanes, two speeds. Sorted they pass, at once or slowly; mixed they do not, nor with the Pros in with the
   // beginners; the tips say so, and so does the verdict over a swimmer sent.
   const { shift: sh } = guided(3);
+  {
+    // (a pool two lanes wide: 6.8 m across, a block at each lane's end)
+    const s = new PoolSimulation(sh.tier, 1, { config: sh.config });
+    assert.ok(Math.abs(s.venue.pool.halfX - 3.4) < 1e-9, "a basin two lanes wide");
+    assert.deepEqual(
+      s.venue.obstacles.filter((o) => o.kind === "block").map((o) => o.x),
+      [-1.6, 1.6],
+      "a block at each lane's end",
+    );
+  }
   const play = (lane, { delay = 1.5, seed = 7, tutor = null } = {}) => {
     const s = new PoolSimulation(sh.tier, seed, { config: sh.config });
     s.start();
@@ -706,5 +726,5 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
 }
 
 console.log(
-  "Onboarding checks passed: a card and an easier first visit for every new pool; the three guided shifts played through at the Community Pool roped off (one lane and four beginners, over in under a minute with three stars; two lanes and two speeds, passed sorted and failed mixed, again until passed; two lanes, fins from the station by the line, then a cramp rescue, again until done); the lane choice judged at once; one meaning per key (numbers for places, Z waves, B bar); the main screen without the old map; a calmer HUD; every message in the column on the left, the middle of the view the pool's.",
+  "Onboarding checks passed: a card and an easier first visit for every new pool; the three guided shifts played through at the Community Pool in a pool one lane wide, then two (one lane and four beginners, over in under a minute with three stars; two lanes and two speeds, passed sorted and failed mixed, again until passed; two lanes, fins from the station by the line, then a cramp rescue, again until done); the lane choice judged at once; one meaning per key (numbers for places, Z waves, B bar); the main screen without the old map; a calmer HUD; every message in the column on the left, the middle of the view the pool's.",
 );

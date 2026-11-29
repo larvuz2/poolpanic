@@ -530,7 +530,7 @@ export class PoolSimulation extends ChaosController {
     // (a co-op crew of two or three plays the same shift with more of everything: crew.mjs)
     const crew = Array.isArray(options.crew) && options.crew.length ? normalCrew(options.crew) : ["waters"];
     const config = crewConfig(booking ? applyBooking(base, booking) : base, crew.length);
-    // (a guided shift's pool has one lane or two, roped off in the middle of the usual basin: `config.lanes`, spatial.mjs withLanes)
+    // (a guided shift's pool is one lane wide or two, in the usual building: `config.lanes`, spatial.mjs withLanes)
     const venue =
       typeof options.venue === "object"
         ? options.venue

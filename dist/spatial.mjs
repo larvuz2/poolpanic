@@ -467,10 +467,12 @@ function makeVenue(spec) {
 }
 
 // The guided shifts' pools (29 November 2026, the creator: "let's start on same venue but with a pool of only 1 lane so it's easy
-// to understand… then level 2 a pool of two lanes"): the same building and basin (the Community Pool dressed as the Harbourside
-// keeps its model, its blocks and its water), with fewer lanes roped off in the middle of it, one or two. A shift asks for one with
-// `config.lanes` (sim.mjs); without it nothing changes. The starting blocks stay where the basin has them (`blockXs`: the model's
-// three, and the coach still walks round them), and the lane ropes run along the lanes' own edges (`laneRopes`, scene/pool.mjs).
+// to understand… then level 2 a pool of two lanes"; and the same day: "I need to visually see a pool of only a one lane width, very
+// thin… then 2 lane"): the same building (the Community Pool dressed as the Harbourside) round a basin as wide as its lanes, one
+// or two, its walls 0.2 beyond the outer ropes as every lane pool's (3.6 m across for one lane, 6.8 for two), as long as the
+// usual one, the starting blocks at the lanes' ends. `builtBasin` is the basin the building has, which the scene covers with deck
+// round the narrow one (scene/harbourside.mjs; the classic Community Pool is built from the plan, so it is narrow by itself). A
+// shift asks for one with `config.lanes` (sim.mjs); without it nothing changes.
 export const LANE_SETS = { 1: [0], 2: [-1.6, 1.6] };
 const laneVariants = new Map();
 export function withLanes(venue, count) {
@@ -483,9 +485,7 @@ export function withLanes(venue, count) {
       makeVenue({
         ...venue,
         lanes,
-        basin: { halfX: venue.pool.halfX },
-        blockXs: venue.blockXs || venue.lanes,
-        laneRopes: [...new Set(lanes.flatMap((x) => [x - 1.6, x + 1.6]))].sort((a, b) => a - b),
+        builtBasin: venue.builtBasin || { halfX: venue.pool.halfX, halfZ: venue.pool.halfZ },
       }),
     );
   return laneVariants.get(key);
