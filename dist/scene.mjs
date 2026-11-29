@@ -45,7 +45,7 @@ import { buildDive } from "./scene/dive.mjs";
 import { divePose } from "./scene/dive-view.mjs";
 import { onsenPose } from "./scene/onsen-view.mjs";
 import { SOAK } from "./onsen.mjs";
-import { propModel } from "./scene/prop-models.mjs";
+import { carriedModel, propModel } from "./scene/prop-models.mjs";
 import { roofPose, roofFloorAt } from "./scene/roof-view.mjs";
 import { surfaceAt } from "./waves.mjs";
 import { seatState, seated, syncWheelchairs, clearWheelchairs } from "./scene/senior-view.mjs";
@@ -66,7 +66,14 @@ import {
   liftClassic,
 } from "./scene/coach-model.mjs";
 import { attachSwimmerModel, dropSwimmerModel, setQueasy } from "./scene/swimmer-models.mjs";
-import { finsObject, lifeRingObject, skimmerObject, pooObject, bucket } from "./scene/props.mjs";
+import {
+  finsObject,
+  lifeRingObject,
+  skimmerObject,
+  pooObject,
+  bucket,
+  gogglesObject,
+} from "./scene/props.mjs";
 import { IncidentView } from "./scene/incident-view.mjs";
 import { annoyPose } from "./scene/karen-view.mjs";
 import { readTuning } from "./tuning.mjs";
@@ -1649,30 +1656,51 @@ export class PoolWorld extends SceneKit {
     }
   }
 
-  // A fresh model of a carried item (the third-person coach and the Coach Cam hands each hold their own).
+  // A fresh model of a carried item (the third-person coach and the Coach Cam hands each hold their own): its Meshy model
+  // (29 November 2026, prop-models.mjs `carriedModel`) in the place and at the size of the code-built item, which stands in.
   carryObject(kind) {
     const item = this.incidentView.carryModel(kind);
     if (item) return item;
-    const g = new THREE.Group();
+    const old = (build) => {
+      const g = new THREE.Group();
+      build(g);
+      return g;
+    };
     if (kind === "fins" && (this.venue.river || this.venue.waves)) {
       // A tube, held on edge.
-      const tube = tubeObject(this, 0, 0.72);
+      const g = new THREE.Group();
+      const tube = carriedModel("carry-tube", tubeObject(this, 0, 0.72));
       tube.rotation.set(0, 0, Math.PI / 2);
       g.add(tube);
-    } else if (kind === "fins") g.add(finsObject(this));
-    else if (kind === "lifering") g.add(lifeRingObject(this));
-    else if (kind === "skimmer") g.add(skimmerObject(this));
-    else if (kind === "chlorine") bucket(this, 0, 0, 0, g);
-    else if (kind === "relief") {
-      this.cyl(0.12, 0.12, 0.36, 0x78c7ce, 0, 0, 0, g);
-      this.cyl(0.08, 0.11, 0.1, 0xf9f2cf, 0, 0.24, 0, g);
-    } else if (kind === "goggles") {
-      this.box(0.44, 0.12, 0.14, COLORS.navy, 0, 0, 0, 0.03, g);
-      for (const x of [-0.12, 0.12]) this.box(0.15, 0.1, 0.03, 0xbfe8db, x, 0, 0.08, 0.02, g);
-    } else if (kind === "tray") {
+      return g;
+    }
+    if (kind === "fins") return carriedModel("carry-fins", finsObject(this));
+    if (kind === "lifering") return carriedModel("carry-lifering", lifeRingObject(this));
+    if (kind === "skimmer") {
+      const skimmer = skimmerObject(this);
+      return carriedModel("carry-skimmer", skimmer, [skimmer.getObjectByName("caught-waste")]);
+    }
+    if (kind === "chlorine")
+      return carriedModel(
+        "carry-chlorine",
+        old((g) => bucket(this, 0, 0, 0, g)),
+      );
+    if (kind === "relief")
+      return carriedModel(
+        "carry-relief",
+        old((g) => {
+          this.cyl(0.12, 0.12, 0.36, 0x78c7ce, 0, 0, 0, g);
+          this.cyl(0.08, 0.11, 0.1, 0xf9f2cf, 0, 0.24, 0, g);
+        }),
+      );
+    if (kind === "goggles") return carriedModel("carry-goggles", gogglesObject(this));
+    if (kind === "tray") {
       // The bar's tray (29 November 2026: held up over his head it is seen): round and silver, a margarita on it for each one
       // still to serve (`c.tray`, syncOneCoach).
-      this.cyl(0.25, 0.23, 0.03, 0xc9d3d8, 0, 0, 0, g, 20);
+      const g = carriedModel(
+        "carry-tray",
+        old((t) => this.cyl(0.25, 0.23, 0.03, 0xc9d3d8, 0, 0, 0, t, 20)),
+      );
       for (let i = 0; i < 3; i++) {
         const glass = propModel("margarita", { height: 0.18 }, (st) =>
           this.cyl(0.08, 0.02, 0.12, 0xe8f2b0, 0, 0.1, 0, st, 10),
@@ -1681,8 +1709,9 @@ export class PoolWorld extends SceneKit {
         glass.position.set(Math.cos(i * 2.09) * 0.13, 0.015, Math.sin(i * 2.09) * 0.13);
         g.add(glass);
       }
-    } else return null;
-    return g;
+      return g;
+    }
+    return null;
   }
   // Something happened to the coach (app.mjs passes the shift's events): a new incident startles him, a save relieves
   // him, something gone wrong dismays him. His face and his Startle clip read these (syncCoach).
@@ -1960,16 +1989,11 @@ export class PoolWorld extends SceneKit {
       dropIds.add(f.id);
       if (!this.drops.has(f.id)) {
         const tube = f.type === "fins" && (this.venue.river || this.venue.waves);
-        const g = tube
-          ? tubeObject(this, f.id, 0.9)
-          : f.type === "fins"
-            ? finsObject(this)
-            : new THREE.Group();
-        if (f.type === "goggles") {
-          this.box(0.45, 0.1, 0.13, COLORS.navy, 0, 0, 0, 0.04, g);
-          this.box(0.14, 0.11, 0.02, COLORS.blue, -0.12, 0, 0.08, 0.01, g);
-          this.box(0.14, 0.11, 0.02, COLORS.blue, 0.12, 0, 0.08, 0.01, g);
-        }
+        // (what the coach picks up looks as it will in his hands: the carried items' models, prop-models.mjs)
+        const g = new THREE.Group();
+        if (tube) g.add(tubeObject(this, f.id, 0.9));
+        else if (f.type === "fins") g.add(carriedModel("carry-fins", finsObject(this)));
+        else if (f.type === "goggles") g.add(carriedModel("carry-goggles", gogglesObject(this, COLORS.blue)));
         g.position.set(f.x, 0.08, f.z);
         if (!tube) {
           g.rotation.x = -Math.PI / 2;
@@ -2572,11 +2596,9 @@ export class PoolWorld extends SceneKit {
         ? propModel("margarita", { height: 0.22 }, (s) =>
             this.cyl(0.08, 0.02, 0.12, 0xe8f2b0, 0, 0.1, 0, s, 10),
           )
-        : item === "fins" && (this.venue.river || this.venue.waves)
-          ? tubeObject(this, 1, 0.7)
-          : item === "fins"
-            ? finsObject(this)
-            : new THREE.Group();
+        : item === "fins"
+          ? this.carryObject("fins")
+          : new THREE.Group();
     if (item !== "fins" && item !== "margarita")
       this.ball(
         0.15,

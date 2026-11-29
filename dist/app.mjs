@@ -1,4 +1,4 @@
-import { loadProp } from "./scene/prop-models.mjs";
+import { loadProp, CARRY_PROPS } from "./scene/prop-models.mjs";
 import { screenMovement } from "./spatial.mjs";
 import {
   normalizeRecords,
@@ -5421,6 +5421,9 @@ try {
   if (!tuning.has("nomodels")) loadDog();
   // (the fin station every pool puts by its pool's lower-left corner, the classic table until it has loaded: scene/fin-station.mjs)
   if (!tuning.has("nomodels")) loadFinStation();
+  // (what the coaches carry, behind the menu too: thirteen small Meshy models, scene/prop-models.mjs CARRY_PROPS; the code-built
+  // items stand in until they are in, and for ?nomodels)
+  if (!tuning.has("nomodels")) for (const name of CARRY_PROPS) loadProp(name);
   if (swimmersLoading && waitForSwimmers) fetching.push(swimmersLoading);
   // The Community Pool as the Harbourside (scene/harbourside.mjs): a few MB, behind the menu like the swimmers; the classic pool
   // stands in until it is in (and for ?nomodels, the crash hunt's switch for every model). START waits for it with the swimmers.

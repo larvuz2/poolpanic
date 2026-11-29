@@ -1,5 +1,6 @@
 // Furniture and equipment builders. Positions come from the venue so meshes, hit volumes and collision
 // proxies agree. Each builder adds to the world scene and registers labels/clickables where needed.
+import { carriedModel } from "./prop-models.mjs";
 import { THREE, COLORS } from "./kit.mjs";
 import { woodTexture } from "./textures.mjs";
 import { dressFish } from "./fish-model.mjs";
@@ -203,6 +204,15 @@ export function finsObject(w, color = COLORS.yellow) {
   return g;
 }
 
+// Swimming goggles: the strap's bar and two lenses (carried, left on the deck, in the dog's mouth: the stand-in of their model,
+// scene.mjs carryObject).
+export function gogglesObject(w, lens = 0xbfe8db) {
+  const g = new THREE.Group();
+  w.box(0.44, 0.12, 0.14, COLORS.navy, 0, 0, 0, 0.03, g);
+  for (const x of [-0.12, 0.12]) w.box(0.15, 0.1, 0.03, lens, x, 0, 0.08, 0.02, g);
+  return g;
+}
+
 export function bucket(w, x, y, z, parent, color = COLORS.yellow) {
   const g = w.group(x, y, z, parent);
   w.cyl(0.28, 0.21, 0.38, color, 0, 0, 0, g);
@@ -292,7 +302,8 @@ export function rescueStations(w, venue, { mounts = true } = {}) {
       w.rod([0, 2.3, -0.12], [0, 2.3, 0.13], 0.055, COLORS.navy, mount);
       w.textPlane("LIFE RING", 1.65, 0.32, "#fff1ce", "#245c63", 0, 2.72, 0.04, mount, 45);
     }
-    const model = lifeRingObject(w);
+    // (the ring the coach takes, throws and hauls back: its model, prop-models.mjs `carriedModel`)
+    const model = carriedModel("carry-lifering", lifeRingObject(w));
     model.position.set(p.x, 1.65, p.z);
     model.rotation.y = p.angle;
     w.scene.add(model);
@@ -380,7 +391,7 @@ export function sanitationCorner(w, venue, { board = true, bin = true } = {}) {
   if (board) w.box(0.16, 1.25, 3.9, 0x174752, wallX, 1.75, r.z, 0.07, g);
   for (const z of [r.z - 1, r.z + 1])
     w.rod([wallX + 0.15, 1.8, z], [wallX + 0.65, 1.8, z], 0.07, 0xe5ba57, g);
-  w.skimmerRack = skimmerObject(w);
+  w.skimmerRack = carriedModel("carry-skimmer", skimmerObject(w)); // (as the coach will hold it)
   w.skimmerRack.position.set(wallX + 0.55, 1.85, r.z - 1.5);
   g.add(w.skimmerRack);
   if (board) {
@@ -505,7 +516,7 @@ export function fishNetHook(w, p, { board = true } = {}) {
   if (board) w.box(1.4, 2.8, 0.13, 0x2c6f5c, 0, 1.45, -0.18, 0.09, g);
   for (const y of [1.25, 2.35]) w.rod([0, y, -0.12], [0, y, 0.16], 0.05, 0xe5ba57, g);
   if (board) w.textPlane("FISH NET", 1.4, 0.32, "#e9f7d6", "#245c4a", 0, 3.05, 0.04, g, 45);
-  w.fishNetRack = fishNetObject(w);
+  w.fishNetRack = carriedModel("carry-fishnet", fishNetObject(w)); // (as the coach will hold it)
   w.fishNetRack.position.set(p.x + Math.sin(p.angle) * 0.2, 0.55, p.z + Math.cos(p.angle) * 0.2);
   w.fishNetRack.rotation.set(-Math.PI / 2, 0, 0);
   w.fishNetRack.rotation.y = p.angle;
@@ -582,7 +593,7 @@ export function flashlightHolder(w, p, { post = true, at = null } = {}) {
     w.cyl(0.06, 0.06, 1.1, COLORS.navy, 0, 0.55, 0, g, 8);
     w.box(0.4, 0.12, 0.3, COLORS.navy, 0, 1.1, 0, 0.03, g);
   }
-  w.flashlightRack = flashlightObject(w);
+  w.flashlightRack = carriedModel("carry-flashlight", flashlightObject(w)); // (as the coach will hold it)
   w.flashlightRack.position.set(at?.x ?? p.x, at?.y ?? 1.24, at?.z ?? p.z);
   w.flashlightRack.rotation.y = -Math.PI / 2;
   w.scene.add(w.flashlightRack);
@@ -652,7 +663,7 @@ export function medkitCabinet(w, p, { cabinet = true } = {}) {
     w.box(0.16, 0.52, 0.04, 0xe0513f, 0, 1.75, 0.271, 0.01, g);
     w.textPlane("MEDIC", 1.2, 0.26, "#fff6ea", "#c2412f", 0, 1.3, 0.26, g, 44);
   }
-  w.medkitRack = medkitObject(w);
+  w.medkitRack = carriedModel("carry-medkit", medkitObject(w)); // (as the coach will hold it)
   w.medkitRack.position.set(p.x - 0.1, 0.95, p.z);
   w.medkitRack.rotation.y = Math.PI / 2;
   w.scene.add(w.medkitRack);

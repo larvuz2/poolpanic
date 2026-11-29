@@ -1057,6 +1057,31 @@ The coach is Coach Waters, a Meshy-generated character (about 10k triangles, 24 
   clip in all six files with IdleScan's tracks), `rig-check.mjs` (the clip stands on the floor like every clip). Seen in
   Chromium with software drawing on all six coaches (fins, the ring, a pole; standing and running) and with Coach Waters in a
   shift with every real item; not yet on the creator's machines.
+- **What he carries is a model of its own (29 November 2026,** the creator: "you're adding old assets… Those are not the fins that
+  we have… make one for the mop and for all of the assets… generated from Meshy or one of those. Very well optimized. I don't want
+  heavy assets"). The thirteen things a coach carries were built from boxes and cylinders in code; each is now a model, drawn
+  first by GPT Image 2.5 on fal in the game's chunky toy style (from a line naming the item, its colours as the old one's: the
+  yellow fins with teal foot pockets, the orange ring with white bands, the red kit with its white cross…) and made 3D by Meshy 7.1
+  (image-to-3D, about 3,000 triangles, a base colour texture, no PBR). `tools/carry_props.sh RAW_DIR` turns each Meshy file into
+  the pose of the item it replaces (`tools/carry_props.py`: a root node, the mesh untouched; the turns are in the script),
+  makes its texture a 512 JPEG and quantizes it (gltfpack), into `dist/assets/props/carry-<item>.glb`: 95 to 180 KB each, 1.7 MB
+  in all (the raw Meshy files, 2 MB each with 2,048 textures, are not kept). In the game (`dist/scene/prop-models.mjs`,
+  `CARRY_PROPS`, `carriedModel`) each model takes the place and size of the code-built item, its box's middle where that one's was
+  and its longest side as long, so every hold (the ring ahead in the water, the mop's head on the floor, the poles reaching
+  forward, the torch's glow at its lens) and the overhead fit above work as they did; the code-built item stays as its stand-in
+  until the model is in, and for good with `?nomodels` and in the checks (nothing asked the model to load). What the game shows
+  or hides on an item is kept outside the stand-in: the fish in the net, the skimmer's catch, the tray's margaritas, the torch's
+  glow. The models load behind the menu (app.mjs) and a shift's warm-up draws one of each (incident-view.mjs `warmCast`), so the
+  first pickup sends nothing to the graphics card. The same model is the item wherever it is handled: in the coach's hands and
+  the Coach Cam's (the net turned to reach away), on its rack (the flashlight, the medkit, the fish net, the skimmer, the mop in
+  its bucket), the life rings on their mounts, thrown and hauled, the fins and goggles a guest left on the deck, the fins
+  flying to a guest, and what the dog runs off with. Not changed: the fin station's own fins (its model), the guests' tubes at
+  the river and the waves (their colours tell them apart), the treats on Senior Aqua Fit's and the resort's tables. The
+  **Coach Carry Bench** artifact holds these models over each coach's head for the creator to place them coach by coach; what
+  is saved there becomes the game's numbers. Check: `carry-props-check.mjs` (each file there, under 250 KB and 4,000 triangles,
+  quantized, a JPEG picture; the fit's middle and longest side, the stand-in hidden, what is kept outside it, the code-built item
+  alone when nothing asked for the model). Seen in Chromium with software drawing (each model rendered from three sides, and
+  every item over Coach Waters' head in a shift); not yet on the creator's machines.
 - `dist/scene/coach-model.mjs` is pure view code and `coach-model-check.mjs` covers it. The GLB comes from `tools/blender` (`smooth_joints.py`, `game_export.py`, then `ground_clips.py`, which stands his clips on the floor); replacing `dist/assets/coach-panic.glb` replaces him in both the game and the viewer.
 
 ## The swimmers' models
@@ -2931,7 +2956,7 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/map.mjs` | The map's DOM layer: buttons, tags, coach, clouds and reveal, driven by the campaign state |
 | `dist/audio.mjs`, `dist/audio-files.mjs` | Procedural music and effects; the list of recorded sounds that replace placeholders (Karen's voice) |
 | `dist/sound-mix.mjs` | The mix's tables: buses, snapshots, ducking, voice limits, placement, each venue's room, ambience bed and floor, footsteps, the coaches' voices ("Sound engineering") |
-| `dist/scene/kids.mjs`, `dist/scene/wet-view.mjs`, `dist/scene/prop-models.mjs` | The Kids Pool's builder (the park, the fence and gate, the slide, the floating toys); the wet spots and the mop bucket on screen; small props as models (the mop, its bucket, the duck, the swim ring, and Senior Aqua Fit's wheelchair, hoist, armchair, monstera, tea trolley, gramophone and lounger: Tripo meshes shrunk by `tools/glb_shrink.py`, with a stand-in until they load) |
+| `dist/scene/kids.mjs`, `dist/scene/wet-view.mjs`, `dist/scene/prop-models.mjs` | The Kids Pool's builder (the park, the fence and gate, the slide, the floating toys); the wet spots and the mop bucket on screen; small props as models (the mop's bucket, the duck, the swim ring, and Senior Aqua Fit's wheelchair, hoist, armchair, monstera, tea trolley, gramophone and lounger: Tripo meshes shrunk by `tools/glb_shrink.py`, with a stand-in until they load; and the thirteen carried items, Meshy models by `tools/carry_props.sh`, `carriedModel`) |
 | `dist/scene/wave.mjs`, `dist/scene/wave-view.mjs` | The Wave Pool's builder (the beach and the mosaic in one bed, the basin walls, the water moved by the simulation's crests, the wave house with its chambers, mural, sign, LED board and lighthouse beacons, the beach dressing, the tube hut, the Surf Shack and surf rack, the walls and the surf gate; the water as the lane for picking); the bathers on screen (`wavePose`: standing, treading, in a tube, woozy, under; `syncLostTubes`) |
 | `dist/scene/dive.mjs`, `dist/scene/dive-view.mjs` | The Jumping Pool's builder (the lawn, the deep pool, the two stations: the springboards, platforms, stairs and plates; the hot tub and the spa corner; the hedges, trees, sunbeds, clubhouse and gates; a highlight and a click target for each height and the tub) and its cast (`divePose`: the line, the stairs, the edge, the flight with its spin, the entry, the tub; the landing rings, the springboard's bend, the steam) |
 | `dist/scene/onsen.mjs`, `dist/scene/onsen-view.mjs` | The Mountain Hot Springs' builder (the snowfield and drifts, the icy terrace and its snow mask, the basins, the water shader, the rim stones and boulders, the bathhouse, the lanterns, the bamboo spout, the cedars and firs, the mountains, the steam and the snowfall, a highlight and a click target for each spring) and its cast (`onsenPose`: guests sitting to the shoulders, wading, panicking; the snow monkeys, `loadMonkey`, their clips and stand-in) |

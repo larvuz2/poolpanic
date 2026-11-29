@@ -320,7 +320,10 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 - **A coach on his feet holds up what he carries over his head with both arms, twice its size** (29 November 2026, the creator's:
   "both arms straight up and item is above head"): every coach's file has CarryUp (`tools/blender/carry_up_clip.py`), laid over
   the arms of whatever clip plays (`lift`, `liftCarry` in `dist/scene/coach-model.mjs`); a new coach gets it too. Not in the
-  water, at a job or sliding on ice (README "Coach Waters — the coach's model").
+  water, at a job or sliding on ice (README "Coach Waters — the coach's model"). **What a coach carries is a Meshy model**, light (about 3,000
+  triangles, a 512 texture: `tools/carry_props.sh`, `dist/assets/props/carry-*.glb`), in the place of the code-built item, which
+  stands in (`carriedModel` in `dist/scene/prop-models.mjs`, 29 November 2026, the creator's: "generated from Meshy… Very well
+  optimized"); a new carried item gets one too, the same on its rack as in the hands.
 - **The coach swimming with the life ring plays SwimRing, never Swim or Run**: both arms held out still ahead of him round the ring, only the legs
   kick. It is the coach's alone and only while he holds the ring in the water (the dive included); the creator asked for this and wants it
   remembered (`CoachRig.update`, `coach-model-check.mjs`, `rig-check.mjs`).

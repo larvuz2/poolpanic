@@ -2,15 +2,20 @@
 // with the mop in it while it is not in the coach's hands; a wet spot is a glossy blue patch on the deck with a rim of light that
 // breathes so it is seen, and it goes the moment it is mopped.
 import { THREE } from "./kit.mjs";
-import { propModel } from "./prop-models.mjs";
+import { carriedModel, propModel } from "./prop-models.mjs";
 import { stationHit } from "./props.mjs";
 
 const BUCKET = 0xf2c230,
   HANDLE = 0xc98a3c,
   STRANDS = 0xf4f1e6;
 
-// The mop: a wooden handle and a head of white strands, 1.5 m. The Tripo model replaces the stand-in when it has loaded.
+// The mop: its Meshy model (29 November 2026, prop-models.mjs `carriedModel`), the same in its bucket and in the coach's hands,
+// where the Tripo one stood; that one (a wooden handle and a head of white strands, 1.5 m, its own stand-in until it has loaded)
+// stands in for it.
 export function mopObject(w) {
+  return carriedModel("carry-mop", tripoMop(w));
+}
+function tripoMop(w) {
   return propModel("mop", { height: 1.5 }, (g) => {
     w.cyl(0.025, 0.025, 1.3, HANDLE, 0, 0.85, 0, g, 8);
     for (let i = 0; i < 10; i++) {

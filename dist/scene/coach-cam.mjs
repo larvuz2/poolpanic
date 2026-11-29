@@ -6,6 +6,7 @@
 // Pure view code: it reads simulation state and never changes it (the app mirrors `yaw` into the coach).
 import { THREE } from "./kit.mjs";
 import { fishObject } from "./props.mjs";
+import { carriedModel } from "./prop-models.mjs";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -591,7 +592,8 @@ export class CoachCam {
     fish.rotation.y = Math.PI / 2;
     fish.visible = false;
     g.add(fish);
-    return g;
+    // (the net's model in its place, turned to reach away: prop-models.mjs `carriedModel`)
+    return carriedModel("carry-fishnet", g, [fish], Math.PI);
   }
 
   // The hands share the pool's light: dim in a blackout, lit by the flashlight they hold.
