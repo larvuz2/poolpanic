@@ -858,14 +858,19 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
   3.6 m across for one lane, 6.8 for two, as long as the usual one, a starting block at each lane's end; the pool's glowing places
   follow). Until the same evening the lanes were roped off in the middle of the usual basin; the creator: "I need to visually see
   a pool of only a one lane width, very thin… then 2 lane". The simulation's basin is the narrow one (the deck where the big
-  basin's water was, the walks round it, the ladders, the blocks); on screen, in the Harbourside (`buildHarbourside`), the model's
-  basin is taken out of that world's copy (its mosaic hidden; of every other mesh the triangles over the old basin, all but the
-  deck's flat floor, its ladders, blocks, posts, coping lip, lights and lines, `clearBasin`, the mesh given a geometry of its own
-  with the same attributes and a shorter index, so every other shift's model is untouched), the game draws the narrow basin in
-  the model's look (`narrowBasin`: `buildPool` with the model's mosaic at the model's tile size, navy lines and band, steel
-  ladders, cream coping, blocks and posts), deck is laid either side of it in the model's own deck material (`deckOver`: its
-  tiles fitted to the model's joints from the model's own UVs, its colour, paint and light; never batched), and the floor's baked
-  shading is cleared over the old basin, whose edge was baked into it (`clearFloorAO`). The classic Community Pool (`?nomodels`,
+  basin's water was, the walks round it, the ladders, the blocks); on screen, in the Harbourside (`buildHarbourside`), the game draws the narrow
+  basin in the model's look (`narrowBasin`: `buildPool` with the model's mosaic at the model's tile size, navy lines and band,
+  blocks at the lanes, no coping, ladders or posts of its own) and the model's own surround is brought in round it, in that
+  world's copy only (`warpBasin`; the creator, the same night: "There are some tiles that surround the pool and should be at the
+  very edge of the pools… you need to adjust the white and blue mosaics and tiles so they are surrounding current pool"): the
+  model's mosaic basin is hidden; everything along its long sides (the cream coping, the blue tile band, the grates, the white
+  strip, the ladders, the flag posts, the waterline's tiles and lip, the lights under the water) slides in by the width the pool
+  lost, as it is; the same strips along the ends are shortened to the narrow width, their tiles laid again at their own size
+  (the model's tiles are mapped flat from above: `planarFit`); the deck, a few large triangles round a hole the size of the
+  basin, has its hole brought in with them and covers the rest by itself, its tiles at their joints; what the narrow pool does
+  not have (the blocks at the old lanes, the floor's lines, the ropes' anchors, the end walls' targets) is cut. A mesh that
+  changes gets a geometry of its own (its positions and UVs copied, the rest shared), so every other shift's model is untouched,
+  and the floor's baked shading is cleared over the old basin, whose edge was baked into it (`clearFloorAO`). The classic Community Pool (`?nomodels`,
   before the model is in) is built from the plan and is narrow by itself. Seen in Chromium with software drawing, all three
   lessons (and the classic one); `harbourside-check.mjs` and `onboarding-check.mjs` pin it. Each has its own few guests (`config.arrivals`, the
   types and the seconds they come at), is over as soon as the last of them has gone (`config.endWhenDone`), and has no VIP, Marco,
