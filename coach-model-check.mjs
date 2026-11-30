@@ -1,7 +1,7 @@
 // Coach Waters in the game (scene/coach-model.mjs): which coach is chosen, the walk in while the countdown runs, the rules
 // that pick the clip (SwimRing, with the arms held out round the life ring, whenever he swims with it), and swapping the model in and
 // out of the scene (with stand-ins for the model and its clips).
-import { CARRY_PLACES, REF_HEADROOM } from "./dist/scene/carry-places.mjs";
+import { CARRY_PLACES } from "./dist/scene/carry-places.mjs";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import * as THREE from "./dist/assets/three.module.js";
@@ -505,21 +505,18 @@ assert.ok(
   assert.ok(v.carry.position.y > hand.y, "above the hands");
   assert.ok(v.carry.position.y > 1.35 + v.rig.lift.crown - 0.1 - 1e-6, "and over the top of the head");
   assert.ok(Math.abs(v.carry.position.x) < 0.25, "between them");
-  // (where the creator placed it on Coach Waters, carry-places.mjs: from this coach's hands' midpoint, raised by however much
-  // higher his head stands over his hands than Waters' does, turned and sized as placed)
+  // (where the creator placed it on this coach, or else on Coach Waters, carry-places.mjs: from this coach's hands' midpoint,
+  // turned and sized as placed, exactly)
   const placed = (kind) => {
     const own = CARRY_PLACES[v.look]?.[kind],
       P = own || CARRY_PLACES.waters[kind],
       l = new THREE.Vector3(),
-      r = new THREE.Vector3(),
-      top = new THREE.Vector3();
+      r = new THREE.Vector3();
     v.model.getObjectByName("LeftHand").getWorldPosition(l);
     v.model.getObjectByName("RightHand").getWorldPosition(r);
     const mid = v.root.worldToLocal(l.add(r).multiplyScalar(0.5));
-    v.root.worldToLocal(v.rig.lift.head.getWorldPosition(top));
-    const raise = own ? 0 : Math.max(0, top.y + v.rig.lift.crown - mid.y - REF_HEADROOM);
     assert.ok(
-      v.carry.position.distanceTo(new THREE.Vector3(mid.x + P.x, mid.y + P.y + raise, mid.z + P.z)) < 1e-6,
+      v.carry.position.distanceTo(new THREE.Vector3(mid.x + P.x, mid.y + P.y, mid.z + P.z)) < 1e-6,
       kind + ": where it was placed",
     );
     assert.ok(Math.abs(v.carry.scale.x - P.s) < 1e-6, kind + ": its placed size");
@@ -532,13 +529,17 @@ assert.ok(
   s2.coach.carry = "flashlight";
   frame(20);
   placed("flashlight");
-  // (a coach with no placement of his own for an item takes Waters', raised over a higher head)
-  const look = v.look;
+  // (the skimmer the same on every coach as on Waters, the creator's; and a coach with no placement of his own takes Waters')
+  for (const [coach, places] of Object.entries(CARRY_PLACES))
+    assert.deepEqual(places.skimmer, CARRY_PLACES.waters.skimmer, coach + "'s skimmer is Waters'");
+  const look = v.look,
+    lent = CARRY_PLACES.brooks.skimmer;
   v.look = "brooks";
-  assert.ok(!CARRY_PLACES.brooks.skimmer && CARRY_PLACES.waters.skimmer, "Brooks has no skimmer of his own");
+  delete CARRY_PLACES.brooks.skimmer;
   s2.coach.carry = "skimmer";
   frame(20);
   placed("skimmer");
+  CARRY_PLACES.brooks.skimmer = lent;
   v.look = look;
   s2.coach.carry = "fins";
   frame(20);

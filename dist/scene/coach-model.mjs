@@ -13,7 +13,7 @@
 // In trouble (21 October 2026): Startle (one shot) when a new incident starts and he is standing, Haul while a heavy job is in
 // his hands (a guest hauled back, a lounger straightened, a guest helped out, a breaker reset), FreakOut when he stands still
 // while something urgent goes unanswered. His face (coach-face.mjs) is posed after the clips, every frame.
-import { CARRY_PLACES, REF_HEADROOM } from "./carry-places.mjs";
+import { CARRY_PLACES } from "./carry-places.mjs";
 import { THREE } from "./kit.mjs";
 import { CoachFace, coachMood } from "./coach-face.mjs";
 
@@ -133,9 +133,9 @@ function fitOverhead(carry) {
 }
 // The carried item (`u.carry`, posed for the chest by the scene this frame) moved up over the head between the raised hands,
 // as far as the arms are up (after `rig.update`): where the creator placed it on this coach in the Coach Carry Bench
-// (carry-places.mjs, from his own hands), or else where they placed it on Coach Waters (raised by however much higher this
-// coach's head stands over his hands), or, for an item not placed, twice its size with its underside at the fingertips
-// (fitOverhead). Render only.
+// (carry-places.mjs, from his own hands), or else exactly where they placed it on Coach Waters (the creator: "the exact same
+// settings as waters"), or, for an item not placed, twice its size with its underside at the fingertips (fitOverhead). Render
+// only.
 // (each placement's turn, made once)
 const PLACE_TURNS = new Map();
 for (const places of Object.values(CARRY_PLACES))
@@ -154,7 +154,7 @@ export function liftCarry(u, rig) {
   const w = rig.lifted;
   if (!(w > 0) || !rig.lift || !u.carry.visible || !u.carry.children.length) return;
   const e = w * w * (3 - 2 * w);
-  // (this coach's own placement, or Coach Waters', raised over a higher head)
+  // (this coach's own placement, or else Coach Waters', exactly)
   const placeKey = u.carryPlace ?? u.carryKind,
     own = CARRY_PLACES[u.look || "waters"]?.[placeKey],
     place = own || CARRY_PLACES.waters?.[placeKey];
@@ -163,12 +163,7 @@ export function liftCarry(u, rig) {
     left.getWorldPosition(_a);
     right.getWorldPosition(_b);
     u.root.worldToLocal(_a.add(_b).multiplyScalar(0.5));
-    let raise = 0;
-    if (!own && rig.lift.head) {
-      u.root.worldToLocal(rig.lift.head.getWorldPosition(_h));
-      raise = Math.max(0, _h.y + rig.lift.crown - _a.y - REF_HEADROOM);
-    }
-    _b.set(_a.x + place.x, _a.y + place.y + raise, _a.z + place.z);
+    _b.set(_a.x + place.x, _a.y + place.y, _a.z + place.z);
     const size = u.carry.scale.x * (1 + (place.s - 1) * e);
     u.carry.position.lerp(_b, e);
     u.carry.quaternion.slerp(PLACE_TURNS.get(place), e);

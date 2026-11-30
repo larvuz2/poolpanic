@@ -1129,10 +1129,10 @@ The coach is Coach Waters, a Meshy-generated character (about 10k triangles, 24 
   in degrees (Euler XYZ) and a size times the game's (the fins 1.5 times, the life ring three quarters, the tray, the kit and
   the flashlight bigger, the net small and lying across, the mop across with its head to his left). Only what they placed goes
   in. `liftCarry` puts each there from the coach's own hands, turned and sized as placed, easing in as the arms go up; an item a
-  coach has no placement for takes Waters' (the skimmer, placed on him alone), raised only where the coach's head stands higher
-  over the hands than Waters' cap does (`REF_HEADROOM`, 4 cm: Rivers' hair by 11 cm, Fontaine's afro by 14, measured in each
-  file's CarryUp pose), and an item nobody placed (the river's and the waves' tube, but for Fontaine's) the game's own
-  (`fitOverhead`, above), as does the classic coach. To change one: place it in the bench, Save, read the collection with
+  coach has no placement for takes Waters', exactly, and an item nobody placed (the river's and the waves' tube, but for
+  Fontaine's) the game's own (`fitOverhead`, above), as does the classic coach. The skimmer is Waters' on every coach (the
+  creator: "make sure the skimmer for all coaches is the exact same settings as waters!"; written into every coach's saved
+  placements in the bench too, so the bench shows it). To change one: place it in the bench, Save, read the collection with
   ArtifactData into files and run the tool. `coach-model-check.mjs` pins the placement, turn and size, and Waters' for a coach
   without one. Seen in Chromium with software drawing: every coach holding every item in a shift (a grid of 78 pictures).
 - `dist/scene/coach-model.mjs` is pure view code and `coach-model-check.mjs` covers it. The GLB comes from `tools/blender` (`smooth_joints.py`, `game_export.py`, then `ground_clips.py`, which stands his clips on the floor); replacing `dist/assets/coach-panic.glb` replaces him in both the game and the viewer.

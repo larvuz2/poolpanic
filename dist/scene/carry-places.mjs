@@ -6,9 +6,8 @@
 // Each: x, y, z in metres from the midpoint between the coach's two hands (the hand bones) in the CarryUp pose, in his own frame
 // (x to his left, y up, z forward); rx, ry, rz the item's turn in degrees (three.js Euler XYZ); s its size, times the game's own
 // (the item as scene.mjs carryObject makes it). coach-model.mjs liftCarry puts it there from his own hands. An item a coach has
-// no placement for takes Coach Waters' (raised by however much higher this coach's head stands over his hands than Waters' does,
-// REF_HEADROOM, so it clears every head as it clears his), or else the game's own placement (fitOverhead). `tube` is the fins
-// at the river and the waves.
+// no placement for takes Coach Waters', exactly (the creator: "the exact same settings as waters"), or else the game's own
+// placement (fitOverhead). `tube` is the fins at the river and the waves.
 export const CARRY_PLACES = {
   waters: {
     fins: { x: 0, y: 0.6373, z: 0.0993, rx: 0, ry: 0, rz: 0, s: 1.5 },
@@ -35,6 +34,7 @@ export const CARRY_PLACES = {
     treats: { x: 0, y: 0.4108, z: 0, rx: 0, ry: 0, rz: 0, s: 1.1 },
     mop: { x: 0.75, y: 0.4218, z: 0.0576, rx: 0, ry: 0, rz: 90, s: 1 },
     fishnet: { x: -0.5493, y: 0.0779, z: 0, rx: 0, ry: 90, rz: 0, s: 0.6 },
+    skimmer: { x: -0.7449, y: 0.19, z: 0, rx: 0, ry: 90, rz: 0, s: 0.6 },
     tray: { x: 0, y: 0.2597, z: 0, rx: 0, ry: 0, rz: 0, s: 1.4 },
   },
   rivers: {
@@ -48,6 +48,7 @@ export const CARRY_PLACES = {
     treats: { x: 0, y: 0.4108, z: 0, rx: 0, ry: 0, rz: 0, s: 1.1 },
     mop: { x: 0.75, y: 0.4218, z: 0.0576, rx: 0, ry: 0, rz: 90, s: 1 },
     fishnet: { x: -0.5493, y: 0.0779, z: 0, rx: 0, ry: 90, rz: 0, s: 0.6 },
+    skimmer: { x: -0.7449, y: 0.19, z: 0, rx: 0, ry: 90, rz: 0, s: 0.6 },
     tray: { x: 0, y: 0.2597, z: 0, rx: 0, ry: 0, rz: 0, s: 1.4 },
   },
   storm: {
@@ -61,6 +62,7 @@ export const CARRY_PLACES = {
     treats: { x: 0, y: 0.4108, z: 0, rx: 0, ry: 0, rz: 0, s: 1.1 },
     mop: { x: 0.75, y: 0.4218, z: 0.0576, rx: 0, ry: 0, rz: 90, s: 1 },
     fishnet: { x: -0.5493, y: 0.0779, z: 0, rx: 0, ry: 90, rz: 0, s: 0.6 },
+    skimmer: { x: -0.7449, y: 0.19, z: 0, rx: 0, ry: 90, rz: 0, s: 0.6 },
     tray: { x: 0, y: 0.2597, z: 0, rx: 0, ry: 0, rz: 0, s: 1.4 },
   },
   fontaine: {
@@ -75,6 +77,7 @@ export const CARRY_PLACES = {
     treats: { x: 0, y: 0.4108, z: 0, rx: 0, ry: 0, rz: 0, s: 1.1 },
     mop: { x: 0.75, y: 0.4218, z: 0.0576, rx: 0, ry: 0, rz: 90, s: 1 },
     fishnet: { x: -0.5493, y: 0.0779, z: 0, rx: 0, ry: 90, rz: 0, s: 0.6 },
+    skimmer: { x: -0.7449, y: 0.19, z: 0, rx: 0, ry: 90, rz: 0, s: 0.6 },
     tray: { x: 0, y: 0.2597, z: 0, rx: 0, ry: 0, rz: 0, s: 1.4 },
   },
   marsh: {
@@ -88,8 +91,7 @@ export const CARRY_PLACES = {
     treats: { x: 0, y: 0.4108, z: 0, rx: 0, ry: 0, rz: 0, s: 1.1 },
     mop: { x: 0.75, y: 0.4218, z: 0.0576, rx: 0, ry: 0, rz: 90, s: 1 },
     fishnet: { x: -0.5493, y: 0.0779, z: 0, rx: 0, ry: 90, rz: 0, s: 0.6 },
+    skimmer: { x: -0.7449, y: 0.19, z: 0, rx: 0, ry: 90, rz: 0, s: 0.6 },
     tray: { x: 0, y: 0.2597, z: 0, rx: 0, ry: 0, rz: 0, s: 1.4 },
   },
 };
-// How far the top of Coach Waters' head (his cap) stands over his hands' midpoint in the CarryUp pose, metres.
-export const REF_HEADROOM = 0.04;
