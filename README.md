@@ -870,7 +870,12 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
   basin, has its hole brought in with them and covers the rest by itself, its tiles at their joints; what the narrow pool does
   not have (the blocks at the old lanes, the floor's lines, the ropes' anchors, the end walls' targets) is cut. A mesh that
   changes gets a geometry of its own (its positions and UVs copied, the rest shared), so every other shift's model is untouched,
-  and the floor's baked shading is cleared over the old basin, whose edge was baked into it (`clearFloorAO`). The classic Community Pool (`?nomodels`,
+  and the floor's paint and baked shading are read from where they were round the big pool (`narrowFloor`, the deck shader's
+  `uNarrow`; the creator: "some labels on the floor that we need to reallocate, like the deep end and shallow end and also the
+  2 circular black shadows… they go below the poles"): along the sides, out to 8.6 m, the DEEP END and SHALLOW END words, the
+  flag posts' baked shadows, the drains' grates and the anchor slide in with the surround, a strip of bare floor filling the
+  width lost; along the ends, within the pool's width, the lanes' marks are read from the old lanes the new ones replace (the
+  first lane's number, its no-diving sign and its block's shadow at the first lane). The classic Community Pool (`?nomodels`,
   before the model is in) is built from the plan and is narrow by itself. Seen in Chromium with software drawing, all three
   lessons (and the classic one); `harbourside-check.mjs` and `onboarding-check.mjs` pin it. Each has its own few guests (`config.arrivals`, the
   types and the seconds they come at), is over as soon as the last of them has gone (`config.endWhenDone`), and has no VIP, Marco,

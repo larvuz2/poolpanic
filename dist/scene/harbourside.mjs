@@ -62,7 +62,7 @@ const WINDOWS = {
   width: 4,
 };
 export const HARBOUR_SUN = new THREE.Vector3(0.72, 0.62, 0.34).normalize(); // (toward the sun)
-const NO_CLEAR = new THREE.Vector4(0, 0, 0, 0);
+const NO_NARROW = new THREE.Vector4(0, 0, 0, 0);
 
 let ready = null,
   loading = null;
@@ -122,7 +122,7 @@ function venueShader(material, w, { deck = false } = {}) {
       shader.uniforms.uPaint = { value: T.floor_paint };
       shader.uniforms.uFloorAO = { value: T.floor_ao };
       shader.uniforms.uPaintRect = { value: new THREE.Vector3(P.x0, P.z0, P.span) };
-      shader.uniforms.uClearAO = { value: w.clearFloorAO || NO_CLEAR };
+      shader.uniforms.uNarrow = { value: w.narrowFloor || NO_NARROW };
     }
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vHarbour;")
@@ -135,7 +135,7 @@ function venueShader(material, w, { deck = false } = {}) {
       "#include <common>\nvarying vec3 vHarbour;\nuniform float uTime;\nuniform float uCaustic;\n" +
         CAUSTIC_GLSL +
         (deck
-          ? "\nuniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;\nuniform vec4 uClearAO;"
+          ? "\nuniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;\nuniform vec4 uNarrow;"
           : ""),
     );
     if (deck)
@@ -143,7 +143,16 @@ function venueShader(material, w, { deck = false } = {}) {
         .replace(
           "#include <map_fragment>",
           `#include <map_fragment>
-          vec2 paintUv = vec2((vHarbour.x - uPaintRect.x) / uPaintRect.z, 1.0 - (vHarbour.z - uPaintRect.y) / uPaintRect.z);
+          // (round a narrow lesson pool the floor's paint and baked shading are read where they were round the big one, as the
+          // surround was moved in: buildHarbourside, uNarrow = its half width, the width lost, how far out, how far along)
+          vec2 floorAt = vHarbour.xz;
+          if (uNarrow.y > 0.0 && abs(floorAt.y) <= uNarrow.w && abs(floorAt.x) <= uNarrow.z) {
+            float side = floorAt.x < 0.0 ? -1.0 : 1.0;
+            if (abs(floorAt.x) > uNarrow.z - uNarrow.y) floorAt.x = side * uNarrow.z;
+            else if (abs(floorAt.x) >= uNarrow.x - 0.05 || abs(floorAt.y) < 8.25) floorAt.x += side * uNarrow.y;
+            else floorAt.x -= uNarrow.y;
+          }
+          vec2 paintUv = vec2((floorAt.x - uPaintRect.x) / uPaintRect.z, 1.0 - (floorAt.y - uPaintRect.y) / uPaintRect.z);
           vec4 paint = texture2D(uPaint, paintUv);
           diffuseColor.rgb = mix(diffuseColor.rgb, paint.rgb, paint.a);`,
         )
@@ -151,8 +160,6 @@ function venueShader(material, w, { deck = false } = {}) {
           "#include <aomap_fragment>",
           `#include <aomap_fragment>
           float floorAO = texture2D(uFloorAO, paintUv).r;
-          // (none over a narrow pool's old basin, where the big basin's edge was baked in: buildHarbourside)
-          floorAO = mix(floorAO, 1.0, step(abs(vHarbour.x - uClearAO.x), uClearAO.z) * step(abs(vHarbour.z - uClearAO.y), uClearAO.w));
           reflectedLight.indirectDiffuse *= floorAO;
           reflectedLight.indirectSpecular *= floorAO;`,
         );
@@ -251,7 +258,14 @@ export function buildHarbourside(w, venue) {
   // model's mosaic (narrowBasin), and the model's surround and deck are brought in round it (warpBasin).
   const built = venue.builtBasin,
     narrow = !!built && venue.pool.halfX < built.halfX - 0.01;
-  w.clearFloorAO = narrow ? new THREE.Vector4(0, -0.45, built.halfX + 0.75, built.halfZ + 1.15) : null;
+  // (the floor's paint and baked shading round it, moved in with the surround: venueShader's uNarrow. Along the sides, out to
+  // FLOOR_OUT, everything slides in as the surround did: the DEEP END and SHALLOW END words, the flag posts' baked shadows, the
+  // drains' grates, the anchor; past them a strip of the bare floor at FLOOR_OUT fills the width lost; along the ends, within
+  // the pool's width, the lanes' marks are read from the old lanes the new ones replace: the first lane's number and its block's
+  // shadow at the first lane, and so on, the old lanes the narrow pool has not left out)
+  w.narrowFloor = narrow
+    ? new THREE.Vector4(venue.pool.halfX, built.halfX - venue.pool.halfX, FLOOR_OUT, FLOOR_ALONG)
+    : null;
   // the water, the lane ropes and pennants and the lanes' pick volumes; the basin, blocks, ladders and posts are the model's
   buildPool(
     w,
@@ -406,6 +420,8 @@ function narrowBasin(H, venue) {
 // brought in with them, so it covers the rest of the old basin by itself, its tiles at their joints. What stood in the old basin
 // or on its ends that the narrow one does not have (the blocks at the old lanes, the floor's lines, the ropes' anchors, the end
 // walls' targets) is cut. A mesh that changes gets a geometry of its own: its positions and UVs copied, the rest shared.
+const FLOOR_OUT = 8.6, // (the floor's paint and shading moved in out to here: the anchor reaches 8.3)
+  FLOOR_ALONG = 10.4; // (and along the pool to here: the lanes' numbers at the shallow end reach 10.2)
 const SIDE_FROM = 4.6, // (|x| from here out: the side strips, moved in whole)
   SURROUND_X = 6.3, // (the surround's outer edge: the white strip ends at 6.24)
   SURROUND_Z = 9.6, // (the grates at the ends reach 9.48)
