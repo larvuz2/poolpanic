@@ -163,7 +163,17 @@ assert.ok(world.windowGlass?.length && world.lightShafts?.length, "glass for the
   assert.ok(cut.geometry.index.count < model.geometry.index.count, "the old basin's ladders and posts out");
   assert.equal(whole.geometry, model.geometry, "every other shift's model untouched");
   assert.ok(Math.abs(narrow.water.geometry.parameters.width - 3.5) < 1e-6, "the water one lane wide");
-  assert.ok(narrow.clearFloorAO && !world.clearFloorAO, "the old basin's baked edge cleared there only");
+  // (the floor's paint and baked shading read from where they were round the big pool: the DEEP END and SHALLOW END words and
+  // the flag posts' shadows moved in with them, the width lost and how far round it)
+  assert.deepEqual(
+    narrow.narrowFloor
+      .toArray()
+      .slice(0, 2)
+      .map((v) => Math.round(v * 100) / 100),
+    [1.8, 3.2],
+    "the floor's paint and shading moved in round the narrow pool",
+  );
+  assert.equal(world.narrowFloor, null, "and read where they are in every other shift");
 }
 
 // the fins go as they are rented, the doors swing as guests come and go, the near wall is only for the Coach Cam
