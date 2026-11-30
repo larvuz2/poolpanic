@@ -13,6 +13,7 @@
 // In trouble (21 October 2026): Startle (one shot) when a new incident starts and he is standing, Haul while a heavy job is in
 // his hands (a guest hauled back, a lounger straightened, a guest helped out, a breaker reset), FreakOut when he stands still
 // while something urgent goes unanswered. His face (coach-face.mjs) is posed after the clips, every frame.
+import { CARRY_PLACES, REF_HEADROOM } from "./carry-places.mjs";
 import { THREE } from "./kit.mjs";
 import { CoachFace, coachMood } from "./coach-face.mjs";
 
@@ -131,11 +132,44 @@ function fitOverhead(carry) {
   };
 }
 // The carried item (`u.carry`, posed for the chest by the scene this frame) moved up over the head between the raised hands,
-// twice its size, as far as the arms are up (after `rig.update`). Render only.
+// as far as the arms are up (after `rig.update`): where the creator placed it on Coach Waters (carry-places.mjs, from this
+// coach's own hands, raised by however much higher his head stands over them), or, for an item not placed, twice its size with
+// its underside at the fingertips (fitOverhead). Render only.
+const PLACE_TURNS = Object.fromEntries(
+  Object.entries(CARRY_PLACES).map(([k, p]) => [
+    k,
+    new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(
+        THREE.MathUtils.degToRad(p.rx),
+        THREE.MathUtils.degToRad(p.ry),
+        THREE.MathUtils.degToRad(p.rz),
+      ),
+    ),
+  ]),
+);
 export function liftCarry(u, rig) {
   const w = rig.lifted;
   if (!(w > 0) || !rig.lift || !u.carry.visible || !u.carry.children.length) return;
   const e = w * w * (3 - 2 * w);
+  const placeKey = u.carryPlace ?? u.carryKind,
+    place = CARRY_PLACES[placeKey];
+  if (place) {
+    const [left, right] = rig.lift.hands;
+    left.getWorldPosition(_a);
+    right.getWorldPosition(_b);
+    u.root.worldToLocal(_a.add(_b).multiplyScalar(0.5));
+    let raise = 0;
+    if (rig.lift.head) {
+      u.root.worldToLocal(rig.lift.head.getWorldPosition(_h));
+      raise = Math.max(0, _h.y + rig.lift.crown - _a.y - REF_HEADROOM);
+    }
+    _b.set(_a.x + place.x, _a.y + place.y + raise, _a.z + place.z);
+    const size = u.carry.scale.x * (1 + (place.s - 1) * e);
+    u.carry.position.lerp(_b, e);
+    u.carry.quaternion.slerp(PLACE_TURNS[placeKey], e);
+    u.carry.scale.setScalar(size);
+    return;
+  }
   if (u.liftKind !== u.carryKind) {
     u.liftFit = fitOverhead(u.carry);
     u.liftKind = u.carryKind;

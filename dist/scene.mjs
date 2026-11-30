@@ -1818,6 +1818,9 @@ export class PoolWorld extends SceneKit {
       cu.glow = null;
       cu.carry.clear();
       cu.carryKind = c.carry;
+      // (which of the creator's placements it takes over his head, scene/carry-places.mjs: the fins are a tube at the river and
+      // the waves)
+      cu.carryPlace = c.carry === "fins" && (this.venue.river || this.venue.waves) ? "tube" : c.carry;
       const item = this.carryObject(c.carry);
       if (item) {
         cu.carry.add(item);
