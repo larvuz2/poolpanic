@@ -1113,14 +1113,25 @@ The coach is Coach Waters, a Meshy-generated character (about 10k triangles, 24 
   **outline** (its meshes drawn again a little bigger from the inside, a solid line round it) and **sparkles** (stars
   twinkling round it), in one colour and strength, pulsing; the halo's and the sparkles' middle can be moved off the item's.
   Sizes are in item sizes (the mean of its two longest sides, so a pole's halo is not as long as the pole). `GLOW` is the look
-  the game draws (now a soft gold halo and a gold rim, pulsing gently), to be replaced by the creator's choice: the **Coach
-  Carry Bench** runs this same file and has a Glow panel (presets, the layers, the halo's shape, colours and any colour,
+  the game draws, the creator's, saved in the bench on 30 November 2026 (a soft gold halo one item size across, a gold rim and
+  six sparkles, faint at strength 0.2, pulsing 35% at 1.2 a second): the **Coach Carry Bench** runs this same file and has a Glow panel (presets, the layers, the halo's shape, colours and any colour,
   sliders for strength, size, position, the rim's edge, the outline's width, the sparkles and the pulse, a day and a night
   backdrop) whose Save stores the look beside the placements. The glow is marked so the overhead fit leaves it out
   (coach-model.mjs `fitOverhead`); it is made again on a model that arrives after it; each frame only its numbers change; the
   shift's warm-up compiles it. Check: `item-glow-check.mjs`. Seen in Chromium with software drawing (the bench's presets, and
   the gold glow from the game's camera at the club and the Lazy River); the additive light depends on the tone mapping and the
   venue's light, so how strong it reads is for the creator's machines to judge.
+- **Where each item sits over his head is the creator's (30 November 2026).** In the Coach Carry Bench they placed all twelve
+  items on Coach Waters and asked: "apply the same settings for all as waters". `dist/scene/carry-places.mjs` (`CARRY_PLACES`)
+  holds them as saved: metres from the midpoint between his hands (the hand bones) in the CarryUp pose, in the coach's frame (x
+  to his left, y up, z forward), a turn in degrees (Euler XYZ) and a size times the game's (the fins and the tray bigger, the net
+  and the skimmer smaller and lying across, the mop across with its head to his left). `liftCarry` puts each there from every
+  coach's own hands, turned and sized as placed, easing in as the arms go up; and raises it only where the coach's head stands
+  higher over the hands than Waters' cap does (`REF_HEADROOM`, 4 cm: Coach Rivers' hair by 11 cm, Coach Fontaine's afro by 14;
+  measured in the CarryUp pose of each file), so it clears every head as it clears his. The river's and the waves' tube was not
+  placed: it keeps the game's own placement (`fitOverhead`, above), and so does the classic coach. `coach-model-check.mjs` pins
+  the placement, turn and size. Seen in Chromium with software drawing: all twelve on Coach Waters in a shift, the net and the
+  goggles on Fontaine, Rivers, Brooks and Storm.
 - `dist/scene/coach-model.mjs` is pure view code and `coach-model-check.mjs` covers it. The GLB comes from `tools/blender` (`smooth_joints.py`, `game_export.py`, then `ground_clips.py`, which stands his clips on the floor); replacing `dist/assets/coach-panic.glb` replaces him in both the game and the viewer.
 
 ## The swimmers' models

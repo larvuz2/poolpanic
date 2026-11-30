@@ -1,6 +1,7 @@
 // Coach Waters in the game (scene/coach-model.mjs): which coach is chosen, the walk in while the countdown runs, the rules
 // that pick the clip (SwimRing, with the arms held out round the life ring, whenever he swims with it), and swapping the model in and
 // out of the scene (with stand-ins for the model and its clips).
+import { CARRY_PLACES, REF_HEADROOM } from "./dist/scene/carry-places.mjs";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import * as THREE from "./dist/assets/three.module.js";
@@ -501,6 +502,34 @@ assert.ok(
   assert.ok(v.carry.position.y > hand.y, "above the hands");
   assert.ok(v.carry.position.y > 1.35 + v.rig.lift.crown - 0.1 - 1e-6, "and over the top of the head");
   assert.ok(Math.abs(v.carry.position.x) < 0.25, "between them");
+  // (where the creator placed it on Coach Waters, carry-places.mjs: from this coach's hands' midpoint, raised by however much
+  // higher his head stands over his hands than Waters' does, turned and sized as placed)
+  const placed = (kind) => {
+    const P = CARRY_PLACES[kind],
+      l = new THREE.Vector3(),
+      r = new THREE.Vector3(),
+      top = new THREE.Vector3();
+    v.model.getObjectByName("LeftHand").getWorldPosition(l);
+    v.model.getObjectByName("RightHand").getWorldPosition(r);
+    const mid = v.root.worldToLocal(l.add(r).multiplyScalar(0.5));
+    v.root.worldToLocal(v.rig.lift.head.getWorldPosition(top));
+    const raise = Math.max(0, top.y + v.rig.lift.crown - mid.y - REF_HEADROOM);
+    assert.ok(
+      v.carry.position.distanceTo(new THREE.Vector3(mid.x + P.x, mid.y + P.y + raise, mid.z + P.z)) < 1e-6,
+      kind + ": where it was placed",
+    );
+    assert.ok(Math.abs(v.carry.scale.x - P.s) < 1e-6, kind + ": its placed size");
+    const turn = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(...[P.rx, P.ry, P.rz].map((d) => THREE.MathUtils.degToRad(d))),
+    );
+    assert.ok(v.carry.quaternion.angleTo(turn) < 1e-6, kind + ": turned as placed");
+  };
+  placed("fins");
+  s2.coach.carry = "flashlight";
+  frame(20);
+  placed("flashlight");
+  s2.coach.carry = "fins";
+  frame(20);
   // Running: the legs' clip plays, the arms stay up.
   s2.coach.vx = 4;
   frame(3);
@@ -561,5 +590,5 @@ assert.ok(
 }
 
 console.log(
-  "Coach model checks passed: the models always (a classic choice never saved), a walk in on every level ending on the spawn point, the clip rules (SwimRing whenever he swims with the life ring, and only then), the swap in the scene, a model that breaks is dropped, and what he carries held up over his head with both arms (CarryUp over the legs' clip, in all six coaches' files), twice its size, but not in the water or at a job.",
+  "Coach model checks passed: the models always (a classic choice never saved), a walk in on every level ending on the spawn point, the clip rules (SwimRing whenever he swims with the life ring, and only then), the swap in the scene, a model that breaks is dropped, and what he carries held up over his head with both arms (CarryUp over the legs' clip, in all six coaches' files), where the creator placed it on Coach Waters (from each coach's hands, over his head), but not in the water or at a job.",
 );

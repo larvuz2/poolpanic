@@ -10,15 +10,16 @@
 // `GLOW` is the look the game draws, chosen by the creator in the Coach Carry Bench, which runs this very file (it takes three.js
 // as an argument for that: the bench has its own copy). scene.mjs gives the item in the coach's hands a glow (`itemGlow`) when he
 // picks it up, `update` pulses it each frame (numbers only: nothing is made or read from the page), `dispose` takes it off.
+// (the creator's, saved in the Coach Carry Bench on 30 November 2026: a soft gold halo, the rim and sparkles, faint and pulsing)
 export const GLOW = {
   halo: true,
   haloShape: "soft", // soft | ring | rays
   rim: true,
   outline: false,
-  sparkles: false,
+  sparkles: true,
   color: "#ffd84d",
-  strength: 1, // 0 to 2
-  size: 2.4, // the halo, in item sizes
+  strength: 0.2, // 0 to 2
+  size: 1, // the halo, in item sizes
   x: 0, // the halo's and the sparkles' middle from the item's, in item sizes (x to the coach's left, y up, z forward)
   y: 0,
   z: -0.15,
