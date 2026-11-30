@@ -4,8 +4,8 @@
 //
 // DIR holds the bench's `placements` collection as JSON files, one per coach (<coach>.json: what ArtifactData's list with
 // `out_dir` saves). Each coach's items that the creator placed (`edited`) go into the table as saved; an item left as the bench
-// found it is left out, and the game falls back to Coach Waters' placement of it (raised over a higher head) or, where Waters'
-// is not placed either, to its own (coach-model.mjs fitOverhead).
+// found it is left out, and the game falls back to Coach Waters' placement of it, exactly, or, where Waters' is not placed
+// either, to its own (coach-model.mjs fitOverhead).
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -44,14 +44,11 @@ const out = `// Where each thing a coach carries sits over his head: the creator
 // Each: x, y, z in metres from the midpoint between the coach's two hands (the hand bones) in the CarryUp pose, in his own frame
 // (x to his left, y up, z forward); rx, ry, rz the item's turn in degrees (three.js Euler XYZ); s its size, times the game's own
 // (the item as scene.mjs carryObject makes it). coach-model.mjs liftCarry puts it there from his own hands. An item a coach has
-// no placement for takes Coach Waters' (raised by however much higher this coach's head stands over his hands than Waters' does,
-// REF_HEADROOM, so it clears every head as it clears his), or else the game's own placement (fitOverhead). \`tube\` is the fins
-// at the river and the waves.
+// no placement for takes Coach Waters', exactly (the creator: "the exact same settings as waters"), or else the game's own
+// placement (fitOverhead). \`tube\` is the fins at the river and the waves.
 export const CARRY_PLACES = {
 ${lines.join("\n")}
 };
-// How far the top of Coach Waters' head (his cap) stands over his hands' midpoint in the CarryUp pose, metres.
-export const REF_HEADROOM = 0.04;
 `;
 writeFileSync(new URL("../dist/scene/carry-places.mjs", import.meta.url), out);
 console.log(
