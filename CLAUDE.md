@@ -319,8 +319,8 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 - Characters have a classic (balls and boxes) fallback that plays when a model has not loaded; keep it working. `?nomodels` turns every model off
   for a page (crash hunting).
 - **A coach on his feet holds up what he carries over his head with both arms, where the creator placed it on Coach Waters**
-  (29 November 2026, the creator's: "both arms straight up and item is above head"; the places from the Coach Carry Bench, 30
-  November, the same for every coach from his own hands, raised over a higher head: `dist/scene/carry-places.mjs`): every coach's file has CarryUp (`tools/blender/carry_up_clip.py`), laid over
+  (29 November 2026, the creator's: "both arms straight up and item is above head"; each coach's places from the Coach Carry Bench, 30
+  November, from his own hands: `dist/scene/carry-places.mjs`, written by `tools/carry-places.mjs` from the bench's saves): every coach's file has CarryUp (`tools/blender/carry_up_clip.py`), laid over
   the arms of whatever clip plays (`lift`, `liftCarry` in `dist/scene/coach-model.mjs`); a new coach gets it too. Not in the
   water, at a job or sliding on ice (README "Coach Waters — the coach's model"). **What a coach carries is a Meshy model**, light (about 3,000
   triangles, a 512 texture: `tools/carry_props.sh`, `dist/assets/props/carry-*.glb`), in the place of the code-built item, which
