@@ -1,0 +1,142 @@
+{
+  "coach": "storm",
+  "hands": [
+    0,
+    1.8563,
+    -0.0918
+  ],
+  "items": {
+    "chlorine": {
+      "edited": true,
+      "rx": 0,
+      "ry": 0,
+      "rz": 0,
+      "s": 1.1,
+      "x": 0,
+      "y": 0.44,
+      "z": 0
+    },
+    "fins": {
+      "edited": true,
+      "rx": 0,
+      "ry": 0,
+      "rz": 0,
+      "s": 1.5,
+      "x": 0,
+      "y": 0.6373,
+      "z": 0.0993
+    },
+    "fishnet": {
+      "edited": true,
+      "rx": 0,
+      "ry": 90,
+      "rz": 0,
+      "s": 0.6,
+      "x": -0.5493,
+      "y": 0.0779,
+      "z": 0
+    },
+    "flashlight": {
+      "edited": true,
+      "rx": 0,
+      "ry": 90,
+      "rz": 0,
+      "s": 1.25,
+      "x": -0.135,
+      "y": 0.3939,
+      "z": 0
+    },
+    "goggles": {
+      "edited": true,
+      "rx": 0,
+      "ry": 0,
+      "rz": 0,
+      "s": 1.3,
+      "x": 0,
+      "y": 0.2766,
+      "z": -0.025
+    },
+    "lifering": {
+      "edited": true,
+      "rx": 0,
+      "ry": 0,
+      "rz": 0,
+      "s": 0.75,
+      "x": 0,
+      "y": 0.6917,
+      "z": 0
+    },
+    "medkit": {
+      "edited": true,
+      "rx": 0,
+      "ry": 0,
+      "rz": 0,
+      "s": 1.6,
+      "x": 0,
+      "y": 0.5897,
+      "z": -0.016
+    },
+    "mop": {
+      "edited": true,
+      "rx": 0,
+      "ry": 0,
+      "rz": 90,
+      "s": 1,
+      "x": 0.75,
+      "y": 0.4218,
+      "z": 0.0576
+    },
+    "relief": {
+      "edited": true,
+      "rx": 0,
+      "ry": 0,
+      "rz": 90,
+      "s": 1.25,
+      "x": -0.0005,
+      "y": 0.3382,
+      "z": 0
+    },
+    "skimmer": {
+      "edited": true,
+      "rx": 0,
+      "ry": 90,
+      "rz": 0,
+      "s": 0.6,
+      "x": -0.7449,
+      "y": 0.19,
+      "z": 0
+    },
+    "tray": {
+      "edited": true,
+      "rx": 0,
+      "ry": 0,
+      "rz": 0,
+      "s": 1.4,
+      "x": 0,
+      "y": 0.2597,
+      "z": 0
+    },
+    "treats": {
+      "edited": true,
+      "rx": 0,
+      "ry": 0,
+      "rz": 0,
+      "s": 1.1,
+      "x": 0,
+      "y": 0.4108,
+      "z": 0
+    },
+    "tube": {
+      "edited": false,
+      "rx": 0,
+      "ry": 0,
+      "rz": 0,
+      "s": 1.584,
+      "x": 0,
+      "y": 0.71,
+      "z": 0
+    }
+  },
+  "savedAt": "2026-11-30T04:03:39.256Z",
+  "units": "Each item: x, y, z in metres from the midpoint between the coach's two hands (the hand bones) in the CarryUp pose, in the coach's own frame (x to his left, y up, z forward); rx, ry, rz the item's turn in degrees (three.js Euler XYZ); s its size, times the game's own. hands: that midpoint over the coach's feet, metres."
+}
