@@ -1,0 +1,36 @@
+The fun report · 4 runs of up to 4 weeks · policy build
+
+EXPERT (96 shifts, 51 s to play)
+  shifts passed 100% · stars 2.99 · weeks won 16/16
+  idle 45% (level 6 and up: 41%) · something pending 38% of the time
+  most at once 3 (shifts with five or more: 0) · longest calm 19 s on average
+  weeks decided on Friday or Saturday 0% (days: 3333332232233222) · a week ends at 2.67 of its goal
+  deluxe dates 100% of weeks (reached on day: 5444444443444333)
+  runs: week 4 done · week 4 done · week 4 done · week 4 done · 49 min of shifts a run
+  two runs share 11% of their pools, day rules and perks · perks a run 6.0
+  pools: 12.0 different ones in a run's first twelve shifts · the Community Pool or the Kids Pool in 15% of shifts
+  crowd: 15.7 guests a shift, 10.5 a minute · waiting at once 0.2 on average, 1.1 at the worst · 2.32 lost a shift
+
+STEADY (96 shifts, 42 s to play)
+  shifts passed 100% · stars 2.91 · weeks won 16/16
+  idle 53% (level 6 and up: 50%) · something pending 36% of the time
+  most at once 4 (shifts with five or more: 0) · longest calm 23 s on average
+  weeks decided on Friday or Saturday 0% (days: 3333333333223332) · a week ends at 2.52 of its goal
+  deluxe dates 100% of weeks (reached on day: 4444444444444444)
+  runs: week 4 done · week 4 done · week 4 done · week 4 done · 49 min of shifts a run
+  two runs share 14% of their pools, day rules and perks · perks a run 6.0
+  pools: 12.0 different ones in a run's first twelve shifts · the Community Pool or the Kids Pool in 16% of shifts
+  crowd: 16.6 guests a shift, 11.0 a minute · waiting at once 0.2 on average, 1.2 at the worst · 2.72 lost a shift
+
+NOVICE (96 shifts, 24 s to play)
+  shifts passed 90% · stars 2.34 · weeks won 16/16
+  idle 84% (level 6 and up: 83%) · something pending 57% of the time
+  most at once 4 (shifts with five or more: 0) · longest calm 31 s on average
+  weeks decided on Friday or Saturday 31% (days: 3354434434355455) · a week ends at 1.60 of its goal
+  deluxe dates 63% of weeks (reached on day: 55-655665-5--6--)
+  runs: week 4 done · week 4 done · week 4 done · week 4 done · 49 min of shifts a run
+  two runs share 43% of their pools, day rules and perks · perks a run 6.0
+  pools: 12.0 different ones in a run's first twelve shifts · the Community Pool or the Kids Pool in 16% of shifts
+  crowd: 15.3 guests a shift, 10.1 a minute · waiting at once 0.1 on average, 1.0 at the worst · 3.26 lost a shift
+
+exit 0

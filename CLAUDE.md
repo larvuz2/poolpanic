@@ -290,6 +290,9 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 
 ## How the creator works with you
 
+- **Since 1 December 2026 the work runs in the creator's own environment** (Claude Code through the Claude Agent SDK), no longer in
+  claude.ai's cloud sessions: `docs/handoff.md` is the brief (where things stood, what is next, and what replaced each tool: `gh`
+  for GitHub, `FAL_KEY` for fal, files instead of claude.ai pages), `docs/handoff/` its setup script, runners and data.
 - Messages are often **voice dictated** from a phone or iPad: read for intent (a "Netflix" for "Steam", a sentence that restarts). Do the thing,
   and say plainly what you understood when it matters.
 - They think in the game's terms (levels, incidents, characters, the map) and want to *see* and *rank* things: a contact sheet, a poster, an
@@ -386,6 +389,7 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 | For | Look at |
 | --- | --- |
 | The brief, every system, the module map and the checks | `README.md` |
+| The handoff to the creator's own environment (1 December 2026): the state, the next steps, the tools, the machine's setup | `docs/handoff.md`, `docs/handoff/` |
 | Every incident, how a shift picks them, the level table, the director proposal | `docs/incidents.md` |
 | The fun plan (14 November 2026, approved and built the same day: doors and day rules, a pick of perks, overtime, the last call), what each step became and what is still open | `docs/fun-plan.md`, README "The fun plan, built", `fun-check.mjs`, `tools/fun-report.mjs` |
 | The week: chapters, the director, cards, wishes, pay, the shop, Marina's scenes | `dist/week.mjs`, `dist/week-ui.mjs`, `dist/marina.mjs`, README "The week" |
