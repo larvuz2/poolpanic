@@ -111,5 +111,10 @@ export const SFX = {
   "fish-flop": { takes: 2, gain: 0.27 },
   "crowd-eww": { takes: 2, gain: 0.27 },
   "crowd-rush": { takes: 2, gain: 0.16 },
+  // (the leak, incidents/leak.mjs: the tank's spray and the pool's drain loop while they last)
+  "leak-spray": { takes: 1, gain: 0.35 },
+  "hammer-hit": { takes: 2, gain: 0.5 },
+  "pool-drain": { takes: 1, gain: 0.35 },
+  "pool-refill": { takes: 1, gain: 0.45 },
 };
 export const sfxUrl = (key, n) => `./assets/sfx/${key}-${n}.mp3`;

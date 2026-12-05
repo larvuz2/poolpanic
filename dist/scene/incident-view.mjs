@@ -32,6 +32,7 @@ import {
 } from "./props.mjs";
 import { carriedModel, loadProp, propAsked, propReady, CARRY_PROPS } from "./prop-models.mjs";
 import { itemGlow, GLOW } from "./item-glow.mjs";
+import { hammerObject } from "./leak-view.mjs";
 
 const hash = (n) => {
   const s = Math.sin(n * 127.1) * 43758.5453;
@@ -390,6 +391,7 @@ export class IncidentView {
           "mop",
           "fishnet",
           "treats",
+          "hammer",
         ])
           g.add(w.carryObject(kind) || new THREE.Group());
         g.add(this.carryModel("medkit"), this.carryModel("flashlight"));
@@ -943,6 +945,14 @@ export class IncidentView {
       cu.arms[1].rotation.set(-1.35, 0, 0);
     }
     if (c.calming && !c.swimming) calmPose(cu, time);
+    // The plant room (incidents/leak.mjs): the classic coach hangs from the pipe by both arms, and pounds the tank with one.
+    if (c.pole) cu.arms.forEach((a) => a.rotation.set(Math.PI, 0, 0));
+    if (c.hammering) {
+      const beat = this.w.reducedMotion.matches ? 0 : Math.sin(time * 12.5);
+      cu.arms[1].rotation.set(-1.5 + beat * 0.8, 0, 0);
+      cu.carry.position.set(0.3, 1.25 + beat * 0.25, 0.55);
+      cu.carry.rotation.set(1.2 - beat * 0.6, 0, 0);
+    }
     if (c.busy) {
       const heal = c.busy.kind === "heal";
       cu.arms.forEach((a, i) => a.rotation.set(-1.35 + Math.sin(time * 14 + i * Math.PI) * 0.3, 0, 0));
@@ -979,6 +989,7 @@ export class IncidentView {
     }
     if (kind === "treats") return carriedModel("carry-treats", treatsObject(w));
     if (kind === "medkit") return carriedModel("carry-medkit", medkitObject(w));
+    if (kind === "hammer") return carriedModel("carry-hammer", hammerObject(w)); // (the plant room's: incidents/leak.mjs)
     if (kind === "flashlight") {
       const g = new THREE.Group();
       g.add(carriedModel("carry-flashlight", flashlightObject(w)));

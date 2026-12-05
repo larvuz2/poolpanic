@@ -76,6 +76,8 @@ import {
   gogglesObject,
 } from "./scene/props.mjs";
 import { IncidentView } from "./scene/incident-view.mjs";
+import { buildLeakRoom, syncLeak, poseCoachBelow, swimmerDrop } from "./scene/leak-view.mjs";
+import { ROOM as LEAK_ROOM, LEAK_BASE } from "./leak-plan.mjs";
 import { annoyPose } from "./scene/karen-view.mjs";
 import { readTuning } from "./tuning.mjs";
 import { coachInfo } from "./crew.mjs";
@@ -582,6 +584,24 @@ function flatShape(g) {
   }
   return u.flat;
 }
+// The carried item in the coach's right hand (the hammer at the leaking tank, incidents/leak.mjs), as the hand turns with his clip:
+// its handle in the grip, its head out past the fist. Render only; nothing made in a frame.
+const HAND_TURN = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)),
+  _handQ = new THREE.Quaternion(),
+  _rootQ = new THREE.Quaternion(),
+  _handP = new THREE.Vector3();
+function holdInHand(u, rig) {
+  const hand = rig.lift?.hands?.[1];
+  if (!hand || !u.carry.visible) return;
+  hand.getWorldPosition(_handP);
+  u.root.worldToLocal(_handP);
+  hand.getWorldQuaternion(_handQ);
+  u.root.getWorldQuaternion(_rootQ);
+  u.carry.quaternion.copy(_rootQ.invert().multiply(_handQ).multiply(HAND_TURN));
+  u.carry.position.copy(_handP);
+  u.carry.scale.setScalar(1.15);
+}
+
 export class PoolWorld extends SceneKit {
   constructor(container, onPick, { headless = false, venue = CLUB, lighting } = {}) {
     super();
@@ -694,6 +714,7 @@ export class PoolWorld extends SceneKit {
     this.loose.populate();
     buildMopStation(this, venue); // (every pool has the mop: incidents/wet.mjs)
     buildMassageTable(this, venue); // (only where the venue has one: incidents/massage.mjs)
+    buildLeakRoom(this, venue); // (the PLANT ROOM door and the plant room: the Aquatic Centre's, incidents/leak.mjs)
     this.sky = venue.scenery ? new Sky(this, SCENERY[venue.scenery]) : null;
     this.sky?.setVisible(this.viewMode === "coach");
     this.hall?.setCoach(this.viewMode === "coach");
@@ -1176,6 +1197,7 @@ export class PoolWorld extends SceneKit {
     const guide = guidanceState(sim),
       pulse = cuePulse(time, this.reducedMotion.matches);
     this.syncSanitation(sim, time);
+    syncLeak(this, sim, time, realDt); // (the pool's water level and the plant room: scene/leak-view.mjs)
     const light = this.incidentView.lightLevel(sim, time);
     const uniforms = this.water.material.uniforms;
     uniforms.uTime.value = time;
@@ -1510,7 +1532,7 @@ export class PoolWorld extends SceneKit {
       lift = 0; // (how high a hop takes the classic swimmer off its feet)
     if (
       (p.status === "panic" ||
-        ((sim.cleanup || crowd) && p.status === "queue") ||
+        ((sim.cleanup || (crowd && !sim.leak?.empty)) && p.status === "queue") ||
         held ||
         p.status === "fleeing") &&
       !seated(p) // (a senior in a wheelchair does not hop)
@@ -1593,6 +1615,7 @@ export class PoolWorld extends SceneKit {
       u.arms.forEach((a) => a.rotation.set(-0.3, 0, 0));
       u.puppet.arms = u.puppet.legs = true;
     }
+    swimmerDrop(this, p, g); // (the pool losing its water: scene/leak-view.mjs)
     this.incidentView.pose(sim, p, g, time);
     if (p.status === "massage") poseMassageGuest(this, sim, p, g, time);
     // Karen is near: hands over the ears, hunched, head shaking, until she has gone (a model's arms are the classic arms' while
@@ -1742,8 +1765,11 @@ export class PoolWorld extends SceneKit {
     const firstPerson = local && this.viewMode === "coach";
     if (local) {
       if (firstPerson) this.coachCam.update(sim, time, dt);
-      else if (this.viewDirection && sim.status !== "ready")
+      else if (c.below || this.debugCam) this.followBelow(c, this.realDt ?? dt);
+      else if (this.viewDirection && sim.status !== "ready") {
+        if (this.belowCam) this.leaveBelow();
         this.followCoach(this.drawnAt?.(c) || c, this.realDt ?? dt, this.attention(sim));
+      }
     }
     const rig = cu.rig;
     // Coach Waters walks in while the countdown runs, and is at the spawn point when it reaches zero. (A crew's other
@@ -1769,6 +1795,9 @@ export class PoolWorld extends SceneKit {
     if (sim.venue?.chill && c.wading) cg.position.y = (this.chillFloorAt || roofFloorAt)(c.x);
     const angle = intro ? intro.angle : c.angle || 0;
     cg.rotation.y += Math.atan2(Math.sin(angle - cg.rotation.y), Math.cos(angle - cg.rotation.y)) * 0.3;
+    // (down in the plant room: on what he stands on, or hanging from the pipe, turned with the swing: scene/leak-view.mjs)
+    const hanging = poseCoachBelow(cg, c, cu.look || c.look);
+    if (!hanging && cg.rotation.x) cg.rotation.x = cg.rotation.z = 0;
     const walking = Math.hypot(c.vx || 0, c.vz || 0) > 0.2,
       air = (c.y || 0) > 0.03;
     cu.root.position.set(0, 0, 0);
@@ -1800,18 +1829,18 @@ export class PoolWorld extends SceneKit {
     cu.shadow.position.y = 0.03 - (c.y || 0);
     cu.shadow.scale.setScalar(1 + (c.y || 0) * 0.25);
     if (local) {
-      this.coachHalo.position.set(cg.position.x, 0.034, cg.position.z);
+      this.coachHalo.position.set(cg.position.x, (c.below ? c.ground || 0 : 0) + 0.034, cg.position.z);
       this.coachHalo.scale.setScalar(c.dashTime > 0 ? 1.18 : 1);
       this.coachHalo.visible = sim.status !== "ready" && !firstPerson && !this.cinematic;
       const nearby = sim.nearestInteraction(),
         marker = nearby || c.goal;
       this.actionHalo.visible = !!marker && sim.status === "playing";
       if (marker) {
-        this.actionHalo.position.set(marker.x, 0.055, marker.z);
+        this.actionHalo.position.set(marker.x, (marker.y ?? 0) + 0.055, marker.z);
         this.actionHalo.scale.setScalar(1 + Math.sin(time * 5) * 0.08);
       }
     }
-    cu.carry.visible = !!c.carry;
+    cu.carry.visible = !!c.carry && !c.pole; // (both hands on the pipe: scene/leak-view.mjs)
     cu.carry.scale.setScalar(1 + (c.feedback || 0) * 1.1);
     if (c.carry !== cu.carryKind) {
       cu.glow?.dispose();
@@ -1893,6 +1922,8 @@ export class PoolWorld extends SceneKit {
       !c.busy &&
       !c.calming &&
       !massaging &&
+      !c.hammering && // (the hammer in his hand at the tank, its Hammer clip: incidents/leak.mjs)
+      !c.pole &&
       !(c.onIce && c.sliding);
     if (!rig) liftClassic(cu, lifting);
     if (rig) {
@@ -1922,8 +1953,11 @@ export class PoolWorld extends SceneKit {
           urgent: cine ? !!cine.urgent : urgency >= 80,
           massage: massaging,
           lift: lifting,
+          pole: !!c.pole,
+          hammer: !!c.hammering,
         });
         liftCarry(cu, rig);
+        if (c.hammering) holdInHand(cu, rig); // (the hammer in his right hand while he pounds: not over his head)
         rig.face?.update(dt, {
           mood: coachMood({
             slipping: c.slipTime > 0,
@@ -2579,6 +2613,62 @@ export class PoolWorld extends SceneKit {
           this.placeCamera();
         }
       }
+  }
+  // The plant room's camera (the leak, incidents/leak.mjs): a platformer's, close behind the coach and a little above him, looking
+  // down at him the way the deck's camera looks (screen up is +x, right is +z, so the controls mean the same), easing after him,
+  // its height following the floor he stands on more slowly than his jumps. The room has no wall on the camera's side and no
+  // ceiling, so it never looks through one; it keeps inside the room's width. Nothing made in a frame.
+  followBelow(c, dt) {
+    const cam = this.camera;
+    let b = this.belowCam;
+    if (!b) {
+      b = this.belowCam = {
+        pos: new THREE.Vector3(),
+        look: new THREE.Vector3(),
+        want: new THREE.Vector3(),
+        aim: new THREE.Vector3(),
+        h: (c.ground || 0) + (c.y || 0),
+        fresh: true,
+      };
+    }
+    // (its own lens: a window resized meanwhile gave the camera the overview's back)
+    if (cam.near !== 0.1 || cam.fov !== 50) {
+      cam.near = 0.1;
+      cam.fov = 50;
+      cam.updateProjectionMatrix();
+    }
+    const feet = c.pole ? 1 : (c.ground || 0) + (c.pole ? 0 : Math.min(c.y || 0, 0.4)),
+      k = b.fresh ? 1 : 1 - Math.exp(-dt * 5),
+      kh = b.fresh ? 1 : 1 - Math.exp(-dt * 2.5);
+    b.h += (feet - b.h) * kh;
+    // (a look ahead the way he is going, eased: the next dry spot is in the picture before he jumps for it)
+    const run = c.pole ? 0 : 1,
+      ka = b.fresh ? 1 : 1 - Math.exp(-dt * 2);
+    b.ax = (b.ax || 0) + (clamp((c.vx || 0) / 4.5, -1, 1) * 1.3 * run - (b.ax || 0)) * ka;
+    b.az = (b.az || 0) + (clamp((c.vz || 0) / 4.5, -1, 1) * 1.6 * run - (b.az || 0)) * ka;
+    const rz = c.z + b.az - LEAK_BASE.z,
+      z = LEAK_BASE.z + clamp(rz, LEAK_ROOM.minZ + 1.2, LEAK_ROOM.maxZ - 1.2),
+      x = Math.min(c.x + b.ax, LEAK_BASE.x + LEAK_ROOM.maxX - 1.5);
+    b.aim.set(x + 0.9, b.h + 0.8, z + (rz - (z - LEAK_BASE.z)) * 0.6);
+    b.want.set(x - 4.3, b.h + 4.1, z);
+    b.pos.lerp(b.want, k);
+    b.look.lerp(b.aim, k);
+    if (b.fresh) {
+      b.pos.copy(b.want);
+      b.look.copy(b.aim);
+      b.fresh = false;
+    }
+    // (a check's or a screenshot's own view, set by hand with ?debug: `world.debugCam = { pos, look }`)
+    const d = this.debugCam;
+    cam.position.copy(d ? d.pos : b.pos);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(d ? d.look : b.look);
+    cam.updateMatrixWorld(true);
+  }
+  // Back on the deck: the overview's own lens and framing.
+  leaveBelow() {
+    this.belowCam = null;
+    this.resize();
   }
   zoomBy(f) {
     // In the Coach Cam, zoom narrows or widens the field of view instead.

@@ -22,7 +22,8 @@ the elbow points (two-bone IK), so the same pose fits a tall swimmer and a child
     "look"            0..1: how much the head looks at the left wrist ("look_wrist": "L"/"R") rather than where "head" points
     "shrug"           0..1: shoulders up
     "breath"          how much the body breathes (the hips and spine rise a few millimetres every "breath_frames"); 1 by default
-    "footL" / "footR" (forward, out, lift) metres the foot goes from where it stands (a tap lifts it a little)"""
+    "footL" / "footR" (forward, out, lift) metres the foot goes from where it stands (a tap lifts it a little)
+    "point"           degrees the toes point down (a hanging body's feet), 0 by default"""
 import math
 import os
 import sys
@@ -934,6 +935,123 @@ def massage_clip(lift=None):
     return {"frames": frames, "breath_frames": 24, "breath": 0.6, **keys}
 
 
+# ---- The leaking tank (5 December 2026) -----------------------------------------------------------------------------------
+# A new incident: the coach hangs from an overhead pipe and swings across, then pounds the leaking tank with a hammer.
+POLE_GRIP_TWIST = 90.0  # degrees each arm turns about itself so the palm faces forward, gripping the bar from above
+POLE_WIDE = 0.11  # the wrists a hair wide of the shoulders (fractions of the reach)
+POLE_FORWARD = 0.28  # how far forward of the shoulders the wrists go, fractions of the reach (--hang-forward): the bar then
+# clears every coach's head by 3.5 cm or more (Rivers' cap; through it at 0, and through Fontaine's afro)
+
+
+def pole_grip(forward):
+    """Each arm all but straight (99% of the reach) up over its shoulder, `forward` of it so the bar between the hands passes
+    in front of a big head (a cap's crown, an afro) instead of through it."""
+    up = math.sqrt(0.99**2 - POLE_WIDE**2 - forward**2)
+    return {"space": "chest", "tgt": (POLE_WIDE, -forward, up), "pole": (0.3, 1.0, 0.0)}
+
+
+def pole_hang_clip(forward=None):
+    """PoleHang (a loop, 36 frames, 1.5 s): hanging by both hands from a horizontal bar straight overhead. Made standing in
+    place with the hands as the fixed point: the game hangs him by them and turns the whole figure about them for the swing,
+    so nothing above the hips moves at all (no breathing, no spine, the shoulders shrugged up to the ears as a hanging body's
+    are, each arm all but straight at 99% of the reach, up over its shoulder and a little forward, so the bar between the hands
+    passes in front of the head's crown and not through a cap or an afro; the palms forward, the hands a little wider than
+    the shoulders). Only the legs are alive: together (the feet 4 cm in from where they stand) and the toes pointed, they dangle forward and back
+    once a loop and give a small kick in turn twice a loop, a knee bending as its foot comes up; the head nods a hair with
+    them, looking ahead. Not grounded: nothing of him stands on the floor."""
+    if forward is None:
+        forward = common.option(common.script_args(), "--hang-forward", POLE_FORWARD, float)
+    grip = pole_grip(forward)
+    frames = 36
+    tau = 2 * math.pi
+    keys = {name: [] for name in ("hips", "hips_turn", "spine", "shrug", "head", "armL", "armR", "footL", "footR", "point")}
+    for f in range(frames + 1):
+        w = tau * (f % frames) / frames
+        dangle = 0.035 * math.sin(w)  # both feet forward and back together
+        keys["hips"].append((f, (0.0, 0.0, 0.0)))
+        keys["hips_turn"].append((f, (0.0, 0.0, 0.0)))
+        keys["spine"].append((f, (0.0, 0.0, 0.0)))
+        keys["shrug"].append((f, 1.0))
+        keys["head"].append((f, (0.0, -2.0 + 1.5 * math.sin(w + 0.8), 0.0)))
+        keys["armL"].append((f, {**grip, "twist": POLE_GRIP_TWIST}))
+        keys["armR"].append((f, {**grip, "twist": -POLE_GRIP_TWIST}))
+        for side, phase in (("L", 0.0), ("R", math.pi)):
+            kick = max(0.0, math.sin(2 * w + phase))  # a small kick, one leg then the other
+            keys["foot" + side].append((f, (dangle + 0.05 * kick, -0.04, 0.045 * kick)))
+        keys["point"].append((f, 30.0 + 6.0 * math.sin(w)))
+    return {"frames": frames, "breath": 0.0, **keys}
+
+
+def slerp_tgt(a, b, u):
+    """A wrist target u of the way from a to b round the shoulder (the direction turned, the distance eased): an arm swings,
+    it does not fold through the shoulder. u may run past 0 or 1 (a wind-up a little further back, an overshoot)."""
+    la, lb = math.sqrt(sum(v * v for v in a)), math.sqrt(sum(v * v for v in b))
+    na, nb = [v / la for v in a], [v / lb for v in b]
+    angle = math.acos(max(-1.0, min(1.0, sum(x * y for x, y in zip(na, nb)))))
+    if angle < 1e-6:
+        d = na
+    else:
+        s = math.sin(angle)
+        d = [(math.sin((1 - u) * angle) * x + math.sin(u * angle) * y) / s for x, y in zip(na, nb)]
+    length = la + (lb - la) * u
+    return tuple(v * length for v in d)
+
+
+HAMMER_UP = {"tgt": (0.16, 0.30, 0.80), "pole": (0.55, -0.55, 0.60)}  # cocked over the right shoulder, the elbow forward and up
+HAMMER_MID = (0.40, -0.50, 0.50)  # on the way down, the hand comes over wide of the head, not in front of the face
+HAMMER_HIT = {"tgt": (0.04, -0.88, -0.13), "pole": (0.55, 0.45, -0.70)}  # the blow: forward and down, in front of his middle
+HAMMER_BRACE = {"space": "chest", "tgt": (0.10, -0.76, -0.20), "pole": (0.80, 0.40, -0.50), "twist": 0}  # the left hand on the tank
+HAMMER_IMPACT = 8  # the frame the hammer lands (0.333 s into the loop at 24 fps): the game times the clang by it
+
+
+def hammer_clip():
+    """Hammer (a loop, 17 frames, 0.71 s a blow): standing, the feet planted apart (the left ahead), the left hand braced forward
+    on the tank at chest height, the right pounding it with a hammer (the game puts the hammer in the right hand). From the
+    wind-up over the right shoulder (frame 0) the arm pulls a little further back (frame 2), then comes over and down fast,
+    accelerating, to the blow in front of his middle at about chest-to-waist height (frame 8, HAMMER_IMPACT), bounces back up a
+    little (frames 8 to 10) and swings up to the wind-up again. The body goes with it: the shoulders turn right and lean back
+    on the wind-up and come round and down into the blow, the hips dip on it, the shoulders hunch, the head looks down at the
+    spot and gives a comic little shake of the jolt; the braced hand jolts with the blow."""
+    frames, hit = 17, HAMMER_IMPACT
+
+    def swing(f):
+        """0 at the wind-up, 1 at the blow."""
+        if f <= 2:
+            u = f / 2
+            return -0.10 * u * u * (3 - 2 * u)
+        if f <= hit:
+            u = (f - 2) / (hit - 2)
+            return -0.10 + 1.10 * u**1.6  # accelerating into the blow (no bone turns 40 degrees in a frame)
+        if f <= 10:
+            u = (f - hit) / 2
+            return 1.0 - 0.14 * math.sin(u * math.pi / 2)  # the bounce back off the tank
+        u = (f - 10) / (frames - 10)
+        return 0.86 * (1 - u * u * (3 - 2 * u))
+
+    keys = {name: [] for name in ("hips", "hips_turn", "spine", "head", "shrug", "armL", "armR", "footL", "footR")}
+    for f in range(frames + 1):
+        s = swing(f % frames)
+        since = (f % frames) - hit
+        jolt = math.exp(-since / 1.6) if since >= 0 else 0.0  # 1 at the blow, dying away
+        shake = math.sin(since * 2.6) * jolt if since >= 0 else 0.0
+        keys["hips"].append((f, (0.004 * s, 0.015 - 0.01 * s, -0.025 - 0.03 * s - 0.01 * jolt)))
+        keys["hips_turn"].append((f, (-6.0 + 9.0 * s, 2.0 + 3.0 * s, 0.0)))
+        keys["spine"].append((f, (-8.0 + 13.0 * s, -6.0 + 14.0 * s + 3.0 * jolt, -3.0 + 5.0 * s)))
+        keys["head"].append((f, (6.0 - 8.0 * s + 5.0 * shake, 2.0 + 6.0 * s, 4.0 * shake)))
+        keys["shrug"].append((f, 0.25 + 0.25 * s + 0.35 * jolt))
+        if s < 0.5:
+            t = slerp_tgt(HAMMER_UP["tgt"], HAMMER_MID, s / 0.5)
+        else:
+            t = slerp_tgt(HAMMER_MID, HAMMER_HIT["tgt"], (s - 0.5) / 0.5)
+        p = tuple(a + (b - a) * min(1.0, max(0.0, s)) for a, b in zip(HAMMER_UP["pole"], HAMMER_HIT["pole"]))
+        keys["armR"].append((f, {"space": "chest", "tgt": t, "pole": p, "twist": 0}))
+        bx, by, bz = HAMMER_BRACE["tgt"]
+        keys["armL"].append((f, {**HAMMER_BRACE, "tgt": (bx, by + 0.03 * jolt, bz - 0.02 * jolt)}))
+        keys["footL"].append((f, (0.12, 0.05, 0.0)))
+        keys["footR"].append((f, (-0.10, 0.06, 0.0)))
+    return {"frames": frames, "breath": 0.4, "breath_frames": frames, **keys}
+
+
 # The Aquatic Centre's officials (31 October 2026, the creator: "two officials, very grumpy and tough … sit down and make simple
 # animations of them looking around … their eyebrows always almost in a mad position", the brows the Meshy texture's own). They sit
 # at the officials' table, the forearms on it and the hands flat (`"level"`), the hips SEAT back and down, and glare round the hall.
@@ -1096,6 +1214,9 @@ CLIPS = {
         "Haul": haul_clip(),
         # The massage table (23 October 2026): working a swimmer's back, hands in turn like a cook chopping a salad.
         "Massage": massage_clip(),
+        # The leaking tank (5 December 2026): hanging from the overhead pipe (not grounded), and pounding the tank.
+        "PoleHang": pole_hang_clip(),
+        "Hammer": hammer_clip(),
     },
     # The Mountain Hot Springs' guests (18 October 2026): cold, waiting in the snow. Made on a scratch copy of the Coach and moved
     # to every guest who waits there (transplant_clips.py).
@@ -1582,7 +1703,8 @@ def pose_frame(clip, t):
         rd = rest_dir[side]
         aim(f["thigh"], up, knee, -down, rd["thigh"], LEG_POLE, -rd["shin"])
         aim(f["shin"], down, knee, up, rd["shin"], LEG_POLE, rd["thigh"])
-        set_orientation(f["foot"], rests[f["foot"].name])
+        # "point": degrees the toes point down (a hanging body's feet), 0 standing flat
+        set_orientation(f["foot"], rot("X", math.radians(num("point", 0.0))) @ rests[f["foot"].name])
 
 
 built = {}

@@ -34,6 +34,10 @@ export const CLIPS = {
   freakOut: "FreakOut",
   // The massage table (23 October 2026): both hands on a guest's back, pressing in turn like a cook chopping a salad.
   massage: "Massage",
+  // The plant room (5 December 2026, incidents/leak.mjs): hanging from the overhead pipe by both hands (the scene swings him with the
+  // pendulum), and pounding the leaking tank with the hammer in his hand.
+  poleHang: "PoleHang",
+  hammer: "Hammer",
 };
 // Carrying something (29 November 2026, the creator: "they grab it with both arms straight up and item is above head"): the
 // file's CarryUp (tools/blender/carry_up_clip.py) is not played as a clip but laid over the arms of whatever plays (`lift`): the
@@ -351,6 +355,8 @@ export class CoachRig {
       urgent = false,
       massage = false,
       lift = false,
+      pole = false,
+      hammer = false,
     } = {},
   ) {
     let want;
@@ -361,7 +367,11 @@ export class CoachRig {
       this.moving = false;
     } else {
       this.moving = speed > (this.moving ? 0.35 : 0.9);
-      if (prone && ring && this.actions.swimRing) {
+      if (pole && this.actions.poleHang) {
+        // (on the pipe: the clip hangs from his hands; the scene turns him about the pipe)
+        want = "poleHang";
+      } else if (hammer && this.actions.hammer && !prone) want = "hammer";
+      else if (prone && ring && this.actions.swimRing) {
         // The ring floats ahead of him and his arms hold it there, still; the legs kick a little faster as he swims faster.
         want = "swimRing";
         rate = 0.85 + 0.45 * clamp(speed / RING_SWIM_SPEED, 0, 1);
@@ -423,7 +433,7 @@ export class CoachRig {
     this.rate += (rate - this.rate) * Math.min(1, dt * 14);
     if (PACED.has(this.current)) this.actions[this.current].setEffectiveTimeScale(this.rate);
     this.mixer.update(dt);
-    this.raiseArms(dt, lift && !prone);
+    this.raiseArms(dt, lift && !prone && !pole && !hammer);
   }
   // The arms over whatever the clip did to them: turned toward CarryUp's by how far up they are (eased).
   raiseArms(dt, up) {

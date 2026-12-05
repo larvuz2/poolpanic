@@ -68,7 +68,7 @@ for (const [level, crew] of [
 }
 
 // ---- a lobby and a whole shift over a laggy network ---------------------------------------------------------------------
-function play({ latency = 4, jitter = 3, level = 12, drop = false }) {
+function play({ latency = 4, jitter = 3, level = 12, drop = false, leak = false }) {
   const hub = createHub({ latency, jitter, seed: 7 });
   const host = new CoopHost(hub.connect("H"), { name: "Host", build: "b1" });
   const g1 = new CoopGuest(hub.connect("A"), "H", { name: "Ann", build: "b1" });
@@ -115,7 +115,8 @@ function play({ latency = 4, jitter = 3, level = 12, drop = false }) {
       s.start();
       sims[g.name] = s;
     });
-  const shift = host.start({ level, seed: 4242, options: {} });
+  // (the leak, incidents/leak.mjs: at the Aquatic Centre, the host's coach heads down to the plant room and runs and jumps about in it)
+  const shift = host.start({ level, seed: 4242, options: leak ? { venue: "aquatic" } : {} });
   assert.deepEqual(shift.options.crew, ["waters", "brooks", "rivers"]);
   const hs = build(shift);
   host.attach(hs);
@@ -140,9 +141,24 @@ function play({ latency = 4, jitter = 3, level = 12, drop = false }) {
     else if (r < 0.16) sim.mop();
     else if (r < 0.18) look?.(random() * 6 - 3);
   };
+  let wentDown = 0;
+  const door = leak && hs.venue.leak.door;
   while (hs.status !== "ended" && frames < 60 * 400) {
     frames++;
-    act(hs, (a) => host.look(a));
+    if (leak && frames === 60 * 8) hs.triggerChaos("leak");
+    if (leak && hs.leak && hs.coach.below) {
+      // below: running and jumping at random (the floor, the water, the crates, the pipe)
+      wentDown++;
+      const r = random();
+      if (r < 0.06) hs.setMovement(random() * 2 - 1, random() * 2 - 1);
+      else if (r < 0.1) hs.jump();
+      else if (r < 0.11) hs.interact();
+    } else if (leak && hs.leak && ["leaking", "empty"].includes(hs.leak.stage)) {
+      const dx = door.x - door.nx * 0.3 - hs.coach.x,
+        dz = door.z - door.nz * 0.3 - hs.coach.z,
+        n = Math.hypot(dx, dz) || 1;
+      hs.setMovement(n < 0.4 ? door.nx : dx / n, n < 0.4 ? door.nz : dz / n);
+    } else act(hs, (a) => host.look(a));
     hs.tick(1 / 60);
     hs.events.length = 0;
     for (const g of guests) {
@@ -185,6 +201,7 @@ function play({ latency = 4, jitter = 3, level = 12, drop = false }) {
     assert.equal(g.sim.score, hs.score, "the same score");
   }
   if (drop) assert.equal(rejoined.index, 2, "Bo is back on his coach");
+  if (leak) assert.ok(wentDown > 60 * 5, "the host's coach spent a while in the plant room");
   // every coach was played (each moved from where it started)
   return { host, hs, guests, frames, hub };
 }
@@ -192,6 +209,7 @@ function play({ latency = 4, jitter = 3, level = 12, drop = false }) {
 const a = play({ latency: 0, jitter: 0, level: 6 });
 const b = play({ latency: 6, jitter: 5, level: 12 });
 const c = play({ latency: 9, jitter: 9, level: 16, drop: true });
+play({ latency: 6, jitter: 4, level: 12, leak: true });
 const inputs = b.host.log.length;
 assert.ok(inputs > 300, `the players gave plenty of inputs (${inputs})`);
 const perSecond = (b.host.stats.bytes / b.host.ticks) * 60;
@@ -253,5 +271,5 @@ assert.ok(perSecond < 6000, `little over the wire (${Math.round(perSecond)} byte
   assert.ok(Math.abs(off.dx) < 0.15, `and let go when the shift catches up (${off.dx.toFixed(2)})`);
 }
 console.log(
-  `Net checks passed: a crew's shift (more guests, tips and incidents, star targets for a crew); a lobby of three with a coach each, ready, a fourth and another build turned away; whole shifts with three players giving random inputs over a network up to ${9 + 9} frames late, every guest's shift the host's at every hash and at the end (${inputs} inputs, about ${Math.round(perSecond)} bytes a second); a guest who dropped and came back on his coach, the log played through at once; only inputs from a guest, with plain arguments; a guest's input waits for the host; its coach drawn a little ahead.`,
+  `Net checks passed: a crew's shift (more guests, tips and incidents, star targets for a crew); a lobby of three with a coach each, ready, a fourth and another build turned away; whole shifts with three players giving random inputs over a network up to ${9 + 9} frames late, every guest's shift the host's at every hash and at the end (${inputs} inputs, about ${Math.round(perSecond)} bytes a second); a guest who dropped and came back on his coach, the log played through at once; a shift at the Aquatic Centre with the leak, the host’s coach running and jumping about the plant room; only inputs from a guest, with plain arguments; a guest's input waits for the host; its coach drawn a little ahead.`,
 );

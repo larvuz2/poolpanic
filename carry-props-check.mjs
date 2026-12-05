@@ -7,7 +7,7 @@ import * as THREE from "./dist/assets/three.module.js";
 import { CARRY_ITEMS, CARRY_PROPS, PROP_FILES, carriedModel, useProp } from "./dist/scene/prop-models.mjs";
 
 // ---- the files: a model for each item, light ---------------------------------------------------------------------------------
-assert.equal(CARRY_ITEMS.length, 13, "thirteen things a coach carries");
+assert.equal(CARRY_ITEMS.length, 14, "fourteen things a coach carries (the plant room's hammer the last)");
 function glbJson(path) {
   const b = readFileSync(path);
   assert.equal(b.toString("ascii", 0, 4), "glTF", path + ": a GLB");

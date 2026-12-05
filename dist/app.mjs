@@ -1,4 +1,5 @@
 import { loadProp, CARRY_PROPS } from "./scene/prop-models.mjs";
+import { loadLeakModels, leakDoorTransit } from "./scene/leak-view.mjs";
 import { screenMovement } from "./spatial.mjs";
 import {
   normalizeRecords,
@@ -1263,8 +1264,26 @@ const TRIGGERS = [
   ["karen", "😡 Karen"],
   ["massage", "💆 Massage"],
   ["influencer", "🤳 Influencer"],
+  ["leak", "💧 The leak"],
   ["outage", "⚡ Power cut"],
 ];
+// Dev mode's way to see the leak at once (5 December 2026, incidents/leak.mjs): `?leak` (with dev mode on: `?dev=1`, or Settings >
+// Developer) starts it three seconds into any shift at the Aquatic Centre, e.g. FREE PLAY > Aquatic Centre; `__pool.leak()` (with
+// `?debug`) starts it now. Through `triggerChaos`, an input, so the shift's recording replays it.
+let devLeakFor = null;
+function devLeak() {
+  if (
+    devLeakFor === sim ||
+    !params.has("leak") ||
+    !sim.venue?.leak ||
+    sim.status !== "playing" ||
+    sim.time < 3
+  )
+    return;
+  if (!devMode()) return;
+  devLeakFor = sim;
+  sim.triggerChaos("leak");
+}
 let pulseClock = 0,
   liveAt = 0, // when the live copy was last asked about, by the wall clock: a slow page (a few frames a second) must not slow its own beat
   liveRev = -1,
@@ -1407,6 +1426,7 @@ function triggerBlocker(key) {
   if (!ptPaused || ptResume !== "playing") return "start a shift";
   if (key === "massage" && !sim.venue.fixtures?.massage) return "no massage table here";
   if (key === "influencer" && !sim.venue.selfieSpots?.length) return "not at this pool";
+  if (key === "leak" && !sim.venue.leak) return "only at the Aquatic Centre";
   if (key === "cramp")
     return sim.level < 2
       ? "from level 2"
@@ -1935,7 +1955,9 @@ const VENUE_LOADS = {
   // (the hall's crowd, scene/crowd-models.mjs, and its officials, scene/officials.mjs, come with it)
   aquatic: [
     "Aquatic Centre",
-    () => Promise.all([loadAquaticClub(), loadCrowdModels(), loadOfficials()]).then(([m]) => m),
+    // (and the plant room's models, for the leak: scene/leak-view.mjs)
+    () =>
+      Promise.all([loadAquaticClub(), loadCrowdModels(), loadOfficials(), loadLeakModels()]).then(([m]) => m),
   ],
   onsen: ["Mountain Hot Springs", loadOnsenClub],
   wave: ["Wave Pool", loadWaveClub],
@@ -4230,6 +4252,41 @@ function updateBubbles() {
     }
     queueTag(b, screen);
   }
+  // An incident's wheel over a place rather than a person (the leaking tank, incidents/leak.mjs `wheel`): the same hold-E wheel.
+  for (const system of sim.systems || []) {
+    const tag = system.wheel?.(sim);
+    if (!tag) continue;
+    const id = "wheel-" + system.key;
+    ids.add(id);
+    let b = bubbles.get(id);
+    if (!b) {
+      b = document.createElement("div");
+      b.className = "bubble visitor-tag";
+      b.innerHTML =
+        '<div class="ring" hidden><b></b><span class="team"></span></div><div class="face"><span class="type-icon"></span><span class="type-label"></span></div><div class="hp" hidden><i></i></div>';
+      $("world-labels").appendChild(b);
+      bubbles.set(id, b);
+    }
+    const parts = tagParts(b),
+      screen = world.project(tag.x, tag.y ?? 2.3, tag.z),
+      hidden = !screen.visible || mode === "menu";
+    tagHidden(b, parts, hidden);
+    if (hidden) continue;
+    tagText(parts, "icon", parts.icon, tag.icon || "");
+    tagText(parts, "label", parts.label, tag.label || "");
+    const ring = parts.ring,
+      fill = Math.round(tag.ring * 360),
+      holding = tag.ring > 0.02 || !!tag.team?.length;
+    tagProp(parts, "ring", ring, "hidden", false);
+    if (parts.seen.fill !== fill) {
+      parts.seen.fill = fill;
+      ring.style.setProperty("--fill", fill + "deg");
+    }
+    tagClass(parts, "cHolding", ring, "holding", holding);
+    tagText(parts, "ringText", parts.ringText, holding ? "✋" : "E");
+    teamWheel(ring, tag.team || []);
+    queueTag(b, screen);
+  }
   placeTags(tagTop);
   if (bubbles.size !== ids.size)
     for (const [id, b] of bubbles)
@@ -4393,7 +4450,12 @@ function soundFrame() {
       doorWas[side] = r;
     }
   }
+  // (the leak, incidents/leak.mjs: the pool draining while it leaks, heard on the deck; the tank's spray down in the plant room)
+  const L = live ? sim.leak : null,
+    on = !!L && (L.stage === "leaking" || L.stage === "empty"),
+    below = !!sim?.coach?.below;
   audio.frame({ snapshot: snapshotFor(mode), venue: venue?.id ?? null, swimmers, distress });
+  audio.leakFrame(on ? (below ? "spray" : L.stage === "leaking" ? "drain" : null) : null);
 }
 function replayFrame(dt) {
   const c = clip;
@@ -4565,7 +4627,12 @@ function events() {
       } else if (e.type === "incident") showSting(moments.incident(e, seconds()));
       else if (e.type === "save") showPayoff(moments.save(e, seconds()));
       else if (e.type === "splash" || e.type === "collision" || e.type === "slip")
-        world.splash(e.x, -0.12, e.z, e.type === "splash" ? 10 : 15);
+        world.splash(e.x, e.below ? 0.05 : -0.12, e.z, e.type === "splash" ? 10 : 15);
+      // (the leak, incidents/leak.mjs: the blows on the tank, the doors, the fix)
+      else if (e.type === "hammer-hit") world.splash(e.x - 0.3, 1.2, e.z, 5, true, 0xffe2a0);
+      else if (e.type === "leak-door") leakDoorTransit(world);
+      else if (e.type === "leak-fixed") world.sparkle(e.x, e.z);
+      else if (e.type === "leak-empty") world.kick(0.25);
       else if (e.type === "cramp-alarm" || e.type === "rescue-safe") {
         queueKey = "";
         updateUI();
@@ -4702,7 +4769,7 @@ function events() {
       } else if (e.type === "select") {
         queueKey = "";
         updateUI();
-      } else if (e.type === "coach-slip")
+      } else if (e.type === "coach-slip" && !e.below)
         toast(
           e.wet
             ? "Whoops! Coach Waters slipped on a wet spot. Mop it (Q), go round, or jump over it (Space)."
@@ -4937,6 +5004,7 @@ function frame(t) {
         accumulator = lookFreeze || world.cinematic ? 0 : Math.min(0.12, accumulator + dt * speed);
         while (accumulator >= 1 / 60) {
           if (replayRun) feedReplay();
+          else devLeak();
           sim.tick(1 / 60);
           accumulator -= 1 / 60;
         }
@@ -5661,6 +5729,10 @@ try {
       },
       startFree,
       returnMenu,
+      // (the leak at once, at the Aquatic Centre: incidents/leak.mjs)
+      leak() {
+        return !!sim.venue?.leak && sim.triggerChaos("leak");
+      },
       get crashlog() {
         return crashlog;
       },

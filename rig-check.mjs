@@ -17,7 +17,10 @@
 // differently on purpose, up to a limit the manifest gives ("adjusted": bone -> degrees; tools/blender/clear_limbs.py swings
 // the arms out of a belly and takes some of the knee's bend); every other bone is the template's, exactly. A clip that ends
 // in the water ("clips": {"Cannonball": {"water": {"level": -0.25}}}) starts on the floor and is not grounded: it jumps, falls
-// like a body (the hips' acceleration is gravity's) and ends under the water's surface.
+// like a body (the hips' acceleration is gravity's) and ends under the water's surface. A clip that hangs by the hands
+// ("clips": {"PoleHang": {"hang": true}}, the coaches' hang from an overhead pipe) is not grounded either: the hands stay
+// where they are in every frame (the game hangs him by them), over the head and about shoulder width apart, and the hips do
+// not move.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -187,6 +190,7 @@ function standsOnTheFloor(rig, label, flags = {}) {
   for (const [name, clip] of Object.entries(rig.clips)) {
     if (flags[name]?.water) continue; // it ends in the water: dropsIntoTheWater says what it does instead
     if (flags[name]?.tube) continue; // it sits in a tube: ridesATube says what it does instead
+    if (flags[name]?.hang) continue; // it hangs by the hands: hangsByTheHands says what it does instead
     const low = Math.min(...lowestPoints(rig, clip));
     assert.ok(
       Math.abs(low) < GROUND_CM / 100,
@@ -380,6 +384,43 @@ function holdsTheRingAhead(rig, label) {
   assert.ok(
     drift < 0.02,
     `${label} / SwimRing: the hips move ${(drift * 100).toFixed(1)} cm: the game places the swimmer`,
+  );
+}
+
+// A clip that hangs by the hands from a bar overhead (5 December 2026; "clips": {"PoleHang": {"hang": true}}): the game hangs
+// the body by the mid-point of its hands and swings the whole figure about it, so the hands do not move at all (2 mm), they are
+// over the head and level with each other (3 cm), between three quarters of the shoulders' width and twice it apart, and the
+// hips stay where they are (the legs alone are alive).
+function hangsByTheHands(rig, label, name) {
+  const clip = rig.clips[name];
+  assert.ok(clip, `${label}: its hanging clip ${name} is missing`);
+  const node = (n) => rig.skin.nodes.findIndex((x) => x.name === n);
+  const at = (world, n) => world.get(node(n)).slice(12, 15);
+  const frames = Math.round(clipLength(clip) * FPS);
+  const first = poseAt(rig, clip, 0);
+  const start = ["LeftHand", "RightHand", "Hips"].map((n) => at(first, n));
+  const shoulders = Math.abs(at(first, "LeftArm")[0] - at(first, "RightArm")[0]);
+  for (let f = 1; f <= frames; f++) {
+    const world = poseAt(rig, clip, f);
+    ["LeftHand", "RightHand", "Hips"].forEach((n, k) => {
+      const moved = Math.hypot(...at(world, n).map((v, i) => v - start[k][i]));
+      assert.ok(
+        moved < 0.002,
+        `${label} / ${name}: ${n} moves ${(moved * 100).toFixed(1)} cm at frame ${f}: the game hangs him by still hands`,
+      );
+    });
+  }
+  const [left, right] = start;
+  const head = at(first, "Head")[1];
+  assert.ok(
+    left[1] > head && right[1] > head,
+    `${label} / ${name}: the hands (${(left[1] * 100).toFixed(0)}, ${(right[1] * 100).toFixed(0)} cm) are not over the head (${(head * 100).toFixed(0)} cm)`,
+  );
+  assert.ok(Math.abs(left[1] - right[1]) < 0.03, `${label} / ${name}: the hands are not level on the bar`);
+  const apart = Math.abs(left[0] - right[0]);
+  assert.ok(
+    apart > 0.75 * shoulders && apart < 2 * shoulders,
+    `${label} / ${name}: the hands are ${(apart * 100).toFixed(0)} cm apart, the shoulders ${(shoulders * 100).toFixed(0)} cm`,
   );
 }
 
@@ -642,7 +683,9 @@ for (const character of manifest.characters) {
   );
   if (!templates.has(source.id)) {
     templates.set(source.id, readRig(resolve(dir, source.file)));
-    standsOnTheFloor(templates.get(source.id), source.name);
+    standsOnTheFloor(templates.get(source.id), source.name, source.clips);
+    for (const [name, flags] of Object.entries(source.clips || {}))
+      if (flags.hang) hangsByTheHands(templates.get(source.id), source.name, name);
     hopsWithHandsUp(templates.get(source.id), source.name);
     crawlsLikeAFreestyler(templates.get(source.id), source.name);
     holdsTheRingAhead(templates.get(source.id), source.name);
@@ -661,6 +704,7 @@ for (const character of manifest.characters) {
   for (const [name, flags] of Object.entries(character.clips || {}))
     if (flags.water) dropsIntoTheWater(rig, label, name, flags.water);
     else if (flags.tube) ridesATube(rig, label, name, flags.tube);
+    else if (flags.hang) hangsByTheHands(rig, label, name);
   if (Object.keys(extra).length) bellyBounces(rig, label, Object.keys(extra), ["Walk", "Run"]);
 
   // The bones: the same names, in the same hierarchy, at the same rest rotations, under a root with the same scale.
@@ -813,5 +857,5 @@ assert.ok(rigged > 0, "characters.json lists at least one character on another c
 assert.ok(retargeted > 0, "characters.json lists at least one retargeted clip");
 
 console.log(
-  `Rig checks passed: ${rigged} character(s) share the template's ${templates.size ? Object.keys([...templates.values()][0].bones).length : 0} bones (names, hierarchy, rest rotations), with a consistent bind pose and skin weights that add up to one, and ${retargeted} retargeted clip(s) that move every bone as the template's do (bar the arms and knees a manifest adjusts). Every clip, the template's too, stands on the floor; one that ends in the water starts on it and falls into the water like a body.`,
+  `Rig checks passed: ${rigged} character(s) share the template's ${templates.size ? Object.keys([...templates.values()][0].bones).length : 0} bones (names, hierarchy, rest rotations), with a consistent bind pose and skin weights that add up to one, and ${retargeted} retargeted clip(s) that move every bone as the template's do (bar the arms and knees a manifest adjusts). Every clip, the template's too, stands on the floor; one that ends in the water starts on it and falls into the water like a body, and one that hangs by the hands keeps them still over the head.`,
 );

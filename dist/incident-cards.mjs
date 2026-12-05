@@ -36,6 +36,7 @@ export const STICKERS = [
   "storm",
   "rush",
   "closure",
+  "leak",
 ];
 export const stickerUrl = (key) => "./assets/hud/stickers/" + key + ".webp";
 
@@ -74,6 +75,8 @@ const STING_STICKERS = {
   "dive-fail": "rescue",
   "line-cut": "linecut",
   crash: "firstaid",
+  leak: "leak",
+  "leak-empty": "leak",
 };
 // (the cannonball man is Carl or the leopard man, by the level: his own face)
 export const cannonballSticker = (sim) => (sim?.carl?.figure === "leopard" ? "leopard" : "carl");
@@ -118,6 +121,8 @@ const STING_LINES = {
   "dive-fail": "Bring them a life ring",
   "line-cut": "Send them to the back",
   crash: "A ring for everyone, then first aid",
+  leak: "Fix it in the plant room",
+  "leak-empty": "Fix the leak to fill it again",
 };
 export const stingLine = (kind, e = {}) =>
   (STING_LINES[kind] || "")
@@ -254,6 +259,19 @@ const WORDS = {
     if (j?.jumpStage === "waiting")
       return card("trampoline", "trampoline", "DAREDEVIL", "Move everyone out of lane " + lane, p.timer);
     return card("trampoline", "trampoline", "FLIP INCOMING", "Keep lane " + lane + " clear");
+  },
+  // (the gauge on the sticker is the water left in the pool: incidents/leak.mjs)
+  leak(sim, p) {
+    const L = sim.leak,
+      c = sim.coach;
+    const line = !c.below
+      ? "Fix it in the plant room"
+      : c.carry === "hammer"
+        ? L.helpers.length
+          ? "Keep hammering"
+          : "Hammer the leaking tank"
+        : "Find the hammer";
+    return card("leak", "leak", L.empty ? "POOL EMPTY" : "LEAK", line, p.timer, L.empty);
   },
   big: (sim, p) => card("big", "big", p.title.replace(/^⭐\s*/, ""), plain(p.task), p.timer),
   boards: (sim, p) => card("linecut", "linecut", "LINE CUTTER", "Send them to the back", p.timer),
