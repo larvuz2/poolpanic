@@ -289,7 +289,14 @@ export function buildPool(
     w.scene.add(m);
     w.clickables.push(m);
   });
+  // (the lane ropes in a group of their own, kept out of the merged meshes, so they can float down with the water: the leak,
+  // scene/leak-view.mjs)
+  w.laneRopes = null;
   if (ropes) {
+    const rg = (w.laneRopes = new THREE.Group());
+    rg.name = "lane-ropes";
+    w.scene.add(rg);
+    if (venue.leak) w.liveProps?.push(rg);
     // Lane ropes: blue and cream mid-pool, red within the turn zones.
     const floatGeo = new THREE.SphereGeometry(0.115, 8, 6);
     const count = 72;
@@ -297,7 +304,7 @@ export function buildPool(
     const ropeXs =
       venue.laneRopes || Array.from({ length: lanes.length + 1 }, (_, j) => -halfX + 0.2 + j * 3.2);
     for (const x of ropeXs) {
-      w.rod([x, -0.19, -halfZ], [x, -0.19, halfZ], 0.022, 0xd4e5d2);
+      w.rod([x, -0.19, -halfZ], [x, -0.19, halfZ], 0.022, 0xd4e5d2, rg);
       const buckets = [[], [], []];
       for (let k = 0; k < count; k++) {
         const z = -8.08 + k * (16.16 / (count - 1));
@@ -317,7 +324,7 @@ export function buildPool(
           mesh.setMatrixAt(n, dummy.matrix);
         });
         mesh.castShadow = true;
-        w.scene.add(mesh);
+        rg.add(mesh);
       });
     }
   }

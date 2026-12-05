@@ -261,8 +261,16 @@ export const Leak = {
   // The wheel over the tank's crack (app.mjs draws a system's wheel where it says).
   wheel(sim) {
     const L = sim.leak;
-    if (!active(L) || !(L.progress > 0)) return null;
-    return { x: wx(CRACK.x), z: wz(CRACK.z), y: 2.6, ring: L.progress, team: teamTag(sim, L.helpers) };
+    // (only for a coach down there, and once someone has started on it)
+    if (!active(L) || !sim.coach.below || !(L.progress > 0 || L.helpers.length)) return null;
+    return {
+      x: wx(CRACK.x),
+      z: wz(CRACK.z),
+      y: 2.6,
+      icon: "🔨",
+      ring: L.progress,
+      team: teamTag(sim, L.helpers),
+    };
   },
 };
 

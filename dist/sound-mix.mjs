@@ -85,6 +85,7 @@ export const LIMITS = {
   thunder: { max: 1, gap: 1.5 },
   door: { max: 2, gap: 0.25 },
   "door-close": { max: 2, gap: 0.25 },
+  "hammer-hit": { max: 2, gap: 0.12 },
   step: { max: 6, gap: 0.04 }, // every step-* sound
   vo: { max: 3, gap: 0.05 }, // every voice (one per coach: VOCAL_GAP)
 };
@@ -245,4 +246,6 @@ export const INCIDENT_SOUNDS = {
   dizzy: [["ooh"]],
   wet: [["plop", { rate: 1.4, gain: 0.7 }]],
   influencer: [["shutter"], ["shutter", { delay: 0.55, rate: 1.05 }]],
+  leak: [["glug", { delay: 0.2 }]],
+  "leak-empty": [["groan", { delay: 0.2 }]],
 };

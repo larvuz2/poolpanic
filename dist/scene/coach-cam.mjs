@@ -363,7 +363,7 @@ export class CoachCam {
     );
     cam.position.set(
       c.x + fx * 0.12 - fz * bobX + this.shake.x,
-      (c.y || 0) + eye + bobY + this.land.x - this.crouch.x + waterBob + this.shake.y,
+      (c.below ? c.ground || 0 : 0) + (c.y || 0) + eye + bobY + this.land.x - this.crouch.x + waterBob + this.shake.y,
       c.z + fz * 0.12 + fx * bobX + this.shake.z,
     );
     cam.rotation.set(this.pitch + this.tilt.x, this.yaw + Math.PI, this.roll.x, "YXZ");

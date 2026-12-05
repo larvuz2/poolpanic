@@ -238,6 +238,21 @@ export const STINGS = {
     how: "{name} pushed in at the front of the {height} line and is arguing with everyone behind. Walk over and press E beside them to send them to the back, before they win and the line is fuming.",
     tone: "warning",
   },
+  // The Aquatic Centre's plant room (incidents/leak.mjs).
+  leak: {
+    icon: "💧",
+    title: "THE POOL IS LEAKING!",
+    verb: "Down to the plant room · fix the tank",
+    how: "The water is going down, and the swimmers with it. Walk into the PLANT ROOM door, cross the flooded room without getting your shoes wet, grab the hammer, swing over on the pipe and hammer the leaking tank before the pool runs dry.",
+    tone: "warning",
+  },
+  "leak-empty": {
+    icon: "😱",
+    title: "THE POOL IS EMPTY!",
+    verb: "Fix the leak to fill it again",
+    how: "Everyone in the pool is standing on its floor, going nowhere and getting crosser. The water only comes back once the tank in the plant room is fixed.",
+    tone: "danger",
+  },
   crash: {
     icon: "💥",
     title: "CRASH!",
@@ -278,6 +293,7 @@ export const SAVES = {
   "monkey-shooed": { stamp: "SHOO!", tier: 1 },
   "monkey-out": { stamp: "OUT YOU GO!", tier: 2 },
   "line-cut": { stamp: "BACK OF THE LINE!", tier: 1 },
+  leak: { stamp: "LEAK FIXED!", tier: 2 },
 };
 
 export const MOMENT_TIMING = {

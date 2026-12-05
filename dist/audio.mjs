@@ -407,6 +407,15 @@ export class PoolAudio {
       pan: at ? placement(at.sx, at.distance).pan : 0,
     });
   }
+  // The leak (incidents/leak.mjs), once a frame from the app: the pool's drain gurgling on the deck ("drain"), the tank's spray in
+  // the plant room ("spray"), or neither (null).
+  leakFrame(leak) {
+    if (!this.ctx || !this.enabled) return;
+    this.loop("leak", leak ? (leak === "spray" ? "leak-spray" : "pool-drain") : null, leak ? 1 : 0, {
+      fade: 0.8,
+      bus: this.buses.sfx,
+    });
+  }
   // Once a frame for each coach (the scene, render side): a footstep every stride on what is under them (stepSurface), and a
   // sound of theirs when one of their trouble clips starts (Startle, Haul, FreakOut).
   coachFrame(index, c, { local = true, clip = null, look = "waters" } = {}) {
@@ -666,6 +675,27 @@ export class PoolAudio {
     if (this.shipEffect(type, e, t)) return;
     if (this.onsenEffect(type, e, t)) return;
     if (this.diveEffect(type, e, t)) return;
+    // The leak's synthesised stand-ins (until the recordings are in): a clang, a gush and a chord, a door, a grip on the pipe.
+    if (type === "hammer-hit") {
+      this.tone(880, t, 0.25, 0.12, "square", 620);
+      this.tone(1320, t, 0.4, 0.05, "sine", 1250);
+      this.noise(t, 0.05, 0.1, 3200);
+      return;
+    }
+    if (type === "leak-fixed") {
+      this.noise(t, 1.2, 0.07, 700);
+      [523, 659, 784, 1047].forEach((f, i) => this.tone(f, t + 0.15 + i * 0.07, 0.25, 0.07, "triangle"));
+      return;
+    }
+    if (type === "leak-door") {
+      this.noise(t, 0.08, 0.1, 1800);
+      this.tone(140, t, 0.12, 0.1, "square", 90);
+      return;
+    }
+    if (type === "pole-grab") {
+      this.tone(300, t, 0.15, 0.08, "triangle", 220);
+      return;
+    }
     if (type === "doors-open") {
       // The menu's doors (scene/menu-stage.mjs): the latch, the morning air rushing in, a warm chord swelling up.
       this.noise(t, 0.05, 0.12, 2600);
@@ -1055,6 +1085,17 @@ export class PoolAudio {
         return play("carl-whoop");
       case "carl-jump": // …a falling bomb's whistle while he is in the air (0.8 s), then the cannonball's boom
         return play("bomb-whistle", { rate: 1.5 });
+      // ---- the leak (incidents/leak.mjs) ----
+      case "hammer-hit": // a blow on the tank's steel
+        return play("hammer-hit", { rate: 0.95 + (e.helpers || 1) * 0.04 });
+      case "leak-fixed": // the water rushing back into the pool, and a little fanfare
+        if (!play("pool-refill")) return false;
+        [523, 659, 784, 1047].forEach((f, i) => this.tone(f, t + 0.15 + i * 0.07, 0.25, 0.07, "triangle"));
+        return true;
+      case "leak-door": // through the PLANT ROOM door
+        return play("door");
+      case "pole-grab":
+        return play("thud", { gain: 0.5, rate: 1.3 });
       case "massage-lie": // flopping onto the padded table, and a contented hum
         if (!play("flop")) return false;
         this.tone(262, t + 0.18, 0.4, 0.06, "triangle", 247);
