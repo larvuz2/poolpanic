@@ -36,6 +36,7 @@ export const STICKERS = [
   "storm",
   "rush",
   "closure",
+  "leak",
 ];
 export const stickerUrl = (key) => "./assets/hud/stickers/" + key + ".webp";
 

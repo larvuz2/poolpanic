@@ -11,6 +11,7 @@
 #   flashlight  lens to -x                    -> lens forward, +z (the beam's glow is there)
 #   fishnet     hoop to -x                    -> hoop forward, +z (as fishNetObject: the fish shows in it)
 #   skimmer     net to +x                     -> net forward, +z (as skimmerObject: the catch shows in it)
+#   hammer      lying flat, head to -x    -> stood up, head up (+y), striking face forward (+z), claw back (The Leak)
 #   the rest    already as the game holds them (the tube flat: carryObject stands it on edge, as before)
 set -euo pipefail
 RAW=${1:?usage: tools/carry_props.sh RAW_DIR}
@@ -30,8 +31,9 @@ declare -A TURN=(
   [treats]="0,0,0"
   [mop]="0,0,0"
   [tray]="0,0,0"
+  [hammer]="0,0,-90"
 )
-for item in fins tube lifering flashlight medkit chlorine relief goggles treats mop fishnet skimmer tray; do
+for item in fins tube lifering flashlight medkit chlorine relief goggles treats mop fishnet skimmer tray hammer; do
   dst="$OUT/carry-$item.glb"
   python3 "$ROOT/tools/carry_props.py" "$RAW/$item.glb" "$dst" --turn "${TURN[$item]}"
   npx --yes gltfpack@1.3.0 -i "$dst" -o "$dst" > /dev/null

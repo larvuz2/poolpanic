@@ -599,6 +599,15 @@ assert.ok(
     for (const name of LIFT_BONES) assert.ok(rotated.has(name), file + ": " + name);
     const idle = json.animations.find((a) => a.name === "IdleScan");
     assert.equal(clip.channels.length, idle.channels.length, file + ": IdleScan's tracks, the arms replaced");
+    // The leaking tank's clips (5 December 2026): PoleHang (hanging from the overhead pipe) and Hammer, every body bone
+    // keyed (the same 24 bones as IdleScan) and no face bone (the face is the game's to drive).
+    const bodyBones = new Set(idle.channels.map((c) => json.nodes[c.target.node].name));
+    for (const name of ["PoleHang", "Hammer"]) {
+      const extra = json.animations.find((a) => a.name === name);
+      assert.ok(extra, file + " has " + name);
+      const keyed = new Set(extra.channels.map((c) => json.nodes[c.target.node].name));
+      for (const bone of bodyBones) assert.ok(keyed.has(bone), `${file} / ${name}: ${bone} is keyed`);
+    }
   }
 }
 

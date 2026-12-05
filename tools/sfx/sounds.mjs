@@ -477,4 +477,35 @@ export const SOUNDS = [
     gain: 0.4,
     text: "a noisy excited group of people bursting in all at once at a swimming pool, chattering and laughing, footsteps, no music",
   },
+  // ---- the leak (the Aquatic Centre's plant room): the tank's spray and the drain as loops, the hammer, the pool refilling ----
+  {
+    key: "leak-spray",
+    takes: 1,
+    seconds: 6,
+    gain: 0.35,
+    loop: true,
+    text: "a pressurised jet of water spraying hard out of a cracked steel water tank in a concrete plant room, a steady hiss and spatter on the floor, continuous, no music",
+  },
+  {
+    key: "hammer-hit",
+    takes: 2,
+    seconds: 0.8,
+    gain: 0.5,
+    text: `one heavy hammer blow on a big steel water tank, a loud metallic clang with a short hollow ring, ${QUIET}`,
+  },
+  {
+    key: "pool-drain",
+    takes: 1,
+    seconds: 8,
+    gain: 0.35,
+    loop: true,
+    text: "a swimming pool draining fast down a big drain, deep gurgling and glugging water swirling away, continuous, no music",
+  },
+  {
+    key: "pool-refill",
+    takes: 1,
+    seconds: 3.5,
+    gain: 0.45,
+    text: `water rushing back into an empty swimming pool from big inlets, a powerful gushing torrent that swells then settles, ${QUIET}`,
+  },
 ];

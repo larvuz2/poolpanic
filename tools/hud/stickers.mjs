@@ -184,6 +184,12 @@ export const STICKERS = {
     "Draw an orange-and-white striped traffic cone with a strip of red-and-white barrier tape tied round it and a small pool " +
       "lane rope float beside it, with big round stern white eyes with black pupils and flat eyebrows on the cone (no mouth).",
   ],
+  leak: [
+    null,
+    "Draw a chunky round grey steel water tank on short legs with a jagged crack in its side, a bright aqua jet of water " +
+      "spraying hard out of the crack in an arc with droplets flying, a dented bent plate by it, and on the tank a pair of big " +
+      "round alarmed white eyes with black pupils and raised worried eyebrows (no mouth), a small puddle at its feet.",
+  ],
 };
 
 const curl = async (args, seconds = 180) =>
