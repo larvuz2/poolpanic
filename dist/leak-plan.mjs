@@ -25,7 +25,7 @@ export const BELOW = {
   airBrake: 1.5, // m/s² in the air without pushing (a jump keeps its run-up)
   jump: 7.4, // m/s up (the deck's)
   gravity: 23, // m/s² (the deck's)
-  step: 0.27, // m: the highest step walked up without a jump (a stair is 0.2)
+  step: 0.32, // m: the highest step walked up without a jump (a stair is 0.2, the tank's plinth 0.3)
   edge: 0.16, // m: how far past an edge the feet still stand on it
   radius: 0.28, // m: the coach's body against walls and the sides of things
   slip: 1.3, // s down in the water (the wet spot's slip, incidents/wet.mjs)
@@ -41,7 +41,7 @@ export const SWING = {
   pump: 3,
   fling: 1.45,
   hop: 1.2,
-  grab: 0.5,
+  grab: 0.6,
   reach: 0.12, // his hands reach the pipe from this far under it (and up to `over` above)
   over: 0.9,
   carry: 0.5, // the share of his run-up the swing keeps when he grabs

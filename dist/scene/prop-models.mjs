@@ -29,6 +29,7 @@ export const CARRY_ITEMS = [
   "fishnet",
   "skimmer",
   "tray",
+  "hammer", // (the plant room's, incidents/leak.mjs)
 ];
 export const CARRY_PROPS = CARRY_ITEMS.map((item) => "carry-" + item);
 
@@ -84,6 +85,14 @@ export const PROP_FILES = {
   bathhouse: "props/bathhouse.glb",
   "yu-sign": "props/yu-sign.glb",
   "snow-rock": "props/snow-rock.glb",
+  // The plant room under the Aquatic Centre (incidents/leak.mjs, scene/leak-view.mjs): its machines and its door, loaded with the
+  // venue (app.mjs VENUE_LOADS).
+  ...Object.fromEntries(
+    ["tank-leaking", "tank", "boiler", "pump", "workbench", "crate", "pallet", "barrel", "valve", "door"].map((n) => [
+      "leak-" + n,
+      "leak/" + n + ".glb",
+    ]),
+  ),
   // What the coaches carry (above)
   ...Object.fromEntries(CARRY_PROPS.map((name) => [name, "props/" + name + ".glb"])),
 };

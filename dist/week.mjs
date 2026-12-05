@@ -75,6 +75,14 @@ export const VENUE_INCIDENTS = {
     weight: 3,
     where: (venue) => !!VENUES[venue]?.selfieSpots?.length,
   },
+  // The leak (5 December 2026, incidents/leak.mjs): the Aquatic Centre's pool, and its plant room under it, only.
+  leak: {
+    icon: "💧",
+    name: "The leak",
+    cost: 3,
+    weight: 3,
+    where: (venue) => !!VENUES[venue]?.leak,
+  },
 };
 // The roaming incidents a pool leaves out (its venue's `skips`, spatial.mjs): the director never draws them there, nor springs
 // them as its surprise.

@@ -4,6 +4,7 @@ import { batherInReach, batherServicePoint } from "./wave-pool.mjs";
 import { takeTray, roofServicePoint, ROOF_REACH } from "./rooftop.mjs";
 import { wetSpotAt, WET_TUNING } from "./incidents/wet.mjs";
 import { coachTripsOverInfluencer } from "./incidents/influencer.mjs";
+import { coachBelow, leakDoor } from "./incidents/leak.mjs";
 import { coachDrift } from "./ship.mjs";
 import { springAt, ONSEN_WATER } from "./onsen-plan.mjs";
 import { onsenServicePoint, onsenWaterPoint } from "./onsen.mjs";
@@ -121,7 +122,8 @@ export class CoachController {
   }
   dash() {
     const c = this.coach;
-    if (this.status !== "playing" || c.dashCooldown > 0 || c.slipTime > 0 || c.busy || c.wading) return false;
+    if (this.status !== "playing" || c.dashCooldown > 0 || c.slipTime > 0 || c.busy || c.wading || c.below)
+      return false;
     const n = Math.hypot(c.input.x, c.input.z);
     c.dashX = n ? c.input.x / n : Math.sin(c.angle);
     c.dashZ = n ? c.input.z / n : Math.cos(c.angle);
@@ -167,6 +169,8 @@ export class CoachController {
     const c = this.coach;
     // Coach Cam: the coach faces wherever the player looks, not where they walk.
     if (c.lookAngle != null) c.angle = c.lookAngle;
+    // (down in the Aquatic Centre's plant room: a platformer's steps, jumps and swing instead of the deck's, incidents/leak.mjs)
+    if (c.below) return coachBelow(this, c, dt);
     if (this.updateBusy(dt)) return;
     // Calming Karen: planted, facing her, until E is let go (incidents/karen.mjs).
     if (c.calming) {
@@ -297,6 +301,8 @@ export class CoachController {
               : Math.hypot(c.vx, c.vz) > 0.2
                 ? "On the move"
                 : "Ready to help";
+    // (the PLANT ROOM door, while the pool leaks: walked into, down he goes, incidents/leak.mjs)
+    if (this.leak) leakDoor(this, c);
   }
   // Where the coach may wade in the Rooftop Pool: the water up to just short of the infinity edge, and the coping he steps over.
   wadeable(x, z) {
@@ -591,6 +597,7 @@ export class CoachController {
   interact() {
     if (!this.canInteract()) return false;
     const option = this.nearestInteraction();
+    if (!option && this.coach.below) return false; // (in the plant room: nothing to say)
     if (!option) {
       this.emit("toast", {
         text: this.coach.carry

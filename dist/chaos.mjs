@@ -10,6 +10,7 @@ import { PowerOutage } from "./incidents/outage.mjs";
 import { Karen, annoyable } from "./incidents/karen.mjs";
 import { Influencer } from "./incidents/influencer.mjs";
 import { Massage } from "./incidents/massage.mjs";
+import { Leak } from "./incidents/leak.mjs";
 import { planTwists, startTwist } from "./incidents/twist.mjs";
 import { WetSpots, useMop } from "./incidents/wet.mjs";
 import { CoachTips } from "./tips.mjs";
@@ -43,6 +44,7 @@ export const SYSTEMS = [
   Karen,
   Influencer,
   Massage,
+  Leak,
   WaveMachine,
   RooftopParty,
   ShipDeck,

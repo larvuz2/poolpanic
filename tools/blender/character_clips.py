@@ -22,7 +22,8 @@ the elbow points (two-bone IK), so the same pose fits a tall swimmer and a child
     "look"            0..1: how much the head looks at the left wrist ("look_wrist": "L"/"R") rather than where "head" points
     "shrug"           0..1: shoulders up
     "breath"          how much the body breathes (the hips and spine rise a few millimetres every "breath_frames"); 1 by default
-    "footL" / "footR" (forward, out, lift) metres the foot goes from where it stands (a tap lifts it a little)"""
+    "footL" / "footR" (forward, out, lift) metres the foot goes from where it stands (a tap lifts it a little)
+    "point"           degrees the toes point down (a hanging body's feet), 0 by default"""
 import math
 import os
 import sys
@@ -937,17 +938,30 @@ def massage_clip(lift=None):
 # ---- The leaking tank (5 December 2026) -----------------------------------------------------------------------------------
 # A new incident: the coach hangs from an overhead pipe and swings across, then pounds the leaking tank with a hammer.
 POLE_GRIP_TWIST = 90.0  # degrees each arm turns about itself so the palm faces forward, gripping the bar from above
-POLE_GRIP = {"space": "chest", "tgt": (0.11, 0.0, 0.990), "pole": (0.3, 1.0, 0.0)}  # straight up, a hair wide of the shoulder
+POLE_WIDE = 0.11  # the wrists a hair wide of the shoulders (fractions of the reach)
+POLE_FORWARD = 0.28  # how far forward of the shoulders the wrists go, fractions of the reach (--hang-forward): the bar then
+# clears every coach's head by 3.5 cm or more (Rivers' cap; through it at 0, and through Fontaine's afro)
 
 
-def pole_hang_clip():
+def pole_grip(forward):
+    """Each arm all but straight (99% of the reach) up over its shoulder, `forward` of it so the bar between the hands passes
+    in front of a big head (a cap's crown, an afro) instead of through it."""
+    up = math.sqrt(0.99**2 - POLE_WIDE**2 - forward**2)
+    return {"space": "chest", "tgt": (POLE_WIDE, -forward, up), "pole": (0.3, 1.0, 0.0)}
+
+
+def pole_hang_clip(forward=None):
     """PoleHang (a loop, 36 frames, 1.5 s): hanging by both hands from a horizontal bar straight overhead. Made standing in
     place with the hands as the fixed point: the game hangs him by them and turns the whole figure about them for the swing,
     so nothing above the hips moves at all (no breathing, no spine, the shoulders shrugged up to the ears as a hanging body's
-    are, each arm straight up over its shoulder at 99.7% of the reach, CarryUp's arms: the hands shoulder width apart). Only
-    the legs are alive: together (the feet 4 cm in from where they stand) and the toes pointed, they dangle forward and back
+    are, each arm all but straight at 99% of the reach, up over its shoulder and a little forward, so the bar between the hands
+    passes in front of the head's crown and not through a cap or an afro; the palms forward, the hands a little wider than
+    the shoulders). Only the legs are alive: together (the feet 4 cm in from where they stand) and the toes pointed, they dangle forward and back
     once a loop and give a small kick in turn twice a loop, a knee bending as its foot comes up; the head nods a hair with
     them, looking ahead. Not grounded: nothing of him stands on the floor."""
+    if forward is None:
+        forward = common.option(common.script_args(), "--hang-forward", POLE_FORWARD, float)
+    grip = pole_grip(forward)
     frames = 36
     tau = 2 * math.pi
     keys = {name: [] for name in ("hips", "hips_turn", "spine", "shrug", "head", "armL", "armR", "footL", "footR", "point")}
@@ -959,8 +973,8 @@ def pole_hang_clip():
         keys["spine"].append((f, (0.0, 0.0, 0.0)))
         keys["shrug"].append((f, 1.0))
         keys["head"].append((f, (0.0, -2.0 + 1.5 * math.sin(w + 0.8), 0.0)))
-        keys["armL"].append((f, {**POLE_GRIP, "twist": POLE_GRIP_TWIST}))
-        keys["armR"].append((f, {**POLE_GRIP, "twist": -POLE_GRIP_TWIST}))
+        keys["armL"].append((f, {**grip, "twist": POLE_GRIP_TWIST}))
+        keys["armR"].append((f, {**grip, "twist": -POLE_GRIP_TWIST}))
         for side, phase in (("L", 0.0), ("R", math.pi)):
             kick = max(0.0, math.sin(2 * w + phase))  # a small kick, one leg then the other
             keys["foot" + side].append((f, (dangle + 0.05 * kick, -0.04, 0.045 * kick)))
