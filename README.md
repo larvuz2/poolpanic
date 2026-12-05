@@ -2762,7 +2762,13 @@ hammer and holds E at the tank; then back up the stairs and the water comes back
   down there; the asset agent's models (`dist/assets/leak/*.glb`, loaded with the venue in `VENUE_LOADS`) are fitted to the plan's
   boxes, each with a code-built stand-in; the wall and floor pictures are freed with the venue. No light of its own: the venue's sun,
   fill and sky light reach it; its lamps are glowing shapes. The streams and the tank's spray are shaders (nothing made in a frame).
-  The deck's door is the `door.glb` model (PLANT ROOM on its plate).
+  The deck's door is the `door.glb` model (PLANT ROOM on its plate). The walls stand a band beyond where the coach can go, and the
+  band is full of machinery (intact tanks, boilers, pumps, barrels standing in the flood, crates and pallets, valves on pipe runs
+  with brackets and elbows, cables, a gauge panel), one instanced mesh per model part, behind a yellow railing along the plan's
+  walls: view only, out of reach and out of the camera's way. The leaking tank towers over the coach (4.2 m), its spray arcs out to a
+  splash in the widest stream and its water runs off the plinth. The pool's drop reads from the overview: white tiles with dark
+  grout under the water, a dark wet band just above the falling water, a dark line where it stood, the drain's whirlpool turning on
+  the surface while it empties, and no sheet of water once it is dry.
 - **Sounds.** `leak-spray` (a loop down there), `pool-drain` (a loop on the deck while it leaks), `hammer-hit`, `pool-refill`
   (ElevenLabs, `tools/sfx/sounds.mjs`), each with a synthesised stand-in.
 - **The bots.** `check-bot.mjs` `leak$`: a scripted way through the room with the real input only (movement, jump, E), the

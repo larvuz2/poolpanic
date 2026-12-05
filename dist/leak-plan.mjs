@@ -80,7 +80,8 @@ export const PLATFORMS = [
   { minX: 11.2, maxX: 11.95, minZ: -6.2, maxZ: -4.4, top: 0.92, kind: "bench" },
   { minX: 10.0, maxX: 10.9, minZ: -2.3, maxZ: -1.4, top: 0.6, kind: "crate" },
   { minX: 9.4, maxX: 12, minZ: 3.3, maxZ: 7, top: 0.3, kind: "plinth" },
-  { minX: 10.2, maxX: 11.8, minZ: 4.6, maxZ: 6.2, top: 3.2, kind: "tank" },
+  // (the leaking tank: the room's hero, towering over the coach, against the far wall)
+  { minX: 10.2, maxX: 12, minZ: 4.25, maxZ: 6.55, top: 4.2, kind: "tank" },
   // the machines on the dry floor (the boiler, the pumps, the spare tank, the barrels)
   { minX: 3.1, maxX: 4.5, minZ: 1.4, maxZ: 3.2, top: 2.4, kind: "boiler" },
   { minX: 4.1, maxX: 4.9, minZ: -2.7, maxZ: -1.8, top: 1.05, kind: "pump" },
@@ -93,14 +94,14 @@ export const POLE = { minX: 9.5, maxX: 11.9, y: 3.1, z: 0.9 };
 // The hammer on the workbench (`at`, its head's place on the bench; a coach picks it up from the floor within `reach`), the leaking
 // tank's crack (on its near face) and the places coaches hammer from (one each, the first in front).
 export const HAMMER = { x: 11.5, z: -5.3, y: 0.92, reach: 1.15 };
-export const CRACK = { x: 10.2, z: 5.4, y: 1.25, reach: 1.0 };
+export const CRACK = { x: 10.2, z: 5.4, y: 1.55, reach: 1.0 };
 export const WORK = [
   { x: 9.8, z: 5.4 },
   { x: 9.8, z: 4.55 },
   { x: 9.8, z: 6.25 },
 ];
 // Where the spray from the crack lands (the view's): out over the plinth's edge into the widest stream.
-export const SPRAY = { x: 9.0, z: 4.6 };
+export const SPRAY = { x: 8.3, z: 4.4 };
 
 // ---- the plan's own sums (pure: the simulation, the bots and the checks all ask here) ----------------------------------------
 

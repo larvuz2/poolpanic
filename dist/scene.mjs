@@ -2641,11 +2641,16 @@ export class PoolWorld extends SceneKit {
       k = b.fresh ? 1 : 1 - Math.exp(-dt * 5),
       kh = b.fresh ? 1 : 1 - Math.exp(-dt * 2.5);
     b.h += (feet - b.h) * kh;
-    const rz = c.z - LEAK_BASE.z,
-      z = LEAK_BASE.z + clamp(rz, LEAK_ROOM.minZ + 1.6, LEAK_ROOM.maxZ - 1.6),
-      x = Math.min(c.x, LEAK_BASE.x + LEAK_ROOM.maxX - 2.5);
-    b.aim.set(x + 1.2, b.h + 0.9, z + (rz - (z - LEAK_BASE.z)) * 0.6);
-    b.want.set(x - 5.4, b.h + 5.2, z);
+    // (a look ahead the way he is going, eased: the next dry spot is in the picture before he jumps for it)
+    const run = c.pole ? 0 : 1,
+      ka = b.fresh ? 1 : 1 - Math.exp(-dt * 2);
+    b.ax = (b.ax || 0) + (clamp((c.vx || 0) / 4.5, -1, 1) * 1.3 * run - (b.ax || 0)) * ka;
+    b.az = (b.az || 0) + (clamp((c.vz || 0) / 4.5, -1, 1) * 1.6 * run - (b.az || 0)) * ka;
+    const rz = c.z + b.az - LEAK_BASE.z,
+      z = LEAK_BASE.z + clamp(rz, LEAK_ROOM.minZ + 1.2, LEAK_ROOM.maxZ - 1.2),
+      x = Math.min(c.x + b.ax, LEAK_BASE.x + LEAK_ROOM.maxX - 1.5);
+    b.aim.set(x + 0.9, b.h + 0.8, z + (rz - (z - LEAK_BASE.z)) * 0.6);
+    b.want.set(x - 4.3, b.h + 4.1, z);
     b.pos.lerp(b.want, k);
     b.look.lerp(b.aim, k);
     if (b.fresh) {

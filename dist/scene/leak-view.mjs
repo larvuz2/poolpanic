@@ -10,7 +10,8 @@
 // glowing shapes. It is hidden unless a coach is down there. The water's streams and the tank's spray are shaders: nothing is made
 // in a frame.
 import { THREE } from "./kit.mjs";
-import { propModel, loadProp, carriedModel } from "./prop-models.mjs";
+import { propModel, loadProp, carriedModel, propTemplate } from "./prop-models.mjs";
+import { mosaicTexture } from "./textures.mjs";
 import {
   LEAK_BASE,
   ROOM,
@@ -84,6 +85,20 @@ void main() {
   vec3 c = uTint * (0.8 + r * 0.12) + vec3(0.9, 0.97, 1.0) * (pow(max(r, 0.0), 6.0) * 0.5 + r2 * 0.06 + edge * 0.35);
   gl_FragColor = vec4(c, (0.55 + edge * 0.25) * uFlood);
 }`;
+// The drain's whirlpool: spiral arms turning in to the middle, fading at the rim.
+const SWIRL_FRAGMENT = `
+uniform float uTime;
+uniform float uOn;
+varying vec2 vUv;
+void main() {
+  vec2 p = vUv - 0.5;
+  float r = length(p) * 2.0;
+  float a = atan(p.y, p.x);
+  float arms = sin(a * 3.0 + r * 9.0 - uTime * 3.0);
+  float s = smoothstep(0.55, 1.0, arms) * (1.0 - smoothstep(0.55, 1.0, r)) * smoothstep(0.02, 0.15, r);
+  float eye = (1.0 - smoothstep(0.0, 0.16, r)) * 0.55;
+  gl_FragColor = vec4(mix(vec3(0.85, 0.97, 1.0), vec3(0.02, 0.2, 0.28), eye), (s * 0.55 + eye) * uOn);
+}`;
 // The spray from the crack: drops on parabolas out to SPRAY, each its own phase; all in the vertex shader.
 const SPRAY_VERTEX = `
 uniform float uTime;
@@ -93,13 +108,17 @@ uniform vec3 uTo;
 attribute vec3 seed;
 varying float vLife;
 void main() {
-  float t = fract(uTime * (0.9 + seed.x * 0.5) + seed.y);
-  vec3 to = uTo + vec3(seed.z - 0.5, 0.0, seed.x - 0.5) * 1.4;
-  vec3 p = mix(uFrom, to, t);
-  p.y = uFrom.y + (to.y - uFrom.y) * t + 1.6 * t * (1.0 - t) * (0.6 + seed.z);
-  vLife = (1.0 - t) * uOn;
+  float t = fract(uTime * (0.8 + seed.x * 0.6) + seed.y);
+  // (most drops in the arc out to the splash; one in five bouncing up from it)
+  float bounce = step(0.8, seed.z);
+  vec3 to = uTo + vec3(seed.z - 0.5, 0.0, seed.x - 0.5) * 0.9;
+  vec3 arc = mix(uFrom, to, t);
+  arc.y = uFrom.y + (to.y - uFrom.y) * t + 2.2 * t * (1.0 - t) * (0.7 + seed.x * 0.5);
+  vec3 hop = uTo + vec3((seed.x - 0.5) * 1.6 * t, 1.8 * t * (1.0 - t) * (0.5 + seed.y), (seed.y - 0.5) * 1.6 * t);
+  vec3 p = mix(arc, hop, bounce);
+  vLife = (1.0 - t * 0.6) * uOn;
   vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.0);
-  gl_PointSize = (90.0 + seed.y * 90.0) / -mv.z * uOn;
+  gl_PointSize = (110.0 + seed.y * 120.0) / -mv.z * uOn;
   gl_Position = projectionMatrix * mv;
 }`;
 const SPRAY_FRAGMENT = `
@@ -164,24 +183,28 @@ export function buildLeakRoom(w, venue) {
   room.add(live);
   w.liveProps.push(live);
   const textures = roomTextures(w);
-  // The floor and three walls (none on the camera's side, no ceiling: the camera looks in from above and behind).
-  const W = ROOM.maxX - ROOM.minX,
-    D = ROOM.maxZ - ROOM.minZ;
+  // The floor and the walls (none on the camera's side, no ceiling: the camera looks in from above and behind). The walls stand
+  // a band beyond where the coach can go (`ROOM`, the plan's): the band is full of machinery (`dressRoom`), so the room's edge is
+  // the tanks, boilers and railings, never an invisible wall.
+  const V = VIS,
+    W = V.maxX - V.minX,
+    D = V.maxZ - V.minZ;
   const floorMat = new THREE.MeshStandardMaterial({
-    color: textures.floor ? 0xffffff : 0x7b8387,
+    color: textures.floor ? 0xd6d8d6 : 0x7b8387,
     map: textures.floor,
     roughness: 0.85,
   });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W + 1, D), floorMat);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set((ROOM.minX + ROOM.maxX) / 2 - 0.5, 0, 0);
+  floor.position.set((V.minX + V.maxX) / 2, 0, (V.minZ + V.maxZ) / 2);
   floor.receiveShadow = true;
   room.add(floor);
   const wallMat = new THREE.MeshStandardMaterial({
-    color: textures.wall ? 0xffffff : 0xd8ddd2,
+    color: textures.wall ? 0xe9ece6 : 0xd8ddd2,
     map: textures.wall,
     roughness: 0.9,
   });
+  const topMat = new THREE.MeshStandardMaterial({ color: 0x252b2f, roughness: 0.95 });
   const H = ROOM.wall;
   const wall = (len, x, z, ry) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(len, H), wallMat);
@@ -191,13 +214,20 @@ export function buildLeakRoom(w, venue) {
     room.add(m);
     if (textures.wall)
       m.geometry.attributes.uv.array.forEach((v, i, a) => i % 2 === 0 && (a[i] = v * (len / 3)));
+    // (the top of the wall in shadow, where a ceiling would be: the room's edge darker than its middle)
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.5), topMat);
+    t.position.set(x + Math.sin(ry) * 0.01, H - 0.75, z + Math.cos(ry) * 0.01);
+    t.rotation.y = ry;
+    room.add(t);
     return m;
   };
-  wall(D, ROOM.maxX, 0, -Math.PI / 2);
-  wall(W + 1, (ROOM.minX + ROOM.maxX) / 2 - 0.5, ROOM.minZ, 0);
-  wall(W + 1, (ROOM.minX + ROOM.maxX) / 2 - 0.5, ROOM.maxZ, Math.PI);
+  wall(D, V.maxX, (V.minZ + V.maxZ) / 2, -Math.PI / 2); // the far wall
+  wall(V.maxX - V.minX, (V.minX + V.maxX) / 2, V.maxZ, Math.PI); // the right wall
+  wall(VIS_STEP - V.minX, (V.minX + VIS_STEP) / 2, ROOM.minZ, 0); // the left wall at the stairs
+  wall(V.maxX - VIS_STEP, (VIS_STEP + V.maxX) / 2, V.minZ, 0); // the left wall beyond them, set back
+  wall(ROOM.minZ - V.minZ, VIS_STEP, (ROOM.minZ + V.minZ) / 2, -Math.PI / 2); // (the step between them)
   // A kerb along the open side, so the floor does not end in a knife edge.
-  w.box(0.25, 0.35, D, CONCRETE, ROOM.minX - 0.6, 0.17, 0, 0.03, room);
+  w.box(0.25, 0.35, D, CONCRETE, V.minX + 0.12, 0.17, (V.minZ + V.maxZ) / 2, 0.03, room);
   // The boxes of the plan: stairs and landing in concrete, the dry spots and machines as their models.
   for (const b of PLATFORMS) {
     const cx = (b.minX + b.maxX) / 2,
@@ -255,14 +285,21 @@ export function buildLeakRoom(w, venue) {
   w.cyl(0.13, 0.13, 0.12, 0x5c4a3a, POLE.minX - 0.4, POLE.y, POLE.z, room).rotation.z = Math.PI / 2;
   for (const x of [POLE.minX + 0.5, POLE.maxX - 0.3])
     w.cyl(0.13, 0.13, 0.1, 0x5c4a3a, x, POLE.y, POLE.z, room).rotation.z = Math.PI / 2;
+  // (yellow and black hazard bands along the bar, and its shadow line on the water: the bar reads as a bar from behind)
+  for (let x = POLE.minX - 0.2; x < POLE.maxX; x += 0.5)
+    w.cyl(0.098, 0.098, 0.22, 0xf2c230, x, POLE.y, POLE.z, room, 10).rotation.z = Math.PI / 2;
+  const line = w.decal(w.glowMap, POLE.maxX - POLE.minX + 1.2, 0.5, 0x06222c, 0.45);
+  line.rotation.x = -Math.PI / 2;
+  line.position.set((POLE.minX + ROOM.maxX) / 2, 0.045, POLE.z);
+  live.add(line);
   // More pipes along the walls and overhead, a run of ducts, the lamps (glowing shapes: no light of their own).
   for (const [y, z, r, c] of [
-    [4.6, -6.6, 0.16, 0x6b8794],
-    [5.1, -6.2, 0.1, PIPE],
+    [4.6, -8.9, 0.16, 0x6b8794],
+    [5.1, -8.6, 0.1, PIPE],
     [4.2, 6.6, 0.14, 0x4f7f5a],
     [5.4, 6.2, 0.1, 0x6b8794],
   ])
-    w.rod([4.5, y, z], [ROOM.maxX, y, z], r, c, room); // (clear of the camera, behind the coach)
+    w.rod([z < 0 ? VIS_STEP : 4.5, y, z], [VIS.maxX, y, z], r, c, room); // (clear of the camera, behind the coach)
   for (const [x, z] of [
     [11.7, -3.5],
     [11.7, 2.5],
@@ -275,6 +312,8 @@ export function buildLeakRoom(w, venue) {
     [8, -3.5],
     [8, 3.5],
     [10.5, 0],
+    [12.8, -5],
+    [12.8, 6],
   ]) {
     w.rod([x, 5.2, z], [x, ROOM.wall, z], 0.015, 0x333333, room);
     const shade = w.cyl(0.08, 0.38, 0.2, 0x2c3e46, x, 5.15, z, room, 16);
@@ -283,28 +322,43 @@ export function buildLeakRoom(w, venue) {
     bulb.rotation.x = Math.PI / 2;
     bulb.position.set(x, 5.04, z);
     live.add(bulb);
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: w.glowMap,
+        color: 0xffd89a,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    glow.scale.setScalar(1.7);
+    glow.position.set(x, 4.95, z);
+    live.add(glow);
     const pool = w.decal(w.glowMap, 4.5, 4.5, 0xfff0c8, 0.16, true);
     pool.rotation.x = -Math.PI / 2;
     pool.position.set(x, 0.02, z);
     live.add(pool);
   }
-  // A sign over the stairs and a drain in the floor where the first stream runs out.
+  // A small sign by the door at the top of the stairs, and drains in the floor.
   if (!w.headless) {
     const sign = w.textPlane(
-      "PLANT ROOM · STAFF ONLY",
-      3.2,
-      0.5,
+      "PLANT ROOM",
+      0.9,
+      0.26,
       "#1d3557",
       "#ffd34a",
-      3.6,
-      4.1,
-      ROOM.minZ + 0.05,
+      UPPER_DOOR.x,
+      LANDING_TOP + 2.45,
+      ROOM.minZ + 0.03,
       room,
-      54,
+      60,
     );
     sign.material.side = THREE.FrontSide;
   }
-  w.box(0.6, 0.02, 2.6, 0x2a2f33, 8.1, 0.011, ROOM.minZ + 0.3, 0, room);
+  w.box(0.6, 0.02, 2.6, 0x2a2f33, 8.1, 0.011, VIS.minZ + 0.6, 0, room);
+  w.box(1.0, 0.02, 1.0, 0x2a2f33, 4.2, 0.011, 4.6, 0, room);
+  dressRoom(w, room, live);
   // The streams, the spray, the hammers on the bench.
   const streams = WATER.map((r) => {
     const u = {
@@ -330,7 +384,40 @@ export function buildLeakRoom(w, venue) {
     live.add(m);
     return { mesh: m, u };
   });
-  const N = 160,
+  // (the view's own water beyond the plan's: the first stream on into the band where the barrels stand, to the drain; and the leak
+  // running off the plinth, a sheet over its edge, into the widest stream)
+  for (const [x0, x1, z0, z1, y, flow] of [
+    [WATER[0].minX, WATER[0].maxX, VIS.minZ, ROOM.minZ, 0.035, [0, -1]],
+    [9.4, 10.2, 6.6, 6.95, 0.315, [-1, 0]],
+  ]) {
+    const u = {
+      uTime: { value: 0 },
+      uFlood: { value: 1 },
+      uFlow: { value: new THREE.Vector2(...flow) },
+      uSize: { value: new THREE.Vector2(x1 - x0, z1 - z0) },
+      uTint: { value: WATER_TINT },
+    };
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(x1 - x0, z1 - z0),
+      new THREE.ShaderMaterial({
+        uniforms: u,
+        vertexShader: STREAM_VERTEX,
+        fragmentShader: STREAM_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+    m.renderOrder = 3;
+    live.add(m);
+    streams.push({ mesh: m, u });
+  }
+  const fall = w.decal(w.glowMap, 0.5, 0.45, 0xbfeaff, 0.75);
+  fall.position.set(9.38, 0.17, 6.78);
+  fall.rotation.y = -Math.PI / 2;
+  live.add(fall);
+  const N = 320,
     seeds = new Float32Array(N * 3),
     positions = new Float32Array(N * 3);
   for (let i = 0; i < N * 3; i++) seeds[i] = (Math.sin(i * 91.7 + 3.1) * 43758.5453) % 1 || 0.5;
@@ -356,11 +443,15 @@ export function buildLeakRoom(w, venue) {
   );
   spray.frustumCulled = false;
   live.add(spray);
-  // a sheet of water down the tank's face under the crack
-  const sheet = w.decal(w.glowMap, 0.5, 1.4, 0x9fe3ff, 0.55);
+  // a sheet of water down the tank's face under the crack, and the splash where the spray comes down
+  const sheet = w.decal(w.glowMap, 0.7, 1.9, 0x9fe3ff, 0.6);
   sheet.position.set(CRACK.x - 0.03, CRACK.y - 0.55, CRACK.z);
   sheet.rotation.y = -Math.PI / 2;
   live.add(sheet);
+  const splash = w.decal(w.glowMap, 1.8, 1.8, 0xe6f8ff, 0.5, true);
+  splash.rotation.x = -Math.PI / 2;
+  splash.position.set(SPRAY.x, 0.06, SPRAY.z);
+  live.add(splash);
   const hammers = [];
   for (let i = 0; i < 3; i++) {
     const h = carriedModel("carry-hammer", hammerObject(w));
@@ -370,9 +461,236 @@ export function buildLeakRoom(w, venue) {
     hammers.push(h);
   }
   owner.visible = false;
-  w.leakRoom = { room: owner, streams, spray, sprayU, sheet, hammers, exitGlow, shell: buildShell(w, venue) };
+  w.leakRoom = {
+    room: owner,
+    streams,
+    spray,
+    sprayU,
+    sheet,
+    splash,
+    fall,
+    hammers,
+    exitGlow,
+    shell: buildShell(w, venue),
+  };
 }
 const LANDING_TOP = PLATFORMS.find((b) => b.kind === "landing").top;
+
+// The room as drawn: a band beyond the plan's walls (`ROOM`, where the coach can go) on the far side, the right and the left past
+// the stairs, full of machinery; the left wall at the stairs stays the plan's (the door is in it).
+const VIS = { minX: -1, maxX: 14.6, minZ: -9.2, maxZ: 9.6 },
+  VIS_STEP = 6;
+// The scenery in the band: each a model at a place (the room's frame), its size in the model's own frame (x across, y up, z its
+// front-back), turned about y. View only: all of it is beyond the plan's walls, out of the coach's reach and out of the camera's
+// way. Drawn as one instanced mesh per model part (a few draw calls for all of it); a model not in (?nomodels, a check) is a box or
+// a drum in its place.
+const SCENERY = {
+  "leak-tank": {
+    round: true,
+    color: 0x9aaab4,
+    at: [
+      [13.4, -5.4, 2.2, 3.4, 2.2, 0],
+      [13.4, -2.6, 2.0, 3.0, 2.0, 0.6],
+      [13.6, 7.9, 1.8, 3.2, 1.8, 1.2],
+      [5.4, 8.4, 2.0, 3.0, 2.0, 0.3],
+      [10.4, -8.1, 1.8, 3.0, 1.8, 2.1],
+      [-0.2, 8.4, 1.6, 2.6, 1.6, 0],
+    ],
+  },
+  "leak-boiler": {
+    round: true,
+    color: 0xb5463a,
+    at: [
+      [13.5, 0.4, 1.8, 2.6, 2.0, -Math.PI / 2],
+      [2.6, 8.4, 1.8, 2.4, 1.8, Math.PI],
+      [8.2, 8.4, 1.8, 2.6, 1.8, Math.PI],
+    ],
+  },
+  "leak-pump": {
+    color: 0x3f6f9f,
+    at: [
+      [12.9, 2.2, 0.9, 1.0, 0.9, -Math.PI / 2],
+      [12.9, 3.2, 0.9, 1.0, 0.9, -Math.PI / 2],
+      [12.6, -8.1, 0.9, 1.0, 0.9, 0],
+      [0.9, 8.3, 0.9, 1.0, 0.9, Math.PI],
+    ],
+  },
+  "leak-barrel": {
+    round: true,
+    color: 0x2f6aa8,
+    at: [
+      [7.2, -7.8, 0.6, 0.95, 0.6, 0],
+      [7.85, -8.3, 0.6, 0.95, 0.6, 1],
+      [7.3, -8.7, 0.6, 0.95, 0.6, 2],
+      [10.6, 7.9, 0.6, 0.95, 0.6, 0.4],
+      [11.25, 8.4, 0.6, 0.95, 0.6, 1.3],
+      [10.8, 9.0, 0.6, 0.95, 0.6, 2.2],
+      [3.9, 8.9, 0.6, 0.95, 0.6, 0.7],
+    ],
+  },
+  "leak-crate": {
+    color: 0xa8743f,
+    at: [
+      [13.9, 4.0, 0.8, 0.8, 0.8, 0.2],
+      [8.9, -8.5, 0.9, 0.9, 0.9, 0.5],
+      [9.0, -8.5, 0.7, 0.7, 0.7, 0.2, 0.9],
+      [12.6, 8.6, 0.9, 0.9, 0.9, 0],
+      [12.6, 8.6, 0.8, 0.8, 0.8, 0.4, 0.9],
+      [6.9, 8.9, 0.8, 0.8, 0.8, 0.9],
+    ],
+  },
+  "leak-pallet": {
+    color: 0xb88a52,
+    at: [
+      [13.8, -0.9, 1.2, 0.14, 1.0, 0],
+      [13.8, -0.9, 1.2, 0.14, 1.0, 0.1, 0.14],
+      [9.8, -8.6, 1.2, 0.14, 1.0, 0.3],
+    ],
+  },
+  "leak-valve": {
+    color: 0xc23a2a,
+    at: [
+      [14.3, -5.4, 0.45, 0.45, 0.45, -Math.PI / 2, 4.2],
+      [14.3, -2.6, 0.45, 0.45, 0.45, -Math.PI / 2, 4.2],
+      [14.3, 0.4, 0.45, 0.45, 0.45, -Math.PI / 2, 3.4],
+      [5.4, 9.3, 0.45, 0.45, 0.45, Math.PI, 3.9],
+      [10.4, -9.0, 0.45, 0.45, 0.45, 0, 3.8],
+    ],
+  },
+};
+const _m = new THREE.Matrix4(),
+  _p = new THREE.Matrix4(),
+  _q = new THREE.Quaternion(),
+  _v = new THREE.Vector3(),
+  _s = new THREE.Vector3(),
+  _c = new THREE.Vector3(),
+  _Y = new THREE.Vector3(0, 1, 0);
+// Each entry of SCENERY as instances of its model's meshes (or of a stand-in); and round it the pipes, brackets, cables, the gauge
+// panel and the railing along the plan's walls (merged with the room's other static meshes).
+function dressRoom(w, room, live) {
+  for (const [name, spec] of Object.entries(SCENERY)) {
+    const t = propTemplate(name),
+      parts = [];
+    if (t) {
+      t.scene.updateMatrixWorld(true);
+      t.box.getSize(_s);
+      t.box.getCenter(_c);
+      t.scene.traverse((o) => o.isMesh && parts.push(o));
+    }
+    const standGeo = spec.round
+      ? new THREE.CylinderGeometry(0.5, 0.5, 1, 18)
+      : new THREE.BoxGeometry(1, 1, 1);
+    standGeo.translate(0, 0.5, 0);
+    const list = parts.length ? parts : [null];
+    for (const part of list) {
+      const mesh = new THREE.InstancedMesh(
+        part ? part.geometry : standGeo,
+        part ? part.material : w.mat(spec.color),
+        spec.at.length,
+      );
+      spec.at.forEach(([x, z, sx, sy, sz, turn, y = 0], i) => {
+        _p.compose(_v.set(x, y, z), _q.setFromAxisAngle(_Y, turn), _s.clone().set(1, 1, 1));
+        if (part) {
+          // (the model to its size, standing on the floor, centred over its place)
+          _m.makeScale(sx / Math.max(1e-3, _s.x), sy / Math.max(1e-3, _s.y), sz / Math.max(1e-3, _s.z));
+          _m.multiply(new THREE.Matrix4().makeTranslation(-_c.x, -t.box.min.y, -_c.z)).multiply(
+            part.matrixWorld,
+          );
+        } else _m.makeScale(sx, sy, sz);
+        mesh.setMatrixAt(i, _p.clone().multiply(_m));
+      });
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      live.add(mesh);
+    }
+  }
+  // the railing along the plan's walls where the band begins (the edge of where the coach goes, plainly a barrier)
+  const rail = 0xe0b23a;
+  for (const [a, b] of [
+    [
+      [ROOM.maxX + 0.05, 1.0, -7],
+      [ROOM.maxX + 0.05, 1.0, 7],
+    ],
+    [
+      [VIS_STEP, 1.0, ROOM.minZ - 0.05],
+      [ROOM.maxX + 0.05, 1.0, ROOM.minZ - 0.05],
+    ],
+    [
+      [3, 1.0, ROOM.maxZ + 0.05],
+      [ROOM.maxX + 0.05, 1.0, ROOM.maxZ + 0.05],
+    ],
+  ]) {
+    w.rod(a, b, 0.04, rail, room);
+    w.rod([a[0], 0.5, a[2]], [b[0], 0.5, b[2]], 0.03, rail, room);
+    const len = Math.hypot(b[0] - a[0], b[2] - a[2]),
+      n = Math.ceil(len / 1.6);
+    for (let k = 0; k <= n; k++) {
+      const x = a[0] + ((b[0] - a[0]) * k) / n,
+        z = a[2] + ((b[2] - a[2]) * k) / n;
+      w.rod([x, 0, z], [x, 1.0, z], 0.035, rail, room);
+    }
+  }
+  // pipes along the far wall and the right wall, with brackets, dropping into the tanks' tops through valves, and on through the
+  // walls; elbows where they turn
+  const steel = 0x6b8794,
+    copper = PIPE,
+    green = 0x4f7f5a;
+  for (const [y, r, c] of [
+    [4.4, 0.16, steel],
+    [5.0, 0.11, copper],
+    [5.5, 0.09, green],
+  ]) {
+    w.rod([VIS.maxX - 0.25, y, VIS.minZ], [VIS.maxX - 0.25, y, VIS.maxZ], r, c, room);
+    w.rod([VIS.minX + 3, y + 0.3, VIS.maxZ - 0.25], [VIS.maxX - 0.25, y + 0.3, VIS.maxZ - 0.25], r, c, room);
+    for (let z = VIS.minZ + 1; z < VIS.maxZ; z += 2.2)
+      w.box(0.3, 0.08, 0.12, 0x3a4248, VIS.maxX - 0.15, y - r - 0.04, z, 0, room);
+    for (let x = VIS.minX + 4; x < VIS.maxX; x += 2.2)
+      w.box(0.12, 0.08, 0.3, 0x3a4248, x, y + 0.3 - r - 0.04, VIS.maxZ - 0.15, 0, room);
+  }
+  for (const [x, z, top, y] of [
+    [13.4, -5.4, 3.4, 4.4],
+    [13.4, -2.6, 3.0, 4.4],
+    [13.5, 0.4, 2.6, 4.4],
+    [11.4, 5.4, 4.2, 5.0],
+  ]) {
+    w.rod([VIS.maxX - 0.25, y, z], [x, y, z], 0.1, steel, room);
+    w.ball(0.15, steel, VIS.maxX - 0.25, y, z, room);
+    w.ball(0.14, steel, x, y, z, room);
+    w.rod([x, y, z], [x, top, z], 0.1, steel, room);
+  }
+  for (const [x, top, y] of [
+    [5.4, 3.0, 5.3],
+    [2.6, 2.4, 5.3],
+    [8.2, 2.6, 5.3],
+  ]) {
+    w.rod([x, y, VIS.maxZ - 0.25], [x, y, 8.4], 0.1, copper, room);
+    w.ball(0.14, copper, x, y, 8.4, room);
+    w.rod([x, y, 8.4], [x, top, 8.4], 0.1, copper, room);
+  }
+  // cables in loops along the far wall, a gauge panel on the stairs' wall
+  for (let z = VIS.minZ + 0.5; z < VIS.maxZ - 1; z += 1.8)
+    for (let k = 0; k < 3; k++) {
+      const z0 = z + k * 0.6,
+        sag = k === 1 ? -0.18 : -0.1;
+      w.rod(
+        [VIS.maxX - 0.05, 3.6 + (k === 0 ? 0 : sag), z0],
+        [VIS.maxX - 0.05, 3.6 + (k === 2 ? 0 : sag), z0 + 0.6],
+        0.018,
+        0x1d2124,
+        room,
+      );
+    }
+  const panel = 0x3d4a52;
+  const PZ = VIS.minZ + 0.07,
+    PX = 12.2;
+  w.box(1.6, 1.1, 0.12, panel, PX, 3.0, PZ, 0.03, room);
+  for (let i = 0; i < 4; i++) {
+    const g = w.cyl(0.13, 0.13, 0.04, 0xf0eee6, PX - 0.55 + i * 0.37, 3.2, PZ + 0.08, room, 14);
+    g.rotation.x = Math.PI / 2;
+  }
+  for (let i = 0; i < 4; i++)
+    w.box(0.1, 0.1, 0.04, i % 2 ? 0x3ad15a : 0xe04a3a, PX - 0.55 + i * 0.37, 2.75, PZ + 0.08, 0, room);
+}
 
 // The room's two pictures (the asset agent's: dist/assets/leak/wall.webp, floor.webp), freed with the venue (w.textures). None in a
 // headless world: the stand-in colours.
@@ -435,8 +753,14 @@ function buildShell(w, venue) {
   if (!P?.halfX) return null;
   const g = new THREE.Group();
   g.name = "leak-shell";
-  // (pale dry tiles, so the band the water has left shows plainly from above; a dark line where the water stood)
-  const tile = new THREE.MeshStandardMaterial({ color: 0xbfe2ee, roughness: 0.4 });
+  // (white dry tiles with dark grout, so the band the water has left shows plainly from above; a dark line where the water stood,
+  // and a wet band that follows the water down)
+  const map = w.headless ? null : mosaicTexture({ base: "#f4fbfd", grout: "#7fa9b6", seed: 7, tiles: 6 });
+  if (map) {
+    map.repeat.set(6, 6);
+    w.textures.push(map);
+  }
+  const tile = new THREE.MeshStandardMaterial({ color: map ? 0xffffff : 0xe8f5f9, map, roughness: 0.35 });
   const floorY = -1.42,
     top = -0.27,
     h = top - floorY,
@@ -454,18 +778,39 @@ function buildShell(w, venue) {
   add(new THREE.PlaneGeometry(hz * 2, h), hx, floorY + h / 2, 0, -Math.PI / 2);
   add(new THREE.PlaneGeometry(hx * 2, h), 0, floorY + h / 2, -hz, 0);
   add(new THREE.PlaneGeometry(hx * 2, h), 0, floorY + h / 2, hz, Math.PI);
-  const mark = new THREE.MeshBasicMaterial({ color: 0x4f7f8c });
+  const mark = new THREE.MeshBasicMaterial({ color: 0x23464f });
   for (const [x, z, ry, len] of [
     [-hx + 0.01, 0, Math.PI / 2, hz * 2],
     [hx - 0.01, 0, -Math.PI / 2, hz * 2],
     [0, -hz + 0.01, 0, hx * 2],
     [0, hz - 0.01, Math.PI, hx * 2],
   ]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.07), mark);
-    m.position.set(x, top - 0.06, z);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.1), mark);
+    m.position.set(x, top - 0.07, z);
     m.rotation.y = ry;
     g.add(m);
   }
+  // the wet band just above the falling water, on all four walls (moved with it: syncLeak)
+  const wetMat = new THREE.MeshBasicMaterial({
+    color: 0x1f5866,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+  });
+  const wet = new THREE.Group();
+  for (const [x, z, ry, len] of [
+    [-hx + 0.015, 0, Math.PI / 2, hz * 2],
+    [hx - 0.015, 0, -Math.PI / 2, hz * 2],
+    [0, -hz + 0.015, 0, hx * 2],
+    [0, hz - 0.015, Math.PI, hx * 2],
+  ]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.32), wetMat);
+    m.position.set(x, 0, z);
+    m.rotation.y = ry;
+    wet.add(m);
+  }
+  g.add(wet);
+  g.userData.wet = wet;
   // the lane lines on its floor
   const line = new THREE.MeshBasicMaterial({ color: 0x0c2240 });
   for (const x of venue.lanes) {
@@ -477,6 +822,25 @@ function buildShell(w, venue) {
   g.visible = false;
   w.scene.add(g);
   w.liveProps.push(g);
+  // the drain's whirlpool on the surface while the pool empties (a shader: a slow spiral of white streaks)
+  const swirlU = { uTime: { value: 0 }, uOn: { value: 0 } };
+  const swirl = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.2, 3.2),
+    new THREE.ShaderMaterial({
+      uniforms: swirlU,
+      vertexShader: STREAM_VERTEX,
+      fragmentShader: SWIRL_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  swirl.rotation.x = -Math.PI / 2;
+  swirl.position.set(0, -0.24, 0);
+  swirl.renderOrder = 4;
+  swirl.visible = false;
+  w.scene.add(swirl);
+  g.userData.swirl = swirl;
+  g.userData.swirlU = swirlU;
   return g;
 }
 
@@ -494,7 +858,19 @@ export function syncLeak(w, sim, time, dt) {
     w.water.visible = drop < LEAK_TUNING.drop - 0.03;
   }
   if (w.laneRopes) w.laneRopes.position.y = -drop;
-  if (r?.shell) r.shell.visible = drop > 0.004;
+  if (r?.shell) {
+    const sh = r.shell,
+      waterY = -0.25 - drop;
+    sh.visible = drop > 0.004;
+    sh.userData.wet.position.y = waterY + 0.17;
+    sh.userData.wet.visible = drop > 0.05;
+    const draining = !!L && L.stage === "leaking" && L.level > 0.04,
+      su = sh.userData.swirlU;
+    su.uTime.value = time;
+    su.uOn.value += ((draining ? 1 : 0) - su.uOn.value) * Math.min(1, dt * 2);
+    sh.userData.swirl.visible = su.uOn.value > 0.01;
+    sh.userData.swirl.position.set(0, waterY + 0.015, 1.5);
+  }
   // The door on the deck: its glow and lamp while the pool leaks, open a moment as a coach goes through.
   const d = w.leakDoor;
   if (d) {
@@ -521,6 +897,13 @@ export function syncLeak(w, sim, time, dt) {
   r.sprayU.uOn.value += ((on ? 1 : 0) - r.sprayU.uOn.value) * Math.min(1, dt * 4);
   r.spray.visible = r.sprayU.uOn.value > 0.01;
   r.sheet.visible = on;
+  r.fall.visible = on || flood > 0.3;
+  r.splash.visible = r.spray.visible;
+  if (r.splash.visible) {
+    const beat = w.reducedMotion?.matches ? 0.5 : 0.5 + 0.5 * Math.sin(time * 9);
+    r.splash.material.opacity = (0.35 + beat * 0.3) * r.sprayU.uOn.value;
+    r.splash.scale.setScalar(0.85 + beat * 0.3);
+  }
   const left = L ? L.hammers : 1;
   r.hammers.forEach((h, i) => (h.visible = i < left && i < sim.coaches.length));
   const exit = sim.coach.below && sim.coach.ground >= LANDING_TOP - 0.01;
