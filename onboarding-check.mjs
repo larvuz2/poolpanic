@@ -516,7 +516,7 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   assert.match(weekUi, /shift = build\(save\.week, cardId\);/);
   assert.match(
     weekUi,
-    /shift = build\(w, null\);\s*options = shift\.cards\.map\(\(c\) => build\(w, c\.id\)\);/,
+    /shift = build\(w, null\);[\s\S]{0,200}options = cards\.map\(\(c\) => build\(w, c\.id\)\);/,
   );
   assert.match(
     weekUi,
@@ -526,7 +526,7 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     weekUi,
     /if \(kind === 2\) save\.lesson2 = true;\s*else if \(kind === 3\) save\.sorting = true;\s*else save\.tutorial = true;/,
   );
-  assert.match(weekUi, /"LESSON " \+ sh\.intro\.lesson \+ " OF 3 · "/);
+  assert.match(weekUi, /`Lesson \$\{sh\.intro\.lesson\} of 3 · \$\{sh\.intro\.action\}`/);
   assert.match(app, /tutor = sim\.config\.tutorial \? new Tutor\(sim\.config\.tutorial\) : null/);
   assert.match(app, /if \(tutor\) renderTutor\(tutor\.update\(sim, batch\)\)/);
   for (const id of ["tutor", "tutor-step", "tutor-text", "tutor-skip"])
@@ -589,16 +589,13 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   // (Never the old menu's picture behind it, 2 November 2026: the 3D stage, or a plain backdrop when it cannot load.)
   assert.doesNotMatch(css, /url\("assets\/story\/coach-pool\.webp"\)/);
   // One card is no choice: a plain start button.
-  assert.match(weekUi, /single = shift\.cards\.length === 1/);
+  assert.match(weekUi, /single = cards\.length === 1/);
   assert.match(weekUi, /Start the shift ▶/);
-  for (const id of [
-    "wd-intro",
-    "wd-intro-icon",
-    "wd-intro-name",
-    "wd-intro-rule",
-    "wd-intro-action",
-    "wd-cards-note",
-  ])
+  // The day's screen is the pool, the points to pass and Start (5 December 2026): no wishes, gear, build, days or door picking.
+  assert.match(weekUi, /const cards = PICK_A_DOOR \? shift\.cards : shift\.cards\.slice\(0, 1\)/);
+  for (const gone of ["wd-wishes", "wd-gear", "wd-perks", "wd-days", "wd-pace", "wd-count"])
+    assert.ok(!html.includes(`id="${gone}"`), gone + " is off the day's screen");
+  for (const id of ["wd-pool", "wd-pass", "wd-art", "wd-new", "wd-intro", "wd-rule", "wd-cards-note"])
     assert.ok(html.includes(`id="${id}"`), id);
 }
 

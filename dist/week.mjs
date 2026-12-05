@@ -1722,6 +1722,10 @@ const doorOf = (rule, pool, extra = {}) => {
 };
 // The doors of the week's next shift (`week`: its pools, seed, shift; `week.done`: the challenges done, or null for every rule;
 // `week.veteran`: a run that starts with a real Monday). `seen`: the pools played: a pool's first visit is a regular day.
+// The doors are off for now (5 December 2026, the creator: the day's screen was "way too overwhelming… temporarily remove the
+// pick a door, so it's very straightforward"): the screens offer the day's own door alone, dayDoors' first. The rules below are
+// as they were, for when the choice comes back: set this true.
+export const PICK_A_DOOR = false;
 export function dayDoors(week, known = week.known || [], seen = null) {
   const index = week.shift,
     step = stepOf(week),

@@ -2345,6 +2345,19 @@ under the mouse, the sting, three stickers at once, a card under the mouse, the 
 the guided first shift. Not judged here: how subtle the glow reads on the creator's screens, which is theirs to say (its
 strength is two numbers in scene.mjs's `sync`).
 
+### The day's screen (5 December 2026)
+
+The screen before each shift showed the week's bar and pace, the seven days, the pass mark, the gear, the build, a new pool's card, Marina's wishes and three doors to choose from; the creator: "way too overwhelming… I just need to know the objective, and start. That's it." It is now one small card (`#week-dialog`, `.day-modal`; `showDoor` and `openPicker` in `dist/week-ui.mjs`):
+
+- the pool's picture (`assets/menu/pools/<pool>.webp`, drifting slowly; none when it does not load) with the week and day, NEW POOL on a first visit, and the pool's name;
+- TODAY'S GOAL: the points to pass, large;
+- one line only when there is something to know: a first visit's one action (`POOL_INTROS`), "Lesson n of 3", the overtime, or the day's rule when it is not a regular day;
+- Start, the Date Fund as a thin bar with its figures, and Back to the menu. An endless week's conditions still show when they are open.
+
+Marina's wishes are not listed before the shift (they still pay, and the results show them), nor the gear, the build and the days. **The doors are off for now** (`PICK_A_DOOR` in `dist/week.mjs`, false): the screen offers the day's own door alone (`dayDoors`' first: a regular day or a mild rule), and the results no longer list tomorrow's doors. `dayDoors`, the swaps and the mystery gig are as they were for when the choice comes back, and `fun-check.mjs` still pins them. So for now a week is its six pools in order. `tools/fun-report.mjs`'s bots still pick doors, so its numbers describe the game with doors.
+
+Verified: the suite; the screen opened in headless Chromium (software drawing) at 1280×800 and 420×800 for a pool, a lesson and a long pool name. Not played on the creator's machines.
+
 ### The fun plan, built (14 November 2026)
 
 The creator: "analyze the game and propose a plan to make it addictive fun… a gem of an experience, repeatable loop,

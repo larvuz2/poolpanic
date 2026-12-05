@@ -708,36 +708,29 @@
         <div id="booking-cards" class="booking-cards"></div>
         <button id="booking-back" class="text-btn">Back to the map</button>
       </dialog>
-      <dialog id="week-dialog" class="modal week-modal" aria-labelledby="wd-title">
-        <div class="eyebrow">
-          <span id="wd-title">MONDAY · MORNING</span><span id="wd-count">SHIFT 1 OF 10</span>
+      <dialog id="week-dialog" class="modal week-modal day-modal" aria-labelledby="wd-pool">
+        <div id="wd-hero" class="wd-hero">
+          <img id="wd-art" alt="" hidden />
+          <span id="wd-title" class="wd-when">WEEK 1 · MONDAY</span>
+          <span id="wd-new" class="wd-new" hidden>NEW POOL</span>
+          <h2 id="wd-pool" class="wd-pool"></h2>
         </div>
-        <div class="wk-fund big">
-          <span id="wd-date" class="wk-goal"></span>
+        <div class="wd-goal">
+          <small>TODAY'S GOAL</small>
+          <strong><b id="wd-pass"></b> points</strong>
+        </div>
+        <p id="wd-rule" class="wd-line wd-rule" hidden></p>
+        <p id="wd-intro" class="wd-line" hidden></p>
+        <div id="wd-heat" class="wd-heat" hidden></div>
+        <p id="wd-cards-note" class="booking-note" hidden>
+          Pick a door: a pool, the day's rule, what it pays.
+        </p>
+        <div id="wd-cards" class="booking-cards"></div>
+        <div class="wd-week">
+          <span id="wd-date" aria-hidden="true"></span>
           <div class="fund-bar"><i id="wd-fill"></i></div>
           <b id="wd-money"></b>
-          <small id="wd-pace" class="wk-pace"></small>
         </div>
-        <div id="wd-days" class="wk-days" aria-hidden="true"></div>
-        <div id="wd-heat" class="wd-heat" hidden></div>
-        <div class="wd-row">
-          <span id="wd-pass" class="wk-pass"></span><span id="wd-gear" class="wk-tips" hidden></span
-          ><span id="wd-perks" class="wk-perks"></span>
-        </div>
-        <div id="wd-intro" class="wd-intro" hidden>
-          <span id="wd-intro-icon" class="wd-intro-icon" aria-hidden="true"></span>
-          <div>
-            <small id="wd-intro-name"></small>
-            <strong id="wd-intro-rule"></strong>
-            <span id="wd-intro-action"></span>
-          </div>
-        </div>
-        <div class="wk-wishes">
-          <small>💌 MARINA'S WISHES FOR THIS SHIFT</small>
-          <ul id="wd-wishes"></ul>
-        </div>
-        <p id="wd-cards-note" class="booking-note">Pick a door: a pool, the day's rule, what it pays.</p>
-        <div id="wd-cards" class="booking-cards"></div>
         <button id="wd-back" class="text-btn">Back to the menu</button>
       </dialog>
       <dialog id="shop-dialog" class="modal week-modal" aria-labelledby="shop-title">

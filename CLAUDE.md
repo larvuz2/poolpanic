@@ -198,6 +198,12 @@ into them trip, and a coach holds E (Karen's wheel, 8/5/3 s, many hands) until t
    `net-check.mjs` plays whole shifts over a laggy network and compares every hash. The simulation has `sim.coaches` and `sim.actor`
    (whose coach `sim.coach` is); per-tick code that means "the coach" picks one (`focus`, `carrierIndex`, `nearestCoach`) or loops.
    Co-op is untested over Steam until the creator plays it on two machines (desktop/README.md, "Try co-op over Steam").
+   **The day's screen is the pool, the goal and Start (5 December 2026, README "The day's screen")**: the creator found the
+   doors screen "way too overwhelming… I just need to know the objective, and start": before a shift, the pool's picture and
+   name, TODAY'S GOAL (the points to pass), one line only when there is something to know (a pool's first visit, a lesson, the
+   overtime, a day's rule), Start, and the Date Fund as a thin line. No wishes, gear, build or days there (the wishes still pay
+   and show on the results), and **the doors are off for now** (`PICK_A_DOOR` in week.mjs, false: the day's own door alone, on
+   this screen and the results; the rules are kept for when the choice comes back). Do not add to this screen.
    **The fun plan (14 November 2026, `docs/fun-plan.md`, README "The fun plan, built")**: asked "what must change so every run
    feels fresh and a player wants one more shift", the creator approved all eight steps and the five recommendations ("ok
    implement all 8"). What a run is now: before each shift **a door** (a pool, a day rule and what it pays: the day's own pool, a

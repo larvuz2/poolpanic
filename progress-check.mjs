@@ -561,7 +561,6 @@ function playWeek(save, starsEach = 3) {
     "shop-money",
     "shop-fill",
     "shop-pace",
-    "wd-gear",
   ])
     assert.ok(html.includes(`id="${id}"`), id + " is on the page");
   assert.ok(!html.includes('id="shop-tips"') && !html.includes('id="wd-tips"'), "no tips left on screen");
