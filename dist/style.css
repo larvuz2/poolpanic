@@ -8136,3 +8136,160 @@ body.calm .sticker.urgent .sticker-bang {
     grid-column: 1 / -1;
   }
 }
+/* The day's screen (5 December 2026, the creator: "very, very minimal… the objective, and start"): the pool's picture with its
+   name, the points to pass, one line when there is something to know, Start, and the Date Fund as a thin line. */
+.day-modal {
+  max-width: 460px;
+  padding: 0 0 18px;
+  overflow: hidden auto;
+  text-align: center;
+}
+.wd-hero {
+  position: relative;
+  height: 210px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 24px 16px;
+  background: linear-gradient(160deg, #2f8f95, #123846);
+  isolation: isolate;
+  overflow: hidden;
+}
+.wd-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  animation: wd-drift 14s ease-in-out infinite alternate;
+}
+.wd-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#0b2a3300 30%, #0b2a33c9 78%, #123846 100%);
+}
+@keyframes wd-drift {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1.14) translateY(-2%);
+  }
+}
+.wd-when {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #0b2a33c4;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: var(--mint);
+}
+.wd-new {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+.modal h2.wd-pool {
+  margin: 0;
+  font: 900 44px/0.95 var(--display);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  text-wrap: balance;
+  text-shadow:
+    0 3px 0 #06222c,
+    0 0 24px #06222c;
+}
+.wd-goal {
+  padding: 18px 24px 4px;
+}
+.wd-goal small {
+  display: block;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: var(--mint);
+}
+.wd-goal strong {
+  display: block;
+  margin-top: 4px;
+  font: 900 24px/1 var(--display);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.wd-goal b {
+  font-size: 64px;
+  color: var(--yellow);
+  text-shadow: 0 4px 0 #06222c;
+  margin-right: 6px;
+}
+.wd-line {
+  margin: 10px 28px 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--mint);
+  text-wrap: balance;
+}
+.wd-line.wd-rule {
+  color: var(--yellow);
+  font-weight: 800;
+}
+.day-modal .wd-heat {
+  margin: 14px 24px 0;
+}
+.day-modal .booking-cards {
+  margin: 18px 24px 0;
+}
+.day-modal .booking-note {
+  margin: 14px 24px 0;
+}
+.day-modal .wd-start {
+  min-height: 64px;
+  justify-content: center;
+  font-size: 28px;
+}
+.wd-week {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 28px 0;
+  font-size: 12px;
+  color: var(--mint);
+}
+.wd-week .fund-bar {
+  flex: 1;
+  height: 6px;
+}
+.wd-week b {
+  font-weight: 800;
+  white-space: nowrap;
+}
+.day-modal .text-btn {
+  margin-top: 10px;
+}
+@media (max-height: 620px) {
+  .wd-hero {
+    height: 130px;
+  }
+  .wd-goal b {
+    font-size: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wd-hero img {
+    animation: none;
+  }
+}

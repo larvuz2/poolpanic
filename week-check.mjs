@@ -1051,7 +1051,6 @@ const table = [];
     "fp-back",
     "week-dialog",
     "wd-cards",
-    "wd-wishes",
     "wd-pass",
     "shop-dialog",
     "shop-cards",

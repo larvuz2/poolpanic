@@ -3,6 +3,7 @@
 // the dates album, the challenges, the scrapbook). The app hands over what it owns (starting a shift, the cinematics, the toast,
 // the log).
 import {
+  PICK_A_DOOR,
   WEEK_KEY,
   DAYS,
   DATE_DAY,
@@ -211,41 +212,31 @@ export function installWeek({
       openPicker();
     }
   }
-  // What a door's shift asks and offers, under the doors: the pass mark, Marina's wishes, a new pool's card.
-  function showDoor(sh) {
+  // What the day's shift asks: its pool, the points to pass, and one line when there is something to know (a pool's first
+  // visit, a lesson, the overtime, a day's rule). Nothing else: the wishes, the gear and the build are met in the shift and
+  // on its results (5 December 2026, the creator: "I just need to know the objective, and start. That's it").
+  function showDoor(sh, card = sh?.card || sh?.cards?.[0]) {
     if (!sh) return;
-    $("wd-pass").textContent = "PASS: " + sh.pass.toLocaleString() + " POINTS";
-    $("wd-wishes").innerHTML = sh.wishes
-      .map((x) => `<li><span>${x.icon} ${esc(x.text)}</span><b>+${money(x.pay)}</b></li>`)
-      .join("");
-    // A pool's first visit: its card (one rule, one action), and the shift is a little easier (week.mjs POOL_INTROS). The season
-    // finale shows the arena's card every time, and the overtime says what is at stake.
-    const intro = sh.overtime
-      ? {
-          name: "OVERTIME · ONE LAST SHIFT FOR THE DATE",
-          rule: "It pays double, at the top of the week's levels.",
-          action: "Fill the Date Fund with it, or the run is over.",
-          icon: "⏰",
-        }
-      : sh.intro
-        ? {
-            name: sh.finale
-              ? "THE SEASON FINALE · " + upper(sh.place)
-              : sh.intro.lesson
-                ? "LESSON " + sh.intro.lesson + " OF 3 · " + sh.intro.name
-                : "NEW POOL · " + upper(sh.place) + " · A LITTLE EASIER THE FIRST TIME",
-            rule: sh.intro.rule,
-            action: sh.intro.action,
-            icon: sh.icon,
-          }
-        : null;
-    $("wd-intro").hidden = !intro;
-    if (intro) {
-      $("wd-intro-icon").textContent = intro.icon;
-      $("wd-intro-name").textContent = intro.name;
-      $("wd-intro-rule").textContent = intro.rule;
-      $("wd-intro-action").textContent = intro.action;
-    }
+    $("wd-pool").textContent = sh.place;
+    $("wd-pass").textContent = sh.pass.toLocaleString();
+    $("wd-new").hidden = !(sh.firstVisit && !sh.intro?.lesson && !sh.overtime);
+    const art = $("wd-art");
+    art.hidden = false;
+    art.onerror = () => (art.hidden = true);
+    if (art.dataset.pool !== sh.pool) art.src = `assets/menu/pools/${(art.dataset.pool = sh.pool)}.webp`;
+    // (a pool's first visit is a little easier, week.mjs POOL_INTROS; a lesson and the overtime say what they are)
+    const line = sh.overtime
+      ? "⏰ One last shift for the date. It pays double."
+      : sh.intro?.lesson
+        ? `Lesson ${sh.intro.lesson} of 3 · ${sh.intro.action}`
+        : sh.intro
+          ? sh.intro.action
+          : "";
+    $("wd-intro").hidden = !line;
+    $("wd-intro").textContent = line;
+    const ruled = card && card.rule !== "regular" && !card.mystery && !sh.overtime;
+    $("wd-rule").hidden = !ruled;
+    if (ruled) $("wd-rule").textContent = `${card.icon} ${card.name} · ${card.note}`;
   }
   function openPicker() {
     const w = save.week;
@@ -254,34 +245,20 @@ export function installWeek({
     if (w.pick?.gift && pickOffer(save).length) return openGift();
     const ch = chapterNow();
     shift = build(w, null);
-    options = shift.cards.map((c) => build(w, c.id));
-    const o = outlook(w),
-      single = shift.cards.length === 1,
+    // (the doors are off for now, week.mjs PICK_A_DOOR: the day's own door alone)
+    const cards = PICK_A_DOOR ? shift.cards : shift.cards.slice(0, 1);
+    options = cards.map((c) => build(w, c.id));
+    const single = cards.length === 1,
       first = options[0] || shift;
     $("wd-title").textContent =
       "WEEK " +
       ch.id +
       " · " +
       (w.overtime ? "SATURDAY NIGHT · OVERTIME" : upper(shift.day)) +
-      (single ? " · " + first.icon + " " + upper(first.place) : "") +
       (first.finale ? " · SEASON FINALE" : "");
-    $("wd-count").textContent = w.overtime ? "THE LAST CHANCE" : `SHIFT ${w.shift + 1} OF ${SHIFTS_PER_WEEK}`;
     $("wd-date").textContent = ch.date.icon;
     $("wd-money").textContent = money(w.fund) + " / " + money(ch.goal);
     $("wd-fill").style.width = share(w.fund, ch.goal) + "%";
-    $("wd-pace").textContent = o.reached
-      ? o.deluxeNeed > 0
-        ? `The date is paid for 💖 ${money(o.deluxeNeed)} more makes it a deluxe date 💎, and half of what's over goes to next week`
-        : "A deluxe date 💎! Half of what's over the goal goes to next week"
-      : `${money(o.need)} to go for ${ch.date.name.toLowerCase()} · about ${money(o.perShift)} a shift`;
-    $("wd-pace").classList.toggle("behind", !o.onTrack);
-    $("wd-days").innerHTML = daysHtml(w);
-    const gear = GEAR[shift.gear];
-    $("wd-gear").hidden = !gear;
-    $("wd-gear").textContent = gear ? gear.icon + " " + upper(gear.name) : "";
-    $("wd-gear").title = gear ? gear.text : "";
-    $("wd-perks").textContent = w.perks.map((p) => PERKS[p].icon).join("");
-    $("wd-perks").title = w.perks.map((p) => PERKS[p].name + ": " + PERKS[p].text).join("\n");
     // An endless week's conditions (after the story's ending), to take on before Monday's shift: harder, and better paid.
     const heat = heatOpen(save);
     $("wd-heat").hidden = !heat;
@@ -294,13 +271,13 @@ export function installWeek({
               `<button class="heat-chip" data-heat="${id}" aria-pressed="${w.heat.includes(id)}" title="${esc(h.text)}">${h.icon} ${esc(h.name)}</button>`,
           )
           .join("");
-    showDoor(first);
-    // One door is not a choice (the first shifts of a first run, the finale, a lesson, the overtime): a plain start button.
+    showDoor(first, cards[0]);
+    // One door is not a choice: a plain start button.
     $("wd-cards-note").hidden = single;
     $("wd-cards").classList.toggle("doors", !single);
     $("wd-cards").innerHTML = single
-      ? `<button class="primary wd-start" data-card="${shift.cards[0].id}">${first.finale ? "Start the finale 🏆" : w.overtime ? "Start the overtime ⏰" : "Start the shift ▶"}</button>`
-      : shift.cards
+      ? `<button class="primary wd-start" data-card="${cards[0].id}">${first.finale ? "Start the finale 🏆" : w.overtime ? "Start the overtime ⏰" : "Start the shift ▶"}</button>`
+      : cards
           .map((c, i) => {
             const sh = options[i],
               pool = POOLS[c.pool];
@@ -310,13 +287,12 @@ export function installWeek({
               `<span class="b-icon" aria-hidden="true">${c.icon}</span><strong>${esc(c.name)}</strong>` +
               `<span class="b-pay">×${c.payout}<small>PAY</small></span><span class="b-note">${esc(c.note)}</span>` +
               `<span class="b-danger" aria-label="danger ${c.danger} of 3">${"🔥".repeat(c.danger)}</span>` +
-              `<span class="d-wishes" title="${esc(sh.wishes.map((x) => x.text).join(" · "))}">💌 ${sh.wishes.map((x) => x.icon).join(" ")}</span>` +
               (Number.isInteger(c.swap) ? `<span class="d-swap">instead of ${DAYS[c.swap]}</span>` : "") +
               `</button>`
             );
           })
           .join("");
-    presence(`Week ${ch.id} · ${shift.day} · ${single ? first.place : "picking a door"}`);
+    presence(`Week ${ch.id} · ${shift.day} · ${first.place}`);
     if (!$("week-dialog").open) $("week-dialog").showModal();
     $("wd-cards").firstElementChild?.focus();
   }
@@ -503,7 +479,8 @@ export function installWeek({
         `${result.nextStar.short.toLocaleString()} short of ${"★".repeat(result.nextStar.stars)}`;
     renderPick();
     // Tomorrow's doors, under it: what is behind each.
-    const doors = !result.last && save.week ? dayDoors(planned(save.week), save.known, save.seen) : [];
+    const doors =
+      PICK_A_DOOR && !result.last && save.week ? dayDoors(planned(save.week), save.known, save.seen) : [];
     $("rw-doors").hidden = !doors.length;
     if (doors.length)
       $("rw-doors").innerHTML =
@@ -740,7 +717,7 @@ export function installWeek({
   // (a door under the mouse, or in focus, shows its own pass mark and wishes)
   const peek = (e) => {
     const b = e.target.closest?.("[data-door]");
-    if (b) showDoor(options[Number(b.dataset.door)]);
+    if (b) showDoor(options[Number(b.dataset.door)], shift.cards[Number(b.dataset.door)]);
   };
   $("wd-cards").addEventListener("pointerover", peek);
   $("wd-cards").addEventListener("focusin", peek);
