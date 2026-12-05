@@ -88,10 +88,9 @@ export const PROP_FILES = {
   // The plant room under the Aquatic Centre (incidents/leak.mjs, scene/leak-view.mjs): its machines and its door, loaded with the
   // venue (app.mjs VENUE_LOADS).
   ...Object.fromEntries(
-    ["tank-leaking", "tank", "boiler", "pump", "workbench", "crate", "pallet", "barrel", "valve", "door"].map((n) => [
-      "leak-" + n,
-      "leak/" + n + ".glb",
-    ]),
+    ["tank-leaking", "tank", "boiler", "pump", "workbench", "crate", "pallet", "barrel", "valve", "door"].map(
+      (n) => ["leak-" + n, "leak/" + n + ".glb"],
+    ),
   ),
   // What the coaches carry (above)
   ...Object.fromEntries(CARRY_PROPS.map((name) => [name, "props/" + name + ".glb"])),

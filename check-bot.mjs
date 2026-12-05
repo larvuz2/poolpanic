@@ -975,7 +975,10 @@ export class CoachBot {
       if (c.swimming) return yield* this.climbOut$();
       if (c.carry) return yield* this.putAway$();
       const d = s.venue.leak.door;
-      yield* this.walkTo$({ x: d.x - 0.45, z: d.z }, { reach: 0.25, until: () => !Leak.isActive(s) });
+      yield* this.walkTo$(
+        { x: d.x - d.nx * 0.45, z: d.z - d.nz * 0.45 },
+        { reach: 0.25, until: () => !Leak.isActive(s) },
+      );
       for (let f = 0; f < 90 && !c.below && Leak.isActive(s) && !this.over; f++) {
         s.setMovement(d.nx, d.nz);
         yield* this.frame$();
@@ -1017,12 +1020,15 @@ export class CoachBot {
         if (r.x < 6.65 && r.z < -1.2) {
           if (r.x < 5.9 || Math.abs(r.z + 5.2) > 0.3) yield* this.roomWalk$({ x: 6.35, z: -5.2 });
           else yield* this.hop$({ x: 7.57, z: -5.22 });
-        } else if (r.x > 6.95 && r.x < 8.15 && r.z < -4.6 && c.ground > 0.1) yield* this.hop$({ x: 8.65, z: -3.85 });
+        } else if (r.x > 6.95 && r.x < 8.15 && r.z < -4.6 && c.ground > 0.1)
+          yield* this.hop$({ x: 8.65, z: -3.85 });
         else if (r.x > 8.1 && r.x < 9.2 && r.z > -4.45 && r.z < -3.25 && c.ground > 0.5)
           yield* this.hop$({ x: 10.1, z: -3.85 });
         else if (r.x >= 9.6 && r.z < -1.2) {
           yield* this.roomWalk$({ x: 10.7, z: -5.3 });
-          if (!(yield* this.use$("hammer", 30))) yield* this.wait$(10);
+          // (E itself, an input: the bench's hammer is the nearest thing to do there)
+          if (s.nearestInteraction()?.kind === "hammer") s.interact();
+          else yield* this.wait$(10);
         } else if (r.x < 6.0) yield* this.roomWalk$({ x: 5.8, z: -5.6 });
         else yield* this.wait$(5);
         continue;
@@ -1036,13 +1042,15 @@ export class CoachBot {
         }
         s.setHold(true);
         s.interact();
-        for (let f = 0; f < 60 * 10 && c.hammering && Leak.isActive(s) && !this.over; f++) yield* this.frame$();
+        for (let f = 0; f < 60 * 10 && c.hammering && Leak.isActive(s) && !this.over; f++)
+          yield* this.frame$();
         s.setHold(false);
         continue;
       }
       if (r.x >= 9.6 && r.z < -1.2) {
         if (c.ground > 0.5) yield* this.poleJump$();
-        else if (Math.abs(r.x - 10.45) > 0.3 || r.z > -2.7 || r.z < -3.4) yield* this.roomWalk$({ x: 10.45, z: -3.0 });
+        else if (Math.abs(r.x - 10.45) > 0.3 || r.z > -2.7 || r.z < -3.4)
+          yield* this.roomWalk$({ x: 10.45, z: -3.0 });
         else yield* this.hop$({ x: 10.45, z: -1.85 });
         continue;
       }

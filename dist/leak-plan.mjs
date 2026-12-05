@@ -36,7 +36,7 @@ export const BELOW = {
 // a let-go throws him (the length his speed is taken at), `hop` the little push up he lets go with; `grab` how far from the pipe
 // (across it) his hands reach for it, `regrab` seconds before he can grab it again after letting go, `max` the widest swing.
 export const SWING = {
-  hang: 2.05,
+  hang: 1.8, // (Coach Waters' grip in his PoleHang clip is 1.73 m over his soles, his toes a little lower)
   arm: 1.2,
   pump: 3,
   fling: 1.45,

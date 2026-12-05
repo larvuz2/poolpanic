@@ -52,6 +52,8 @@ export const LEAK_TUNING = {
   door: { reach: 0.75, depth: 0.6, push: 0.3 }, // the deck's door: how near, and how hard into it, a coach walks to go down
 };
 const T = LEAK_TUNING;
+// The Hammer clip's loop and the moment in it the hammer lands (seconds: every coach's file, the clips agent's).
+export const HAMMER_BEAT = { loop: 0.71, impact: 0.333 };
 
 // Where the room's frame is in the world (the plan's numbers are its own).
 const wx = (x) => x + LEAK_BASE.x,
@@ -227,6 +229,8 @@ export const Leak = {
       });
       return;
     }
+    // (none once he is there: the wheel says the rest)
+    if (c.hammering || (c.carry === "hammer" && atCrack(c))) return;
     const to = c.carry === "hammer" ? CRACK : HAMMER;
     alerts.push({
       kind: "leak",
@@ -316,9 +320,7 @@ function fixed(sim, L) {
 // ---- the hammer and the wheel -------------------------------------------------------------------------------------------------
 
 function atCrack(c) {
-  return (
-    !c.pole && c.y < 0.08 && Math.hypot(rx(c.x) - CRACK.x, rz(c.z) - CRACK.z) <= CRACK.reach + 1e-9
-  );
+  return !c.pole && c.y < 0.08 && Math.hypot(rx(c.x) - CRACK.x, rz(c.z) - CRACK.z) <= CRACK.reach + 1e-9;
 }
 function takeHammer(sim, L) {
   const c = sim.coach;
@@ -363,6 +365,7 @@ function hammer(sim, L, dt) {
   });
   if (!L.helpers.length) {
     L.progress = Math.max(0, L.progress - dt / T.release);
+    L.beat = 0;
     return;
   }
   // Each to a place of his own at the tank (WORK, the first in front), facing it.
@@ -380,11 +383,15 @@ function hammer(sim, L, dt) {
     c.vx = c.vz = 0;
     c.angle = Math.atan2(wx(CRACK.x) - c.x, wz(CRACK.z) - c.z);
   });
-  const before = L.progress;
   L.progress = clamp(L.progress + dt / teamTime(T.times, L.helpers.length), 0, 1);
-  // (a blow every half second: the view's clang and spark)
-  if (Math.floor(before * 16) !== Math.floor(L.progress * 16))
+  // (a blow at each of the Hammer clip's impacts, 0.333 s into each 0.71 s loop: the view's clang and spark)
+  const beat = (L.beat || 0) + dt;
+  if (
+    Math.floor((beat - HAMMER_BEAT.impact) / HAMMER_BEAT.loop) !==
+    Math.floor(((L.beat || 0) - HAMMER_BEAT.impact) / HAMMER_BEAT.loop)
+  )
     sim.emit("hammer-hit", { ...leakWorld(CRACK), helpers: L.helpers.length });
+  L.beat = beat;
   if (L.progress >= 1) fixed(sim, L);
 }
 

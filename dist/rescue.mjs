@@ -60,6 +60,7 @@ export class RescueController extends SanitationController {
       this.level < 2 ||
       this.cleanup ||
       this.rescue ||
+      (this.leak && this.leak.level < 0.6) || // (no cramp in a pool running dry, nor on its floor: incidents/leak.mjs)
       this.people.some((a) => a.rescueRecover) ||
       this.rescueBlocked() ||
       !this.lifeRings.some((r) => ["wall", "deck", "coach"].includes(r.state)) ||

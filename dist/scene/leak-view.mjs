@@ -99,7 +99,7 @@ void main() {
   p.y = uFrom.y + (to.y - uFrom.y) * t + 1.6 * t * (1.0 - t) * (0.6 + seed.z);
   vLife = (1.0 - t) * uOn;
   vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.0);
-  gl_PointSize = (40.0 + seed.y * 40.0) / -mv.z * uOn;
+  gl_PointSize = (90.0 + seed.y * 90.0) / -mv.z * uOn;
   gl_Position = projectionMatrix * mv;
 }`;
 const SPRAY_FRAGMENT = `
@@ -150,11 +150,15 @@ export function buildLeakRoom(w, venue) {
   w.leakFits = [];
   if (!venue.leak) return;
   buildDeckDoor(w, venue.leak.door);
+  // (its meshes merge into batches of its own, hidden with it: `owner`, at the world's origin, as batchStatic puts every batch in
+  // world space; the room inside it at its place)
+  const owner = new THREE.Group();
+  owner.name = "plant-room";
+  owner.userData.batchOwner = true;
+  w.scene.add(owner);
   const room = new THREE.Group();
-  room.name = "plant-room";
-  room.userData.batchOwner = true; // (its meshes merge into batches of its own, hidden with it)
   room.position.set(LEAK_BASE.x, 0, LEAK_BASE.z);
-  w.scene.add(room);
+  owner.add(room);
   const live = new THREE.Group(); // (what moves or shows and hides: never merged)
   live.name = "plant-room-live";
   room.add(live);
@@ -185,7 +189,8 @@ export function buildLeakRoom(w, venue) {
     m.rotation.y = ry;
     m.receiveShadow = true;
     room.add(m);
-    if (textures.wall) m.geometry.attributes.uv.array.forEach((v, i, a) => i % 2 === 0 && (a[i] = v * (len / 3)));
+    if (textures.wall)
+      m.geometry.attributes.uv.array.forEach((v, i, a) => i % 2 === 0 && (a[i] = v * (len / 3)));
     return m;
   };
   wall(D, ROOM.maxX, 0, -Math.PI / 2);
@@ -201,19 +206,22 @@ export function buildLeakRoom(w, venue) {
       bd = b.maxZ - b.minZ;
     if (b.kind === "step" || b.kind === "landing" || b.kind === "plinth") {
       w.box(bw, b.top, bd, b.kind === "plinth" ? 0x9aa0a2 : CONCRETE, cx, b.top / 2, cz, 0.02, room);
-      // (a yellow nosing on every step, and a safety stripe round the plinth)
-      w.box(bw + 0.02, 0.03, bd + 0.02, 0xe8c23a, cx, b.top + 0.002, cz, 0.0, room).scale.set(
-        b.kind === "step" ? 0.12 / (bw + 0.02) : 1,
-        1,
-        1,
-      );
+      // (a yellow nosing on every step; a hazard band round the plinth's top)
+      if (b.kind === "step") w.box(0.08, 0.025, bd, 0xe8c23a, b.minX + 0.04, b.top + 0.003, cz, 0, room);
+      if (b.kind === "plinth")
+        for (const [x, z, sx, sz] of [
+          [b.minX + 0.08, cz, 0.16, bd],
+          [cx, b.minZ + 0.08, bw, 0.16],
+        ])
+          w.box(sx, 0.02, sz, 0xe8c23a, x, b.top + 0.002, z, 0, room);
       continue;
     }
     const k = KINDS[b.kind];
     if (!k) continue;
     const size = { w: bw, h: b.top, d: bd };
     const g = fitted(w, k.model, size, k.turn || 0, (stand) => {
-      if (k.round) w.cyl(Math.min(bw, bd) / 2, Math.min(bw, bd) / 2, b.top, k.color, 0, b.top / 2, 0, stand, 18);
+      if (k.round)
+        w.cyl(Math.min(bw, bd) / 2, Math.min(bw, bd) / 2, b.top, k.color, 0, b.top / 2, 0, stand, 18);
       else w.box(bw, b.top, bd, k.color, 0, b.top / 2, 0, 0.03, stand);
     });
     g.position.set(cx, 0, cz);
@@ -242,9 +250,11 @@ export function buildLeakRoom(w, venue) {
   const p0 = [POLE.minX - 0.4, POLE.y, POLE.z],
     p1 = [ROOM.maxX, POLE.y, POLE.z];
   w.rod(p0, p1, 0.09, PIPE, room);
-  w.rod([POLE.minX - 0.4, 0, POLE.z], [POLE.minX - 0.4, POLE.y, POLE.z], 0.09, PIPE, room);
-  w.ball(0.13, PIPE, POLE.minX - 0.4, POLE.y, POLE.z, room);
-  for (const x of [POLE.minX + 0.5, POLE.maxX - 0.3]) w.cyl(0.13, 0.13, 0.1, 0x5c4a3a, x, POLE.y, POLE.z, room).rotation.z = Math.PI / 2;
+  // (hung from above at its near end, capped: a bar to swing on, plainly not a post)
+  w.rod([POLE.minX - 0.3, POLE.y, POLE.z], [POLE.minX - 0.3, ROOM.wall, POLE.z], 0.03, 0x3a4248, room);
+  w.cyl(0.13, 0.13, 0.12, 0x5c4a3a, POLE.minX - 0.4, POLE.y, POLE.z, room).rotation.z = Math.PI / 2;
+  for (const x of [POLE.minX + 0.5, POLE.maxX - 0.3])
+    w.cyl(0.13, 0.13, 0.1, 0x5c4a3a, x, POLE.y, POLE.z, room).rotation.z = Math.PI / 2;
   // More pipes along the walls and overhead, a run of ducts, the lamps (glowing shapes: no light of their own).
   for (const [y, z, r, c] of [
     [4.6, -6.6, 0.16, 0x6b8794],
@@ -252,7 +262,7 @@ export function buildLeakRoom(w, venue) {
     [4.2, 6.6, 0.14, 0x4f7f5a],
     [5.4, 6.2, 0.1, 0x6b8794],
   ])
-    w.rod([ROOM.minX - 0.5, y, z], [ROOM.maxX, y, z], r, c, room);
+    w.rod([4.5, y, z], [ROOM.maxX, y, z], r, c, room); // (clear of the camera, behind the coach)
   for (const [x, z] of [
     [11.7, -3.5],
     [11.7, 2.5],
@@ -280,7 +290,18 @@ export function buildLeakRoom(w, venue) {
   }
   // A sign over the stairs and a drain in the floor where the first stream runs out.
   if (!w.headless) {
-    const sign = w.textPlane("PLANT ROOM · STAFF ONLY", 3.2, 0.5, "#1d3557", "#ffd34a", 3.6, 4.1, ROOM.minZ + 0.05, room, 54);
+    const sign = w.textPlane(
+      "PLANT ROOM · STAFF ONLY",
+      3.2,
+      0.5,
+      "#1d3557",
+      "#ffd34a",
+      3.6,
+      4.1,
+      ROOM.minZ + 0.05,
+      room,
+      54,
+    );
     sign.material.side = THREE.FrontSide;
   }
   w.box(0.6, 0.02, 2.6, 0x2a2f33, 8.1, 0.011, ROOM.minZ + 0.3, 0, room);
@@ -309,7 +330,7 @@ export function buildLeakRoom(w, venue) {
     live.add(m);
     return { mesh: m, u };
   });
-  const N = 90,
+  const N = 160,
     seeds = new Float32Array(N * 3),
     positions = new Float32Array(N * 3);
   for (let i = 0; i < N * 3; i++) seeds[i] = (Math.sin(i * 91.7 + 3.1) * 43758.5453) % 1 || 0.5;
@@ -348,8 +369,8 @@ export function buildLeakRoom(w, venue) {
     live.add(h);
     hammers.push(h);
   }
-  room.visible = false;
-  w.leakRoom = { room, streams, spray, sprayU, sheet, hammers, exitGlow, shell: buildShell(w, venue) };
+  owner.visible = false;
+  w.leakRoom = { room: owner, streams, spray, sprayU, sheet, hammers, exitGlow, shell: buildShell(w, venue) };
 }
 const LANDING_TOP = PLATFORMS.find((b) => b.kind === "landing").top;
 
@@ -387,23 +408,22 @@ function doorStandIn(w, g) {
 function buildDeckDoor(w, d) {
   const g = new THREE.Group();
   g.name = "plant-room-door";
-  g.position.set(d.x + 0.42, 0, d.z);
+  g.position.set(d.x + d.nx * 0.85, 0, d.z + d.nz * 0.85);
   g.rotation.y = Math.atan2(-d.nx, -d.nz); // (facing the hall)
-  const leaf = fitted(w, "leak-door", { w: 1.2, h: 2.3, d: 0.14 }, 0, (stand) => doorStandIn(w, stand));
+  const leaf = fitted(w, "leak-door", { w: 1.05, h: 2.25, d: 0.14 }, 0, (stand) => doorStandIn(w, stand));
   g.add(leaf);
-  // (a sign over it, and a lamp that blinks while it is open)
-  w.box(1.3, 0.24, 0.05, 0x1d3557, 0, 2.5, 0.06, 0.02, g);
+  // (a lamp over it that blinks while the pool leaks)
   const lamp = new THREE.Mesh(
     new THREE.SphereGeometry(0.09, 12, 8),
     new THREE.MeshBasicMaterial({ color: 0xff9b2e }),
   );
-  lamp.position.set(0, 2.78, 0.1);
+  lamp.position.set(0.3, 2.45, 0.1);
   g.add(lamp);
   w.scene.add(g);
   w.liveProps.push(g);
   const glow = w.decal(w.glowMap, 2.6, 2.6, 0x7fd8ff, 0, true);
   glow.rotation.x = -Math.PI / 2;
-  glow.position.set(d.x - 0.55, 0.05, d.z);
+  glow.position.set(d.x - d.nx * 0.55, 0.05, d.z - d.nz * 0.55);
   w.scene.add(glow);
   w.leakDoor = { group: g, leaf, lamp, glow, open: 0 };
 }
@@ -415,7 +435,8 @@ function buildShell(w, venue) {
   if (!P?.halfX) return null;
   const g = new THREE.Group();
   g.name = "leak-shell";
-  const tile = new THREE.MeshStandardMaterial({ color: 0x2f74c9, roughness: 0.45 });
+  // (pale dry tiles, so the band the water has left shows plainly from above; a dark line where the water stood)
+  const tile = new THREE.MeshStandardMaterial({ color: 0xbfe2ee, roughness: 0.4 });
   const floorY = -1.42,
     top = -0.27,
     h = top - floorY,
@@ -433,6 +454,18 @@ function buildShell(w, venue) {
   add(new THREE.PlaneGeometry(hz * 2, h), hx, floorY + h / 2, 0, -Math.PI / 2);
   add(new THREE.PlaneGeometry(hx * 2, h), 0, floorY + h / 2, -hz, 0);
   add(new THREE.PlaneGeometry(hx * 2, h), 0, floorY + h / 2, hz, Math.PI);
+  const mark = new THREE.MeshBasicMaterial({ color: 0x4f7f8c });
+  for (const [x, z, ry, len] of [
+    [-hx + 0.01, 0, Math.PI / 2, hz * 2],
+    [hx - 0.01, 0, -Math.PI / 2, hz * 2],
+    [0, -hz + 0.01, 0, hx * 2],
+    [0, hz - 0.01, Math.PI, hx * 2],
+  ]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.07), mark);
+    m.position.set(x, top - 0.06, z);
+    m.rotation.y = ry;
+    g.add(m);
+  }
   // the lane lines on its floor
   const line = new THREE.MeshBasicMaterial({ color: 0x0c2240 });
   for (const x of venue.lanes) {
@@ -455,7 +488,11 @@ export function syncLeak(w, sim, time, dt) {
   // The pool's water: down as it leaks, back up once fixed (and the lane ropes on it).
   const drop = waterDrop(sim);
   w.waterDrop = drop;
-  if (w.water && sim.venue?.leak) w.water.position.y = -0.25 - drop;
+  if (w.water && sim.venue?.leak) {
+    w.water.position.y = -0.25 - drop;
+    // (dry: no sheet of water left, only the tiles, the ropes on them and the swimmers standing there)
+    w.water.visible = drop < LEAK_TUNING.drop - 0.03;
+  }
   if (w.laneRopes) w.laneRopes.position.y = -drop;
   if (r?.shell) r.shell.visible = drop > 0.004;
   // The door on the deck: its glow and lamp while the pool leaks, open a moment as a coach goes through.
@@ -496,15 +533,30 @@ export function leakDoorTransit(w) {
 
 // ---- the coach down there, and the swimmers in a pool losing its water -----------------------------------------------------------
 
-// Where the coach group stands: on what he stands on (`ground`), and on the pipe hanging from it, turned about it with the swing.
-export function poseCoachBelow(cg, c) {
+// Where the coach group stands: on what he stands on (`ground`), or hanging from the pipe by his grip, the midpoint of his hands in
+// the PoleHang clip (the clips agent's, per coach: metres from the model's origin, +z forward), turned about the pipe with the swing.
+export const GRIPS = {
+  waters: [-0.006, 1.732, 0.143],
+  brooks: [-0.003, 1.448, 0.141],
+  rivers: [-0.005, 1.475, 0.187],
+  storm: [-0.009, 1.85, 0.214],
+  fontaine: [-0.005, 1.541, 0.258],
+  marsh: [-0.007, 1.713, 0.217],
+};
+export function poseCoachBelow(cg, c, look = "waters") {
   if (!c.below) return false;
   if (c.pole) {
-    const a = c.pole.a;
-    cg.position.y = POLE.y - SWING.hang * Math.cos(a);
-    // (the body along the line from the pipe to his feet: turned about x by the swing's angle, facing +z or -z)
-    const facing = c.angle > Math.PI / 2 || c.angle < -Math.PI / 2 ? Math.PI : 0;
-    cg.rotation.set(-a, facing, 0, "XYZ");
+    const a = c.pole.a,
+      g = GRIPS[look] || GRIPS.waters,
+      back = c.angle > Math.PI / 2 || c.angle < -Math.PI / 2,
+      vx = back ? -g[0] : g[0],
+      vy = g[1],
+      vz = back ? -g[2] : g[2],
+      // (the body along the line from the pipe to his feet: turned about x by the swing's angle, -a)
+      cs = Math.cos(-a),
+      sn = Math.sin(-a);
+    cg.rotation.set(-a, back ? Math.PI : 0, 0, "XYZ");
+    cg.position.set(c.x - vx, POLE.y - (vy * cs - vz * sn), LEAK_BASE.z + POLE.z - (vy * sn + vz * cs));
     return true;
   }
   cg.position.y = (c.ground || 0) + (c.y || 0);
@@ -515,7 +567,8 @@ const FLOOR_FEET = -1.4;
 export function swimmerDrop(w, p, g) {
   const drop = w.waterDrop || 0;
   if (!(drop > 0)) return;
-  if (!(p.status === "swim" || p.status === "switch" || (p.status === "exit" && p.exitPhase === "water"))) return;
+  if (!(p.status === "swim" || p.status === "switch" || (p.status === "exit" && p.exitPhase === "water")))
+    return;
   g.position.y = Math.max(FLOOR_FEET, g.position.y - drop);
 }
 // (the leak's sounds, the deck's door and the room in the warm-up: one of each)

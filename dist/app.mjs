@@ -1272,7 +1272,13 @@ const TRIGGERS = [
 // `?debug`) starts it now. Through `triggerChaos`, an input, so the shift's recording replays it.
 let devLeakFor = null;
 function devLeak() {
-  if (devLeakFor === sim || !params.has("leak") || !sim.venue?.leak || sim.status !== "playing" || sim.time < 3)
+  if (
+    devLeakFor === sim ||
+    !params.has("leak") ||
+    !sim.venue?.leak ||
+    sim.status !== "playing" ||
+    sim.time < 3
+  )
     return;
   if (!devMode()) return;
   devLeakFor = sim;
@@ -4763,7 +4769,7 @@ function events() {
       } else if (e.type === "select") {
         queueKey = "";
         updateUI();
-      } else if (e.type === "coach-slip")
+      } else if (e.type === "coach-slip" && !e.below)
         toast(
           e.wet
             ? "Whoops! Coach Waters slipped on a wet spot. Mop it (Q), go round, or jump over it (Space)."

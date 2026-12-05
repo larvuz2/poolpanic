@@ -709,10 +709,10 @@ export const AQUATIC = makeVenue({
   lighting: "aquatic",
   trampoline: null,
   fixtures: { ...RESORT_SPEC.fixtures, massage: MASSAGE_TABLE },
-  // The PLANT ROOM door (5 December 2026, incidents/leak.mjs): in the far wall, past the deck's edge (so the deck is as it was),
-  // between the eye-relief station and the podium; `nx`, `nz` the way into it. Walked into while the pool leaks, it leads down to
-  // the plant room (leak-plan.mjs).
-  leak: { door: { x: 16.4, z: 2.6, nx: 1, nz: 0 } },
+  // The PLANT ROOM door (5 December 2026, incidents/leak.mjs): in the timing wall, past the deck's edge (so the deck is as it was),
+  // between the pace clock and the WOMEN door; `nx`, `nz` the way into it. Walked into while the pool leaks, it leads
+  // down to the plant room (leak-plan.mjs).
+  leak: { door: { x: 9.3, z: -15.2, nx: 0, nz: -1 } },
   // (no locker rooms since 31 October 2026: the changing rooms' doors are in the timing wall, WALL_DOORS)
   ...WALL_DOORS,
   furniture: [

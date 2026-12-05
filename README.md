@@ -2718,6 +2718,68 @@ coach has to go and press E, like Karen same progress bar and then they leave!! 
   on screen the phone up while they pose. Seen in Chromium with software drawing at all four venues (the pictures and a clip of the
   coach tripping and moving one on were sent to the creator); not yet on the creator's machines.
 
+### The leak: the Aquatic Centre's plant room (5 December 2026)
+
+The creator's design: the pool leaks, its water visibly drops and every swimmer in it with it; a PLANT ROOM door; down stairs, in 3D,
+to a plant room flooded by a leaking tank, played as a little 3D platformer ("think Super Mario 3D World"): the coach must not get
+his shoes wet, jumps from dry spot to dry spot, swings across the widest stream on an overhead pipe (a real pendulum), takes the
+hammer and holds E at the tank; then back up the stairs and the water comes back (`dist/incidents/leak.mjs`, `dist/leak-plan.mjs`,
+`dist/scene/leak-view.mjs`).
+
+- **Where and when.** The Aquatic Centre only (its `leak` in `dist/spatial.mjs`), a venue incident like the massage
+  (`VENUE_INCIDENTS` in `dist/week.mjs`, never in `INCIDENT_ORDER`), drawn at random among the others there. The playtest panel's
+  💧 The leak starts it; in dev mode **`?leak`** starts it three seconds into any shift at the Aquatic Centre (FREE PLAY > Aquatic
+  Centre), and with `?debug` **`__pool.leak()`** starts it at once (both through `triggerChaos`, an input: a recording replays it).
+- **The warning.** The pool's water falls (55 s from full to dry, `LEAK_TUNING.clock`), the swimmers go down with it, the lane
+  ropes too; the dressed hall's basin is lined with pale dry tiles while the water is down (a dark line where it stood), so the
+  band it has left shows from above. The sticker 💧 (LEAK) carries the water left as its gauge; the sting THE POOL IS LEAKING!; the
+  door's floor glows and its lamp blinks; the loud alert points at the door. The drain gurgles on the deck.
+- **The door.** In the timing wall between the pace clock and the WOMEN door, past the deck's edge (the deck is as it was). Walked
+  into while the pool leaks, the coach comes out on the landing at the top of the plant room's stairs; walked into again from the
+  landing, he is back on the deck. The hammer stays downstairs.
+- **The plant room.** Plain data in `dist/leak-plan.mjs`: a 12 × 14 m room far from every deck in the simulation's world
+  (`LEAK_BASE`), its stairs (twelve steps of 0.2 m), its dry floor with the boiler, the pumps and a spare tank, the first stream
+  (3 m: a pallet and a crate to hop across), the workbench and the hammer, the widest stream from the leaking tank, the crate under
+  the overhead pipe, the tank's plinth. The coach is slower down here (4.5 m/s, a jump of about 2.85 m on the flat, `BELOW`), so a
+  jump is a choice. **Water underfoot** is the wet spot's slip (1.3 s down) and a scramble back to the last dry spot he stood on.
+  **The pipe** is a pendulum in the simulation (`swingStep`: angle, angular speed, gravity; pushing left or right with the swing adds
+  energy, against it takes it away, one way all the time builds nothing); a jump lets go with the swing's speed. Let go at once from
+  the grab and he lands in the water; pumped up and let go on the way out, he lands on the plinth.
+- **The fix.** The hammer from the workbench (E; a carried item with its Meshy model, `carry-hammer`), then **hold E** at the crack:
+  Karen's wheel and times, 8 s alone, 5 for two, 3 for three (`dist/teamwork.mjs`; a hammer on the bench for each coach of a crew),
+  the coach playing his **Hammer** clip with the hammer in his right hand, a clang at each of the clip's impacts. Fixed before the
+  pool is dry: +210 (`reward` + `dry`) and the stamp LEAK FIXED!; the spray stops, the flood drains away in 3.5 s, the water comes
+  back up over 6 s (the swimmers swim on at half), a toast "🔧 Leak fixed!".
+- **The failure.** Dry: −150, the streak breaks, THE POOL IS EMPTY!; the swimmers stand on its floor, going nowhere (no laps, so no
+  points), crosser by the second (−1 happiness a second; one who runs out storms off); no new cramp starts once the water is under 60%
+  (`startCramp`, rescue.mjs). The fix still has to be made for the water to
+  come back (then it pays +40). The shift goes on meanwhile: guests keep arriving.
+- **The camera** (`followBelow` in `dist/scene.mjs`): a platformer's, close behind the coach and above him, looking down the way the
+  deck's camera looks (screen up is +x, so the controls mean the same), easing after him, its height following the floor more slowly
+  than his jumps. The room has no wall on the camera's side and no ceiling (a doll's house), so it never looks through one. Back on
+  the deck the overview's lens returns. The Coach Cam works down there too.
+- **The look.** The room's concrete, stairs, pipes and lamps are merged meshes in batches of their own, hidden unless a coach is
+  down there; the asset agent's models (`dist/assets/leak/*.glb`, loaded with the venue in `VENUE_LOADS`) are fitted to the plan's
+  boxes, each with a code-built stand-in; the wall and floor pictures are freed with the venue. No light of its own: the venue's sun,
+  fill and sky light reach it; its lamps are glowing shapes. The streams and the tank's spray are shaders (nothing made in a frame).
+  The deck's door is the `door.glb` model (PLANT ROOM on its plate).
+- **Sounds.** `leak-spray` (a loop down there), `pool-drain` (a loop on the deck while it leaks), `hammer-hit`, `pool-refill`
+  (ElevenLabs, `tools/sfx/sounds.mjs`), each with a synthesised stand-in.
+- **The bots.** `check-bot.mjs` `leak$`: a scripted way through the room with the real input only (movement, jump, E), the
+  hops sized to the gap, the swing pumped with it; bounded, it climbs back up after 90 s down there. A proactive bot goes at once, a
+  reactive one once the pool is dry.
+- **Numbers** (the coach bots, six seeds a row, an Aquatic Centre shift with the leak forced in or left out): the expert fixes it
+  every time and scores 4,234 against 3,903 (easy), 6,517 against 6,108 (hard), stars 3.00 and 2.83 against 2.67; the novice, going
+  only once it is dry, loses about 150 (stars 1.33 against 1.50 on hard). The star targets are left as they were. The fun report's
+  numbers before and after are in the work's report.
+- **Checks.** `leak-check.mjs`: the plan (every hop well inside the coach's real jump, the streams and the plinth out of it, the
+  pipe the only way over), the pendulum (energy kept without a push, grown with it, lost against it), a slip and the scramble back, a
+  scripted run fixed in time and back up, a pool run dry and fixed late, a recorded run replayed to the same hash, the Aquatic
+  Centre alone, two coaches hammering faster, its wiring. `net-check.mjs` plays a crew's shift at the Aquatic Centre with the leak,
+  the host's coach running and jumping about the plant room, every guest's shift the host's to the last tick. Seen in Chromium with
+  software drawing (the pool going down, the door, the stairs, the room, the swing, the hammering, the water back); not yet on the
+  creator's machines.
+
 ## Incident moments: stings, the loud alert, and payoffs
 
 Chaos only feels funny when the player can read it, so every problem announces itself the same way, one thing at a time points to where to go next, and every save pays off.

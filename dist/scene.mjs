@@ -586,7 +586,7 @@ function flatShape(g) {
 }
 // The carried item in the coach's right hand (the hammer at the leaking tank, incidents/leak.mjs), as the hand turns with his clip:
 // its handle in the grip, its head out past the fist. Render only; nothing made in a frame.
-const HAND_TURN = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)),
+const HAND_TURN = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)),
   _handQ = new THREE.Quaternion(),
   _rootQ = new THREE.Quaternion(),
   _handP = new THREE.Vector3();
@@ -1765,7 +1765,7 @@ export class PoolWorld extends SceneKit {
     const firstPerson = local && this.viewMode === "coach";
     if (local) {
       if (firstPerson) this.coachCam.update(sim, time, dt);
-      else if (c.below) this.followBelow(c, this.realDt ?? dt);
+      else if (c.below || this.debugCam) this.followBelow(c, this.realDt ?? dt);
       else if (this.viewDirection && sim.status !== "ready") {
         if (this.belowCam) this.leaveBelow();
         this.followCoach(this.drawnAt?.(c) || c, this.realDt ?? dt, this.attention(sim));
@@ -1796,7 +1796,7 @@ export class PoolWorld extends SceneKit {
     const angle = intro ? intro.angle : c.angle || 0;
     cg.rotation.y += Math.atan2(Math.sin(angle - cg.rotation.y), Math.cos(angle - cg.rotation.y)) * 0.3;
     // (down in the plant room: on what he stands on, or hanging from the pipe, turned with the swing: scene/leak-view.mjs)
-    const hanging = poseCoachBelow(cg, c);
+    const hanging = poseCoachBelow(cg, c, cu.look || c.look);
     if (!hanging && cg.rotation.x) cg.rotation.x = cg.rotation.z = 0;
     const walking = Math.hypot(c.vx || 0, c.vz || 0) > 0.2,
       air = (c.y || 0) > 0.03;
@@ -2653,9 +2653,11 @@ export class PoolWorld extends SceneKit {
       b.look.copy(b.aim);
       b.fresh = false;
     }
-    cam.position.copy(b.pos);
+    // (a check's or a screenshot's own view, set by hand with ?debug: `world.debugCam = { pos, look }`)
+    const d = this.debugCam;
+    cam.position.copy(d ? d.pos : b.pos);
     cam.up.set(0, 1, 0);
-    cam.lookAt(b.look);
+    cam.lookAt(d ? d.look : b.look);
     cam.updateMatrixWorld(true);
   }
   // Back on the deck: the overview's own lens and framing.
