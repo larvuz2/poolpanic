@@ -691,6 +691,21 @@ AAA", the calm before the storm; everything the menu had kept but sorted differe
   (Developer), saved with the settings; `?dev=1` or `?dev=0` in the address turns it on or off for one page. It is on by default for
   now (`DEV_DEFAULT`), while the creator tests the venues: the release checklist (`desktop/steam/checklist.md`) says to turn it off
   before the Steam build.
+- **The Dev menu** (6 December 2026, `dist/dev-menu.mjs`, the creator: "a temporary menu option there called Dev… I just need to
+  click something and play the level so I can test it out"): **temporary**, and tied to dev mode: a **DEV** item at the foot of the
+  menu's column only while dev mode is on (`devUi.sync()` on every change of the settings), so turning dev mode off for the Steam
+  release takes it away with nothing more to do. Its window (a click outside is its back button) is a list of plain links, each a
+  free-play shift at once (`startDev` → `startFree` → `freePlayShift`, the doors opening as for FREE PLAY, no day screen, **no intro
+  cinematic**): **Venues**, every pool in `POOLS` whatever the save has opened, at a difficulty picked in the window (Easy by
+  default, remembered in `pool-panic.devmenu.v1`, a convenience the desktop app does not mirror); **Challenges**, the sub-levels
+  (`DEV_LINKS`: *The Leak*, the Aquatic Centre with the leak forced three seconds in, what `?leak` does), a new one a single line
+  `{ id, name, pool, level, force, at }`; **Incidents**, the playtest panel's nine (cramp, dog, fish kid, Carl, power cut and Karen
+  at the Community Pool, the massage at the Sunset Lagoon, the influencer at the Wave Pool, the leak at the Aquatic Centre), each
+  forced three seconds in. A forced incident (`forceStep`) waits until it can start (`chaosBlocker`; a cramp for a swimmer in the
+  water; Carl and the fish kid for their models, 6 s at most), at most 60 s, and starts through the simulation's own inputs
+  (`triggerChaos`, `startCramp`), so the shift's recording replays it and nothing in the simulation changed; `?leak` goes the
+  same way now. Never in co-op or a replay. Check: `dev-menu-check.mjs` (the item only in dev mode, every pool listed, every
+  link's pool, The Leak forcing the leak, and every link's incident really starting in a headless shift the coach bot plays).
 - **Checks** (`title-check.mjs`): the settings' defaults and limits, the tips and the loading label, the two mixes and Settings'
   volumes on a fake audio context, the menu music's loop points, fade in and out, and a stop cancelling a track still loading, the
   painting's size and where the doors and their glass are, the guests (each one's clips in its own file, all behind the doors and in
@@ -2729,7 +2744,7 @@ hammer and holds E at the tank; then back up the stairs and the water comes back
 - **Where and when.** The Aquatic Centre only (its `leak` in `dist/spatial.mjs`), a venue incident like the massage
   (`VENUE_INCIDENTS` in `dist/week.mjs`, never in `INCIDENT_ORDER`), drawn at random among the others there. The playtest panel's
   💧 The leak starts it; in dev mode **`?leak`** starts it three seconds into any shift at the Aquatic Centre (FREE PLAY > Aquatic
-  Centre), and with `?debug` **`__pool.leak()`** starts it at once (both through `triggerChaos`, an input: a recording replays it).
+  Centre), so does the menu's **DEV > Challenges > The Leak** (6 December 2026, "The Dev menu"), and with `?debug` **`__pool.leak()`** starts it at once (both through `triggerChaos`, an input: a recording replays it).
 - **The warning.** The pool's water falls (55 s from full to dry, `LEAK_TUNING.clock`), the swimmers go down with it, the lane
   ropes too; the dressed hall's basin is lined with pale dry tiles while the water is down (a dark line where it stood), so the
   band it has left shows from above. The sticker 💧 (LEAK) carries the water left as its gauge; the sting THE POOL IS LEAKING!; the

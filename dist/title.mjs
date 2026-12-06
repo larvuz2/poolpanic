@@ -121,6 +121,7 @@ export function installTitle({
     "credits-dialog": "#credits-done",
     "locker-dialog": "#locker-close",
     "freeplay-dialog": "#fp-close",
+    "dev-dialog": "#dv-close", // (the DEV menu, dev-menu.mjs: temporary, dev mode only)
     "week-dialog": "#wd-back",
     "booking-dialog": "#booking-back",
     "help-dialog": "[data-close]",

@@ -6660,6 +6660,89 @@ body.calm .grain {
   margin: 12px auto 0;
 }
 
+/* ---- DEV (6 December 2026, dev-menu.mjs): TEMPORARY, dev mode only. Plain links in three or four columns. ---------- */
+.ts-btn.ts-dev {
+  color: rgba(255, 150, 120, 0.7);
+}
+.dev-page {
+  max-width: 900px;
+  padding: 20px 24px;
+}
+.dev-page .eyebrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dev-page h3 {
+  margin: 12px 0 6px;
+  font: 900 18px/1.1 var(--display);
+  letter-spacing: 0.5px;
+  color: var(--yellow);
+}
+.dv-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.dv-head h3 {
+  margin-bottom: 0;
+}
+.dv-head .fp-diff {
+  padding: 6px 11px;
+  font-size: 13px;
+}
+.dv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 5px;
+  margin-top: 6px;
+}
+.dv-link {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid #3f7a7e;
+  background: #0c303b;
+  color: var(--cream);
+  text-align: left;
+  cursor: pointer;
+}
+.dv-link:hover,
+.dv-link:focus-visible {
+  border-color: var(--yellow);
+  background: #124553;
+}
+.dv-link > i {
+  font-style: normal;
+}
+/* (the name keeps its room; the pool's name under it gives way first) */
+.dv-link > strong {
+  flex-shrink: 0;
+  max-width: 100%;
+  font: 800 14px/1.1 var(--display);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dv-link > span {
+  min-width: 0;
+  margin-left: auto;
+  font-size: 10px;
+  color: rgba(169, 230, 219, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dev-page #dv-close {
+  display: block;
+  margin: 12px auto 0;
+}
+
 /* ---- PLAY WITH FRIENDS (22 October 2026, coop-ui.mjs): three slots, a coach each, ready, the host's pool --------------- */
 .coop-page {
   max-width: 860px;

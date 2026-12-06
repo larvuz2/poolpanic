@@ -317,6 +317,7 @@ const mixed = () => {
     "wk-locker",
     "ts-settings",
     "ts-credits",
+    "ts-dev", // (the DEV menu, dev-menu.mjs: temporary, dev mode only; dev-menu-check.mjs checks it)
     "ts-quit",
     "ts-tip",
     "door-flash",
@@ -341,6 +342,7 @@ const mixed = () => {
     "fp-levels",
     "fp-go",
     "fp-close",
+    "dev-dialog",
   ])
     assert.ok(html.includes(`id="${id}"`), id + " is on the page");
   // (21 October 2026: no CLICK TO ENTER; the menu and its music come at once; START is START, never CONTINUE.)
