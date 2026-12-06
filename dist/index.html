@@ -127,6 +127,8 @@
           ><button id="wk-locker" class="ts-btn"><span class="ts-label">COACH'S LOCKER</span></button
           ><button id="ts-settings" class="ts-btn"><span class="ts-label">SETTINGS</span></button
           ><button id="ts-credits" class="ts-btn"><span class="ts-label">CREDITS</span></button
+          ><button id="ts-dev" class="ts-btn ts-dev" hidden>
+            <span class="ts-label">DEV</span><small>temporary</small></button
           ><button id="ts-quit" class="ts-btn" hidden><span class="ts-label">QUIT</span></button>
         </nav>
         <small id="wk-note" class="wk-note"></small>
@@ -802,6 +804,26 @@
           <button id="fp-go" class="primary">Play ▶</button>
         </div>
         <button id="fp-close" class="text-btn">Back to the menu</button>
+      </dialog>
+      <!-- DEV (6 December 2026, dev-menu.mjs): TEMPORARY, dev mode only. Every pool, the challenges and the incidents, one click
+           each. -->
+      <dialog
+        id="dev-dialog"
+        class="modal week-modal locker-modal dev-page"
+        aria-labelledby="dv-title"
+        tabindex="-1"
+      >
+        <div class="eyebrow"><span id="dv-title">DEV</span><span>TEMPORARY · DEV MODE ONLY</span></div>
+        <div class="dv-head">
+          <h3>Venues</h3>
+          <div id="dv-levels" class="fp-levels" role="group" aria-label="Difficulty"></div>
+        </div>
+        <div id="dv-pools" class="dv-grid"></div>
+        <h3>Challenges</h3>
+        <div id="dv-challenges" class="dv-grid"></div>
+        <h3>Incidents</h3>
+        <div id="dv-incidents" class="dv-grid"></div>
+        <button id="dv-close" class="text-btn">Back to the menu</button>
       </dialog>
       <!-- PLAY WITH FRIENDS (22 October 2026, coop-ui.mjs): online co-op for up to three over Steam, a coach each. -->
       <dialog

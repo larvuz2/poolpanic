@@ -130,7 +130,7 @@ table glaring round the hall, `dist/scene/officials.mjs`), the **Aqua
    each one passed, two of the three paid out of the Date Fund (one money). **FREE PLAY** (on the menu since 21 October 2026, `dist/free-ui.mjs`) is
    a window of every pool, like the coach's locker: the pools a run has worked at, at a difficulty a run has reached (Easy to
    Expert), a shift without the week (`freePlayShift`) with its own bests; **dev mode** (`dist/dev.mjs`, Settings > Developer, `?dev=1`/`?dev=0`, on by default for
-   the creator's tests: `DEV_DEFAULT`, to turn off before the Steam release) opens every pool and difficulty there. Marina never appears on the deck: only in texts, wishes and full-screen
+   the creator's tests: `DEV_DEFAULT`, to turn off before the Steam release) opens every pool and difficulty there. Since 6 December 2026 dev mode also shows a temporary **DEV** item on the main menu (`dist/dev-menu.mjs`, README "The Dev menu"): one click starts any pool, a challenge (`DEV_LINKS`, a line each: The Leak first) or an incident forced a few seconds in, and it goes when dev mode does. Marina never appears on the deck: only in texts, wishes and full-screen
    scenes, whose videos the creator will add (`VIDEOS` in `dist/marina.mjs`); until then each scene shows a still (`ART` in
    `dist/story.mjs`, generated from the creator's pictures). The coach is **Coach Waters** (renamed from Coach Panic on 15 October
    2026; his file is still `coach-panic.glb`). Since 21 October 2026 he has **a face that acts** (no mouth: eyes, lids, pupils,

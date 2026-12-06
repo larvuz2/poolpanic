@@ -107,6 +107,7 @@ import { installLookTuner, antialiasOff, LOOK_DEFAULTS } from "./look-tuner.mjs"
 import { MenuStage, GUESTS, GUEST_FIGURES } from "./scene/menu-stage.mjs";
 import { installTitle, normalizeSettings, volumesOf, grainOpacity, motionReduced } from "./title.mjs";
 import { installFreePlay } from "./free-ui.mjs";
+import { installDevMenu, forceStep, FORCE_AT, crampCandidate as devCrampCandidate } from "./dev-menu.mjs";
 import { freePlayShift, freeLevel, POOLS, RULES } from "./week.mjs";
 import { installCoop } from "./coop-ui.mjs";
 import { CoopGuest, Predictor } from "./net.mjs";
@@ -297,6 +298,7 @@ let input,
   title = null, // the title screen's behaviour (title.mjs)
   doorsOpening = false,
   freeUi = null, // FREE PLAY's window (free-ui.mjs)
+  devUi = null, // the DEV menu's window (dev-menu.mjs, dev mode only)
   coopUi = null, // PLAY WITH FRIENDS' window (coop-ui.mjs)
   // A co-op shift being played (net.mjs): { session, shift, predictor }. Its shift never pauses, nobody's machine slows it.
   coop = null,
@@ -1269,20 +1271,29 @@ const TRIGGERS = [
 ];
 // Dev mode's way to see the leak at once (5 December 2026, incidents/leak.mjs): `?leak` (with dev mode on: `?dev=1`, or Settings >
 // Developer) starts it three seconds into any shift at the Aquatic Centre, e.g. FREE PLAY > Aquatic Centre; `__pool.leak()` (with
-// `?debug`) starts it now. Through `triggerChaos`, an input, so the shift's recording replays it.
-let devLeakFor = null;
+// `?debug`) starts it now. Since 6 December 2026 the DEV menu's links (dev-menu.mjs) force an incident the same way, as a start
+// option (`devStart`): `devForce` is the forced incident of the shift `devForce.sim`, started by `forceStep` through the
+// simulation's inputs (`triggerChaos`, `startCramp`), so the shift's recording replays it.
+let devStart = null, // the next shift's DEV menu options: { force: { kind, at } } (startDev)
+  devForce = null;
+function devForceFor(started, options) {
+  const kind = options?.force?.kind || (params.has("leak") && devMode() && sim.venue?.leak ? "leak" : null);
+  if (!kind) return null;
+  const force = { sim: started, kind, at: options?.force?.at ?? FORCE_AT, held: false };
+  // (Carl and the fish kid: their models first, as the playtest panel's trigger does, 6 s at most)
+  const fetching = incidentModels(kind);
+  if (fetching.length) {
+    force.held = true;
+    Promise.race([Promise.all(fetching), new Promise((resolve) => setTimeout(resolve, 6000))])
+      .catch(() => {})
+      .then(() => (force.held = false));
+  }
+  return force;
+}
 function devLeak() {
-  if (
-    devLeakFor === sim ||
-    !params.has("leak") ||
-    !sim.venue?.leak ||
-    sim.status !== "playing" ||
-    sim.time < 3
-  )
-    return;
-  if (!devMode()) return;
-  devLeakFor = sim;
-  sim.triggerChaos("leak");
+  if (!devForce || devForce.sim !== sim) return;
+  if (forceStep(sim, devForce))
+    crashlog.crumb("dev", "forced " + devForce.kind + " · t" + Math.round(sim.time) + "s");
 }
 let pulseClock = 0,
   liveAt = 0, // when the live copy was last asked about, by the wall clock: a slow page (a few frames a second) must not slow its own beat
@@ -1407,20 +1418,8 @@ function playtestTick(dt) {
     crashlog.error("playtest", e);
   }
 }
-const crampCandidate = () =>
-  sim.level >= 2 && !sim.rescue && !sim.cleanup
-    ? sim.people.find(
-        (p) =>
-          p.status === "swim" &&
-          !p.problem &&
-          !p.sick &&
-          !p.crampDone &&
-          // (At the Lazy River: a rider in sight, away from the cave and the tunnel.)
-          (sim.venue.river
-            ? !p.away && p.s > sim.venue.river.start + 4 && p.s < sim.venue.river.end - 4
-            : Math.abs(p.z) < 5.6),
-      )
-    : null;
+// (the swimmer a cramp takes: dev-menu.mjs, shared with the DEV menu's forced cramp)
+const crampCandidate = () => devCrampCandidate(sim);
 // Why a trigger is not offered right now, or "" when it is.
 function triggerBlocker(key) {
   if (!ptPaused || ptResume !== "playing") return "start a shift";
@@ -2067,6 +2066,14 @@ function startFree(pool, levelId) {
   );
   start(null, shift);
 }
+// The DEV menu (dev-menu.mjs, TEMPORARY, dev mode only): a free-play shift at once, no intro cinematic, with an incident forced
+// a few seconds in when the link says so (`devStart`, read by startNow).
+function startDev(pool, levelId, force = null) {
+  if (doorsOpening || !devMode()) return;
+  devStart = { force };
+  crashlog.crumb("dev", `dev menu · ${pool} · ${levelId}` + (force ? " · force " + force.kind : ""));
+  startFree(pool, levelId);
+}
 // PLAY WITH FRIENDS (coop-ui.mjs, net.mjs): every machine of the crew builds the same free-play shift from the host's pool,
 // difficulty, seed and met incidents, with a coach for each player; the host plays it, the guests follow it.
 function startCoop(shift, session) {
@@ -2141,6 +2148,10 @@ function startNow(bookingId = null, week = null) {
         });
   tutor = sim.config.tutorial ? new Tutor(sim.config.tutorial) : null;
   $("tutor").hidden = true;
+  // (the DEV menu's start options, for this shift only; a replay forces nothing: its recording has the inputs)
+  const dev = coop || replayRun ? null : devStart;
+  devStart = null;
+  devForce = coop || replayRun ? null : devForceFor(sim, dev);
   syncVenue(sim);
   world.resetActors();
   tracer.reset();
@@ -2174,6 +2185,7 @@ function startNow(bookingId = null, week = null) {
     !coop &&
     world.viewMode !== "coach" &&
     !replayRun &&
+    !dev &&
     !tuning.has("nocine");
   snagged = false;
   $("clock").classList.remove("last-call");
@@ -2276,6 +2288,7 @@ function applySettings(s = settings) {
   motionChoice = s.motion;
   frameCap = s.cap60 === false ? 0 : 60;
   if ($("set-look")) $("set-look").hidden = !devMode();
+  devUi?.sync();
   document.body.classList.toggle("calm", reducedMotion.matches);
   // (dev mode switched in Settings: the menu's FREE PLAY count follows at once)
   if (mode === "menu") weekUi?.menu();
@@ -5116,6 +5129,7 @@ function bind() {
   // FREE PLAY is a window of pools now (21 October 2026, free-ui.mjs), not the cloud map of levels.
   freeUi = installFreePlay({ $, save: () => weekUi.save, onPlay: startFree, dev: devMode });
   $("wk-free").onclick = () => freeUi.open();
+  devUi = installDevMenu({ $, onPlay: startDev, dev: devMode });
   coopUi = installCoop({
     $,
     save: () => weekUi.save,
