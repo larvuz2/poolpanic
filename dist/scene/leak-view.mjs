@@ -16,13 +16,15 @@ import {
   LEAK_BASE,
   ROOM,
   PLATFORMS,
-  WATER,
   POLE,
   HAMMER,
   CRACK,
   SPRAY,
   UPPER_DOOR,
   SWING,
+  LANDING,
+  PLINTH,
+  DRY,
 } from "../leak-plan.mjs";
 import { waterDrop, LEAK_TUNING } from "../incidents/leak.mjs";
 
@@ -44,8 +46,10 @@ export const loadLeakModels = () => Promise.all(LEAK_MODELS.map((name) => loadPr
 // What each kind of box in the plan is drawn as: its model, how it is turned (the models face +z: a turn of -π/2 faces the near
 // side, -x), and the colour of its stand-in.
 const KINDS = {
-  pallet: { model: "leak-pallet", color: 0xb88a52 },
-  crate: { model: "leak-crate", color: 0xa8743f },
+  // (a big platform is a few of them side by side, `tile` by `tile`, and `stack` high: pallets as they are, not one stretched)
+  pallet: { model: "leak-pallet", color: 0xb88a52, tile: 2 },
+  pallets: { model: "leak-pallet", color: 0xb88a52, tile: 2, stack: 2 },
+  crate: { model: "leak-crate", color: 0xa8743f, tile: 2 },
   bench: { model: "leak-workbench", color: 0x6e5a44, turn: -Math.PI / 2 },
   tank: { model: "leak-tank-leaking", color: 0x8fa4b0, round: true, turn: -Math.PI / 2 },
   boiler: { model: "leak-boiler", color: 0xb5463a, round: true },
@@ -74,14 +78,16 @@ uniform float uFlood;
 uniform vec2 uFlow;
 uniform vec2 uSize;
 uniform vec3 uTint;
+uniform vec4 uRim;
 varying vec2 vUv;
 varying vec3 vWorld;
 void main() {
   vec2 p = vWorld.xz - uFlow * uTime * 1.4;
   float r = sin(p.x * 3.1 + sin(p.y * 2.3) * 1.3) * sin(p.y * 2.7 - sin(p.x * 1.9) * 1.1);
   float r2 = sin(p.x * 7.3 - p.y * 5.1 + uTime * 2.0) * 0.5 + 0.5;
-  vec2 e = min(vUv, 1.0 - vUv) * uSize;
-  float edge = 1.0 - smoothstep(0.0, 0.22, min(e.x, e.y));
+  // (the bright rim only on the sides that meet something dry: water against water has no seam)
+  vec4 d = vec4(vUv.x * uSize.x, (1.0 - vUv.x) * uSize.x, (1.0 - vUv.y) * uSize.y, vUv.y * uSize.y) + (1.0 - uRim) * 1e3;
+  float edge = 1.0 - smoothstep(0.0, 0.22, min(min(d.x, d.y), min(d.z, d.w)));
   vec3 c = uTint * (0.8 + r * 0.12) + vec3(0.9, 0.97, 1.0) * (pow(max(r, 0.0), 6.0) * 0.5 + r2 * 0.06 + edge * 0.35);
   gl_FragColor = vec4(c, (0.55 + edge * 0.25) * uFlood);
 }`;
@@ -234,40 +240,58 @@ export function buildLeakRoom(w, venue) {
       cz = (b.minZ + b.maxZ) / 2,
       bw = b.maxX - b.minX,
       bd = b.maxZ - b.minZ;
-    if (b.kind === "step" || b.kind === "landing" || b.kind === "plinth") {
-      w.box(bw, b.top, bd, b.kind === "plinth" ? 0x9aa0a2 : CONCRETE, cx, b.top / 2, cz, 0.02, room);
+    if (b.kind === "step" || b.kind === "landing" || b.kind === "plinth" || b.kind === "island") {
+      const pad = b.kind === "plinth" || b.kind === "island";
+      w.box(bw, b.top, bd, pad ? 0x9aa0a2 : CONCRETE, cx, b.top / 2, cz, 0.02, room);
       // (a yellow nosing on every step; a hazard band round the plinth's top)
       if (b.kind === "step") w.box(0.08, 0.025, bd, 0xe8c23a, b.minX + 0.04, b.top + 0.003, cz, 0, room);
-      if (b.kind === "plinth")
+      if (pad)
         for (const [x, z, sx, sz] of [
           [b.minX + 0.08, cz, 0.16, bd],
           [cx, b.minZ + 0.08, bw, 0.16],
+          [cx, b.maxZ - 0.08, bw, 0.16],
         ])
           w.box(sx, 0.02, sz, 0xe8c23a, x, b.top + 0.002, z, 0, room);
       continue;
     }
     const k = KINDS[b.kind];
     if (!k) continue;
-    const size = { w: bw, h: b.top, d: bd };
-    const g = fitted(w, k.model, size, k.turn || 0, (stand) => {
-      if (k.round)
-        w.cyl(Math.min(bw, bd) / 2, Math.min(bw, bd) / 2, b.top, k.color, 0, b.top / 2, 0, stand, 18);
-      else w.box(bw, b.top, bd, k.color, 0, b.top / 2, 0, 0.03, stand);
-    });
-    g.position.set(cx, 0, cz);
-    live.add(g);
+    const n = k.tile || 1,
+      up = k.stack || 1,
+      tw = bw / n,
+      td = bd / n,
+      th = b.top / up;
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++)
+        for (let l = 0; l < up; l++) {
+          const size = { w: tw - (n > 1 ? 0.04 : 0), h: th, d: td - (n > 1 ? 0.04 : 0) };
+          const g = fitted(
+            w,
+            k.model,
+            size,
+            (k.turn || 0) + (n > 1 ? ((i + j + l) % 2) * Math.PI : 0),
+            (stand) => {
+              if (k.round)
+                w.cyl(Math.min(bw, bd) / 2, Math.min(bw, bd) / 2, b.top, k.color, 0, b.top / 2, 0, stand, 18);
+              else w.box(size.w, th, size.d, k.color, 0, th / 2, 0, 0.03, stand);
+            },
+          );
+          g.position.set(b.minX + tw * (i + 0.5), th * l, b.minZ + td * (j + 0.5));
+          live.add(g);
+        }
   }
   // The handrail of the stairs, on their open side.
   const rail = 0xe0b23a;
-  w.rod([0.3, LANDING_TOP + 1, -4.95], [2.0, LANDING_TOP + 1, -4.95], 0.03, rail, room);
-  w.rod([2.0, LANDING_TOP + 1, -4.95], [5.6, 1.2, -4.95], 0.03, rail, room);
+  const RZ = LANDING.maxZ - 0.05;
+  w.rod([0.3, LANDING_TOP + 1, RZ], [2.0, LANDING_TOP + 1, RZ], 0.03, rail, room);
+  w.rod([2.0, LANDING_TOP + 1, RZ], [5.6, 1.2, RZ], 0.03, rail, room);
   for (const [x, y] of [
     [0.3, LANDING_TOP],
     [2.0, LANDING_TOP],
     [3.8, 1.4],
     [5.5, 0.2],
   ])
-    w.rod([x, y, -4.95], [x, y + 1.0, -4.95], 0.03, rail, room);
+    w.rod([x, y, RZ], [x, y + 1.0, RZ], 0.03, rail, room);
   // The door at the top of the stairs (the way back up), in the left wall.
   const upper = fitted(w, "leak-door", { w: 1.1, h: 2.2, d: 0.12 }, 0, (stand) => doorStandIn(w, stand));
   upper.position.set(UPPER_DOOR.x, LANDING_TOP, ROOM.minZ + 0.07);
@@ -290,30 +314,31 @@ export function buildLeakRoom(w, venue) {
     w.cyl(0.098, 0.098, 0.22, 0xf2c230, x, POLE.y, POLE.z, room, 10).rotation.z = Math.PI / 2;
   const line = w.decal(w.glowMap, POLE.maxX - POLE.minX + 1.2, 0.5, 0x06222c, 0.45);
   line.rotation.x = -Math.PI / 2;
-  line.position.set((POLE.minX + ROOM.maxX) / 2, 0.045, POLE.z);
+  line.position.set((POLE.minX + POLE.maxX) / 2, 0.045, POLE.z);
   live.add(line);
   // More pipes along the walls and overhead, a run of ducts, the lamps (glowing shapes: no light of their own).
   for (const [y, z, r, c] of [
-    [4.6, -8.9, 0.16, 0x6b8794],
-    [5.1, -8.6, 0.1, PIPE],
-    [4.2, 6.6, 0.14, 0x4f7f5a],
-    [5.4, 6.2, 0.1, 0x6b8794],
+    [4.6, VIS.minZ + 0.3, 0.16, 0x6b8794],
+    [5.1, VIS.minZ + 0.6, 0.1, PIPE],
+    [4.2, VIS.maxZ - 1.4, 0.14, 0x4f7f5a],
+    [5.4, VIS.maxZ - 1.8, 0.1, 0x6b8794],
   ])
     w.rod([z < 0 ? VIS_STEP : 4.5, y, z], [VIS.maxX, y, z], r, c, room); // (clear of the camera, behind the coach)
   for (const [x, z] of [
-    [11.7, -3.5],
-    [11.7, 2.5],
+    [12.6, -3.6],
+    [12.4, 1.8],
   ])
     w.rod([x, 0, z], [x, ROOM.wall, z], 0.12, 0x6b8794, room);
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff3cf });
   for (const [x, z] of [
-    [3, -3.5],
-    [3, 3.5],
-    [8, -3.5],
-    [8, 3.5],
-    [10.5, 0],
-    [12.8, -5],
-    [12.8, 6],
+    [3, -4.5],
+    [3, 3],
+    [7.5, -4.5],
+    [7.5, 3.5],
+    [11.5, -1],
+    [12.5, 5.5],
+    [16, -5],
+    [16, 1],
   ]) {
     w.rod([x, 5.2, z], [x, ROOM.wall, z], 0.015, 0x333333, room);
     const shade = w.cyl(0.08, 0.38, 0.2, 0x2c3e46, x, 5.15, z, room, 16);
@@ -356,46 +381,32 @@ export function buildLeakRoom(w, venue) {
     );
     sign.material.side = THREE.FrontSide;
   }
-  w.box(0.6, 0.02, 2.6, 0x2a2f33, 8.1, 0.011, VIS.minZ + 0.6, 0, room);
-  w.box(1.0, 0.02, 1.0, 0x2a2f33, 4.2, 0.011, 4.6, 0, room);
+  w.box(0.6, 0.02, 2.6, 0x2a2f33, 13.6, 0.011, VIS.minZ + 0.6, 0, room);
+  w.box(1.0, 0.02, 1.0, 0x2a2f33, 12.0, 0.011, 2.6, 0, room);
   dressRoom(w, room, live);
-  // The streams, the spray, the hammers on the bench.
-  const streams = WATER.map((r) => {
-    const u = {
-      uTime: { value: 0 },
-      uFlood: { value: 1 },
-      uFlow: { value: new THREE.Vector2(r.name === "wide" ? -1 : 0, r.name === "wide" ? 0 : -1) },
-      uSize: { value: new THREE.Vector2(r.maxX - r.minX, r.maxZ - r.minZ) },
-      uTint: { value: WATER_TINT },
-    };
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(r.maxX - r.minX, r.maxZ - r.minZ),
-      new THREE.ShaderMaterial({
-        uniforms: u,
-        vertexShader: STREAM_VERTEX,
-        fragmentShader: STREAM_FRAGMENT,
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
-    m.rotation.x = -Math.PI / 2;
-    m.position.set((r.minX + r.maxX) / 2, 0.035, (r.minZ + r.maxZ) / 2);
-    m.renderOrder = 3;
-    live.add(m);
-    return { mesh: m, u };
-  });
-  // (the view's own water beyond the plan's: the first stream on into the band where the barrels stand, to the drain; and the leak
-  // running off the plinth, a sheet over its edge, into the widest stream)
-  for (const [x0, x1, z0, z1, y, flow] of [
-    [WATER[0].minX, WATER[0].maxX, VIS.minZ, ROOM.minZ, 0.035, [0, -1]],
-    [9.4, 10.2, 6.6, 6.95, 0.315, [-1, 0]],
-  ]) {
+  // The streams, the spray, the hammers on the bench. The flood is drawn as a few patches that meet without a seam (the plan's
+  // WATER: the first stream and the widest, as the dry floor leaves them), all flowing to the drain in the band on the left, and
+  // on into the bands round the room; the leak running off the plinth beside the tank, a sheet over its edge, into the flood.
+  // Each: its x and z, its height, its flow, and its rims (-x, +x, -z, +z: only where it meets something dry).
+  const F = DRY,
+    R = ROOM,
+    down = [0, -1];
+  const streams = [
+    [R.minX, F.maxX, F.maxZ, R.maxZ, 0.035, down, [1, 0, 1, 0]],
+    [F.maxX, R.maxX, R.minZ, F.maxZ, 0.035, down, [1, 0, 0, 0]],
+    [F.maxX, R.maxX, F.maxZ, R.maxZ, 0.035, down, [0, 0, 0, 0]],
+    [F.maxX, VIS.maxX, VIS.minZ, R.minZ, 0.035, down, [1, 0, 0, 0]],
+    [R.minX, VIS.maxX, R.maxZ, VIS.maxZ, 0.035, down, [1, 0, 0, 0]],
+    [R.maxX, VIS.maxX, R.minZ, R.maxZ, 0.035, down, [0, 0, 0, 0]],
+    [PLINTH.minX, TANK.minX, TANK.maxZ + 0.2, TANK.maxZ + 0.55, PLINTH.top + 0.015, [-1, 0], [1, 1, 1, 1]],
+  ].map(([x0, x1, z0, z1, y, flow, rim]) => {
     const u = {
       uTime: { value: 0 },
       uFlood: { value: 1 },
       uFlow: { value: new THREE.Vector2(...flow) },
       uSize: { value: new THREE.Vector2(x1 - x0, z1 - z0) },
       uTint: { value: WATER_TINT },
+      uRim: { value: new THREE.Vector4(...rim) },
     };
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(x1 - x0, z1 - z0),
@@ -411,10 +422,10 @@ export function buildLeakRoom(w, venue) {
     m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
     m.renderOrder = 3;
     live.add(m);
-    streams.push({ mesh: m, u });
-  }
+    return { mesh: m, u };
+  });
   const fall = w.decal(w.glowMap, 0.5, 0.45, 0xbfeaff, 0.75);
-  fall.position.set(9.38, 0.17, 6.78);
+  fall.position.set(PLINTH.minX - 0.02, PLINTH.top / 2 + 0.02, TANK.maxZ + 0.38);
   fall.rotation.y = -Math.PI / 2;
   live.add(fall);
   const N = 320,
@@ -474,11 +485,12 @@ export function buildLeakRoom(w, venue) {
     shell: buildShell(w, venue),
   };
 }
-const LANDING_TOP = PLATFORMS.find((b) => b.kind === "landing").top;
+const LANDING_TOP = LANDING.top,
+  TANK = PLATFORMS.find((b) => b.kind === "tank");
 
 // The room as drawn: a band beyond the plan's walls (`ROOM`, where the coach can go) on the far side, the right and the left past
 // the stairs, full of machinery; the left wall at the stairs stays the plan's (the door is in it).
-const VIS = { minX: -1, maxX: 14.6, minZ: -9.2, maxZ: 9.6 },
+const VIS = { minX: -1, maxX: 19.6, minZ: -10.6, maxZ: 10.6 },
   VIS_STEP = 6;
 // The scenery in the band: each a model at a place (the room's frame), its size in the model's own frame (x across, y up, z its
 // front-back), turned about y. View only: all of it is beyond the plan's walls, out of the coach's reach and out of the camera's
@@ -489,72 +501,83 @@ const SCENERY = {
     round: true,
     color: 0x9aaab4,
     at: [
-      [13.4, -5.4, 2.2, 3.4, 2.2, 0],
-      [13.4, -2.6, 2.0, 3.0, 2.0, 0.6],
-      [13.6, 7.9, 1.8, 3.2, 1.8, 1.2],
-      [5.4, 8.4, 2.0, 3.0, 2.0, 0.3],
-      [10.4, -8.1, 1.8, 3.0, 1.8, 2.1],
-      [-0.2, 8.4, 1.6, 2.6, 1.6, 0],
+      [18.4, -8.6, 2.2, 3.4, 2.2, 0],
+      [18.4, -5.8, 2.0, 3.0, 2.0, 0.6],
+      [18.4, -3.0, 2.2, 3.4, 2.2, 1.1],
+      [18.6, 9.3, 1.8, 3.2, 1.8, 1.2],
+      [5.4, 9.4, 2.0, 3.0, 2.0, 0.3],
+      [14.6, 9.4, 1.8, 3.0, 1.8, 2.4],
+      [10.4, -9.3, 1.8, 3.0, 1.8, 2.1],
+      [15.2, -9.3, 2.0, 3.2, 2.0, 0.8],
+      [-0.2, 9.4, 1.6, 2.6, 1.6, 0],
     ],
   },
   "leak-boiler": {
     round: true,
     color: 0xb5463a,
     at: [
-      [13.5, 0.4, 1.8, 2.6, 2.0, -Math.PI / 2],
-      [2.6, 8.4, 1.8, 2.4, 1.8, Math.PI],
-      [8.2, 8.4, 1.8, 2.6, 1.8, Math.PI],
+      [18.5, 0.0, 1.8, 2.6, 2.0, -Math.PI / 2],
+      [18.5, 2.4, 1.8, 2.6, 2.0, -Math.PI / 2],
+      [2.6, 9.4, 1.8, 2.4, 1.8, Math.PI],
+      [8.2, 9.4, 1.8, 2.6, 1.8, Math.PI],
     ],
   },
   "leak-pump": {
     color: 0x3f6f9f,
     at: [
-      [12.9, 2.2, 0.9, 1.0, 0.9, -Math.PI / 2],
-      [12.9, 3.2, 0.9, 1.0, 0.9, -Math.PI / 2],
-      [12.6, -8.1, 0.9, 1.0, 0.9, 0],
-      [0.9, 8.3, 0.9, 1.0, 0.9, Math.PI],
+      [17.9, 4.2, 0.9, 1.0, 0.9, -Math.PI / 2],
+      [17.9, 5.2, 0.9, 1.0, 0.9, -Math.PI / 2],
+      [12.6, -9.2, 0.9, 1.0, 0.9, 0],
+      [0.9, 9.3, 0.9, 1.0, 0.9, Math.PI],
+      [16.5, 9.2, 0.9, 1.0, 0.9, Math.PI],
     ],
   },
   "leak-barrel": {
     round: true,
     color: 0x2f6aa8,
     at: [
-      [7.2, -7.8, 0.6, 0.95, 0.6, 0],
-      [7.85, -8.3, 0.6, 0.95, 0.6, 1],
-      [7.3, -8.7, 0.6, 0.95, 0.6, 2],
-      [10.6, 7.9, 0.6, 0.95, 0.6, 0.4],
-      [11.25, 8.4, 0.6, 0.95, 0.6, 1.3],
-      [10.8, 9.0, 0.6, 0.95, 0.6, 2.2],
-      [3.9, 8.9, 0.6, 0.95, 0.6, 0.7],
+      [7.2, -8.8, 0.6, 0.95, 0.6, 0],
+      [7.85, -9.3, 0.6, 0.95, 0.6, 1],
+      [7.3, -9.8, 0.6, 0.95, 0.6, 2],
+      [10.6, 8.9, 0.6, 0.95, 0.6, 0.4],
+      [11.25, 9.4, 0.6, 0.95, 0.6, 1.3],
+      [10.8, 10.0, 0.6, 0.95, 0.6, 2.2],
+      [3.9, 9.9, 0.6, 0.95, 0.6, 0.7],
+      [17.6, -1.4, 0.6, 0.95, 0.6, 0.9],
+      [17.7, 7.4, 0.6, 0.95, 0.6, 0.2],
     ],
   },
   "leak-crate": {
     color: 0xa8743f,
     at: [
-      [13.9, 4.0, 0.8, 0.8, 0.8, 0.2],
-      [8.9, -8.5, 0.9, 0.9, 0.9, 0.5],
-      [9.0, -8.5, 0.7, 0.7, 0.7, 0.2, 0.9],
-      [12.6, 8.6, 0.9, 0.9, 0.9, 0],
-      [12.6, 8.6, 0.8, 0.8, 0.8, 0.4, 0.9],
-      [6.9, 8.9, 0.8, 0.8, 0.8, 0.9],
+      [18.3, 6.4, 0.8, 0.8, 0.8, 0.2],
+      [8.9, -9.5, 0.9, 0.9, 0.9, 0.5],
+      [9.0, -9.5, 0.7, 0.7, 0.7, 0.2, 0.9],
+      [12.6, 9.6, 0.9, 0.9, 0.9, 0],
+      [12.6, 9.6, 0.8, 0.8, 0.8, 0.4, 0.9],
+      [6.9, 9.9, 0.8, 0.8, 0.8, 0.9],
+      [16.9, -9.6, 0.9, 0.9, 0.9, 0.3],
+      [17.8, -10.0, 0.7, 0.7, 0.7, 1.1],
     ],
   },
   "leak-pallet": {
     color: 0xb88a52,
     at: [
-      [13.8, -0.9, 1.2, 0.14, 1.0, 0],
-      [13.8, -0.9, 1.2, 0.14, 1.0, 0.1, 0.14],
-      [9.8, -8.6, 1.2, 0.14, 1.0, 0.3],
+      [18.8, -1.4, 1.2, 0.14, 1.0, 0],
+      [18.8, -1.4, 1.2, 0.14, 1.0, 0.1, 0.14],
+      [13.8, -9.8, 1.2, 0.14, 1.0, 0.3],
+      [16.2, 10.0, 1.2, 0.14, 1.0, 0.2],
     ],
   },
   "leak-valve": {
     color: 0xc23a2a,
     at: [
-      [14.3, -5.4, 0.45, 0.45, 0.45, -Math.PI / 2, 4.2],
-      [14.3, -2.6, 0.45, 0.45, 0.45, -Math.PI / 2, 4.2],
-      [14.3, 0.4, 0.45, 0.45, 0.45, -Math.PI / 2, 3.4],
-      [5.4, 9.3, 0.45, 0.45, 0.45, Math.PI, 3.9],
-      [10.4, -9.0, 0.45, 0.45, 0.45, 0, 3.8],
+      [19.3, -8.6, 0.45, 0.45, 0.45, -Math.PI / 2, 4.2],
+      [19.3, -5.8, 0.45, 0.45, 0.45, -Math.PI / 2, 4.2],
+      [19.3, 0.0, 0.45, 0.45, 0.45, -Math.PI / 2, 3.4],
+      [5.4, 10.3, 0.45, 0.45, 0.45, Math.PI, 3.9],
+      [10.4, -10.2, 0.45, 0.45, 0.45, 0, 3.8],
+      [14.6, 10.3, 0.45, 0.45, 0.45, Math.PI, 3.8],
     ],
   },
 };
@@ -608,8 +631,8 @@ function dressRoom(w, room, live) {
   const rail = 0xe0b23a;
   for (const [a, b] of [
     [
-      [ROOM.maxX + 0.05, 1.0, -7],
-      [ROOM.maxX + 0.05, 1.0, 7],
+      [ROOM.maxX + 0.05, 1.0, ROOM.minZ],
+      [ROOM.maxX + 0.05, 1.0, TANK.minZ - 0.2],
     ],
     [
       [VIS_STEP, 1.0, ROOM.minZ - 0.05],
@@ -648,10 +671,10 @@ function dressRoom(w, room, live) {
       w.box(0.12, 0.08, 0.3, 0x3a4248, x, y + 0.3 - r - 0.04, VIS.maxZ - 0.15, 0, room);
   }
   for (const [x, z, top, y] of [
-    [13.4, -5.4, 3.4, 4.4],
-    [13.4, -2.6, 3.0, 4.4],
-    [13.5, 0.4, 2.6, 4.4],
-    [11.4, 5.4, 4.2, 5.0],
+    [18.4, -8.6, 3.4, 4.4],
+    [18.4, -5.8, 3.0, 4.4],
+    [18.5, 0.0, 2.6, 4.4],
+    [(TANK.minX + TANK.maxX) / 2, (TANK.minZ + TANK.maxZ) / 2, TANK.top, 5.0],
   ]) {
     w.rod([VIS.maxX - 0.25, y, z], [x, y, z], 0.1, steel, room);
     w.ball(0.15, steel, VIS.maxX - 0.25, y, z, room);
@@ -663,9 +686,9 @@ function dressRoom(w, room, live) {
     [2.6, 2.4, 5.3],
     [8.2, 2.6, 5.3],
   ]) {
-    w.rod([x, y, VIS.maxZ - 0.25], [x, y, 8.4], 0.1, copper, room);
-    w.ball(0.14, copper, x, y, 8.4, room);
-    w.rod([x, y, 8.4], [x, top, 8.4], 0.1, copper, room);
+    w.rod([x, y, VIS.maxZ - 0.25], [x, y, 9.4], 0.1, copper, room);
+    w.ball(0.14, copper, x, y, 9.4, room);
+    w.rod([x, y, 9.4], [x, top, 9.4], 0.1, copper, room);
   }
   // cables in loops along the far wall, a gauge panel on the stairs' wall
   for (let z = VIS.minZ + 0.5; z < VIS.maxZ - 1; z += 1.8)
@@ -682,7 +705,7 @@ function dressRoom(w, room, live) {
     }
   const panel = 0x3d4a52;
   const PZ = VIS.minZ + 0.07,
-    PX = 12.2;
+    PX = 13.4;
   w.box(1.6, 1.1, 0.12, panel, PX, 3.0, PZ, 0.03, room);
   for (let i = 0; i < 4; i++) {
     const g = w.cyl(0.13, 0.13, 0.04, 0xf0eee6, PX - 0.55 + i * 0.37, 3.2, PZ + 0.08, room, 14);
