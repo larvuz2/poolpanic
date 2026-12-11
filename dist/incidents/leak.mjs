@@ -401,7 +401,11 @@ function hammer(sim, L, dt) {
 export function leakDoor(sim, c) {
   const L = sim.leak,
     door = sim.venue.leak?.door;
-  if (!active(L) || !door || c.below || c.swimming || c.waterTransition || c.wading || c.busy) return false;
+  // (just up from the plant room, the stick that took him up points into this door too: it must let go first)
+  if (c.downHeld && door && (c.input.x || 0) * door.nx + (c.input.z || 0) * door.nz < T.door.push)
+    c.downHeld = false;
+  if (c.downHeld || !active(L) || !door || c.below || c.swimming || c.waterTransition || c.wading || c.busy)
+    return false;
   if (c.y > 0.05 || c.slipTime > 0 || c.calming || c.massaging) return false;
   const into = (c.input.x || 0) * door.nx + (c.input.z || 0) * door.nz,
     along = Math.abs((c.x - door.x) * door.nz - (c.z - door.z) * door.nx),
@@ -422,6 +426,9 @@ function goDown(sim, c) {
   c.pole = null;
   c.scramble = null;
   c.lastDry = { x: SPAWN.x, z: SPAWN.z, ground: LANDING.top };
+  // (the stick that walked him into the deck's door points at the door up here too: it must let go before that door takes him
+  // back up)
+  c.upHeld = true;
   c.goal = null;
   sim.stats.leakTrips = (sim.stats.leakTrips || 0) + 1;
   sim.emit("leak-door", { down: true, x: door.x, z: door.z, coach: c.index ?? 0 });
@@ -443,6 +450,8 @@ function goUp(sim, c) {
   c.z = door.z - door.nz * 0.75;
   c.angle = Math.atan2(-door.nx, -door.nz);
   c.jumpBuffer = 0;
+  c.upHeld = false;
+  c.downHeld = true;
   sim.emit("leak-door", { down: false, x: c.x, z: c.z, coach: c.index ?? 0 });
 }
 
@@ -496,8 +505,10 @@ export function coachBelow(sim, c, dt) {
     z0 = rz(c.z);
   let feet = (c.ground || 0) + c.y;
   const grounded = c.y <= 1e-6 && c.vy <= 0;
-  // The way up at the top of the stairs: walk into the door.
+  // The way up at the top of the stairs: walk into the door (once the stick that brought him down has let go).
+  if (c.upHeld && (c.input.z || 0) >= -0.3) c.upHeld = false;
   if (
+    !c.upHeld &&
     grounded &&
     c.ground >= LANDING.top - 0.01 &&
     z0 < UPPER_DOOR.z + 0.75 &&

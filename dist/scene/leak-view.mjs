@@ -16,7 +16,6 @@ import {
   LEAK_BASE,
   ROOM,
   PLATFORMS,
-  WATER,
   POLE,
   HAMMER,
   CRACK,
@@ -25,6 +24,7 @@ import {
   SWING,
   LANDING,
   PLINTH,
+  DRY,
 } from "../leak-plan.mjs";
 import { waterDrop, LEAK_TUNING } from "../incidents/leak.mjs";
 
@@ -78,14 +78,16 @@ uniform float uFlood;
 uniform vec2 uFlow;
 uniform vec2 uSize;
 uniform vec3 uTint;
+uniform vec4 uRim;
 varying vec2 vUv;
 varying vec3 vWorld;
 void main() {
   vec2 p = vWorld.xz - uFlow * uTime * 1.4;
   float r = sin(p.x * 3.1 + sin(p.y * 2.3) * 1.3) * sin(p.y * 2.7 - sin(p.x * 1.9) * 1.1);
   float r2 = sin(p.x * 7.3 - p.y * 5.1 + uTime * 2.0) * 0.5 + 0.5;
-  vec2 e = min(vUv, 1.0 - vUv) * uSize;
-  float edge = 1.0 - smoothstep(0.0, 0.22, min(e.x, e.y));
+  // (the bright rim only on the sides that meet something dry: water against water has no seam)
+  vec4 d = vec4(vUv.x * uSize.x, (1.0 - vUv.x) * uSize.x, (1.0 - vUv.y) * uSize.y, vUv.y * uSize.y) + (1.0 - uRim) * 1e3;
+  float edge = 1.0 - smoothstep(0.0, 0.22, min(min(d.x, d.y), min(d.z, d.w)));
   vec3 c = uTint * (0.8 + r * 0.12) + vec3(0.9, 0.97, 1.0) * (pow(max(r, 0.0), 6.0) * 0.5 + r2 * 0.06 + edge * 0.35);
   gl_FragColor = vec4(c, (0.55 + edge * 0.25) * uFlood);
 }`;
@@ -263,11 +265,17 @@ export function buildLeakRoom(w, venue) {
       for (let j = 0; j < n; j++)
         for (let l = 0; l < up; l++) {
           const size = { w: tw - (n > 1 ? 0.04 : 0), h: th, d: td - (n > 1 ? 0.04 : 0) };
-          const g = fitted(w, k.model, size, (k.turn || 0) + (n > 1 ? ((i + j + l) % 2) * Math.PI : 0), (stand) => {
-            if (k.round)
-              w.cyl(Math.min(bw, bd) / 2, Math.min(bw, bd) / 2, b.top, k.color, 0, b.top / 2, 0, stand, 18);
-            else w.box(size.w, th, size.d, k.color, 0, th / 2, 0, 0.03, stand);
-          });
+          const g = fitted(
+            w,
+            k.model,
+            size,
+            (k.turn || 0) + (n > 1 ? ((i + j + l) % 2) * Math.PI : 0),
+            (stand) => {
+              if (k.round)
+                w.cyl(Math.min(bw, bd) / 2, Math.min(bw, bd) / 2, b.top, k.color, 0, b.top / 2, 0, stand, 18);
+              else w.box(size.w, th, size.d, k.color, 0, th / 2, 0, 0.03, stand);
+            },
+          );
           g.position.set(b.minX + tw * (i + 0.5), th * l, b.minZ + td * (j + 0.5));
           live.add(g);
         }
@@ -376,45 +384,29 @@ export function buildLeakRoom(w, venue) {
   w.box(0.6, 0.02, 2.6, 0x2a2f33, 13.6, 0.011, VIS.minZ + 0.6, 0, room);
   w.box(1.0, 0.02, 1.0, 0x2a2f33, 12.0, 0.011, 2.6, 0, room);
   dressRoom(w, room, live);
-  // The streams, the spray, the hammers on the bench.
-  const streams = WATER.map((r) => {
-    const u = {
-      uTime: { value: 0 },
-      uFlood: { value: 1 },
-      uFlow: { value: new THREE.Vector2(r.name === "wide" ? -1 : 0, r.name === "wide" ? 0 : -1) },
-      uSize: { value: new THREE.Vector2(r.maxX - r.minX, r.maxZ - r.minZ) },
-      uTint: { value: WATER_TINT },
-    };
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(r.maxX - r.minX, r.maxZ - r.minZ),
-      new THREE.ShaderMaterial({
-        uniforms: u,
-        vertexShader: STREAM_VERTEX,
-        fragmentShader: STREAM_FRAGMENT,
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
-    m.rotation.x = -Math.PI / 2;
-    m.position.set((r.minX + r.maxX) / 2, 0.035, (r.minZ + r.maxZ) / 2);
-    m.renderOrder = 3;
-    live.add(m);
-    return { mesh: m, u };
-  });
-  // (the view's own water beyond the plan's: the flood on into the bands round it, to the drain; and the leak running off the
-  // plinth beside the tank, a sheet over its edge, into the flood)
-  for (const [x0, x1, z0, z1, y, flow] of [
-    [WIDE.minX, VIS.maxX, VIS.minZ, ROOM.minZ, 0.035, [0, -1]],
-    [ROOM.minX, VIS.maxX, ROOM.maxZ, VIS.maxZ, 0.035, [0, 1]],
-    [ROOM.maxX, VIS.maxX, ROOM.minZ, ROOM.maxZ, 0.035, [1, 0]],
-    [PLINTH.minX, TANK.minX, TANK.maxZ + 0.2, TANK.maxZ + 0.55, PLINTH.top + 0.015, [-1, 0]],
-  ]) {
+  // The streams, the spray, the hammers on the bench. The flood is drawn as a few patches that meet without a seam (the plan's
+  // WATER: the first stream and the widest, as the dry floor leaves them), all flowing to the drain in the band on the left, and
+  // on into the bands round the room; the leak running off the plinth beside the tank, a sheet over its edge, into the flood.
+  // Each: its x and z, its height, its flow, and its rims (-x, +x, -z, +z: only where it meets something dry).
+  const F = DRY,
+    R = ROOM,
+    down = [0, -1];
+  const streams = [
+    [R.minX, F.maxX, F.maxZ, R.maxZ, 0.035, down, [1, 0, 1, 0]],
+    [F.maxX, R.maxX, R.minZ, F.maxZ, 0.035, down, [1, 0, 0, 0]],
+    [F.maxX, R.maxX, F.maxZ, R.maxZ, 0.035, down, [0, 0, 0, 0]],
+    [F.maxX, VIS.maxX, VIS.minZ, R.minZ, 0.035, down, [1, 0, 0, 0]],
+    [R.minX, VIS.maxX, R.maxZ, VIS.maxZ, 0.035, down, [1, 0, 0, 0]],
+    [R.maxX, VIS.maxX, R.minZ, R.maxZ, 0.035, down, [0, 0, 0, 0]],
+    [PLINTH.minX, TANK.minX, TANK.maxZ + 0.2, TANK.maxZ + 0.55, PLINTH.top + 0.015, [-1, 0], [1, 1, 1, 1]],
+  ].map(([x0, x1, z0, z1, y, flow, rim]) => {
     const u = {
       uTime: { value: 0 },
       uFlood: { value: 1 },
       uFlow: { value: new THREE.Vector2(...flow) },
       uSize: { value: new THREE.Vector2(x1 - x0, z1 - z0) },
       uTint: { value: WATER_TINT },
+      uRim: { value: new THREE.Vector4(...rim) },
     };
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(x1 - x0, z1 - z0),
@@ -430,8 +422,8 @@ export function buildLeakRoom(w, venue) {
     m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
     m.renderOrder = 3;
     live.add(m);
-    streams.push({ mesh: m, u });
-  }
+    return { mesh: m, u };
+  });
   const fall = w.decal(w.glowMap, 0.5, 0.45, 0xbfeaff, 0.75);
   fall.position.set(PLINTH.minX - 0.02, PLINTH.top / 2 + 0.02, TANK.maxZ + 0.38);
   fall.rotation.y = -Math.PI / 2;
@@ -494,8 +486,7 @@ export function buildLeakRoom(w, venue) {
   };
 }
 const LANDING_TOP = LANDING.top,
-  TANK = PLATFORMS.find((b) => b.kind === "tank"),
-  WIDE = WATER.find((r) => r.name === "wide");
+  TANK = PLATFORMS.find((b) => b.kind === "tank");
 
 // The room as drawn: a band beyond the plan's walls (`ROOM`, where the coach can go) on the far side, the right and the left past
 // the stairs, full of machinery; the left wall at the stairs stays the plan's (the door is in it).

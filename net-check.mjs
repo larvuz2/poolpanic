@@ -157,7 +157,9 @@ function play({ latency = 4, jitter = 3, level = 12, drop = false, leak = false 
       const dx = door.x - door.nx * 0.3 - hs.coach.x,
         dz = door.z - door.nz * 0.3 - hs.coach.z,
         n = Math.hypot(dx, dz) || 1;
-      hs.setMovement(n < 0.4 ? door.nx : dx / n, n < 0.4 ? door.nz : dz / n);
+      // (just up from the plant room, the stick lets go before the door takes him down again: leak.mjs downHeld)
+      if (hs.coach.downHeld) hs.setMovement(0, 0);
+      else hs.setMovement(n < 0.4 ? door.nx : dx / n, n < 0.4 ? door.nz : dz / n);
     } else act(hs, (a) => host.look(a));
     hs.tick(1 / 60);
     hs.events.length = 0;

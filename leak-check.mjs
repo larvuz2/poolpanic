@@ -126,7 +126,10 @@ for (let i = 1; i < CHAIN.length; i++)
   assert.ok(CHAIN[i].top - CHAIN[i - 1].top < 0.5, "every platform a jump up or down from the last");
 // the pipe first: the island (and the hammer on it) only over the stream under the pipe, too wide for any jump
 const stream = ISLAND.minZ - DRY.maxZ;
-assert.ok(gap(DRY, ISLAND) > reach + 0.4, `the stream under the pipe is too wide to jump (${stream.toFixed(2)} m)`);
+assert.ok(
+  gap(DRY, ISLAND) > reach + 0.4,
+  `the stream under the pipe is too wide to jump (${stream.toFixed(2)} m)`,
+);
 assert.ok(ISLAND.maxZ - ISLAND.minZ >= 2.5, "a deep island to land on");
 assert.equal(groundAt(HAMMER.x, HAMMER.z, 9), box("bench").top, "the hammer on the workbench");
 assert.ok(
@@ -146,7 +149,8 @@ assert.ok(
   !wetAt(SPAWN.x, SPAWN.z) && !blockedAt(SPAWN.x, SPAWN.z, box("landing").top),
   "a dry place to come in",
 );
-for (const w of WORK) assert.ok(groundAt(w.x, w.z, 1) === PLINTH.top, "the places to hammer from are on the plinth");
+for (const w of WORK)
+  assert.ok(groundAt(w.x, w.z, 1) === PLINTH.top, "the places to hammer from are on the plinth");
 assert.ok(groundAt(CRACK.x - 0.5, CRACK.z, 1) > 0.2, "up on the dry plinth");
 // the deck's door: past the deck's edge, so the deck is as it was; the room far from every deck
 const door = VENUES.aquatic.leak.door;
@@ -233,7 +237,10 @@ function poleRun(release) {
   assert.ok(over.c.ground === ISLAND.top && within(ISLAND, over.at), "pumped up: onto the island");
   assert.equal(over.c.slipTime, 0, "dry shoes");
   const back = poleRun("back");
-  assert.ok(back.c.ground === 0 && within(DRY, back.at) && !back.c.slipTime, "let go on the back swing: where he started");
+  assert.ok(
+    back.c.ground === 0 && within(DRY, back.at) && !back.c.slipTime,
+    "let go on the back swing: where he started",
+  );
   const wet = poleRun(null);
   assert.ok(wet.c.slipTime > 0, "let go at once: in the water");
   assert.ok(wet.s.stats.leakFalls >= 1);
@@ -257,6 +264,25 @@ function poleRun(release) {
   step(s, BELOW.slip + BELOW.scramble + 0.4);
   assert.equal(c.carry, "hammer", "still holding the hammer");
   assert.ok(c.ground === p.top, "back on the pallet");
+}
+
+{
+  // through the deck's door and down, the stick still held: he stays down (the door up there is the same way on the stick); let go
+  // and pushed again, it takes him up
+  const s = fresh(25);
+  s.start();
+  step(s, 5);
+  s.triggerChaos("leak");
+  step(s, 3);
+  const c = s.coach,
+    d = VENUES.aquatic.leak.door;
+  Object.assign(c, { x: d.x - d.nx * 0.4, z: d.z - d.nz * 0.4 });
+  step(s, 1, (q) => q.setMovement(d.nx, d.nz));
+  assert.ok(c.below, "into the door and down, held: still down");
+  s.clearInput();
+  step(s, 0.1);
+  step(s, 0.5, (q) => q.setMovement(0, -1));
+  assert.ok(!c.below, "the door up, pushed again: up, and held, he stays up");
 }
 
 // ---- 4) a scripted run: the coach bot, with the real input only ----------------------------------------------------------------
@@ -448,5 +474,5 @@ function botRun(seed, wait = 0, record = false, clumsy = false) {
 }
 
 console.log(
-  `Leak checks passed: the plant room's plan (a running jump ${reach.toFixed(2)} m; the hops ${hops.map((d) => d.toFixed(1)).join(', ')} m, none skipped, the stream under the pipe out of reach), the pipe before the hammer, the pendulum (energy kept without a push, grown with it, lost against it), a slip and the scramble back with the hammer kept, a scripted and a clumsy run fixed in time and back up, a pool run dry (the points, the swimmers stood still) and fixed late, a replay to the same hash, the Aquatic Centre alone, two coaches hammering faster, and its words, sticker, sting, save, sounds and dev trigger.`,
+  `Leak checks passed: the plant room's plan (a running jump ${reach.toFixed(2)} m; the hops ${hops.map((d) => d.toFixed(1)).join(", ")} m, none skipped, the stream under the pipe out of reach), the pipe before the hammer, the pendulum (energy kept without a push, grown with it, lost against it), a slip and the scramble back with the hammer kept, a scripted and a clumsy run fixed in time and back up, a pool run dry (the points, the swimmers stood still) and fixed late, a replay to the same hash, the Aquatic Centre alone, two coaches hammering faster, and its words, sticker, sting, save, sounds and dev trigger.`,
 );

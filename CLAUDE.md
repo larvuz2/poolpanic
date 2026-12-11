@@ -194,8 +194,9 @@ incident like the massage, drawn at random at the Wave Pool, the Aqua Disco, the
 into them trip, and a coach holds E (Karen's wheel, 8/5/3 s, many hands) until they put the phone away and leave. **The leak** (5 December 2026,
 `dist/incidents/leak.mjs`, `dist/leak-plan.mjs`, `dist/scene/leak-view.mjs`, README "The leak"): the Aquatic Centre only, a venue
 incident like the massage; the pool's water drops (55 s to dry) and the swimmers with it, the coach walks into the PLANT ROOM door
-and plays a little 3D platformer in the flooded plant room (dry spots, a slip in the water, a real pendulum on the overhead pipe,
-the hammer, hold E at the leaking tank, Karen's times), its own camera; `?leak` in dev mode forces it. A crew of two or three gets more guests, tips and incidents and higher
+and plays a little 3D platformer in the flooded plant room (since 11 December 2026 the creator's order in a room half as big
+again: a real pendulum on the overhead pipe first, the hammer on the workbench's island, big pallets to hop with it, a slip in
+the water, hold E at the leaking tank, Karen's times), its own camera; `?leak` in dev mode forces it. A crew of two or three gets more guests, tips and incidents and higher
    star targets (`CREW`, measured with crews of bots, `CrewBot`). The network is `dist/net.mjs`: the host plays the seeded shift and
    shares every player's input stamped with its tick; each guest plays the same shift in step (hashes catch a drift). **Anything that
    changes the simulation must stay deterministic and go through an input method** (in `INPUTS`, replay.mjs), or co-op drifts;

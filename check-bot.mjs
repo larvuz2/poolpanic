@@ -27,7 +27,8 @@ import {
   swingAmplitude,
 } from "./dist/leak-plan.mjs";
 // (a box of the plant room's plan: whether a point is on it, shrunk by `pad`; its middle; a point brought inside it)
-const within = (b, p, pad = 0) => p.x >= b.minX + pad && p.x <= b.maxX - pad && p.z >= b.minZ + pad && p.z <= b.maxZ - pad;
+const within = (b, p, pad = 0) =>
+  p.x >= b.minX + pad && p.x <= b.maxX - pad && p.z >= b.minZ + pad && p.z <= b.maxZ - pad;
 const centre = (b) => ({ x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 });
 const clampIn = (b, p, pad) => ({
   x: Math.max(b.minX + pad, Math.min(b.maxX - pad, p.x)),

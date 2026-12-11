@@ -2737,9 +2737,11 @@ coach has to go and press E, like Karen same progress bar and then they leave!! 
 
 The creator's design: the pool leaks, its water visibly drops and every swimmer in it with it; a PLANT ROOM door; down stairs, in 3D,
 to a plant room flooded by a leaking tank, played as a little 3D platformer ("think Super Mario 3D World"): the coach must not get
-his shoes wet, jumps from dry spot to dry spot, swings across the widest stream on an overhead pipe (a real pendulum), takes the
-hammer and holds E at the tank; then back up the stairs and the water comes back (`dist/incidents/leak.mjs`, `dist/leak-plan.mjs`,
-`dist/scene/leak-view.mjs`).
+his shoes wet, swings across a stream on an overhead pipe (a real pendulum), takes the hammer and jumps from dry spot to dry spot
+with it, and holds E at the tank; then back up the stairs and the water comes back (`dist/incidents/leak.mjs`,
+`dist/leak-plan.mjs`, `dist/scene/leak-view.mjs`). **Reordered and made bigger on 11 December 2026** after the creator played it
+("it's kind of weird that we first go grab the hammer item and then we grab the pole… make bigger platforms so it's easier to
+jump… increase the size of the overall room"): the pipe first, then the workbench and the hammer, then the platforms.
 
 - **Where and when.** The Aquatic Centre only (its `leak` in `dist/spatial.mjs`), a venue incident like the massage
   (`VENUE_INCIDENTS` in `dist/week.mjs`, never in `INCIDENT_ORDER`), drawn at random among the others there. The playtest panel's
@@ -2751,15 +2753,23 @@ hammer and holds E at the tank; then back up the stairs and the water comes back
   door's floor glows and its lamp blinks; the loud alert points at the door. The drain gurgles on the deck.
 - **The door.** In the timing wall between the pace clock and the WOMEN door, past the deck's edge (the deck is as it was). Walked
   into while the pool leaks, the coach comes out on the landing at the top of the plant room's stairs; walked into again from the
-  landing, he is back on the deck. The hammer stays downstairs.
-- **The plant room.** Plain data in `dist/leak-plan.mjs`: a 12 × 14 m room far from every deck in the simulation's world
-  (`LEAK_BASE`), its stairs (twelve steps of 0.2 m), its dry floor with the boiler, the pumps and a spare tank, the first stream
-  (3 m: a pallet and a crate to hop across), the workbench and the hammer, the widest stream from the leaking tank, the crate under
-  the overhead pipe, the tank's plinth. The coach is slower down here (4.5 m/s, a jump of about 2.85 m on the flat, `BELOW`), so a
-  jump is a choice. **Water underfoot** is the wet spot's slip (1.3 s down) and a scramble back to the last dry spot he stood on.
-  **The pipe** is a pendulum in the simulation (`swingStep`: angle, angular speed, gravity; pushing left or right with the swing adds
-  energy, against it takes it away, one way all the time builds nothing); a jump lets go with the swing's speed. Let go at once from
-  the grab and he lands in the water; pumped up and let go on the way out, he lands on the plinth.
+  landing, he is back on the deck. The hammer stays downstairs. The stick that took him through one door points into the other
+  too (both are to the left on screen), so a door takes him only once that stick has let go (`upHeld`, `downHeld`): held, he
+  stays where he came out.
+- **The plant room.** Plain data in `dist/leak-plan.mjs`: a 17 × 16 m room (since 11 December 2026; it was 14 × 12) far from
+  every deck in the simulation's world (`LEAK_BASE`). The way, in order: (1) the stairs (twelve steps of 0.2 m) down to the dry
+  floor (`DRY`); (2) **the overhead pipe** (`POLE`, 2.8 m up) over the first stream, 3.6 m wide, too wide for any jump: a running
+  jump from the dry floor catches it; (3) the swing drops him on **the workbench island** (`ISLAND`, 5.6 × 3 m), the workbench at
+  its far end with the hammer; (4–6) with the hammer held overhead, **a chain of big platforms** across the flood (`CHAIN`: a
+  pallet, a double pallet, a crate, each 2 × 2 m or more, every one a few pallets side by side in the view), every hop 1.7 to 1.8 m,
+  about 60% of the running jump, and no hop can be skipped; (7) **the tank's plinth** (`PLINTH`, 4 × 4.4 m), hold E at the crack.
+  The coach is slower down here (4.5 m/s, a jump of about 2.85 m on the flat, `BELOW`, a little more control in the air than at
+  first), so a jump is a choice. **Water underfoot** is the wet spot's slip (1.3 s down) and a scramble back to the last dry spot
+  he stood on, the hammer still in his hands. **The pipe** is a pendulum in the simulation (`swingStep`: angle, angular speed,
+  gravity; pushing left or right with the swing adds energy, against it takes it away, one way all the time builds nothing); a
+  jump lets go with the swing's speed. It forgives: a grab 0.75 m either side of the pipe, and with the stick held the way he
+  flies, any let-go from a modest swing on the way over lands on the island and none overshoots it, one on the way back lands on
+  the dry floor where he started; let go at once, he lands in the water and scrambles back to the dry floor.
 - **The fix.** The hammer from the workbench (E; a carried item with its Meshy model, `carry-hammer`), then **hold E** at the crack:
   Karen's wheel and times, 8 s alone, 5 for two, 3 for three (`dist/teamwork.mjs`; a hammer on the bench for each coach of a crew),
   the coach playing his **Hammer** clip with the hammer in his right hand, a clang at each of the clip's impacts. Fixed before the
@@ -2781,25 +2791,33 @@ hammer and holds E at the tank; then back up the stairs and the water comes back
   band is full of machinery (intact tanks, boilers, pumps, barrels standing in the flood, crates and pallets, valves on pipe runs
   with brackets and elbows, cables, a gauge panel), one instanced mesh per model part, behind a yellow railing along the plan's
   walls: view only, out of reach and out of the camera's way. The leaking tank towers over the coach (4.2 m), its spray arcs out to a
-  splash in the widest stream and its water runs off the plinth. The pool's drop reads from the overview: white tiles with dark
+  splash in the flood beside the plinth and its water runs off the plinth. The flood is drawn as a few patches that meet without a
+  seam (a bright rim only where water meets something dry). The pool's drop reads from the overview: white tiles with dark
   grout under the water, a dark wet band just above the falling water, a dark line where it stood, the drain's whirlpool turning on
   the surface while it empties, and no sheet of water once it is dry.
 - **Sounds.** `leak-spray` (a loop down there), `pool-drain` (a loop on the deck while it leaks), `hammer-hit`, `pool-refill`
   (ElevenLabs, `tools/sfx/sounds.mjs`), each with a synthesised stand-in.
-- **The bots.** `check-bot.mjs` `leak$`: a scripted way through the room with the real input only (movement, jump, E), the
-  hops sized to the gap, the swing pumped with it; bounded, it climbs back up after 90 s down there. A proactive bot goes at once, a
-  reactive one once the pool is dry.
+- **The bots.** `check-bot.mjs` `leak$`: a scripted way through the room with the real input only (movement, jump, E): a run-up
+  and a jump for the pipe, the swing pumped with it, the hammer, the platforms one by one from the spot it stands on to the next;
+  bounded, it climbs back up after 90 s down there. A proactive bot goes at once, a reactive one once the pool is dry.
+  `leakClumsy` (a check's) makes it fall short twice and let go of the swing once at once. **The clock** (11 December 2026): the
+  scripted run fixes it 22.8 s after the leak starts (3.8 s of that on the deck, 8 s holding E), the clumsy one (three falls in the
+  water) 32.7 s; the 55 s stays.
 - **Numbers** (the coach bots, six seeds a row, an Aquatic Centre shift with the leak forced in or left out): the expert fixes it
   every time and scores 4,234 against 3,903 (easy), 6,517 against 6,108 (hard), stars 3.00 and 2.83 against 2.67; the novice, going
   only once it is dry, loses about 150 (stars 1.33 against 1.50 on hard). The star targets are left as they were. The fun report's
   numbers before and after are in the work's report.
-- **Checks.** `leak-check.mjs`: the plan (every hop well inside the coach's real jump, the streams and the plinth out of it, the
-  pipe the only way over), the pendulum (energy kept without a push, grown with it, lost against it), a slip and the scramble back, a
-  scripted run fixed in time and back up, a pool run dry and fixed late, a recorded run replayed to the same hash, the Aquatic
+- **Checks.** `leak-check.mjs`: the plan (a bigger room; every hop 50 to 72% of the coach's real running jump, no hop skipped,
+  every landing at least 1.6 m; the island and the hammer on it only over the pipe), the pendulum (energy kept without a push, grown
+  with it, lost against it; let go at once: the water; on the way over: the island; on the way back: the dry floor), a slip and the
+  scramble back with the hammer kept, the doors not bouncing him back while the stick is held, a scripted run that takes the pipe
+  before the hammer and fixes it in time and a clumsy one that still does, a pool run dry and fixed late, a recorded run replayed to the same hash, the Aquatic
   Centre alone, two coaches hammering faster, its wiring. `net-check.mjs` plays a crew's shift at the Aquatic Centre with the leak,
   the host's coach running and jumping about the plant room, every guest's shift the host's to the last tick. Seen in Chromium with
-  software drawing (the pool going down, the door, the stairs, the room, the swing, the hammering, the water back); not yet on the
-  creator's machines.
+  software drawing (the pool going down, the door, the stairs, the room, the swing, the hammering, the water back; the reordered,
+  bigger room again on 11 December 2026: the dry floor facing the pipe, the swing, the island, the hammer on the platforms, the
+  hammering); not yet on the creator's machines. The bigger room's cost, seen from the dry floor: 70 draw calls and 373k triangles
+  a frame against 68 and 344k before (the room's own meshes 108 and 231k against 87 and 176k).
 
 ## Incident moments: stings, the loud alert, and payoffs
 

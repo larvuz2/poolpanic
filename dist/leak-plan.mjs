@@ -107,7 +107,7 @@ export const WORK = [
   { x: 14.6, z: 6.65 },
 ];
 // Where the spray from the crack lands (the view's): out over the plinth's edge into the flood.
-export const SPRAY = { x: 12.2, z: 4.6 };
+export const SPRAY = { x: 12.4, z: 3.2 };
 
 // ---- the plan's own sums (pure: the simulation, the bots and the checks all ask here) ----------------------------------------
 
