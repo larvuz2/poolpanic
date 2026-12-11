@@ -1,12 +1,14 @@
 // The leak (5 December 2026, incidents/leak.mjs, leak-plan.mjs, scene/leak-view.mjs; README "The leak"): the Aquatic Centre's pool
-// leaks, the coach goes down to the plant room, crosses its flooded floor from dry spot to dry spot, takes the hammer, swings over
-// the widest stream on the overhead pipe and hammers the leaking tank.
-//  1) the plan: every jump the way needs is within the coach's real jump down there, and the ways round it are not (the pipe is
-//     the only way to the tank; the first stream wants a hop or two, not one leap); the door at the deck's edge, the deck as it was;
+// leaks, the coach goes down to the plant room, jumps for the overhead pipe and swings over the first stream onto the workbench's
+// island, takes the hammer, hops a chain of big pallets across the flood and hammers the leaking tank (reordered and made bigger
+// on 11 December 2026, the creator: the pipe first, then the hammer, bigger platforms).
+//  1) the plan: a bigger room; every hop of the way an easy jump (about 60% of the coach's real running jump down there), no hop
+//     skipped, every landing big; the island (and the hammer) only over the pipe; the door at the deck's edge, the deck as it was;
 //  2) the pendulum: its energy stays put without pushing, grows when the push goes with the swing, dies when against it; let go
-//     from the grab at once he lands in the water, pumped up he lands on the tank's plinth;
-//  3) water underfoot is the slip and a scramble back to the last dry spot;
-//  4) a scripted run (the coach bot, real input only) fixes the leak before the pool is dry, is paid, and climbs back up;
+//     at once he lands in the water, pumped up he lands on the island, let go on the back swing he lands where he started;
+//  3) water underfoot is the slip and a scramble back to the last dry spot, the hammer still in hand;
+//  4) a scripted run (the coach bot, real input only) takes the pipe before the hammer, fixes the leak before the pool is dry, is
+//     paid, and climbs back up; a clumsy one (two short jumps, a swing let go of at once) still fixes it in time;
 //  5) a run that does nothing: the pool runs dry, it costs the points, the swimmers stand still and get cross; fixed late, the water
 //     comes back and they swim on;
 //  6) a recorded run replays to the same hash, the director draws it at the Aquatic Centre only, a crew hammers faster;
@@ -22,7 +24,13 @@ import {
   SWING,
   POLE,
   PLATFORMS,
-  WATER,
+  ROOM,
+  DRY,
+  ISLAND,
+  CHAIN,
+  PLINTH,
+  HAMMER,
+  WORK,
   CRACK,
   SPAWN,
   groundAt,
@@ -67,17 +75,17 @@ function below(s, x, z, ground) {
   Object.assign(c, { pole: null, scramble: null, slipTime: 0, lastDry: { x, z, ground } });
   return c;
 }
+const within = (b, p) => p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ;
 const room = (c) => ({ x: c.x - LEAK_BASE.x, z: c.z - LEAK_BASE.z });
 
 // ---- 1) the plan -----------------------------------------------------------------------------------------------------------------
-// The coach's longest jump on the flat down there, at full speed (measured with the simulation's own steps).
+// The coach's longest jump on the flat down there, at full speed (measured with the simulation's own steps, along the dry floor).
 const s0 = fresh();
 s0.start();
 s0.triggerChaos("leak");
-s0.leak.flood = 0; // (a dry floor to measure on)
 let reach;
 {
-  const c = below(s0, 0.6, -0.5, 0);
+  const c = below(s0, 0.6, -5.2, 0);
   step(s0, 0.6, (s) => s.setMovement(1, 0));
   const from = room(c).x;
   s0.jump();
@@ -92,36 +100,42 @@ let reach;
 const gap = (a, b) =>
   Math.hypot(Math.max(0, b.minX - a.maxX, a.minX - b.maxX), Math.max(0, b.minZ - a.maxZ, a.minZ - b.maxZ));
 const box = (kind, n = 0) => PLATFORMS.filter((b) => b.kind === kind)[n];
-const pallet = box("pallet"),
-  crate = box("crate", 0),
-  under = box("crate", 1),
-  plinth = box("plinth"),
-  first = WATER.find((w) => w.name === "first"),
-  wide = WATER.find((w) => w.name === "wide");
-const nearSide = { minX: 0, maxX: first.minX, minZ: -7, maxZ: -1.2 },
-  benchSide = { minX: first.maxX, maxX: 12, minZ: -7, maxZ: -1.2 };
-// the hops of the way: each well inside the jump (with the feet's edge on either side)
-for (const [what, a, b] of [
-  ["floor to pallet", nearSide, pallet],
-  ["pallet to crate", pallet, crate],
-  ["crate to the bench's side", crate, benchSide],
-]) {
-  const d = gap(a, b);
-  assert.ok(d > 0.3 && d < reach * 0.5, `${what}: a hop (${d.toFixed(2)} m)`);
+const plinth = PLINTH;
+// the room: about half as big again as the first one (17 by 16 m against 14 by 12)
+assert.ok((ROOM.maxX - ROOM.minX) * (ROOM.maxZ - ROOM.minZ) >= 168 * 1.4, "a bigger room");
+// the way, in order: the dry floor, (the pipe), the workbench island, the platforms, the tank's plinth
+const way = [DRY, ISLAND, ...CHAIN, PLINTH];
+const hops = [];
+for (let i = 2; i < way.length; i++) {
+  const d = gap(way[i - 1], way[i]);
+  hops.push(d);
+  assert.ok(
+    d > reach * 0.5 && d < reach * 0.72,
+    `hop ${i - 1}: an easy jump (${d.toFixed(2)} m, ${Math.round((d / reach) * 100)}% of the running jump)`,
+  );
 }
-assert.ok(crate.top - pallet.top < 1.0, "the crate is a jump up from the pallet");
-assert.ok(first.maxX - first.minX > reach - 2 * BELOW.edge, "the first stream is too wide for one leap");
-// the tank's plinth: out of any jump's reach from the dry floor, the bench's side or the crate under the pipe
+for (let i = 0; i < way.length; i++)
+  for (let j = i + 2; j < way.length; j++)
+    assert.ok(gap(way[i], way[j]) > reach, `no skipping from step ${i} to step ${j}`);
+for (const b of [...CHAIN, PLINTH])
+  assert.ok(
+    Math.min(b.maxX - b.minX, b.maxZ - b.minZ) >= 1.6,
+    `${b.kind}: a big landing (${(b.maxX - b.minX).toFixed(1)} by ${(b.maxZ - b.minZ).toFixed(1)} m)`,
+  );
+for (let i = 1; i < CHAIN.length; i++)
+  assert.ok(CHAIN[i].top - CHAIN[i - 1].top < 0.5, "every platform a jump up or down from the last");
+// the pipe first: the island (and the hammer on it) only over the stream under the pipe, too wide for any jump
+const stream = ISLAND.minZ - DRY.maxZ;
+assert.ok(gap(DRY, ISLAND) > reach + 0.4, `the stream under the pipe is too wide to jump (${stream.toFixed(2)} m)`);
+assert.ok(ISLAND.maxZ - ISLAND.minZ >= 2.5, "a deep island to land on");
+assert.equal(groundAt(HAMMER.x, HAMMER.z, 9), box("bench").top, "the hammer on the workbench");
 assert.ok(
-  plinth.minZ - wide.minZ > reach + 0.6,
-  "the widest stream is too wide to jump from the bench's side",
+  within(ISLAND, HAMMER) && within(ISLAND, { x: HAMMER.x - HAMMER.reach * 0.8, z: HAMMER.z }),
+  "the workbench on the island, taken from the island",
 );
-assert.ok(plinth.minX - wide.minX > reach, "and from the near side");
-assert.ok(plinth.minZ - under.maxZ > reach + 0.6, "and from the crate under the pipe");
-// the pipe over the widest stream, within a jump's reach of the crate under it (hands up from its top)
-assert.ok(POLE.minX < under.minX && POLE.maxX > under.maxX, "the pipe runs over the crate's row");
-assert.ok(under.top + SWING.hang + 1.19 > POLE.y - SWING.reach, "the pipe is within a jump from the crate");
-assert.ok(POLE.z > wide.minZ && POLE.z < plinth.minZ, "the pipe is over the widest stream");
+assert.ok(POLE.z > DRY.maxZ && POLE.z < ISLAND.minZ, "the pipe over that stream");
+assert.ok(POLE.minX >= ISLAND.minX && POLE.maxX <= ISLAND.maxX, "and along the island");
+assert.ok(SWING.hang + 1.19 > POLE.y - SWING.reach, "the pipe is within a jump from the dry floor");
 // the stairs: walked up and down (each rise under the step), the landing at the door
 const steps = PLATFORMS.filter((b) => b.kind === "step");
 for (let i = 1; i < steps.length; i++)
@@ -132,7 +146,8 @@ assert.ok(
   !wetAt(SPAWN.x, SPAWN.z) && !blockedAt(SPAWN.x, SPAWN.z, box("landing").top),
   "a dry place to come in",
 );
-assert.ok(groundAt(CRACK.x - 0.5, CRACK.z, 1) > 0.2, "the place to hammer from is up on the dry plinth");
+for (const w of WORK) assert.ok(groundAt(w.x, w.z, 1) === PLINTH.top, "the places to hammer from are on the plinth");
+assert.ok(groundAt(CRACK.x - 0.5, CRACK.z, 1) > 0.2, "up on the dry plinth");
 // the deck's door: past the deck's edge, so the deck is as it was; the room far from every deck
 const door = VENUES.aquatic.leak.door;
 assert.ok(
@@ -141,7 +156,13 @@ assert.ok(
 );
 assert.ok(!VENUES.aquatic.isDeck(door.x + door.nx * 0.6, door.z + door.nz * 0.6, 8), "and is in the wall");
 for (const v of Object.values(VENUES))
-  assert.ok(!v.isDeck(LEAK_BASE.x + 6, LEAK_BASE.z, 8), v.id + ": far away");
+  for (const [x, z] of [
+    [ROOM.minX, ROOM.minZ],
+    [ROOM.maxX, ROOM.maxZ],
+    [ROOM.minX, ROOM.maxZ],
+    [ROOM.maxX, ROOM.minZ],
+  ])
+    assert.ok(!v.isDeck(LEAK_BASE.x + x, LEAK_BASE.z + z, 8), v.id + ": far away");
 assert.deepEqual(
   Object.entries(VENUES)
     .filter(([, v]) => v.leak)
@@ -179,51 +200,70 @@ assert.deepEqual(
   for (let i = 0; i < 240 * 20; i++) swingStep(pumped, Math.sign(pumped.w) || 1, dt);
   assert.ok(Math.abs(pumped.a) <= SWING.max + 1e-9, "never over the top");
 }
-// grabbed from the crate and let go at once: into the water; pumped up and let go on the way out: onto the plinth
-function poleRun(pumps) {
+// a run-up on the dry floor and a jump for the pipe; let go at once: into the water; pumped up and let go on the way over: onto
+// the island; on the way back: onto the dry floor he came from
+function poleRun(release) {
   const s = fresh(21);
   s.start();
   s.triggerChaos("leak");
-  const c = below(s, 10.45, -2.2, under.top);
-  s.coach.carry = "hammer";
-  s.leak.hammers = 0;
-  for (let f = 0; f < 60 && room(c).z < -1.62; f++) step(s, 1 / 60, (q) => q.setMovement(0, 1));
+  const c = below(s, 7.2, DRY.maxZ - 1.6, 0);
+  for (let f = 0; f < 60 && room(c).z < DRY.maxZ - 0.3; f++) step(s, 1 / 60, (q) => q.setMovement(0, 1));
   s.jump();
   for (let f = 0; f < 90 && !c.pole; f++) step(s, 1 / 60, (q) => q.setMovement(0, 1));
-  assert.ok(c.pole, "a jump from the crate catches the pipe");
-  if (pumps) {
+  assert.ok(c.pole, "a running jump from the dry floor catches the pipe");
+  if (release) {
     for (let f = 0; f < 60 * 8; f++) {
-      const sw = c.pole;
-      if (swingAmplitude(sw) >= 1.08 && sw.w > 0 && sw.a >= 0.62) break;
+      const sw = c.pole,
+        dir = release === "over" ? 1 : -1;
+      if (swingAmplitude(sw) >= 1.08 && sw.w * dir > 0 && sw.a * dir >= 0.62) break;
       step(s, 1 / 60, (q) => q.setMovement(0, Math.abs(sw.w) < 0.15 ? 1 : Math.sign(sw.w)));
     }
   } else s.clearInput();
   s.jump();
   step(s, 1 / 60);
   assert.ok(!c.pole, "a jump lets go");
-  for (let f = 0; f < 120 && (c.y > 0 || c.vy > 0) && !c.slipTime; f++) step(s, 1 / 60);
+  // (in the air the stick held the way he flies, as a player does; let go at once, nothing held)
+  const air = release === "over" ? 1 : release === "back" ? -1 : 0;
+  for (let f = 0; f < 120 && (c.y > 0 || c.vy > 0) && !c.slipTime; f++)
+    step(s, 1 / 60, (q) => (air ? q.setMovement(0, air) : q.clearInput()));
   return { s, c, at: room(c) };
 }
 {
-  const dry = poleRun(true);
-  assert.ok(
-    dry.c.ground >= plinth.top - 1e-6 && dry.at.z >= plinth.minZ - BELOW.edge,
-    "pumped up: onto the plinth",
-  );
-  assert.equal(dry.c.slipTime, 0, "dry shoes");
-  const wet = poleRun(false);
+  const over = poleRun("over");
+  assert.ok(over.c.ground === ISLAND.top && within(ISLAND, over.at), "pumped up: onto the island");
+  assert.equal(over.c.slipTime, 0, "dry shoes");
+  const back = poleRun("back");
+  assert.ok(back.c.ground === 0 && within(DRY, back.at) && !back.c.slipTime, "let go on the back swing: where he started");
+  const wet = poleRun(null);
   assert.ok(wet.c.slipTime > 0, "let go at once: in the water");
   assert.ok(wet.s.stats.leakFalls >= 1);
-  // 3) the slip and the scramble back to the last dry spot (the crate under the pipe)
+  // 3) the slip and the scramble back to the last dry spot (the dry floor he jumped from)
   step(wet.s, BELOW.slip + BELOW.scramble + 0.2);
   assert.ok(!wet.c.scramble && wet.c.slipTime === 0, "up again");
-  assert.ok(Math.abs(wet.c.ground - under.top) < 1e-6, "back on the last dry spot");
+  assert.ok(wet.c.ground === 0 && within(DRY, room(wet.c)), "back on the last dry spot");
+}
+{
+  // a fall with the hammer keeps the hammer
+  const s = fresh(23);
+  s.start();
+  s.triggerChaos("leak");
+  const p = CHAIN[0],
+    c = below(s, (p.minX + p.maxX) / 2, (p.minZ + p.maxZ) / 2, p.top);
+  c.carry = "hammer";
+  s.leak.hammers = 0;
+  for (let f = 0; f < 120 && !c.slipTime; f++) step(s, 1 / 60, (q) => q.setMovement(-1, 0));
+  assert.ok(c.slipTime > 0, "off the pallet into the water");
+  s.clearInput();
+  step(s, BELOW.slip + BELOW.scramble + 0.4);
+  assert.equal(c.carry, "hammer", "still holding the hammer");
+  assert.ok(c.ground === p.top, "back on the pallet");
 }
 
 // ---- 4) a scripted run: the coach bot, with the real input only ----------------------------------------------------------------
-function botRun(seed, wait = 0, record = false) {
+function botRun(seed, wait = 0, record = false, clumsy = false) {
   const bot = new CoachBot(8, seed, { config: CONFIG });
   const s = bot.s;
+  if (clumsy) bot.leakClumsy = { slips: 2, swings: 1 };
   let rec = null;
   // (a recorded run: the bot only moves its coach, so everything it does is an input; its lane manager sets swimmers' cramps
   // aside by hand, which a recording cannot hold)
@@ -240,23 +280,28 @@ function botRun(seed, wait = 0, record = false) {
   let downAt = null,
     fixedAt = null,
     upAt = null,
+    poleAt = null,
+    hammerAt = null,
     swimmersHeld = false;
   for (let k = 0; k < 20 && !(fixedAt !== null && !s.coach.below); k++) {
     const g = bot.leak$();
     while (!g.next().done) {
       bot.tickFrame();
       if (s.coach.below && downAt === null) downAt = s.time;
+      if (s.coach.pole && poleAt === null) poleAt = s.time;
+      if (s.coach.carry === "hammer" && hammerAt === null) hammerAt = s.time;
       if (s.leak?.stage === "refill" && fixedAt === null) fixedAt = s.time;
       if (s.leak?.empty && s.crowdPanic()) swimmersHeld = true;
       if (fixedAt !== null && !s.coach.below && upAt === null) upAt = s.time;
       if (s.time - t0 > 140) break;
     }
   }
-  return { bot, s, t0, score0, downAt, fixedAt, upAt, rec, swimmersHeld };
+  return { bot, s, t0, score0, downAt, fixedAt, upAt, poleAt, hammerAt, rec, swimmersHeld };
 }
 {
   const r = botRun(5);
   assert.ok(r.downAt !== null && r.fixedAt !== null && r.upAt !== null, "down, fixed and back up");
+  assert.ok(r.poleAt !== null && r.hammerAt > r.poleAt, "the pipe first, then the hammer");
   assert.ok(
     r.fixedAt - r.t0 < T.clock,
     `fixed before the pool ran dry (${(r.fixedAt - r.t0).toFixed(1)} s of ${T.clock})`,
@@ -274,6 +319,14 @@ function botRun(seed, wait = 0, record = false) {
   console.log(
     `  scripted run: down after ${(r.downAt - r.t0).toFixed(1)} s, fixed after ${(r.fixedAt - r.t0).toFixed(1)} s, back up after ${(r.upAt - r.t0).toFixed(1)} s`,
   );
+  const k = botRun(5, 0, false, true);
+  assert.ok(k.s.stats.leakFalls >= 3, `the clumsy run falls in (${k.s.stats.leakFalls} times)`);
+  assert.ok(
+    k.fixedAt !== null && k.fixedAt - k.t0 < T.clock,
+    `and still fixes it in time (${(k.fixedAt - k.t0).toFixed(1)} s of ${T.clock})`,
+  );
+  assert.ok(k.upAt !== null, "and gets back up");
+  console.log(`  clumsy run: fixed after ${(k.fixedAt - k.t0).toFixed(1)} s, ${k.s.stats.leakFalls} falls`);
 }
 
 // ---- 5) nobody goes: the pool runs dry, then fixed late ---------------------------------------------------------------------------
@@ -312,7 +365,7 @@ function botRun(seed, wait = 0, record = false) {
   });
   assert.ok(Leak.isActive(s), "still the coach's job");
   // fixed late: a coach at the crack with the hammer (put there), holding E
-  const c = below(s, 9.8, 5.4, plinth.top);
+  const c = below(s, WORK[0].x, WORK[0].z, plinth.top);
   c.carry = "hammer";
   s.leak.hammers = 0;
   const paid = [],
@@ -362,7 +415,7 @@ function botRun(seed, wait = 0, record = false) {
   assert.equal(s.leak.hammers, 2, "a hammer each on the bench");
   for (const i of [0, 1])
     s.as(i, () => {
-      const c = below(s, 9.8, i ? 4.6 : 5.4, plinth.top);
+      const c = below(s, WORK[i].x, WORK[i].z, plinth.top);
       c.carry = "hammer";
     });
   s.leak.hammers = 0;
@@ -395,5 +448,5 @@ function botRun(seed, wait = 0, record = false) {
 }
 
 console.log(
-  `Leak checks passed: the plant room's plan (a running jump ${reach.toFixed(2)} m; the hops within it, the streams and the plinth out of it, the pipe the way over), the pendulum (energy kept without a push, grown with it, lost against it), a slip and the scramble back, a scripted run fixed in time and back up, a pool run dry (the points, the swimmers stood still) and fixed late, a replay to the same hash, the Aquatic Centre alone, two coaches hammering faster, and its words, sticker, sting, save, sounds and dev trigger.`,
+  `Leak checks passed: the plant room's plan (a running jump ${reach.toFixed(2)} m; the hops ${hops.map((d) => d.toFixed(1)).join(', ')} m, none skipped, the stream under the pipe out of reach), the pipe before the hammer, the pendulum (energy kept without a push, grown with it, lost against it), a slip and the scramble back with the hammer kept, a scripted and a clumsy run fixed in time and back up, a pool run dry (the points, the swimmers stood still) and fixed late, a replay to the same hash, the Aquatic Centre alone, two coaches hammering faster, and its words, sticker, sting, save, sounds and dev trigger.`,
 );

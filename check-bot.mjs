@@ -16,14 +16,23 @@ import {
   LEAK_BASE,
   BELOW,
   LANDING,
-  PLATFORMS,
   POLE,
   WORK,
   HAMMER,
+  DRY,
+  ISLAND,
+  CHAIN,
+  PLINTH,
   groundAt,
-  wetAt,
   swingAmplitude,
 } from "./dist/leak-plan.mjs";
+// (a box of the plant room's plan: whether a point is on it, shrunk by `pad`; its middle; a point brought inside it)
+const within = (b, p, pad = 0) => p.x >= b.minX + pad && p.x <= b.maxX - pad && p.z >= b.minZ + pad && p.z <= b.maxZ - pad;
+const centre = (b) => ({ x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 });
+const clampIn = (b, p, pad) => ({
+  x: Math.max(b.minX + pad, Math.min(b.maxX - pad, p.x)),
+  z: Math.max(b.minZ + pad, Math.min(b.maxZ - pad, p.z)),
+});
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const kidsHaveRoom = (s, p) =>
@@ -963,10 +972,11 @@ export class CoachBot {
     s.setHold(false);
   }
   // ---- the leak (incidents/leak.mjs, leak-plan.mjs) ----
-  // Down through the PLANT ROOM door, across the flood by its dry spots, the hammer, the pipe, the tank, and back up: a scripted way
-  // through the room with the real input (movement and jump only, E at the bench and the tank). Imperfect: a jump that falls short is
-  // a slip and a scramble back, and the way is chosen again from wherever he is. Bounded: after LEAK_BOT.limit seconds down there he
-  // gives up and climbs back.
+  // Down through the PLANT ROOM door, a run-up jump to the pipe, the swing over to the workbench island, the hammer, the hops
+  // across the flood from spot to spot to the tank's plinth, the tank, and back up: a scripted way through the room with the real
+  // input (movement and jump only, E at the bench and the tank). Imperfect: a jump that falls short is a slip and a scramble back,
+  // and the way is chosen again from wherever he is. Bounded: after LEAK_BOT.limit seconds down there he gives up and climbs back.
+  // (`leakClumsy`, the checks': { slips, swings } jumps made short on purpose, and swings let go of at once, before the good ones)
   *leak$() {
     const s = this.s,
       c = s.coach;
@@ -986,7 +996,8 @@ export class CoachBot {
       s.clearInput();
       return;
     }
-    const began = this.frames;
+    const began = this.frames,
+      way = [ISLAND, ...CHAIN, PLINTH];
     while (c.below && !this.over) {
       const L = s.leak,
         r = this.room(),
@@ -1001,40 +1012,37 @@ export class CoachBot {
         yield* this.frame$();
         continue;
       }
-      const flooded = !!L && L.flood >= 0.2;
+      const flooded = !!L && L.flood >= 0.2,
+        on = way.findIndex((b) => within(b, r, 0.1) && Math.abs((c.ground || 0) - b.top) < 0.05);
       if (!L || !Leak.isActive(s) || late) {
         // Back up: wait for the floor to drain (it does, once fixed), then the stairs and the door.
-        if (flooded && !late && r.x > 6) {
-          yield* this.frame$();
-          continue;
-        }
-        if (late && flooded) {
-          yield* this.leakBack$(r);
+        if (flooded) {
+          yield* this.wait$(10);
           continue;
         }
         yield* this.climbUp$();
         return;
       }
-      if (c.carry !== "hammer") {
-        // The hammer: on the bench's side of the first stream.
-        if (r.x < 6.65 && r.z < -1.2) {
-          if (r.x < 5.9 || Math.abs(r.z + 5.2) > 0.3) yield* this.roomWalk$({ x: 6.35, z: -5.2 });
-          else yield* this.hop$({ x: 7.57, z: -5.22 });
-        } else if (r.x > 6.95 && r.x < 8.15 && r.z < -4.6 && c.ground > 0.1)
-          yield* this.hop$({ x: 8.65, z: -3.85 });
-        else if (r.x > 8.1 && r.x < 9.2 && r.z > -4.45 && r.z < -3.25 && c.ground > 0.5)
-          yield* this.hop$({ x: 10.1, z: -3.85 });
-        else if (r.x >= 9.6 && r.z < -1.2) {
-          yield* this.roomWalk$({ x: 10.7, z: -5.3 });
-          // (E itself, an input: the bench's hammer is the nearest thing to do there)
-          if (s.nearestInteraction()?.kind === "hammer") s.interact();
-          else yield* this.wait$(10);
-        } else if (r.x < 6.0) yield* this.roomWalk$({ x: 5.8, z: -5.6 });
-        else yield* this.wait$(5);
+      if (on < 0 && within(ISLAND, r)) {
+        // (up on the workbench itself: down onto the island)
+        yield* this.roomWalk$(centre(ISLAND), 0.3, 60);
         continue;
       }
-      // The hammer in hand: onto the crate under the pipe, and swing across to the plinth; at the tank, hammer.
-      if (r.x >= 9.4 && r.z >= 3.3) {
+      if (on < 0) {
+        // On the dry landing (or the stairs): to the pipe, a run-up and a jump for it.
+        yield* this.poleJump$();
+        continue;
+      }
+      if (on === 0 && c.carry !== "hammer") {
+        // On the workbench island: the hammer.
+        yield* this.roomWalk$({ x: HAMMER.x - 1.0, z: HAMMER.z });
+        // (E itself, an input: the bench's hammer is the nearest thing to do there)
+        if (s.nearestInteraction()?.kind === "hammer") s.interact();
+        else yield* this.wait$(10);
+        continue;
+      }
+      if (on === way.length - 1) {
+        // On the plinth: to the crack, and hammer.
         yield* this.roomWalk$(WORK[0], 0.25);
         if (s.nearestInteraction()?.kind !== "leak-fix") {
           yield* this.wait$(5);
@@ -1047,15 +1055,12 @@ export class CoachBot {
         s.setHold(false);
         continue;
       }
-      if (r.x >= 9.6 && r.z < -1.2) {
-        if (c.ground > 0.5) yield* this.poleJump$();
-        else if (Math.abs(r.x - 10.45) > 0.3 || r.z > -2.7 || r.z < -3.4)
-          yield* this.roomWalk$({ x: 10.45, z: -3.0 });
-        else yield* this.hop$({ x: 10.45, z: -1.85 });
-        continue;
-      }
-      // (anywhere else with the hammer: back the way he came, toward the bench's side)
-      yield* this.leakBack$(r, true);
+      // The hammer in hand: to the edge of this spot nearest the next, and a hop onto it.
+      const here = way[on],
+        next = way[on + 1],
+        launch = clampIn(here, centre(next), 0.3);
+      yield* this.roomWalk$(launch, 0.12);
+      if (within(here, this.room(), 0.1)) yield* this.hop$(clampIn(next, launch, 0.8));
     }
     s.clearInput();
   }
@@ -1090,7 +1095,9 @@ export class CoachBot {
       const v = BELOW.jump;
       return (v + Math.sqrt(Math.max(0, v * v - 2 * BELOW.gravity * rise))) / BELOW.gravity;
     };
-    const top = groundAt(to.x, to.z, 9);
+    const top = groundAt(to.x, to.z, 9),
+      short = this.leakClumsy?.slips > 0;
+    if (short) this.leakClumsy.slips--;
     // (the run-up's speed and way, from where he is now; held through the jump, so he lands where he aimed)
     let move = null;
     const aim = () => {
@@ -1098,7 +1105,7 @@ export class CoachBot {
         dx = to.x - r.x,
         dz = to.z - r.z,
         d = Math.hypot(dx, dz) || 1,
-        v = Math.min(BELOW.speed, (d / air(top - feet())) * LEAK_BOT.carry);
+        v = Math.min(BELOW.speed, (d / air(top - feet())) * (short ? 0.45 : LEAK_BOT.carry));
       move = [((dx / d) * v) / BELOW.speed, ((dz / d) * v) / BELOW.speed];
       s.setMovement(...move);
     };
@@ -1116,13 +1123,15 @@ export class CoachBot {
     s.clearInput();
     for (let f = 0; f < 10 && Math.hypot(c.vx, c.vz) > 0.2 && !this.over; f++) yield* this.frame$();
   }
-  // From the crate under the pipe: a jump straight at it (+z), to catch it.
+  // From the dry landing: to the pipe's middle, back from the water, a run-up straight at it (+z), and the jump to catch it.
   *poleJump$() {
     const s = this.s,
-      c = s.coach;
-    // (a run-up across the crate: from its back edge, a few strides, then the jump at its front)
-    yield* this.roomWalk$({ x: 10.45, z: -2.2 }, 0.1, 60);
-    for (let f = 0; f < 60 && this.room().z < -1.62 && c.below && !this.over; f++) {
+      c = s.coach,
+      x = (POLE.minX + POLE.maxX) / 2 + 0.3;
+    if (this.room().x > 5.7 || this.room().z > -6.0) yield* this.roomWalk$({ x, z: DRY.maxZ - 1.5 }, 0.15);
+    else yield* this.roomWalk$({ x: 5.9, z: -6.9 }, 0.2);
+    if (Math.abs(this.room().x - x) > 0.3) return;
+    for (let f = 0; f < 90 && this.room().z < DRY.maxZ - 0.3 && c.below && !this.over; f++) {
       s.setMovement(0, 1);
       yield* this.frame$();
     }
@@ -1134,15 +1143,17 @@ export class CoachBot {
     }
     s.clearInput();
   }
-  // On the pipe: lean with the swing until it is wide enough, then let go on the way out to the plinth.
+  // On the pipe: lean with the swing until it is wide enough, then let go on the way out to the island.
   *swing$() {
     const s = this.s,
-      c = s.coach;
+      c = s.coach,
+      fail = this.leakClumsy?.swings > 0;
+    if (fail) this.leakClumsy.swings--;
     for (let f = 0; f < 60 * 12 && c.pole && !this.over; f++) {
       const sw = c.pole,
         wide = swingAmplitude(sw) >= LEAK_BOT.swing;
-      if (wide && sw.w > 0 && sw.a >= LEAK_BOT.release) {
-        s.setMovement(0, 1);
+      if (fail || (wide && sw.w > 0 && sw.a >= LEAK_BOT.release)) {
+        s.setMovement(0, fail ? 0 : 1);
         s.jump();
         yield* this.frame$();
         break;
@@ -1150,36 +1161,22 @@ export class CoachBot {
       s.setMovement(0, Math.abs(sw.w) < 0.15 ? 1 : Math.sign(sw.w));
       yield* this.frame$();
     }
-    // (in the air: keep on toward the plinth)
+    // (in the air: keep on toward the island)
     for (let f = 0; f < 90 && c.y > 0 && !this.over; f++) {
-      s.setMovement(0, 1);
+      s.setMovement(0, fail ? 0 : 1);
       yield* this.frame$();
     }
     s.clearInput();
   }
-  // Back toward the stairs from wherever he is (the flood drained, or giving up): straight over a drained floor, by the stepping
-  // spots over a flooded one.
-  *leakBack$(r, keep = false) {
-    const s = this.s,
-      c = s.coach,
-      L = s.leak,
-      flood = L ? L.flood : 0;
-    if (flood < 0.2) return yield* this.roomWalk$({ x: 5.8, z: -5.6 });
-    if (r.x >= 9.4 && r.z >= 3.3) return yield* this.wait$(30); // (on the plinth with the flood round it: wait)
-    if (r.x >= 9.6 && r.z < -1.2) return yield* this.hop$({ x: 8.65, z: -3.85 });
-    if (r.x > 8.2 && r.x < 9.1 && c.ground > 0.5) return yield* this.hop$({ x: 7.57, z: -5.22 });
-    if (r.x > 7.1 && r.x < 8.05 && c.ground > 0.1) return yield* this.hop$({ x: 6.1, z: -5.2 });
-    if (keep) return yield* this.wait$(5);
-    return yield* this.climbUp$();
-  }
-  // Up the stairs and out through the door at the top.
+  // Up the stairs and out through the door at the top (over a drained floor).
   *climbUp$() {
     const s = this.s,
       c = s.coach;
-    const r = this.room();
-    if (r.x > 2.2 || r.z > -4.95) {
-      if (r.z > -4.95) yield* this.roomWalk$({ x: Math.max(6.0, Math.min(r.x, 6.2)), z: -5.9 });
-      yield* this.roomWalk$({ x: 1.15, z: -5.9 });
+    const r = this.room(),
+      lane = (LANDING.minZ + LANDING.maxZ) / 2;
+    if (r.x > 2.2 || Math.abs(r.z - lane) > 0.5) {
+      if (r.x > 5.8 || Math.abs(r.z - lane) > 0.5) yield* this.roomWalk$({ x: 6.2, z: lane });
+      yield* this.roomWalk$({ x: 1.15, z: lane });
     }
     for (let f = 0; f < 60 && c.below && !this.over; f++) {
       s.setMovement(0, -1);
@@ -1351,7 +1348,6 @@ export const FRAMED = [
   "karen",
   "lineCut",
   "leak",
-  "leakBack",
   "climbUp",
   "roomWalk",
   "hop",

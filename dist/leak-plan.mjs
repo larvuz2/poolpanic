@@ -6,26 +6,29 @@
 // The room sits in the simulation's world far from every deck (`LEAK_BASE`, metres added to the plan's own numbers), so nothing
 // on the deck ever meets a coach who is down here. Its own axes are the deck camera's: +x away from the camera (up the screen),
 // +z to the right. The plan's numbers are in the room's own frame, x from 0 (the near side, open to the camera like a doll's
-// house) to 12 (the far wall), z from -7 (the left wall) to 7 (the right wall), heights from its floor.
+// house) to 17 (the far wall), z from -8 (the left wall) to 8 (the right wall), heights from its floor.
 //
-// What is in it, in the order a coach meets it: the door from the deck at the top of a flight of stairs against the left wall;
-// the dry floor at their foot, with the boiler, the pumps and a spare tank; the first stream across the left half (a pallet and a
-// crate to hop across); the workbench with the hammer beyond it; the widest stream, from the leaking tank down the middle, with
-// the overhead pipe across it (jump to it, swing, let go); the tank's concrete plinth, an island in the flood, and the leaking
-// tank on it. Every number a jump depends on is checked against the coach's real jump by leak-check.mjs.
+// What is in it, in the order a coach meets it (the second layout, 11 December 2026, the creator: "the character first jumps and
+// grabs the pole and then lands on the desk where you grab the hammer. And then with the hammer, you are jumping throughout the
+// platforms… make it a little bigger, make bigger platforms so it's easier to jump… bigger pallets as platforms on top of the
+// water"): the door from the deck at the top of a flight of stairs against the left wall; the dry landing at their foot; the first
+// stream, too wide to jump, with the overhead pipe across it (jump to it, swing, let go); the workbench island beyond it, with the
+// hammer; from there, hammer held up, a chain of big pallets and a crate across the flood; the tank's concrete plinth at the far
+// end, and the leaking tank on it. Every number a jump depends on is checked against the coach's real jump by leak-check.mjs (the
+// hops' gaps 55 to 70% of a running jump; no two spots that are not next on the way within a jump of each other).
 
 export const LEAK_BASE = { x: 0, z: 160 };
-export const ROOM = { minX: 0, maxX: 12, minZ: -7, maxZ: 7, wall: 6.4 };
+export const ROOM = { minX: 0, maxX: 17, minZ: -8, maxZ: 8, wall: 6.4 };
 // The coach down here (a platformer's feel: slower than on the deck, so a jump is a choice, with a run-up for the long ones).
 export const BELOW = {
   speed: 4.5, // m/s on foot (7.6 on the deck)
   accel: 30, // m/s² pushing on the ground
   brake: 36, // m/s² letting go on the ground
-  airAccel: 9, // m/s² steering in the air
+  airAccel: 11, // m/s² steering in the air
   airBrake: 1.5, // m/s² in the air without pushing (a jump keeps its run-up)
   jump: 7.4, // m/s up (the deck's)
   gravity: 23, // m/s² (the deck's)
-  step: 0.32, // m: the highest step walked up without a jump (a stair is 0.2, the tank's plinth 0.3)
+  step: 0.32, // m: the highest step walked up without a jump (a stair is 0.2, the plinth and the island 0.3)
   edge: 0.16, // m: how far past an edge the feet still stand on it
   radius: 0.28, // m: the coach's body against walls and the sides of things
   slip: 1.3, // s down in the water (the wet spot's slip, incidents/wet.mjs)
@@ -41,7 +44,7 @@ export const SWING = {
   pump: 3,
   fling: 1.45,
   hop: 1.2,
-  grab: 0.6,
+  grab: 0.75,
   reach: 0.12, // his hands reach the pipe from this far under it (and up to `over` above)
   over: 0.9,
   carry: 0.5, // the share of his run-up the swing keeps when he grabs
@@ -50,58 +53,61 @@ export const SWING = {
 };
 
 // The stairs: the landing at the door from the deck, and twelve steps down along +x to the floor.
-export const LANDING = { minX: 0.25, maxX: 2.0, minZ: -6.9, maxZ: -4.9, top: 2.6, kind: "landing" };
+export const LANDING = { minX: 0.25, maxX: 2.0, minZ: -7.9, maxZ: -5.9, top: 2.6, kind: "landing" };
 export const STEPS = Array.from({ length: 12 }, (_, i) => ({
   minX: +(2.0 + 0.3 * i).toFixed(2),
   maxX: +(2.3 + 0.3 * i).toFixed(2),
-  minZ: -6.9,
-  maxZ: -4.9,
+  minZ: -7.9,
+  maxZ: -5.9,
   top: +(2.4 - 0.2 * i).toFixed(2),
   kind: "step",
 }));
 // The door from the deck, in the left wall at the landing (where a coach comes in, and goes back up by walking into it).
-export const UPPER_DOOR = { x: 1.15, z: -7, half: 0.55 };
-export const SPAWN = { x: 1.15, z: -6.25, angle: 0 };
+export const UPPER_DOOR = { x: 1.15, z: -8, half: 0.55 };
+export const SPAWN = { x: 1.15, z: -7.25, angle: 0 };
 
-// Where the floor is under water while the tank leaks: the first stream (across the left half, in front of the workbench) and the
-// widest one (from the tank down the middle, round the tank's plinth, out to the near side). The flood drains away once the tank
-// is fixed (incidents/leak.mjs `flood`).
+// The dry floor at the stairs' foot (the landing the pipe is jumped for from); everything else is under water while the tank
+// leaks: the first stream (between the landing and the workbench island, under the pipe) and the rest of the room's floor. The
+// flood drains away once the tank is fixed (incidents/leak.mjs `flood`).
+export const DRY = { minX: 0, maxX: 10, minZ: -8, maxZ: -4.6 };
 export const WATER = [
-  { minX: 6.6, maxX: 9.6, minZ: -7, maxZ: -1.2, name: "first" },
-  { minX: 6.0, maxX: 12, minZ: -1.2, maxZ: 7, name: "wide" },
+  { minX: 0, maxX: 17, minZ: -4.6, maxZ: 8, name: "first" },
+  { minX: 10, maxX: 17, minZ: -8, maxZ: -4.6, name: "wide" },
 ];
-// Everything a coach can stand on, or walk into: boxes from the floor up to `top`. Dry spots in the flood (the pallet, the crate,
-// the pipe cover), the workbench, the crate under the pipe, the plinth; and the room's machines (too tall to climb: walls).
+// The spots on the way, in order: the workbench island (the pipe drops him on it), the pallets and the crate across the flood, the
+// plinth. Platforms the coach stands on; the rest of PLATFORMS are the stairs and the machines.
+export const ISLAND = { minX: 4.2, maxX: 9.8, minZ: -1.0, maxZ: 2.0, top: 0.3, kind: "island" };
+export const CHAIN = [
+  { minX: 1.5, maxX: 3.7, minZ: 3.7, maxZ: 5.9, top: 0.15, kind: "pallet" },
+  { minX: 5.4, maxX: 7.6, minZ: 5.4, maxZ: 7.6, top: 0.3, kind: "pallets" },
+  { minX: 9.3, maxX: 11.3, minZ: 5.8, maxZ: 7.8, top: 0.6, kind: "crate" },
+];
+export const PLINTH = { minX: 13.0, maxX: 17, minZ: 3.6, maxZ: 8, top: 0.3, kind: "plinth" };
+// Everything a coach can stand on, or walk into: boxes from the floor up to `top`.
 export const PLATFORMS = [
   LANDING,
   ...STEPS,
-  { minX: 7.2, maxX: 7.95, minZ: -5.65, maxZ: -4.8, top: 0.15, kind: "pallet" },
-  { minX: 8.3, maxX: 9.0, minZ: -4.25, maxZ: -3.45, top: 0.6, kind: "crate" },
-  { minX: 11.2, maxX: 11.95, minZ: -6.2, maxZ: -4.4, top: 0.92, kind: "bench" },
-  { minX: 10.0, maxX: 10.9, minZ: -2.3, maxZ: -1.4, top: 0.6, kind: "crate" },
-  { minX: 9.4, maxX: 12, minZ: 3.3, maxZ: 7, top: 0.3, kind: "plinth" },
+  ISLAND,
+  // (the workbench, at the island's far end, the hammer on it)
+  { minX: 8.9, maxX: 9.65, minZ: -0.6, maxZ: 1.6, top: 1.22, kind: "bench" },
+  ...CHAIN,
+  PLINTH,
   // (the leaking tank: the room's hero, towering over the coach, against the far wall)
-  { minX: 10.2, maxX: 12, minZ: 4.25, maxZ: 6.55, top: 4.2, kind: "tank" },
-  // the machines on the dry floor (the boiler, the pumps, the spare tank, the barrels)
-  { minX: 3.1, maxX: 4.5, minZ: 1.4, maxZ: 3.2, top: 2.4, kind: "boiler" },
-  { minX: 4.1, maxX: 4.9, minZ: -2.7, maxZ: -1.8, top: 1.05, kind: "pump" },
-  { minX: 1.0, maxX: 2.6, minZ: 4.6, maxZ: 6.4, top: 2.8, kind: "spare" },
-  { minX: 5.2, maxX: 5.8, minZ: 5.6, maxZ: 6.4, top: 0.95, kind: "barrel" },
-  { minX: 0.4, maxX: 1.0, minZ: 0.2, maxZ: 0.8, top: 0.95, kind: "barrel" },
+  { minX: 15.0, maxX: 17, minZ: 4.6, maxZ: 7.0, top: 4.5, kind: "tank" },
 ];
-// The overhead pipe across the widest stream (along x), and the plinth beyond it.
-export const POLE = { minX: 9.5, maxX: 11.9, y: 3.1, z: 0.9 };
-// The hammer on the workbench (`at`, its head's place on the bench; a coach picks it up from the floor within `reach`), the leaking
-// tank's crack (on its near face) and the places coaches hammer from (one each, the first in front).
-export const HAMMER = { x: 11.5, z: -5.3, y: 0.92, reach: 1.15 };
-export const CRACK = { x: 10.2, z: 5.4, y: 1.55, reach: 1.0 };
+// The overhead pipe across the first stream (along x, over the middle of the gap between the landing and the island).
+export const POLE = { minX: 4.6, maxX: 9.6, y: 2.8, z: -2.8 };
+// The hammer on the workbench (`at`, its head's place on the bench; a coach picks it up from the island beside it within `reach`),
+// the leaking tank's crack (on its near face) and the places coaches hammer from (one each, the first in front).
+export const HAMMER = { x: 9.25, z: 0.5, y: 1.22, reach: 1.25 };
+export const CRACK = { x: 15.0, z: 5.8, y: 1.55, reach: 1.0 };
 export const WORK = [
-  { x: 9.8, z: 5.4 },
-  { x: 9.8, z: 4.55 },
-  { x: 9.8, z: 6.25 },
+  { x: 14.6, z: 5.8 },
+  { x: 14.6, z: 4.95 },
+  { x: 14.6, z: 6.65 },
 ];
-// Where the spray from the crack lands (the view's): out over the plinth's edge into the widest stream.
-export const SPRAY = { x: 8.3, z: 4.4 };
+// Where the spray from the crack lands (the view's): out over the plinth's edge into the flood.
+export const SPRAY = { x: 12.2, z: 4.6 };
 
 // ---- the plan's own sums (pure: the simulation, the bots and the checks all ask here) ----------------------------------------
 
