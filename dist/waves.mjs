@@ -92,12 +92,18 @@ export function waveRandom(sim) {
 
 export function createWaves(sim) {
   const prog = program(sim.level);
+  // The open coast has a longer, gentler interval between crests. No off switch.
+  if (sim.venue?.ocean) {
+    prog.period += 0.85;
+    prog.calm *= 0.6;
+    prog.monsterChance = 0;
+  }
   return {
     prog,
     // calm | horn | running | stopped (by the coach) | halted (a rescue, a closed pool, a blackout, a panicking crowd)
     state: "calm",
     // The program's own clock: how long is left of the calm, the horn or the set, and to the next wave.
-    left: 4, // (the first set starts a few seconds into the shift)
+    left: sim.venue?.ocean ? 0 : 4, // (the first set starts a few seconds into the shift)
     next: 0,
     // A monster on its way: seconds until it leaves the wave house (the siren is sounding), or null.
     monster: null,
@@ -130,7 +136,7 @@ export const wavesOn = (w) => w.state === "running" || w.state === "horn" || w.s
 // One step of the machine and of every wave in the water. Returns nothing; crossings are left on each wave (`prevX`, `x`).
 export function updateWaves(sim, dt) {
   const w = sim.waves;
-  const reason = haltReason(sim);
+  const reason = sim.venue?.ocean ? "" : haltReason(sim);
   if (reason && w.state !== "halted") {
     // Stopped for an emergency: the program waits where it was; any monster on its way is called off.
     w.wasStopped = w.state === "stopped";
@@ -171,7 +177,7 @@ function runProgram(sim, w, dt) {
       w.state = "horn";
       w.left = WAVE.horn;
       w.after = null;
-      sim.emit("waves-horn", {});
+      if (!sim.venue?.ocean) sim.emit("waves-horn", {});
     }
     return;
   }
@@ -295,7 +301,7 @@ export function waveProfile(wave, x) {
 // The coach's WAVES button: stop the machine, or start it again. Returns true when it changed.
 export function toggleWaves(sim) {
   const w = sim.waves;
-  if (!w || sim.status !== "playing") return false;
+  if (!w || sim.venue?.ocean || sim.status !== "playing") return false;
   if (w.state === "halted") {
     sim.emit("toast", {
       text:

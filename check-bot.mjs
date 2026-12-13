@@ -135,7 +135,10 @@ export class CoachBot {
       s.home();
     }
     if (s.status !== "playing") return;
-    if (s.venue.waves) return this.manageWaves();
+    if (s.venue.waves) {
+      if (!s.venue.ocean) this.manageWaves();
+      return;
+    }
     // (Up on the roof the coach seats the guests waiting by the lift: rooftop.mjs SEATS.)
     if (s.venue.roof) return this.manageRoof();
     if (s.venue.onsen) return this.manageSprings();
@@ -474,6 +477,7 @@ export class CoachBot {
     // (A wave knockout at the Wave Pool, a failed jump at the Jumping Pool: the cramp's rescue, which the bot otherwise never meets.)
     if ((s.venue.waves || s.venue.dive) && s.rescue?.stage === "stranded" && this.free("crash"))
       return this.crash;
+    if (this.proactive && s.shark && !s.shark.retreat && this.free("bell")) return this.bell;
     // (The Jumping Pool: a line-cutter sent to the back, a show-off checked before they are sent up.)
     if (s.venue.dive && this.proactive) {
       if (s.dive?.cut?.argue > 0 && this.free("lineCut")) return this.lineCut;
@@ -866,6 +870,12 @@ export class CoachBot {
       if (!(yield* this.use$("mop-spot"))) yield* this.wait$(1);
     }
     if (!s.wetSpots.length) yield* this.putAway$();
+  }
+  *bell$() {
+    const s = this.s;
+    if (s.coach.swimming) return yield* this.climbOut$();
+    yield* this.approach$(s.venue.fixtures.bell, 1.6);
+    if (!(yield* this.use$("bell"))) yield* this.wait$(2);
   }
   *fishKid$() {
     const s = this.s,
@@ -1336,6 +1346,7 @@ export const FRAMED = [
   "crash",
   "diveNear",
   "dog",
+  "bell",
   "fishKid",
   "fishLoose",
   "fishReturn",

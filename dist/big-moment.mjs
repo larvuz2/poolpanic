@@ -87,8 +87,8 @@ export const BIG_KINDS = {
   monsters: {
     icon: "🌊",
     title: "MONSTER SET!",
-    verb: "Three monsters · tube them up or stop the waves (Z)",
-    how: "Three monster waves in a row. A dizzy bather hit by one goes under: get tubes to them, or stop the machine and play it safe.",
+    verb: "Three monsters · get them into tubes",
+    how: "Three monster waves in a row. A dizzy bather hit by one goes under: get tubes to them before the first crest breaks.",
   },
   headline: {
     icon: "🎧",

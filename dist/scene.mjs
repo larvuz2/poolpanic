@@ -36,6 +36,7 @@ import { buildKids } from "./scene/kids.mjs";
 import { buildSenior } from "./scene/senior.mjs";
 import { buildRiver } from "./scene/river.mjs";
 import { riverPose, tubeObject } from "./scene/river-view.mjs";
+import { buildBeach } from "./scene/beach.mjs";
 import { buildWave } from "./scene/wave.mjs";
 import { wavePose } from "./scene/wave-view.mjs";
 import { buildRooftop } from "./scene/rooftop.mjs";
@@ -340,6 +341,21 @@ LIGHTING.wave = {
   ],
 };
 
+// A warm cross-light catches the breaker faces and the red roofs of the lifeguard posts.
+LIGHTING.beach = {
+  ...LIGHTING.wave,
+  exposure: 0.96,
+  sun: [0xffe1b0, 3.0, [-14, 21, -19]],
+  hemi: [0xcdeeff, 0xffc78e, 0.82],
+  fog: [0xc0e3ed, 32, 112],
+  water: {
+    ...LIGHTING.wave.water,
+    shallow: [0.19, 0.9, 0.79],
+    deep: [0.018, 0.54, 0.73],
+    clarity: 0.38,
+  },
+};
+
 // The Rooftop Pool: golden hour going to dusk, 185 m up. A low warm sun over the city past the infinity edge, a lavender fill from
 // the sky behind the camera, the water dark teal and glassy, mirroring the sunset (`roofSky`, its zenith and horizon), the haze
 // over the city far below (fog that starts far out: the deck is never in it).
@@ -469,6 +485,7 @@ const BUILDERS = {
   senior: buildSenior,
   river: buildRiver,
   wave: buildWave,
+  beach: buildBeach,
   roof: buildRooftop,
   cruise: buildCruise,
   onsen: buildOnsen,

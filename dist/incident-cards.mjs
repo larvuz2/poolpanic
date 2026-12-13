@@ -37,6 +37,7 @@ export const STICKERS = [
   "rush",
   "closure",
   "leak",
+  "shark",
 ];
 export const stickerUrl = (key) => "./assets/hud/stickers/" + key + ".webp";
 
@@ -76,6 +77,7 @@ const STING_STICKERS = {
   "line-cut": "linecut",
   crash: "firstaid",
   leak: "leak",
+  shark: "shark",
   "leak-empty": "leak",
 };
 // (the cannonball man is Carl or the leopard man, by the level: his own face)
@@ -112,6 +114,7 @@ const STING_LINES = {
   wet: "Mop it before somebody slips",
   dizzy: "Hand them a tube",
   knockout: "Bring them a life ring",
+  shark: "Ring the bell at the lifeguard tower",
   monster: "Stop the waves, or brace",
   selfie: "Talk them down from the edge",
   overboard: "Haul them back up",
@@ -279,8 +282,16 @@ const WORDS = {
   roof: (sim, p) =>
     card("drop", "drop", upper(p.title).replace(/!$/, ""), "Get everyone off the edge", null, true),
   ship: (sim, p) => card("swell", "swell", upper(p.title).replace(/!$/, ""), "Hold on", null, true),
+  shark: (sim, p) => card("shark", "shark", "SHARK!", STING_LINES.shark, p.timer, true),
   waves: (sim, p) =>
-    card("monster", "monster", upper(p.title).replace(/!$/, ""), "Stop the waves, or brace", null, true),
+    card(
+      "monster",
+      "monster",
+      upper(p.title).replace(/!$/, ""),
+      sim.venue?.ocean ? "Get everyone a tube" : "Stop the waves, or brace",
+      null,
+      true,
+    ),
 };
 
 const CLEANUP_LINES = { caught: "Bin it", return: "Hang up the skimmer", treat: "Chlorine the water" };

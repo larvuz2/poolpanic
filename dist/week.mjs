@@ -58,6 +58,13 @@ export const INCIDENTS = {
 // has what it needs, from the very first shift it can come in (no surprise to wait for: the table is there to see), and never
 // elsewhere. They are not in INCIDENT_ORDER (the five every pool has, met in week 1).
 export const VENUE_INCIDENTS = {
+  shark: {
+    icon: "🦈",
+    name: "Shark sighting",
+    cost: 2,
+    weight: 3,
+    where: (venue) => !!VENUES[venue]?.ocean,
+  },
   massage: {
     icon: "💆",
     name: "Massage",
@@ -446,6 +453,13 @@ export const POOLS = {
     events: ["Surf's up", "Big wave Saturday", "Tidal party", "Swell season", "Beach bash", "Monster mash"],
     twists: { team: 0, class: 0, closure: 0 },
   },
+  beach: {
+    name: "Sharkfin Beach",
+    icon: "🏖️",
+    style: { venue: "beach", lighting: "beach", aqua: false },
+    events: ["Dawn patrol", "High tide", "Shark watch", "The long swell", "Surf carnival", "Red flag day"],
+    twists: { team: 0, class: 0, closure: 0 },
+  },
   // The Rooftop Pool (17 October 2026): an infinity pool on a tower 185 m up, at sunset (rooftop.mjs). Nobody swims (no Marco), and
   // lots of VIPs (the creator: "we got lots of VIPs"): two more than the run's count.
   roof: {
@@ -556,6 +570,10 @@ export const POOL_INTROS = {
     action:
       "A tube from the rack (F), hand it over (E), then 1 the lazy loop for chillers, 2 the rapids for thrill-seekers.",
   },
+  beach: {
+    rule: "You're on lifeguard duty. The ocean never stops, and a fin is circling the buoys.",
+    action: "Hand out tubes. When a shark appears, ring the bell at the lifeguard tower (E).",
+  },
   wave: {
     rule: "Bathers walk straight into the waves, and every wave makes them dizzy 💫.",
     action: "Meet them with a tube (F). Z stops the wave machine.",
@@ -601,6 +619,7 @@ export const LADDER = [
   "river",
   "cruise",
   "roof",
+  "beach",
   "dive",
 ];
 // (Since 16 November 2026 every pool is open from the first run: the creator, after playing, "I'm always seeing the kids' club or
@@ -767,6 +786,11 @@ const SCORE_SCALE = {
   ],
   // The Wave Pool: guests walk straight in and have to be caught for a tube, and the waves knock them dizzy, so the stars ask less
   // (on the plain targets the coach bot only just made two stars, and fell short late in a run; calibrated 17 October 2026).
+  beach: [
+    [10, 1],
+    [15, 0.75],
+    [20, 0.8],
+  ],
   wave: [
     [10, 1],
     [15, 0.75],
@@ -1396,7 +1420,7 @@ export const WISHES = {
 export const WISHES_PER_SHIFT = 2;
 // The venues without lap lanes, where "No collisions in the lanes" makes no sense (20 October 2026: Marina asked it at the Kids
 // Pool).
-const NO_LAP_LANES = ["disco", "kids", "river", "wave", "roof", "onsen", "dive"];
+const NO_LAP_LANES = ["disco", "kids", "river", "wave", "beach", "roof", "onsen", "dive"];
 
 // The wishes of one shift: two that fit it, drawn from its seed. Each says its target and what it pays.
 export function drawWishes(shape, random, payScale = 1, count = WISHES_PER_SHIFT) {
@@ -1455,6 +1479,8 @@ export function directShift({
   // (a quiet day has no roaming incident at all; a rule's or a perk's incidents come for sure, `must`, where the pool has them)
   if (quiet) count = 0;
   const sure = quiet ? [] : must.filter((k) => known.includes(k) && !skips.includes(k));
+  // One patrol per ordinary beach shift, even at the easiest difficulty. Quiet days stay quiet.
+  if (!quiet && VENUES[venue]?.ocean) sure.push("shark");
   if (surprise && count === 0) count = 1;
   count = Math.max(count, sure.length + (surprise ? 1 : 0));
   const last = new Set(recent[recent.length - 1] || []),
@@ -1468,7 +1494,7 @@ export function directShift({
       fair(k, INCIDENTS[k].weight),
     ),
     ...Object.entries(VENUE_INCIDENTS)
-      .filter(([, i]) => i.where(venue))
+      .filter(([key, i]) => i.where(venue) && !sure.includes(key))
       .map(([k, i]) => fair(k, i.weight)),
   ];
   const kinds = [];
@@ -1486,6 +1512,9 @@ export function directShift({
     const j = Math.floor(random() * (i + 1));
     [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
   }
+  // Give the shark the first window so the late monster set can't crowd it out.
+  const patrol = kinds.indexOf("shark");
+  if (patrol > 0) [kinds[0], kinds[patrol]] = [kinds[patrol], kinds[0]];
   const start = Math.max(12, blueprint.duration * 0.14),
     end = blueprint.duration - 22,
     span = Math.max(1, (end - start) / Math.max(1, kinds.length));
@@ -1584,7 +1613,7 @@ export const RULES = {
     payout: 1.2,
     danger: 2,
     sim: { drip: 5 },
-    not: ["roof", "onsen", "river", "wave", "dive"],
+    not: ["roof", "onsen", "river", "wave", "beach", "dive"],
   },
   marco: {
     icon: "🏅",
@@ -1637,7 +1666,7 @@ export const RULES = {
     payout: 1,
     danger: 2,
     inspector: 25,
-    not: ["roof", "river", "wave", "dive", "cruise"],
+    not: ["roof", "river", "wave", "beach", "dive", "cruise"],
     challenge: "clean",
   },
   golden: {

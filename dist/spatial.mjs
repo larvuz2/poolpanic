@@ -1023,7 +1023,7 @@ export const RIVER = makeVenue({
 const WAVE_SAND_SPOTS = [-8.2, -7.0, -5.8, -4.6, -3.4, -2.2, 6.6, 7.8, 8.8].flatMap((z) =>
   [-8.9, -9.9].map((x) => ({ x, z })),
 );
-export const WAVE = makeVenue({
+const surfPark = {
   id: "wave",
   name: "Wave Pool",
   selfieSpots: [
@@ -1090,6 +1090,37 @@ export const WAVE = makeVenue({
     { kind: "palm", x: -14.0, z: -14.4, hx: 0.5, hz: 0.5 },
     { kind: "palm", x: 13.8, z: 11.9, hx: 0.5, hz: 0.5 },
     { kind: "palm", x: -14.1, z: 0.4, hx: 0.5, hz: 0.5 },
+  ],
+};
+export const WAVE = makeVenue(surfPark);
+
+// Two timber piers flank the swimming area. The buoy line marks open water beyond the patrol.
+export const BEACH = makeVenue({
+  ...surfPark,
+  id: "beach",
+  name: "Sharkfin Beach",
+  ocean: true,
+  scenery: "ocean",
+  lighting: "beach",
+  doorWord: "the boardwalk",
+  selfieSpots: [],
+  wetChance: 0.12,
+  coachStart: { x: -9.6, z: -3.2 },
+  cameraScale: 1.13,
+  cameraFollow: { kx: 0.25, maxX: 3.1, biasX: -0.45 },
+  deck: { ...surfPark.deck, maxX: 8.6 },
+  room: { ...surfPark.room, maxX: 9.2 },
+  stations: { ...surfPark.stations, chlorine: { x: 6.6, z: -12.7 } },
+  fixtures: {
+    ...surfPark.fixtures,
+    fuseBox: { x: 8.7, z: -12.2, angle: -Math.PI / 2 },
+    bell: { x: -10.6, z: 0.65 },
+  },
+  furniture: [
+    ...surfPark.furniture.filter((f) => f.x < 8 && (f.kind !== "palm" || f.z < -10)),
+    { kind: "bell", x: -10.84, z: 0.65, hx: 0.1, hz: 0.1 },
+    { kind: "station", x: 6.6, z: -12.7, hx: 0.6, hz: 0.9 },
+    { kind: "open-sea", x: 8.5, z: 0, hx: 1.3, hz: 9.4 },
   ],
 });
 
@@ -1510,6 +1541,7 @@ export const VENUES = {
   senior: SENIOR,
   river: RIVER,
   wave: WAVE,
+  beach: BEACH,
   roof: ROOFTOP,
   cruise: CRUISE,
   onsen: ONSEN,

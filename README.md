@@ -103,7 +103,7 @@ scenes; `week-check.mjs`). The main screen has **one START** (CONTINUE when a we
   three and every date opened one more, Phase 2's ladder). `LADDER` is now the order a new player meets them in: the Community
   Pool 🏫, Splash Park 🌴, the Kids Pool 🦆, the Sunset Lagoon 🌅, the **Aqua Disco** 🪩, the **Aquatic Centre** 🏅, the **Mountain
   Hot Springs** ♨️, the **Wave Pool** 🌊, **Senior Aqua Fit** 👵, the **Lazy River** 🛟, the **Cruise Ship** 🛳️, the **Rooftop
-  Pool** 🌇, the **Jumping Pool** 🤸 (the order is the creator's to change, like `INCIDENT_ORDER`). A week is **a rotation, not a
+  Pool** 🌇, **Sharkfin Beach** 🏖️, the **Jumping Pool** 🤸 (the order is the creator's to change, like `INCIDENT_ORDER`). A week is **a rotation, not a
   draw**: the save keeps the pools in the order they were last played (`save.recent`), and a new week takes the six played longest
   ago, a pool never played before any other, on days in a random order; the week keeps its pools in the save. So a week never
   repeats a pool, two weeks running share none, a new player has worked at every pool by the end of week 3, and a run that starts
@@ -282,6 +282,14 @@ scenes; `week-check.mjs`). The main screen has **one START** (CONTINUE when a we
   second half, a glissando into each half. Star targets: `scoreScale` asks 0.8 times the level's up to difficulty 10, 0.6 to 15
   and 0.7 after (recalibrated 19 October 2026, below) (guests walk straight in and the waves knock them dizzy: on the plain targets the coach bot only just made two
   stars, about 1.1 times the target, and fell short at difficulty 18; scaled, it makes them by about 1.3 to 1.4 times, 0.9 at 18).
+- **Sharkfin Beach** 🏖️ puts the coach on lifeguard duty between two timber piers. Swimmers wade in on their own. Hand out
+  tubes from the hut and watch for dizzy swimmers. The swells keep coming during rescues and there is no wave machine.
+  When a shark crosses the buoy line, follow the bell marker to the lifeguard tower and press **E** to call everyone in
+  for 150 points. If the shark reaches its target, grab a life ring, walk to the water and swim out to the marked guest.
+  For a quick test choose **DEV → Shark sighting** or run `node beach-check.mjs`. The patrol lives in `dist/incidents/shark.mjs`.
+  The shore and shark are built in `dist/scene/beach.mjs` and `dist/scene/shark.mjs`. The water uses one grid with its finest
+  spacing in the swim zone. The shark, tail and wake each use one mesh.
+
 - **The Rooftop Pool** 🌇 (17 October 2026; `ROOFTOP` in `dist/spatial.mjs`, `dist/roof-plan.mjs`, `dist/rooftop.mjs`,
   `dist/scene/rooftop.mjs`, `dist/scene/roof-view.mjs`, `dist/scene/city.mjs`; the creator: "it has to be epic… the Marina Bay
   Sands… infinity pool… umbrellas and chairs… guests… go into the pool, and they chill… they just talk to each other inside the

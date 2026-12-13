@@ -56,6 +56,7 @@ export const VENUE_KITS = {
   ],
   senior: ["pot", "pot", "pot", "kick", "kick", "chair", "chair", "bottle", "bottle"],
   river: ["pot", "pot", "bucket", "bucket", "ball", "ball", "duck"],
+  beach: ["ball", "ball", "bucket", "bucket", "ball", "noodle", "duck"],
   wave: ["ball", "ball", "ball", "ball", "bucket", "bucket", "bucket", "cone"],
   roof: ["pot", "pot", "pot", "bottle", "bottle", "bottle", "chair"],
   cruise: ["pot", "pot", "duck", "bottle", "bottle", "noodle"],

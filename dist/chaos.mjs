@@ -10,6 +10,7 @@ import { PowerOutage } from "./incidents/outage.mjs";
 import { Karen, annoyable } from "./incidents/karen.mjs";
 import { Influencer } from "./incidents/influencer.mjs";
 import { Massage } from "./incidents/massage.mjs";
+import { Shark } from "./incidents/shark.mjs";
 import { Leak } from "./incidents/leak.mjs";
 import { planTwists, startTwist } from "./incidents/twist.mjs";
 import { WetSpots, useMop } from "./incidents/wet.mjs";
@@ -45,6 +46,7 @@ export const SYSTEMS = [
   Influencer,
   Massage,
   Leak,
+  Shark,
   WaveMachine,
   RooftopParty,
   ShipDeck,
@@ -62,6 +64,11 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Clicking incident gear: what it is for, and whether the coach should head there right now.
 const FIXTURES = {
+  bell: {
+    needed: (s) => !!s.shark && !s.shark.retreat,
+    go: "Ring the bell by the lifeguard tower!",
+    about: "Ring the bell when a shark approaches to call everyone in.",
+  },
   fishNet: {
     needed: (s) => s.fish?.stage === "loose" || s.coach.carry === "fishnet",
     go: "Walk to the fish net and press E.",

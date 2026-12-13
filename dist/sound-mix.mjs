@@ -134,6 +134,7 @@ export const VENUES = {
   kids: { room: "outdoor", bed: "seaside", bedLevel: 0.8, floor: "tile", swimmers: true },
   senior: { room: "glass", bed: "conservatory", bedLevel: 1, floor: "tile", swimmers: true },
   river: { room: "cave", bed: "jungle", bedLevel: 0.85, floor: "stone", swimmers: false },
+  beach: { room: "outdoor", bed: "beach", bedLevel: 0.8, floor: "sand", swimmers: false },
   wave: { room: "outdoor", bed: "beach", bedLevel: 0.6, floor: "sand", swimmers: false },
   roof: { room: "outdoor", bed: "city", bedLevel: 0.75, floor: "stone", swimmers: false },
   cruise: { room: "outdoor", bed: "sea", bedLevel: 0.8, floor: "wood", swimmers: true },

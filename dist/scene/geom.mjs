@@ -48,6 +48,25 @@ export function paint(geometry, color) {
   return geometry;
 }
 
+// Bake a group of rigid, flat-colour parts into a single draw. SceneKit's
+// primitive geometries are shared, so apply transforms to private copies only.
+export function bake(group, material) {
+  const parts = [];
+  group.updateWorldMatrix(true, true);
+  const inverse = group.matrixWorld.clone().invert();
+  group.traverse((m) => {
+    if (!m.isMesh) return;
+    const geo = m.geometry.clone().applyMatrix4(inverse.clone().multiply(m.matrixWorld));
+    parts.push(paint(geo, m.material.color));
+  });
+  const mesh = new THREE.Mesh(mergeGeos(parts), material);
+  for (const g of parts) g.dispose();
+  group.clear();
+  group.add(mesh);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
+
 // Copy of a geometry moved by a matrix (position, rotation Euler [x, y, z], uniform or per-axis scale).
 export function placed(geometry, { at = [0, 0, 0], rot = [0, 0, 0], scale = 1 } = {}) {
   const s = Array.isArray(scale) ? scale : [scale, scale, scale];
