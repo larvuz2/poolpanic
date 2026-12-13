@@ -141,6 +141,10 @@ export const STICKERS = {
     "Draw a round puddle of aqua pool water with a bright lemon-yellow cloud spreading in the middle of it, and floating on " +
       "it a yellow rubber duck looking guilty: big round white eyes with black pupils sliding sideways, one eyebrow up.",
   ],
+  shark: [
+    null,
+    "A blue reef shark with a high swept dorsal fin, white belly, cheeky grin and a big bright eye, leaping from a turquoise splash.",
+  ],
   monster: [
     null,
     "Draw a huge curling monster wave of deep teal water with a foaming white crest, towering and about to crash, with a pair " +

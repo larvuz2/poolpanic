@@ -33,6 +33,7 @@ const container = { clientWidth: 1440, clientHeight: 900 };
 const FIN_POOLS = ["club", "resort", "lagoon", "arena", "aquatic", "disco", "kids", "senior", "cruise"];
 const OTHERS = {
   river: "tube-rack", // (tubes, by the river's lower-left bend)
+  beach: "tube-hut",
   wave: "tube-hut", // (tubes, in the beach's corner)
   onsen: "towel-rack", // (nobody needs fins)
   dive: "towel-rack",
@@ -151,7 +152,7 @@ for (const [id, kind] of Object.entries(OTHERS)) {
   );
 }
 assert.ok(
-  ["river", "wave"].every((id) => VENUES[id].stations.fins.x < 0 && VENUES[id].stations.fins.z < 0),
+  ["river", "wave", "beach"].every((id) => VENUES[id].stations.fins.x < 0 && VENUES[id].stations.fins.z < 0),
   "the tubes by the lower-left corner too",
 );
 

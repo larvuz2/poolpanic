@@ -375,7 +375,7 @@ function sound(c, where) {
     assert.ok(targets.length >= 1, venue + " has a place to click");
     assert.ok(world.laneHighlights.length >= 1, venue + " has its glow");
     assert.ok(
-      world.laneRims.length >= world.laneHighlights.length || venue === "wave",
+      world.laneRims.length >= world.laneHighlights.length || !!world.venue.waves,
       venue + ": a rim for each",
     );
     for (const t of targets) assert.ok(Number.isInteger(t.userData.lane), venue + ": a target says where");

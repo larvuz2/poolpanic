@@ -61,6 +61,16 @@ export function buildWave(w, venue) {
   water(ctx);
   waveHouse(ctx);
   walls(ctx);
+  surfFacilities(ctx);
+  outside(ctx);
+  finishPalms(ctx);
+  pickVolume(ctx);
+  waveLife(w);
+}
+
+// The bather facilities are shared with the ocean beach. Its piers replace the park walls.
+export function surfFacilities(ctx) {
+  const { w, venue } = ctx;
   gate(ctx);
   beach(ctx);
   tubeHut(ctx);
@@ -80,10 +90,6 @@ export function buildWave(w, venue) {
   flashlightHolder(w, venue.fixtures.flashlight);
   fuseBox(w, venue.fixtures.fuseBox);
   kioskTreats(w, venue.fixtures.treats);
-  outside(ctx);
-  finishPalms(ctx);
-  pickVolume(ctx);
-  waveLife(w);
 }
 
 // What every build of the Wave Pool starts with: the group of what moves, the pool's uniforms, the scene's context.
@@ -97,21 +103,23 @@ export function waveContext(w, venue) {
 }
 
 // Live: the lost tubes riding in, and spray along a crest the moment it breaks (app.mjs calls `waveBreak` on the event).
-export function waveLife(w) {
+export function waveLife(w, spray = null) {
   w.lostTubes = new Map();
   w.updaters.push((time, dt, world, sim) => syncLostTubes(w, sim, time));
-  w.waveBreak = (e) => {
-    const big = e.kind === "monster" ? 2.2 : e.kind === "big" ? 1.5 : 1;
-    for (let z = -ENDZ + 0.8; z <= ENDZ - 0.8; z += 1.5 / big)
-      w.splash(
-        e.x - 0.25,
-        W + (e.a || 0.3) * 0.8,
-        z + (Math.random() - 0.5) * 0.8,
-        Math.round(2 * big),
-        true,
-        0xf0ffff,
-      );
-  };
+  w.waveBreak =
+    spray ||
+    ((e) => {
+      const big = e.kind === "monster" ? 2.2 : e.kind === "big" ? 1.5 : 1;
+      for (let z = -ENDZ + 0.8; z <= ENDZ - 0.8; z += 1.5 / big)
+        w.splash(
+          e.x - 0.25,
+          W + (e.a || 0.3) * 0.8,
+          z + (Math.random() - 0.5) * 0.8,
+          Math.round(2 * big),
+          true,
+          0xf0ffff,
+        );
+    });
 }
 
 // ---- pictures ------------------------------------------------------------------------------------------------------------
@@ -120,7 +128,7 @@ export function waveLife(w) {
 // the picture once it has loaded (a fresh one: an uploaded texture keeps its first size), so the scene never waits on it and a
 // headless build keeps the stand-in. One request per file.
 const pictures = new Map();
-function photo(w, file, color, apply, { repeat = [1, 1], wrap = THREE.RepeatWrapping } = {}) {
+export function photo(w, file, color, apply, { repeat = [1, 1], wrap = THREE.RepeatWrapping } = {}) {
   const dress = (t) => {
     t.wrapS = t.wrapT = wrap;
     t.repeat.set(...repeat);
@@ -383,12 +391,21 @@ float ripple(vec2 p) {
 }
 float surface(vec2 p) {
   float h = ripple(p);
+  #ifdef OPEN_SEA
+    // Long swells offshore, short washes of foam that rise and fall at the tide line.
+    h += 0.21 * smoothstep(6.0, 12.0, p.x) * sin(p.x * 1.12 + uTime * 2.4 + sin(p.y * 0.36));
+    h += (1.0 - smoothstep(-7.6, -5.1, p.x)) * (0.035 + 0.065 * sin(uTime * 1.55 + sin(p.y * 0.72)));
+  #endif
   for (int i = 0; i < ${MAX_WAVES}; i++) {
     if (float(i) >= uCount) break;
     vec4 wv = uWaves[i];
     // (the crest bends a little along the pool: never straight as a ruler)
     h += profile(wv, p.x + 0.07 * sin(p.y * 0.42 + wv.x * 0.6));
   }
+  #ifdef OPEN_SEA
+    // The piers shelter the sides. Breakers die down against their pilings.
+    h *= 1.0 - smoothstep(8.6, 9.4, abs(p.y)) * (1.0 - smoothstep(9.4, 11.0, p.x));
+  #endif
   return h;
 }
 // How white the water is at p: a breaking crest's face, the white water rolling behind it, a whitecap on a wave about to break.
@@ -492,15 +509,30 @@ void main() {
   foamMask = clamp(foamMask, 0.0, 1.0);
   color = mix(color, vec3(0.97, 1.0, 0.99), foamMask * 0.9 * clean);
   color += vec3(0.3, 0.85, 1.0) * uGlow * 0.15 * deep;
+  #ifdef OPEN_SEA
+    float offshore = smoothstep(6.0, 29.0, p.x);
+    color = mix(color, vec3(0.025, 0.32, 0.61), offshore * 0.75);
+    float streak = sin(p.x * 4.8 + t * 2.45 + 3.0 * n1 + 0.8 * sin(p.y * 2.6));
+    color += (0.12 + 0.15 * offshore) * smoothstep(0.87, 1.0, streak) * smoothstep(0.35, 0.8, n2) * clean;
+    // Curl the whitecap over the face of each swell with the same noise as the wash.
+    float cap = smoothstep(0.12, 0.49, vWorld.y + 0.25 + 0.22 * (n2 - 0.5));
+    color = mix(color, vec3(0.91, 1.0, 0.99), cap * smoothstep(0.18, 0.7, n1) * clean);
+    float wash = 1.0 - smoothstep(0.015, 0.24, depth);
+    color = mix(color, vec3(0.94, 1.0, 0.98), 0.8 * wash * smoothstep(0.25, 0.66, n1 + n2 * 0.5));
+    color = mix(color, vec3(0.73, 0.88, 0.94), smoothstep(38.0, 112.0, length(p)));
+  #endif
   color *= mix(0.22, 1.0, uLight);
   float clear = uClarity * (1.0 - max(max(uDirty, uBrown), uYellow));
   float alpha = mix(0.3, 0.9, smoothstep(0.02, 1.7, depth)) + fres * 0.12 + uDirty * 0.25 + uBrown * 0.2;
   alpha = mix(alpha, 0.98, foamMask * 0.8);
   alpha *= 1.0 - clear * 0.35 * (1.0 - foamMask);
+  #ifdef OPEN_SEA
+    alpha = mix(alpha, 1.0, smoothstep(6.0, 12.0, p.x));
+  #endif
   gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0) * smoothstep(-0.005, 0.02, depth));
 }`;
 
-export function water(ctx) {
+export function water(ctx, geometry = null) {
   const { w } = ctx,
     look = w.look.water,
     x0 = WAVE.sandTop - 0.2,
@@ -508,9 +540,12 @@ export function water(ctx) {
     length = x1 - x0,
     width = ENDZ * 2;
   // (Fine along the waves' travel, where the crests are sharp; coarser along the pool.)
-  const geo = new THREE.PlaneGeometry(length, width, Math.round(length / 0.12), Math.round(width / 0.3));
-  geo.rotateX(-Math.PI / 2);
-  geo.translate((x0 + x1) / 2, 0, 0);
+  const geo =
+    geometry || new THREE.PlaneGeometry(length, width, Math.round(length / 0.12), Math.round(width / 0.3));
+  if (!geometry) {
+    geo.rotateX(-Math.PI / 2);
+    geo.translate((x0 + x1) / 2, 0, 0);
+  }
   const waves = Array.from({ length: MAX_WAVES }, () => new THREE.Vector4(0, 0, 0, 0));
   w.water = new THREE.Mesh(
     geo,
@@ -533,6 +568,7 @@ export function water(ctx) {
         uGlow: { value: look.glow || 0 },
         uClarity: { value: look.clarity || 0 },
       },
+      defines: ctx.venue.ocean ? { OPEN_SEA: 1 } : {},
       vertexShader: WATER_VERTEX,
       fragmentShader: WATER_FRAGMENT,
     }),
@@ -1074,7 +1110,7 @@ function beach(ctx) {
     if (i % 3 === 0) starfish(w, x, z, rand() * TAU);
     else w.ball(0.05 + rand() * 0.03, i % 2 ? 0xfff0e0 : 0xf6c6b0, x, 0.02, z, w.scene, [1, 0.45, 1.2]);
   }
-  pennants(ctx);
+  if (!venue.ocean) pennants(ctx);
 }
 
 // Pennants from the lifeguard tower's roof out to the walls (flapping in the wind), from the roof's height `top`.

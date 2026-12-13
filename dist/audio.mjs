@@ -1034,6 +1034,10 @@ export class PoolAudio {
         return play("thunder", { delay: 0.2 });
       case "roll": // the hull's timbers creak as she leans
         return play("creak", { gain: e.big ? 1.6 : 1 });
+      case "shark-bell":
+        return play("ship-bell", { rate: 1.25 });
+      case "shark-scare":
+        return play("bellyflop") && (play("ooh", { delay: 0.25 }), true);
       case "swell-warning": // the ship's bell, and the foghorn under it
         return play("ship-bell") && (play("foghorn", { delay: 0.1 }), true);
       case "waves-horn":
@@ -1447,6 +1451,10 @@ export class PoolAudio {
             this.tone(f, at + 0.1 + i * 0.1, 0.12, 0.1, "sine", f * 0.7),
           );
         },
+        shark: () =>
+          [0, 0.34, 0.62, 0.8].forEach((d, i) =>
+            this.tone(i % 2 ? 123 : 98, at + d, 0.23, 0.15, "sawtooth", 74),
+          ),
         monster: () => [0, 0.45].forEach((d) => this.tone(440, at + d, 0.4, 0.1, "sawtooth", 880)),
         // (the influencer on the deck: the same three shutter clicks, then a little "ding")
         influencer: () => {

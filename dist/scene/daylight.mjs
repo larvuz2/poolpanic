@@ -294,6 +294,7 @@ export const DAY_TIMES = {
   night: 1,
   river: 0.12,
   wave: 0.06,
+  beach: 0.13,
   roof: 0.62,
   cruise: 0.4,
   onsen: 0.74,

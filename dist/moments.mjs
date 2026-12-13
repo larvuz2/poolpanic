@@ -167,15 +167,22 @@ export const STINGS = {
   dizzy: {
     icon: "💫",
     title: "DIZZY SWIMMER!",
-    verb: "Stop the waves (1) · a tube · or help {name} out",
-    how: "Every wave makes a bather a little dizzy, most where the waves break. Someone dizzy staggers for the beach: if another wave hits them, they go under. Stop the waves, hand them a tube, or help them out from the water's edge (E).",
+    verb: "A tube · or help {name} out",
+    how: "Every wave makes a bather a little dizzy, most where the waves break. Someone dizzy staggers for the beach: if another wave hits them, they go under. Hand them a tube or help them out from the water's edge (E).",
     tone: "warning",
   },
   knockout: {
     icon: "🌊",
     title: "KNOCKED UNDER!",
     verb: "Grab a life ring and dive in",
-    how: "A wave hit {name} while they were dizzy. Pick up a glowing ring and walk to the water's edge: you dive in and tow them to the beach. Stop the waves sooner next time!",
+    how: "A wave hit {name} while they were dizzy. Pick up a glowing ring and walk to the water's edge: you dive in and tow them to the beach.",
+    tone: "danger",
+  },
+  shark: {
+    icon: "🦈",
+    title: "SHARK!",
+    verb: "Ring the lifeguard bell",
+    how: "Run to the flashing bell by the lifeguard tower and ring it to call everyone in. If a swimmer panics, grab a life ring and swim out to them.",
     tone: "danger",
   },
   monster: {
@@ -293,6 +300,7 @@ export const SAVES = {
   "monkey-shooed": { stamp: "SHOO!", tier: 1 },
   "monkey-out": { stamp: "OUT YOU GO!", tier: 2 },
   "line-cut": { stamp: "BACK OF THE LINE!", tier: 1 },
+  shark: { stamp: "SAFE IN THE SHALLOWS!", tier: 2 },
   leak: { stamp: "LEAK FIXED!", tier: 2 },
 };
 

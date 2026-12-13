@@ -33,6 +33,7 @@ export const DEV_INCIDENTS = [
   { force: "karen", name: "Karen", icon: "😡", pool: "club" },
   { force: "massage", name: "Massage", icon: "💆", pool: "lagoon" },
   { force: "influencer", name: "Influencer", icon: "🤳", pool: "wave" },
+  { force: "shark", name: "Shark sighting", icon: "🦈", pool: "beach" },
   { force: "leak", name: "The leak", icon: "💧", pool: "aquatic" },
 ];
 

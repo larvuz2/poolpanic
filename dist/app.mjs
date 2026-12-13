@@ -331,6 +331,7 @@ audio.clock = () =>
         time: sim.time,
         running: mode === "playing" && !sim.clockHeld(),
         dark: sim.outage?.stage === "dark",
+        shark: !!sim.shark && !sim.shark.retreat,
         song: sim.venue.kids
           ? "kids"
           : sim.venue.seniors
@@ -338,7 +339,7 @@ audio.clock = () =>
             : sim.venue.river
               ? "river"
               : sim.venue.waves
-                ? "wave"
+                ? sim.venue.id
                 : sim.venue.roof
                   ? "roof"
                   : sim.venue.cruise
@@ -432,6 +433,7 @@ function releaseMouse() {
 }
 const STATION_NAMES = { fins: "Fin rack", chlorine: "Chlorine", relief: "Eye relief" };
 const FIXTURE_NAMES = {
+  bell: "Lifeguard bell",
   fishNet: "Fish net",
   treats: "Dog treats",
   flashlight: "Flashlight",
@@ -1267,6 +1269,7 @@ const TRIGGERS = [
   ["massage", "💆 Massage"],
   ["influencer", "🤳 Influencer"],
   ["leak", "💧 The leak"],
+  ["shark", "🦈 Shark sighting"],
   ["outage", "⚡ Power cut"],
 ];
 // Dev mode's way to see the leak at once (5 December 2026, incidents/leak.mjs): `?leak` (with dev mode on: `?dev=1`, or Settings >
@@ -1425,6 +1428,7 @@ function triggerBlocker(key) {
   if (!ptPaused || ptResume !== "playing") return "start a shift";
   if (key === "massage" && !sim.venue.fixtures?.massage) return "no massage table here";
   if (key === "influencer" && !sim.venue.selfieSpots?.length) return "not at this pool";
+  if (key === "shark" && !sim.venue.ocean) return "only at Sharkfin Beach";
   if (key === "leak" && !sim.venue.leak) return "only at the Aquatic Centre";
   if (key === "cramp")
     return sim.level < 2
@@ -1902,7 +1906,8 @@ function renderLaneControls(venue) {
     $("fins").title = "A tray of margaritas";
   }
   // (The Wave Pool's machine: stopped, or started again.)
-  else if (venue.waves) chips = chip("waves-btn", 'data-lane="waves"', "🌊", "Z", "The wave machine");
+  else if (venue.waves && !venue.ocean)
+    chips = chip("waves-btn", 'data-lane="waves"', "🌊", "Z", "The wave machine");
   else if (venue.cruise) chips = bar;
   $("lane-controls").innerHTML = chips;
   $("lane-controls").classList.remove("five-lanes");
@@ -4644,8 +4649,8 @@ function events() {
       // (the leak, incidents/leak.mjs: the blows on the tank, the doors, the fix)
       else if (e.type === "hammer-hit") world.splash(e.x - 0.3, 1.2, e.z, 5, true, 0xffe2a0);
       else if (e.type === "leak-door") leakDoorTransit(world);
-      else if (e.type === "leak-fixed") world.sparkle(e.x, e.z);
-      else if (e.type === "leak-empty") world.kick(0.25);
+      else if (e.type === "shark-bell" || e.type === "leak-fixed") world.sparkle(e.x, e.z);
+      else if (e.type === "shark-scare" || e.type === "leak-empty") world.kick(0.25);
       else if (e.type === "cramp-alarm" || e.type === "rescue-safe") {
         queueKey = "";
         updateUI();

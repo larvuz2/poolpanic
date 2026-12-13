@@ -794,6 +794,43 @@ export function diveScore(step, panic = false) {
   return out;
 }
 
+// Sharkfin Beach. A steel pan and surf guitar trade the same two-bar phrase.
+// At the sighting, leave space for the bell and the warning over a double pulse.
+const BEACH_STEP = 60 / 108 / 4;
+const BEACH_BASS = [38, 43, 35, 33]; // D, G, Bm, A
+const BEACH_HOOK = [
+  [74, 0, 78, 81, 0, 78, 76, 0],
+  [71, 0, 74, 0, 79, 78, 74, 0],
+  [71, 74, 0, 78, 0, 81, 78, 0],
+  [76, 0, 73, 0, 69, 0, 0, 73],
+];
+function beachScore(step, panic, state) {
+  const bar = Math.floor(step / STEPS_PER_BAR) % 8,
+    s = step % STEPS_PER_BAR;
+  const root = BEACH_BASS[bar % 4],
+    out = [];
+  if (state?.shark) {
+    if (s % 8 === 0 || s % 8 === 3) {
+      out.push({ voice: "tom" }, { voice: "surfbass", note: s < 8 ? 38 : 35, len: BEACH_STEP * 2 });
+    }
+    if (s % 4 === 2) out.push({ voice: "shaker", vol: 0.75 });
+    return out;
+  }
+  if (s % 2 === 0) {
+    out.push({ voice: "shaker", vol: s % 4 ? 0.8 : 0.42 });
+    const n = BEACH_HOOK[bar % 4][s / 2];
+    if (n) out.push({ voice: bar < 4 ? "steel" : "twang", note: n, vol: bar < 4 ? 1 : 0.65 });
+  }
+  if (s === 0 || s === 6 || s === 10)
+    out.push({ voice: "logbass", note: root + (s === 0 ? 0 : s === 6 ? 7 : 12), len: BEACH_STEP * 3 });
+  if (s === 0 || s === 7 || s === 12) out.push({ voice: "conga", note: s === 7 ? 64 : 57, vol: 0.8 });
+  if (s === 4 || s === 12) out.push({ voice: "brush" });
+  if (s === 2 || s === 14)
+    out.push({ voice: "marimba", notes: [root + 24, root + (bar % 4 === 2 ? 27 : 28), root + 31], vol: 0.7 });
+  if (panic && s % 8 === 0) out.push({ voice: "alarm", note: s === 0 ? 84 : 79 });
+  return out;
+}
+
 export const SONGS = {
   disco: { step: STEP, score: discoScore, level: 1 },
   // (The kids' lighter voices, brought up to the disco's loudness: measured from both songs rendered offline.)
@@ -804,6 +841,7 @@ export const SONGS = {
   river: { step: RIVER_STEP, score: riverScore, level: 2.05 },
   // (The surf rock, brought to the kids' loudness the same way.)
   wave: { step: WAVE_STEP, score: waveScore, level: 1.36 },
+  beach: { step: BEACH_STEP, score: beachScore, level: 1.8 },
   // (The house set uses the disco's voices: as loud as the disco.)
   roof: { step: ROOF_STEP, score: roofScore, level: 1 },
   // (The cruise's soft voices, set to the river's level: they share its pan and congas; not measured.)

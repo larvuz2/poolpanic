@@ -176,7 +176,7 @@ export function updateWavePool(sim, dt) {
     for (const p of bathers) {
       if (moveBather(sim, p, dt, bathers) === "stop") return;
     }
-  if (!held) for (const wave of w.list) crossings(sim, wave, bathers);
+  if (!held && !sim.shark?.warned) for (const wave of w.list) crossings(sim, wave, bathers);
   updateLostTubes(sim, dt);
 }
 
@@ -223,11 +223,13 @@ function moveBather(sim, p, dt, bathers) {
     target = { x: -WAVE.halfX - 0.2, z: p.z };
     speed = BATHE.staggering;
   } else if (p.problem) target = { x: -WAVE.halfX + 1.3, z: p.z };
+  const calledIn = sim.shark?.warned && !p.problem;
+  if (calledIn) speed = 3.4;
   const d = depthAt(p.x);
   if (d < 0.55 && p.problem !== "dizzy") speed = Math.max(speed, BATHE.wade);
   if (p.collisionTime > 0) speed *= 0.3;
-  const dx = target.x - p.x,
-    dz = target.z - p.z,
+  const dx = (calledIn ? Math.min(p.x, -WAVE.halfX + 0.65) : target.x) - p.x,
+    dz = calledIn ? 0 : target.z - p.z,
     dist = Math.hypot(dx, dz),
     go = dist > 0.05 ? Math.min(speed, dist * 2) / dist : 0;
   let vx = dx * go,
@@ -250,7 +252,8 @@ function moveBather(sim, p, dt, bathers) {
   p.actualSpeed = Math.hypot(vx, vz);
   p.traveled += p.actualSpeed * dt;
   // They face the waves, except walking in the shallows or staggering out.
-  if ((d < 0.55 || p.problem === "dizzy") && Math.hypot(vx, vz) > 0.15) p.angle = Math.atan2(vx, vz);
+  if ((calledIn || d < 0.55 || p.problem === "dizzy") && Math.hypot(vx, vz) > 0.15)
+    p.angle = Math.atan2(vx, vz);
   else p.angle = Math.PI / 2;
   // Mood: dirty water, waiting in trouble, a VIP without the tube they expected.
   p.h -=
@@ -337,10 +340,24 @@ function checkDizzy(sim, p, wave) {
       text:
         "💫 " +
         p.name +
-        " is dizzy and staggering for the beach! Stop the waves (1), hand them a tube or help them out (E at the edge).",
+        (sim.venue.ocean
+          ? " is dizzy! Bring a tube or help them ashore."
+          : " is dizzy and staggering for the beach! Stop the waves (1), hand them a tube or help them out (E at the edge)."),
       warning: true,
     });
   }
+}
+
+// The same ring, tow and rest on the sand after a wipeout or a shark scare.
+export function strandBather(sim, p) {
+  p.problem = "cramp";
+  p.under = true;
+  p.crampDone = true;
+  p.actualSpeed = 0;
+  p.surge = 0;
+  sim.rescue = { kind: "cramp", under: true, victim: p.id, victims: [p.id], stage: "stranded" };
+  for (const a of sim.people) if (a.status === "swim") a.actualSpeed = 0;
+  sim.emit("cramp-alarm", { id: p.id, x: p.x, z: p.z, under: true });
 }
 
 // Knocked out by a wave while dizzy: under they go. The cramp's rescue (rescue.mjs): a glowing life ring, a dive, a tow to the beach.
@@ -349,17 +366,10 @@ function goUnder(sim, p, wave) {
     p.dizzy = BATHE.under - 1;
     return;
   }
-  p.problem = "cramp";
-  p.under = true;
-  p.crampDone = true;
-  p.actualSpeed = 0;
-  p.surge = 0;
-  sim.rescue = { kind: "cramp", under: true, victim: p.id, victims: [p.id], stage: "stranded" };
-  for (const a of sim.people) if (a.status === "swim") a.actualSpeed = 0;
+  strandBather(sim, p);
   sim.score -= BATHE.knockout;
   sim.breakStreak("knockout", p);
   sim.stats.knockouts = (sim.stats.knockouts || 0) + 1;
-  sim.emit("cramp-alarm", { id: p.id, x: p.x, z: p.z, under: true });
   sim.emit("knockout", { id: p.id, x: p.x, z: p.z, kind: wave?.kind || "normal" });
   sim.emit("points", { x: p.x, z: p.z, value: -BATHE.knockout });
   sim.incident("knockout", p, { id: p.id, name: p.name });
@@ -693,14 +703,18 @@ export const WaveMachine = {
     if (!w) return "";
     const dizzy = sim.people.find((p) => p.problem === "dizzy" && p.status === "swim");
     if (w.monster !== null)
-      return "🌊 MONSTER WAVE in " + Math.ceil(w.monster) + " · stop the waves (1) or brace!";
+      return (
+        "🌊 MONSTER WAVE in " +
+        Math.ceil(w.monster) +
+        (sim.venue.ocean ? " · brace!" : " · stop the waves (1) or brace!")
+      );
     if (dizzy)
       return (
         "💫 " +
         dizzy.name +
         " is dizzy · " +
         (sim.coach.carry === "fins" ? "hand them the tube" : "help them out (E at the edge)") +
-        " or stop the waves (1)"
+        (sim.venue.ocean ? "" : " or stop the waves (1)")
       );
     if (w.state === "stopped" && w.stoppedFor > BATHE.grace)
       return "🌊 The bathers want waves · start them (1)";
@@ -712,7 +726,7 @@ export const WaveMachine = {
     return {
       icon: "🌊",
       title: "MONSTER WAVE IN " + Math.ceil(w.monster) + "!",
-      task: "Stop the waves (1) · or brace!",
+      task: sim.venue.ocean ? "Hand out tubes" : "Stop the waves (1) · or brace!",
     };
   },
 };

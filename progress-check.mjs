@@ -79,10 +79,10 @@ function playWeek(save, starsEach = 3) {
   return r;
 }
 
-// 1) The ladder: thirteen pools in the creator's order, the arena kept for the finale. Since 16 November 2026 every pool is open
+// 1) The ladder: fourteen pools in the creator's order, the arena kept for the finale. Since 16 November 2026 every pool is open
 // from the first run (the creator: "we have lots, so let's not be too repetitive"): the ladder is the order they are met in.
 {
-  assert.equal(LADDER.length, 13);
+  assert.equal(LADDER.length, 14);
   assert.deepEqual(
     [...LADDER, FINALE_POOL].sort(),
     [...POOL_IDS].sort(),
@@ -93,7 +93,7 @@ function playWeek(save, starsEach = 3) {
   assert.ok(!LADDER.includes(FINALE_POOL));
   assert.deepEqual(openPools(3, 1), LADDER);
   assert.deepEqual(openPools(0, 1), LADDER);
-  assert.equal(openPools(99, 2).length, 13);
+  assert.equal(openPools(99, 2).length, LADDER.length);
   assert.ok(!openPools(12, FINALE_WEEK).includes(FINALE_POOL), "the arena is only the finale in week 4");
   assert.ok(openPools(12, FINALE_WEEK + 1).includes(FINALE_POOL), "and joins the draw after it (endless)");
   const fresh = normalizeWeekSave({});
@@ -192,7 +192,7 @@ function playWeek(save, starsEach = 3) {
     assert.equal(
       mondays.filter((m) => m === "club").length <= 1,
       true,
-      "the Community Pool is one pool of thirteen",
+      "the Community Pool is one pool of fourteen",
     );
     assert.equal(
       save.recent.length,
@@ -464,9 +464,9 @@ function playWeek(save, starsEach = 3) {
   r = playWeek(again, 3);
   assert.ok(r.won && !r.ending && again.finale);
   // (No pool is left to open: a date is its scene, the album and the next week.)
-  const full = normalizeWeekSave({ ladder: 13 });
+  const full = normalizeWeekSave({ ladder: LADDER.length });
   r = playWeek(full, 3);
-  assert.ok(r.won && r.newPool === null && full.ladder === 13);
+  assert.ok(r.won && r.newPool === null && full.ladder === LADDER.length);
 }
 
 // 8) The save from before Phase 2: every pool played stays open (and one more for each week reached), the dates reached go in the
