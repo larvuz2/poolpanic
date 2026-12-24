@@ -209,6 +209,8 @@ const log = (...a) => !quiet && console.error(...a);
         let tg = null;
         if (a.startsWith("v:")) tg = (s2.visitors || []).filter((v) => v.kind === a.slice(2)).sort((u, v) => Math.hypot(u.x - c.x, u.z - c.z) - Math.hypot(v.x - c.x, v.z - c.z))[0];
         else if (a.startsWith("xz:")) { const [x, z] = a.slice(3).split(",").map(Number); tg = { x, z }; }
+        else if (a === "shark") tg = s2.shark;
+        else if (a === "monkey") tg = ((s2.onsen && s2.onsen.monkeys) || []).sort((u, v) => Math.hypot(u.x - c.x, u.z - c.z) - Math.hypot(v.x - c.x, v.z - c.z))[0];
         else if (a === "swim") tg = s2.people.filter((p) => p.status === "swim").sort((u, v) => Math.hypot(u.x - c.x, u.z - c.z) - Math.hypot(v.x - c.x, v.z - c.z))[0];
         else if (a.startsWith("p:")) tg = s2.people.filter((p) => p.type === a.slice(2) || p.vip && a.slice(2) === "vip").sort((u, v) => Math.hypot(u.x - c.x, u.z - c.z) - Math.hypot(v.x - c.x, v.z - c.z))[0];
         if (tg) {
