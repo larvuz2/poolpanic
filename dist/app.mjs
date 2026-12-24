@@ -1,5 +1,5 @@
 import { GAME_NAME, GAME_NAME_UPPER } from "./name.mjs";
-import { LOCKED, supportLine } from "./channel.mjs"; // (first: a Steam build's address is scrubbed before any other module reads it)
+import { LOCKED, coopEnabled, supportLine } from "./channel.mjs"; // (first: a Steam build's address is scrubbed before any other module reads it)
 import { loadProp, CARRY_PROPS } from "./scene/prop-models.mjs";
 import { loadLeakModels, leakDoorTransit } from "./scene/leak-view.mjs";
 import { screenMovement } from "./spatial.mjs";
@@ -5157,6 +5157,7 @@ function bind() {
     sounds: { tick: () => audio.effect?.("ui-hover"), go: () => audio.effect?.("ui-click") },
   });
   $("wk-coop").onclick = () => coopUi.open();
+  $("wk-coop").hidden = !coopEnabled(); // (a Steam build offers PLAY WITH FRIENDS only once its config says co-op is in: channel.mjs)
   // A guest whose crew's host is gone: back to the menu (the shift cannot go on without its host).
   // (and a friend's invite that started the game: straight into their lobby, once the menu is up)
   pendingInvite().then((id) => id && coopUi.join(id));

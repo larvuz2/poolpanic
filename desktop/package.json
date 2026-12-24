@@ -23,7 +23,8 @@
     "steam:ids": "node scripts/steam-ids.mjs",
     "steam:verify": "node scripts/verify-build.mjs",
     "steam:upload-kit": "node scripts/make-upload.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "steam:coop": "node scripts/steam-coop.mjs"
   },
   "dependencies": {
     "steamworks.js": "0.4.0"

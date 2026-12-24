@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 
 export const here = dirname(fileURLToPath(import.meta.url));
 export const desktopDir = join(here, "..");
-export const configFile = join(desktopDir, "steam.config.json");
+// (POOLPANIC_STEAM_CONFIG: another config file, for the checks)
+export const configFile = process.env.POOLPANIC_STEAM_CONFIG || join(desktopDir, "steam.config.json");
 export const TEST_APP_ID = 480; // Valve's own test app (Spacewar)
 
 // Files of the game only a developer uses: a Steam build (the release and the reviewers' variant) leaves them out. Paths are inside dist/.

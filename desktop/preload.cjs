@@ -72,6 +72,8 @@ contextBridge.exposeInMainWorld(
     version: boot.version,
     // Words for the crash dialog ("how to reach support"): dist/channel.mjs `supportLine`.
     support: String(boot.support || ""),
+    // Whether this build offers online co-op (a Steam build only when steam.config.json says so): dist/channel.mjs `coopEnabled`.
+    coop: !!boot.coop,
     steam,
     // Only a tester build can post the game's log (desktop/main.cjs says where to; the page cannot choose).
     tester: !!boot.tester,

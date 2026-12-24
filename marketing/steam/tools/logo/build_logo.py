@@ -43,7 +43,7 @@ UPM = font["head"].unitsPerEm
 CAP = font["OS/2"].sCapHeight
 
 
-def glyph(ch, fs):
+def glyph(ch, fs, part=None):
     """-> dict(full=path d, outer=path d without holes, w=advance px, cx, cy centred at 0,0; h=cap px)"""
     g = GS[CMAP[ord(ch)]]
     s = fs / UPM
@@ -70,6 +70,11 @@ def glyph(ch, fs):
         ys = [p[1] for op, a in c for p in a]
         return min(xs), min(ys), max(xs), max(ys)
 
+    if part:  # '!' split into its bar and its dot
+        ordered = sorted(contours, key=lambda c: box(c)[3] - box(c)[1])
+        dotc, barc = ordered[0], ordered[-1]
+        contours = [barc if part == 'bar' else dotc]
+        db = box(dotc)
     keep = []
     for i, c in enumerate(contours):
         b = box(c)
@@ -86,7 +91,10 @@ def glyph(ch, fs):
         for op, args in c:
             getattr(tp, op)(*args)
     outer = pen2.getCommands()
-    return dict(full=full, outer=outer, w=g.width * s, bw=(x1 - x0) * s, h=CAP * s)
+    out = dict(full=full, outer=outer, w=g.width * s, bw=(x1 - x0) * s, h=CAP * s)
+    if part:
+        out["dot"] = (((db[0] + db[2]) / 2 - cx) * s, (cy - (db[1] + db[3]) / 2) * s, (db[2] - db[0]) / 2 * s)
+    return out
 
 
 class Svg:
@@ -296,7 +304,8 @@ def build(version="A"):
     run = "RUNNING!"
     # per letter (rotation deg, dy px, scale)
     jr = {0: (-4.5, 5, 1.0), 1: (3.5, -9, 1.0), 2: (-3, 4, 1.0), 3: (3.5, -6, 1.0), 4: (-5, 5, 1.0), 5: (2.5, -7, 1.0), 6: (-3.5, 5, 1.0), 7: (7, -6, 1.0)}
-    gl = [glyph(c, FS_RUN) for c in run]
+    gl = [glyph(c, FS_RUN, 'bar' if (version == 'B' and c == '!') else None) for c in run]
+    bang_dot = glyph('!', FS_RUN, 'dot')['dot'] if version == 'B' else None
     adv = [g["w"] * TRACK_RUN for g in gl]
     total = sum(adv[:-1]) + gl[-1]["bw"] * 0.98
     x = -total / 2
@@ -353,11 +362,12 @@ def build(version="A"):
     # (the bar of the font's "!" is cut short in B by drawing the badge over its foot)
     if version == "B":
         g, cx, cy, rot, sc = run_pieces[7]
-        Rb = capR * 0.5
-        bx, by = rot_off(0, 0, rot)
-        # badge sits at the foot of the exclamation mark: the glyph's own dot is covered
-        bxs = cx + math.sin(math.radians(rot)) * -(capR * 0.5 - Rb * 0.9) * -1
-        add(circle_shape(Rb), cx + 4, cy + capR * 0.5 - Rb * 0.78, rot + 4, 1.0, sign_face(Rb))
+        dx, dy, dr = bang_dot
+        Rb = dr * 1.75
+        r_ = math.radians(rot)
+        px = cx + dx * math.cos(r_) - dy * math.sin(r_)
+        py = cy + dx * math.sin(r_) + dy * math.cos(r_)
+        add(circle_shape(Rb), px, py + Rb * 0.12, rot + 4, 1.0, sign_face(Rb))
 
     # ---- splashes: behind everything, at both ends of the lettering ----
     half = run_w / 2

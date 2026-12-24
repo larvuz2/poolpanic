@@ -1,0 +1,5 @@
+canvas: [1,[1024,1024]]
+ok FIRST_SHIFT 8.5s {"k":1.209}
+ok FIRST_STAR 6.9s {"k":0.872}
+ok THREE_STARS 6.5s {"k":0.894}
+ok STREAK_TOP 9.4s {"k":1.322}

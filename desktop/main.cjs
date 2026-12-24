@@ -119,6 +119,16 @@ const SUPPORT = (() => {
     return "";
   }
 })();
+// (Co-op: see below. A tester build or a run from the source always has it; a Steam build only on the config's word.)
+const COOP =
+  !LOCKED ||
+  (() => {
+    try {
+      return JSON.parse(readText(path.join(__dirname, "steam.config.json"))).coop === true;
+    } catch {
+      return false;
+    }
+  })();
 const config = readConfig(path.join(__dirname, "steam.config.json"), SHIPPING ? {} : env);
 const steam = createSteam({ config, log });
 const started = steam.start();
@@ -328,7 +338,9 @@ const trusted = (event) => {
 };
 const on = (channel, handler) =>
   ipcMain.on(channel, (event, ...args) =>
-    trusted(event) ? handler(event, ...args) : (event.returnValue = null),
+    trusted(event) && (COOP || !channel.startsWith("steam:net"))
+      ? handler(event, ...args)
+      : (event.returnValue = null),
   );
 
 on("desktop:boot", (event) => {
@@ -340,6 +352,7 @@ on("desktop:boot", (event) => {
     saves: readSaves(),
     tester: !!TESTER,
     support: SUPPORT,
+    coop: COOP,
   };
 });
 on("desktop:save", (_event, values) => writeSaves(values));
@@ -377,17 +390,23 @@ ipcMain.handle("desktop:report", async (event, text) => {
     clearTimeout(timer);
   }
 });
-// Online co-op over Steam (steam.cjs createNet, the game's dist/steam-net.mjs): the lobby, the invite overlay, the messages.
+// Online co-op over Steam (steam.cjs createNet, the game's dist/steam-net.mjs): the lobby, the invite overlay, the messages. A Steam build has it only
+// when steam.config.json says "coop": true (`npm run steam:coop -- on`): until co-op has been played over real Steam it is not offered, not even to a
+// reviewer, and an invite or +connect_lobby is ignored. Tester builds and a source run always have it.
 const coop = steam.net((type, ...args) => {
   try {
     if (win && !win.isDestroyed()) win.webContents.send("steam:net", type, ...args);
   } catch {}
 });
 // A friend's invite accepted while the game was closed (Steam starts it with +connect_lobby; while it runs, see second-instance).
-let pendingLobby = launchLobby(process.argv);
+let pendingLobby = COOP ? launchLobby(process.argv) : null;
 const handle = (channel, fn) =>
   ipcMain.handle(channel, (event, ...args) =>
-    trusted(event) ? fn(...args) : { ok: false, error: "not the game" },
+    trusted(event)
+      ? !COOP && channel.startsWith("steam:net")
+        ? { ok: false, error: "co-op is not in this build" }
+        : fn(...args)
+      : { ok: false, error: "not the game" },
   );
 handle("steam:net-host", (data) => coop.host(data && typeof data === "object" ? data : {}));
 handle("steam:net-join", (id) =>
@@ -492,7 +511,7 @@ if (started.restart || !app.requestSingleInstanceLock()) {
   app.on("second-instance", (_event, argv) => {
     if (!win) return;
     // (launched again from a friend's invite: join their lobby in the window already open)
-    const id = launchLobby(argv);
+    const id = COOP ? launchLobby(argv) : null;
     if (id) win.webContents.send("steam:net", "join-request", id);
     if (win.isMinimized()) win.restore();
     win.focus();

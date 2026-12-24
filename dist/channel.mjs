@@ -35,3 +35,7 @@ if (LOCKED) {
     if (here && (here.search || here.hash)) globalThis.history?.replaceState(null, "", here.pathname);
   } catch {}
 }
+
+// Online co-op over Steam. The tester builds and the web have it (the creator tests it on two machines); a Steam build (release or reviewers') only when
+// steam.config.json says "coop": true, which the desktop app hands the page as `window.desktop.coop`.
+export const coopEnabled = () => !LOCKED || globalThis.desktop?.coop === true;

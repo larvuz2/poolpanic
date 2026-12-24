@@ -13,7 +13,9 @@ const require = createRequire(import.meta.url);
 const lib = require("../lib.cjs");
 const args = process.argv.slice(2);
 const take = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
-const folder = resolve(args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--to") || "");
+const folder = resolve(
+  args.find((a, i) => !a.startsWith("--") && !["--to", "--dist"].includes(args[i - 1])) || "",
+);
 const review = args.includes("--review");
 const allowNfu = args.includes("--allow-not-for-upload");
 if (!existsSync(folder)) {
@@ -22,7 +24,8 @@ if (!existsSync(folder)) {
   );
   process.exit(2);
 }
-const result = verify(folder, { review, allowNotForUpload: allowNfu });
+const dist = take("--dist") ? resolve(take("--dist")) : undefined;
+const result = verify(folder, { review, allowNotForUpload: allowNfu, ...(dist && { dist }) });
 print(result, { colours: false });
 if (!result.ok) {
   console.error("\nThe packed folder did not pass: no kit was made.");
