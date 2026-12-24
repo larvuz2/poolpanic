@@ -1,300 +1,252 @@
 {
+  "note": "the 15 pool pictures of the day's screen: no HUD, expert, 70 s in, zoom 1.2; crop-pool.py makes the 420x294 WebP",
   "defaults": {
     "level": "expert",
-    "fps": 10,
-    "size": "1920x1080",
+    "fps": 5,
+    "size": "1600x900",
     "warm": 2.5
   },
   "jobs": [
     {
-      "id": "c-g-carl-aq1",
+      "id": "c-p-club",
+      "pool": "club",
+      "seed": 3,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
+      "ranges": [
+        {
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-p-resort",
+      "pool": "resort",
+      "seed": 3,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
+      "ranges": [
+        {
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-p-lagoon",
+      "pool": "lagoon",
+      "seed": 3,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
+      "ranges": [
+        {
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-p-aquatic",
       "pool": "aquatic",
-      "seed": 1,
-      "zoom": 1.4,
-      "ranges": [
-        {
-          "name": "a379",
-          "from": 37.9,
-          "to": 38.2,
-          "still": true
-        },
-        {
-          "name": "b382",
-          "from": 38.2,
-          "to": 38.5,
-          "still": true
-        },
-        {
-          "name": "c385",
-          "from": 38.5,
-          "to": 38.8,
-          "still": true
-        }
-      ],
-      "force": "carl@30",
-      "man": "carl",
-      "level": "hard"
-    },
-    {
-      "id": "c-g-shark6cc",
-      "pool": "beach",
-      "seed": 6,
-      "zoom": 1.5,
-      "ranges": [
-        {
-          "name": "a550",
-          "from": 55,
-          "to": 55.3,
-          "still": true
-        },
-        {
-          "name": "b556",
-          "from": 55.6,
-          "to": 55.9,
-          "still": true
-        },
-        {
-          "name": "c562",
-          "from": 56.2,
-          "to": 56.5,
-          "still": true
-        },
-        {
-          "name": "d577",
-          "from": 57.7,
-          "to": 58,
-          "still": true
-        }
-      ],
+      "seed": 3,
+      "zoom": 1.2,
       "clear": 8,
-      "force": "shark@55",
-      "args": "--coachcam --aim shark"
+      "args": "--nohud",
+      "ranges": [
+        {
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
+          "still": true
+        }
+      ]
     },
     {
-      "id": "c-g-disco6",
+      "id": "c-p-disco",
       "pool": "disco",
-      "seed": 6,
-      "zoom": 1.5,
+      "seed": 3,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
       "ranges": [
         {
-          "name": "a1089",
-          "from": 108.9,
-          "to": 109.2,
-          "still": true
-        },
-        {
-          "name": "b1095",
-          "from": 109.5,
-          "to": 109.8,
-          "still": true
-        },
-        {
-          "name": "c1102",
-          "from": 110.2,
-          "to": 110.5,
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
           "still": true
         }
-      ],
-      "clear": 8
+      ]
     },
     {
-      "id": "c-g-kids2",
+      "id": "c-p-kids",
       "pool": "kids",
-      "seed": 2,
-      "zoom": 1.5,
+      "seed": 3,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
       "ranges": [
         {
-          "name": "a997",
-          "from": 99.7,
-          "to": 100,
-          "still": true
-        },
-        {
-          "name": "b1000",
-          "from": 100,
-          "to": 100.3,
-          "still": true
-        },
-        {
-          "name": "c1005",
-          "from": 100.5,
-          "to": 100.8,
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
           "still": true
         }
-      ],
-      "clear": 8
+      ]
     },
     {
-      "id": "c-g-onsen8",
-      "pool": "onsen",
-      "seed": 8,
-      "zoom": 1.5,
+      "id": "c-p-senior",
+      "pool": "senior",
+      "seed": 3,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
       "ranges": [
         {
-          "name": "a645",
-          "from": 64.5,
-          "to": 64.8,
-          "still": true
-        },
-        {
-          "name": "b655",
-          "from": 65.5,
-          "to": 65.8,
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
           "still": true
         }
-      ],
-      "clear": 8
+      ]
     },
     {
-      "id": "c-g-wave1",
+      "id": "c-p-river",
+      "pool": "river",
+      "seed": 3,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
+      "ranges": [
+        {
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-p-wave",
       "pool": "wave",
-      "seed": 1,
-      "zoom": 1.4,
-      "ranges": [
-        {
-          "name": "a768",
-          "from": 76.8,
-          "to": 77.1,
-          "still": true
-        },
-        {
-          "name": "b772",
-          "from": 77.2,
-          "to": 77.5,
-          "still": true
-        },
-        {
-          "name": "c776",
-          "from": 77.6,
-          "to": 77.9,
-          "still": true
-        }
-      ],
-      "clear": 8
-    },
-    {
-      "id": "c-g-line9",
-      "pool": "club",
-      "seed": 9,
-      "zoom": 1.5,
-      "ranges": [
-        {
-          "name": "a1076",
-          "from": 107.6,
-          "to": 107.9,
-          "still": true
-        },
-        {
-          "name": "b1081",
-          "from": 108.1,
-          "to": 108.4,
-          "still": true
-        }
-      ],
+      "seed": 3,
+      "zoom": 1.2,
       "clear": 8,
-      "line": 14,
-      "edits": [
-        "107.0:const q = s.people.find((p) => p.status === 'queue' && p.type !== 'daredevil'); if (q) s.select(q.id); return 1"
+      "args": "--nohud",
+      "ranges": [
+        {
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
+          "still": true
+        }
       ]
     },
     {
-      "id": "c-g-line13",
-      "pool": "club",
-      "seed": 13,
-      "zoom": 1.5,
+      "id": "c-p-beach",
+      "pool": "beach",
+      "seed": 3,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
       "ranges": [
         {
-          "name": "a1057",
-          "from": 105.7,
-          "to": 106,
-          "still": true
-        },
-        {
-          "name": "b1062",
-          "from": 106.2,
-          "to": 106.5,
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
           "still": true
         }
-      ],
-      "clear": 8,
-      "line": 14,
-      "edits": [
-        "105.2:const q = s.people.find((p) => p.status === 'queue' && p.type !== 'daredevil'); if (q) s.select(q.id); return 1"
       ]
     },
     {
-      "id": "c-g-line16",
-      "pool": "club",
-      "seed": 16,
-      "zoom": 1.5,
+      "id": "c-p-roof",
+      "pool": "roof",
+      "seed": 3,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
       "ranges": [
         {
-          "name": "a771",
-          "from": 77.1,
-          "to": 77.4,
-          "still": true
-        },
-        {
-          "name": "b776",
-          "from": 77.6,
-          "to": 77.9,
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
           "still": true
         }
-      ],
-      "clear": 8,
-      "line": 14,
-      "edits": [
-        "76.6:const q = s.people.find((p) => p.status === 'queue' && p.type !== 'daredevil'); if (q) s.select(q.id); return 1"
       ]
     },
     {
-      "id": "c-g-cruise4",
-      "pool": "cruise",
-      "seed": 4,
-      "zoom": 1.5,
-      "ranges": [
-        {
-          "name": "a880",
-          "from": 88,
-          "to": 88.3,
-          "still": true
-        },
-        {
-          "name": "b886",
-          "from": 88.6,
-          "to": 88.9,
-          "still": true
-        },
-        {
-          "name": "c894",
-          "from": 89.4,
-          "to": 89.7,
-          "still": true
-        }
-      ],
-      "clear": 8
-    },
-    {
-      "id": "c-g-cruise3",
+      "id": "c-p-cruise",
       "pool": "cruise",
       "seed": 3,
-      "zoom": 1.5,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
       "ranges": [
         {
-          "name": "a1022",
-          "from": 102.2,
-          "to": 102.5,
-          "still": true
-        },
-        {
-          "name": "b1029",
-          "from": 102.9,
-          "to": 103.2,
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
           "still": true
         }
-      ],
-      "clear": 8
+      ]
+    },
+    {
+      "id": "c-p-onsen",
+      "pool": "onsen",
+      "seed": 3,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
+      "ranges": [
+        {
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-p-dive",
+      "pool": "dive",
+      "seed": 3,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
+      "ranges": [
+        {
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-p-arena",
+      "pool": "arena",
+      "seed": 3,
+      "zoom": 1.2,
+      "clear": 8,
+      "args": "--nohud",
+      "ranges": [
+        {
+          "name": "p",
+          "from": 70,
+          "to": 70.2,
+          "still": true
+        }
+      ]
     }
   ],
-  "requested": "2026-12-24T06:10:48.514Z"
+  "requested": "2026-12-24T06:20:52.127Z"
 }
