@@ -41,6 +41,15 @@ their candidates), `store-clips-queue.json` (the About clips). Then `fetch-artif
 about 10 s each); when other workflows fill GitHub's runners a run can wait an hour.
 Job fields beyond the trailer's: `man`, `zoom`, `edits`, `args` (e.g. `--coachcam --aim v:karen`).
 
+## What the bot does that a player would (recorded, the same in Node and the page)
+
+* `--clear 8` (the store pictures): the water stays clear (`contamination` held at 8 at most, i.e. clarity 92% or more; the Water Check stays hidden and
+  the water blue). An attentive player does it with chlorine runs; the test bot never does, and by the middle of a shift its pools are green. It is a
+  recorded hack (`hacks.clearWater`, applied before every tick by `bot-run.mjs` and `film.cjs` alike), so the hashes still agree.
+* `--line 14`: guests are sent only in a 5 s burst every 14 s, so a line of four to six waits by the door (the bot sends each at once otherwise).
+* `crampAt = Infinity` for everyone (`hacks.noCramps`): the bot's own rule, as in the balance measurements.
+* `--force kind@s`: an incident called up as the DEV menu does (an input, recorded). `--man carl|leopard`.
+
 ## Coach Cam pictures
 
 `--coachcam` turns the page's Coach Cam on (a mode of the game: the player's own eyes, the HUD on, things are big). The page copies the look

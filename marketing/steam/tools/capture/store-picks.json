@@ -2,15 +2,15 @@
  "note": "the picked frame of each store screenshot (the coordinator's order of 24 December): job id, range, frame of that range (f0000-f0002 are the neighbours). Change a pick and run pick-shots.py again.",
  "picks": [
   {
-   "out": "01-cannonball-carl-in-the-air.jpg",
-   "job": "c-g-carl-aq1",
-   "range": "b382",
+   "out": "01-sharkfin-beach-coach-cam.jpg",
+   "job": "c-z-shark6cc",
+   "range": "b556",
    "frame": 1
   },
   {
-   "out": "02-sharkfin-beach-coach-cam.jpg",
-   "job": "c-g-shark6cc",
-   "range": "b556",
+   "out": "02-the-leak.jpg",
+   "job": "c-leak-aquatic2",
+   "range": "d598",
    "frame": 1
   },
   {
@@ -20,21 +20,21 @@
    "frame": 1
   },
   {
-   "out": "04-the-leak.jpg",
-   "job": "c-leak-aquatic2",
-   "range": "d598",
+   "out": "04-community-pool-the-line.jpg",
+   "job": "c-g-line9",
+   "range": "b1081",
    "frame": 1
   },
   {
-   "out": "05-aqua-disco.jpg",
+   "out": "05-cannonball-carl-in-the-air.jpg",
+   "job": "c-g-carl-aq1",
+   "range": "b382",
+   "frame": 1
+  },
+  {
+   "out": "06-aqua-disco.jpg",
    "job": "c-g-disco6",
    "range": "b1095",
-   "frame": 1
-  },
-  {
-   "out": "06-kids-pool.jpg",
-   "job": "c-f-kids2",
-   "range": "a1164",
    "frame": 1
   },
   {
@@ -45,14 +45,14 @@
   },
   {
    "out": "08-wave-pool-monster-wave.jpg",
-   "job": "c-g-wave1",
-   "range": "b784",
+   "job": "c-g-wave2",
+   "range": "c775",
    "frame": 1
   },
   {
-   "out": "09-community-pool-the-line.jpg",
-   "job": "c-g-line9",
-   "range": "b1081",
+   "out": "09-kids-pool.jpg",
+   "job": "c-f-kids2",
+   "range": "b1168",
    "frame": 1
   },
   {

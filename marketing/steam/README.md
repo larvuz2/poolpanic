@@ -150,14 +150,18 @@ The research behind all this (Steam's documentation and the pages of fifteen com
 Valve compares the page's gameplay screenshots with the build and rejects staged stills tagged as gameplay. The nineteen numbered pictures in
 `shots/` were staged on 4 November (camera and people placed by hand, interface hidden); the game has a new HUD since (stickers, the
 logo top left), carried items, new pools and incidents. **They stay on the site as marketing, never tagged as gameplay.** The gameplay set is
-`shots/gameplay/` (`01`–`10` and `spares/`), made by `tools/capture/` (README there): a bot plays a real free-play shift, the page plays the
-same shift again frame by frame with the game's own camera and HUD (the player's zoom ×1.3 at most), and the picked frame is the picture.
-To make the whole set again after the game or its name changes: `film-remote.sh "<note>" tools/capture/store-queue.json` (the runners), then
-`tools/capture/fetch-artifacts.sh <run id> <dir>` and `tools/capture/pick-shots.py <dir>`; the clips the same way with
-`store-clips-queue.json` and `make-clips.py`.
+`shots/gameplay/` (`01`–`10` in the page's order, and `spares/`), made by `tools/capture/` (README there): a bot plays a real free-play shift
+(Expert, mid-shift, the water kept clear as an attentive player does), the page plays the same shift again frame by frame with the game's own camera
+(the player's zoom, or the Coach Cam, a mode of the game) and its HUD, and the picked frame is the picture. Order: 01 Sharkfin Beach from the water's
+edge (Coach Cam), 02 the leak (hanging from the pipe), 03 Karen in your face (Coach Cam), 04 the Community Pool's waiting line, 05 Cannonball Carl over
+the Aquatic Centre, 06 the Aqua Disco, 07 the hot springs and a monkey, 08 the Wave Pool, 09 the Kids Pool, 10 the cruise ship.
+To make the set again after the game or its name changes: `film-remote.sh "<note>" tools/capture/store-queue.json` (the runners, at most 20 jobs a
+push), then `tools/capture/fetch-artifacts.sh <run id> <dir>` and `tools/capture/pick-shots.py <dir>` (the picks: `store-picks.json`).
+The About clips are windows of the trailer's own chunks (`tools/capture/clips-from-film.py`, `store-clips-film.json`); Marina's clip is the story's own
+pictures, as before. The 15 pool pictures of the day's screen: `store-pools-queue.json`, then `crop-pool.py`.
 
 **The older staged pictures** (all of them show the right characters and venues, none can be tagged as gameplay: low cameras, no HUD, people
 placed): `03` (Karen at the Aquatic Centre), `05` (rooftop selfie), `06` (cruise ship), `07` (monster wave), `09` (the dive), `18` (Lazy River),
 `19` (hot spring), `20` (massage), `21` (Gala) are still true to what the game shows, as art; `01`, `02`, `13`, `15`, `16`, `17` show the coach
 carrying or chasing with the old pose (items now go over his head) and the old Community Pool light; `04` (Gala power cut), `10`, `11`, `14` pre-date
-the venues' later dressing. Captions and the clips may call them "art", never "screenshots".
+the venues' later dressing (judged from a contact sheet only). Captions and the clips may call them "art", never "screenshots".

@@ -19,10 +19,11 @@ else:
 cs = ["-vf", "scale=in_range=auto:out_color_matrix=bt709:out_range=tv,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
 sh("-i", loop, *cs, "-c:v", "libx264", "-crf", "20", "-preset", "slow", "-movflags", "+faststart", "-an", base + ".mp4")
 sh("-i", loop, "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "34", "-an", base + ".webm")
-limit = float(os.environ.get("GIF_MAX", "2.0")) * 1e6
-for gfps, colors in [(15, 128), (12, 112), (10, 96), (10, 64), (8, 64), (8, 48)]:
+limit = float(os.environ.get("GIF_MAX", "2.1")) * 1e6
+# (flat colours: no dithering is smaller and cleaner; fewer frames and colours until it fits)
+for gfps, colors, dither in [(15, 128, "none"), (15, 96, "none"), (12, 96, "none"), (12, 64, "none"), (10, 64, "none"), (10, 48, "none"), (8, 48, "none"), (8, 32, "none")]:
     sh("-i", loop, "-vf", f"fps={gfps},palettegen=max_colors={colors}:stats_mode=diff", base + "-pal.png")
-    sh("-i", loop, "-i", base + "-pal.png", "-lavfi", f"fps={gfps}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle", "-loop", "0", base + ".gif")
+    sh("-i", loop, "-i", base + "-pal.png", "-lavfi", f"fps={gfps}[x];[x][1:v]paletteuse=dither={dither}:diff_mode=rectangle", "-loop", "0", base + ".gif")
     if os.path.getsize(base + ".gif") <= limit:
         break
 for t in (base + "-pal.png", base + "-loop.mp4"):
