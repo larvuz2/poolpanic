@@ -3,6 +3,8 @@
 //   one frame:   node film.cjs run.json --at 44.5 --out shot.png            (T in seconds of the record: tick / 60, the 3 s countdown included)
 //   a sequence:  node film.cjs run.json --from 40 --to 46 --fps 30 --out frames/   (frames/f000.png …, frames/events.json, frames/manifest.json)
 // options: --size 1920x1080  --warm 2.5 (s of unseen frames before the first one: camera, tags, particles settle)
+//          --nohud (only the 3D view: for venue pictures)
+//          --zoom 1.6 (the player's own zoom, as the + key gives it)
 //          --slowmo (keep the game's own sting slow motion and hit-stops; default off, so the motion is even)
 //          --jpg 92 (a JPEG at that quality for stills)  --keep-open  --port 8123
 //          --edit "T:js"  js run in the page at record time T, e.g. a selected guest (see README.md)
@@ -41,7 +43,7 @@ const log = (...a) => !quiet && console.error(...a);
   await new Promise((r) => setTimeout(r, 800));
   const b = await chromium.launch({
     headless: true,
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--hide-scrollbars"],
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--hide-scrollbars", ...(process.env.FILM_ARGS ? process.env.FILM_ARGS.split(" ") : [])],
   });
   const closeAll = async () => {
     if (!flag("keep-open")) {
@@ -76,7 +78,7 @@ const log = (...a) => !quiet && console.error(...a);
         } catch {}
       }, val("quality"));
     const m = run.meta;
-    await p.goto(`http://127.0.0.1:${PORT}/?debug&dev=1&nocine` + (val("query", "")));
+    await p.goto(`http://127.0.0.1:${PORT}/?debug&dev=1&nocine` + (m.man ? "&cannonball=" + m.man : "") + (val("query", "")));
     await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 180000 });
     // START says LOADING while the swimmers and the Community Pool's Harbourside come in behind the menu: a shift started before has the
     // classic stand-ins (balls, the old pool). (The polling is by interval: requestAnimationFrame is held later, not yet.)
@@ -119,7 +121,11 @@ const log = (...a) => !quiet && console.error(...a);
           log: [],
         });
         const orig = {};
-        for (const n of ["setMovement", "tick"]) orig[n] = s[n].bind(s);
+        for (const n of ["setMovement", "clearInput", "tick"]) orig[n] = s[n].bind(s);
+        // The page's own frame sets the walk from its keyboard (zero, in the plant room's own controls) every frame: only this script's
+        // ticks may set it (the record's inputs and what the simulation itself does inside a tick).
+        s.setMovement = (...a) => (rig.allow ? orig.setMovement(...a) : undefined);
+        s.clearInput = (...a) => (rig.allow ? orig.clearInput(...a) : undefined);
         const feed = () => {
           while (rig.next < run.inputs.length && run.inputs[rig.next][0] <= rig.ticks) {
             const [, name, ...args] = run.inputs[rig.next++];
@@ -130,6 +136,14 @@ const log = (...a) => !quiet && console.error(...a);
           }
         };
         rig.doTick = () => {
+          rig.allow = true;
+          try {
+            rig.tickOnce();
+          } finally {
+            rig.allow = false;
+          }
+        };
+        rig.tickOnce = () => {
           if (run.hacks?.noCramps) for (const p of s.people) p.crampAt = Infinity;
           feed();
           while (rig.edits.length && rig.edits[0].tick <= rig.ticks) {
@@ -152,6 +166,10 @@ const log = (...a) => !quiet && console.error(...a);
       [run, { edits, noSlowmo: !flag("slowmo"), dump: Number(val("dump", 0)) }],
     );
     log("rig:", JSON.stringify(info));
+    // --nohud: a clean picture of the venue (the HUD, tags and the countdown hidden; the 3D view only)
+    if (flag("nohud")) await p.addStyleTag({ content: "body * { visibility: hidden !important; } canvas { visibility: visible !important; }" });
+    // the player's own zoom (the + key, Settings' zoom buttons: world.zoomBy), kept for the whole film
+    if (val("zoom")) await p.evaluate((z) => window.__pool.world.zoomBy(z), Number(val("zoom")));
     const seconds = (n) => (n - 0.5) / 60;
     const ffTo = (tick) =>
       p.evaluate(async (tick) => {
@@ -184,6 +202,7 @@ const log = (...a) => !quiet && console.error(...a);
     const ticksPerFrame = 60 / FPS;
     await p.waitForFunction(() => window.__held.length > 0, null, { timeout: 30000, polling: 500 });
     let clock = await p.evaluate(() => performance.now());
+    let window_cdp = null;
     const times = [];
     const stats = { frame: [], shot: [] };
     const files = [];
@@ -213,7 +232,8 @@ const log = (...a) => !quiet && console.error(...a);
         // (CSS transitions of the page run on the real clock: a still waits a moment for them to settle)
         if (single) await p.waitForTimeout(Number(val("settle", 600)));
         const file = fileOf(k);
-        if (/\.jpe?g$/.test(file)) await p.screenshot({ path: file, type: "jpeg", quality: Number(val("jpg", 92)), timeout: 300000 });
+        if (process.env.FILM_CDP) { const r = await (window_cdp ||= await p.context().newCDPSession(p)).send("Page.captureScreenshot", { format: /\.jpe?g$/.test(file) ? "jpeg" : "png", quality: 95, optimizeForSpeed: true, captureBeyondViewport: false }); fs.writeFileSync(file, Buffer.from(r.data, "base64")); }
+        else if (/\.jpe?g$/.test(file)) await p.screenshot({ path: file, type: "jpeg", quality: Number(val("jpg", 92)), timeout: 300000 });
         else await p.screenshot({ path: file, type: "png", timeout: 300000 });
         times.push((Date.now() - t0) / 1000);
         stats.shot.push((Date.now() - t0) / 1000 - stats.frame[stats.frame.length - 1]);

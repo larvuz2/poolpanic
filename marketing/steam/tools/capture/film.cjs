@@ -121,7 +121,11 @@ const log = (...a) => !quiet && console.error(...a);
           log: [],
         });
         const orig = {};
-        for (const n of ["setMovement", "tick"]) orig[n] = s[n].bind(s);
+        for (const n of ["setMovement", "clearInput", "tick"]) orig[n] = s[n].bind(s);
+        // The page's own frame sets the walk from its keyboard (zero, in the plant room's own controls) every frame: only this script's
+        // ticks may set it (the record's inputs and what the simulation itself does inside a tick).
+        s.setMovement = (...a) => (rig.allow ? orig.setMovement(...a) : undefined);
+        s.clearInput = (...a) => (rig.allow ? orig.clearInput(...a) : undefined);
         const feed = () => {
           while (rig.next < run.inputs.length && run.inputs[rig.next][0] <= rig.ticks) {
             const [, name, ...args] = run.inputs[rig.next++];
@@ -132,6 +136,14 @@ const log = (...a) => !quiet && console.error(...a);
           }
         };
         rig.doTick = () => {
+          rig.allow = true;
+          try {
+            rig.tickOnce();
+          } finally {
+            rig.allow = false;
+          }
+        };
+        rig.tickOnce = () => {
           if (run.hacks?.noCramps) for (const p of s.people) p.crampAt = Infinity;
           feed();
           while (rig.edits.length && rig.edits[0].tick <= rig.ticks) {

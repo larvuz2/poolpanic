@@ -57,6 +57,8 @@ jobs:
           key: playwright-1.63.0-${{ runner.os }}
       - name: Install the browser
         run: cd "$PW_DIR" && npx playwright install --with-deps chromium
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Film
         run: node marketing/steam/tools/trailer/film-job.mjs marketing/steam/tools/capture/queue.json "${{ matrix.id }}" "$RUNNER_TEMP/out"
       - name: Chunks

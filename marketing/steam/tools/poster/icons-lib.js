@@ -211,13 +211,16 @@ B.FIRST_SHIFT = async (g) => { // Coach Waters' whistle on its lanyard in front 
   const hr = add(rbox(0.1, 0.46, 0.05, 0.04), toy(COL.navy), 0, 0, 0.16, clock); hr.geometry.translate(0, 0.2, 0); hr.rotation.z = Math.PI / 2; // nine o'clock: hour hand at 9
   add(rbox(0.07, 0.64, 0.05, 0.03), toy(COL.navy), 0, 0, 0.19, clock).geometry.translate(0, 0.28, 0);
   add(ball(0.07), toy(COL.red), 0, 0, 0.22, clock);
-  const wh = grp(g); wh.position.set(0.35, -0.7, 0.6); wh.scale.setScalar(1.3); wh.rotation.z = 0.25;
-  const sm = toy(0xe3eaf2, { r: 0.22, cc: 0.9 });
-  add(new THREE.SphereGeometry(0.3, 36, 24), sm, 0, 0, 0, wh).scale.set(1.3, 1, 0.9);
-  add(rbox(0.62, 0.2, 0.26, 0.09), sm, -0.55, 0.04, 0, wh);
-  add(cyl(0.09, 0.09, 0.3, 24), toy(0x1c2a3a), 0.05, 0.02, 0, wh).rotation.x = Math.PI / 2;
-  add(new THREE.TorusGeometry(0.1, 0.035, 12, 24), sm, 0.38, 0.22, 0, wh);
-  const lan = add(new THREE.TorusGeometry(0.2, 0.04, 12, 40), toy(COL.red, { r: 0.6 }), 0.38, 0.45, 0, wh);
+  const wh = grp(g); wh.position.set(0.55, -0.55, 0.75); wh.scale.setScalar(1.55); wh.rotation.z = 0.12;
+  const sm = toy(0xd5dde8, { r: 0.18, cc: 1 });
+  const ch = add(cyl(0.4, 0.4, 0.36, 48), sm, 0.25, 0, 0, wh); ch.rotation.x = Math.PI / 2;
+  add(cyl(0.43, 0.43, 0.08, 48), toy(0xb4bfcd, { r: 0.2, cc: 1 }), 0.25, 0, 0.19, wh).rotation.x = Math.PI / 2;
+  add(rbox(0.85, 0.3, 0.36, 0.1), sm, -0.4, -0.06, 0, wh);
+  add(rbox(0.5, 0.05, 0.3, 0.02), toy(0x1c2430), -0.02, 0.1, 0, wh); // the slot
+  add(cyl(0.12, 0.12, 0.03, 24), toy(0x1c2430), 0.3, 0.02, 0.24, wh).rotation.x = Math.PI / 2; // the pea hole
+  add(new THREE.TorusGeometry(0.1, 0.035, 10, 24), sm, 0.52, 0.42, 0, wh);
+  const cord = new THREE.CatmullRomCurve3([new V3(0.55, 0.5, 0), new V3(0.75, 0.9, 0), new V3(0.7, 1.5, 0), new V3(0.15, 1.95, 0), new V3(-0.5, 1.7, -0.1)]);
+  add(new THREE.TubeGeometry(cord, 40, 0.045, 10, false), toy(COL.red, { r: 0.5 }), 0, 0, 0, wh);
 };
 B.FIRST_STAR = async (g) => {
   const sp = splash(g, 0.55, 0.5);
@@ -323,16 +326,20 @@ B.STAR_COLLECTOR = async (g) => {
   const star = add(starGeo(0.34, 0.1), gold, -0.55, H + 0.7, 0.3, g); star.rotation.z = 0.3;
 };
 B.POOL_CRAWL = async (g) => {
-  const cols = [0x2f9bff, 0x35c4e6, 0x2f9bff, 0x35c4e6];
-  const pts = [[-1.2, 0, 1.3], [-0.2, 0, 0.7], [-1.0, 0, -0.1], [0.1, 0, -0.5]];
-  pts.forEach((p, i) => add(rbox(0.9, 0.16, 0.9, 0.12), toy(cols[i], { r: 0.2, cc: 1 }), p[0], 0.08, p[2], g).rotation.y = i * 0.35 - 0.4);
-  const all = pts.concat([[1.2, 0, -1.2]]);
-  for (let i = 0; i < all.length - 1; i++) for (let k = 1; k <= 3; k++) { const t = k / 4, a = all[i], b = all[i + 1]; add(ball(0.075), toy(COL.cream, { r: 0.4 }), a[0] + (b[0] - a[0]) * t, 0.1, a[2] + (b[2] - a[2]) * t, g); }
-  const pin = grp(g); pin.position.set(1.2, 0, -1.2); pin.scale.setScalar(1.35);
+  const pool = (x, z, w2, d2, h = 0.3) => {
+    add(rbox(w2 + 0.4, h, d2 + 0.4, 0.1), toy(0xfff1cf, { r: 0.6, cc: 0.1 }), x, h / 2, z, g);
+    add(rbox(w2, h * 0.6, d2, 0.08), toy(0x1fa6f2, { r: 0.1, cc: 1 }), x, h + 0.01, z, g);
+    add(rbox(w2 * 0.96, 0.03, d2 * 0.96, 0.02), toy(0x6fd8ff, { r: 0.1, cc: 1 }), x, h + 0.12, z, g);
+  };
+  pool(-1.45, -1.55, 1.3, 0.95); pool(1.4, -1.6, 1.3, 0.95);
+  pool(0, 0.4, 3.0, 1.9);
+  for (let x = -1.35; x <= 1.35; x += 0.27) add(ball(0.09), toy(Math.round(x / 0.27) % 2 ? 0xe8322e : 0xffffff, { r: 0.4 }), x, 0.46, 0.4, g);
+  add(rbox(3.0, 0.02, 0.03, 0.01), toy(0xffffff), 0, 0.455, 0.4, g);
+  const pin = grp(g); pin.position.set(0.2, 0.42, 0.6); pin.scale.setScalar(1.55);
   add(new THREE.ConeGeometry(0.34, 0.95, 36), toy(COL.red, { r: 0.3, cc: 0.9 }), 0, 0.48, 0, pin).rotation.x = Math.PI;
   add(ball(0.5), toy(COL.red, { r: 0.3, cc: 0.9 }), 0, 1.25, 0, pin);
   add(starGeo(0.3, 0.1), toy(COL.white, { r: 0.3, e: 0xffffff, ei: 0.3 }), 0, 1.27, 0.46, pin);
-  add(new THREE.TorusGeometry(0.2, 0.05, 10, 30), toy(0x072a60, { r: 0.4 }), 0, 0.03, 0, pin).rotation.x = Math.PI / 2;
+  add(new THREE.TorusGeometry(0.36, 0.05, 10, 30), toy(0xd7f4ff, { r: 0.3, a: 0.8 }), 0, 0.03, 0, pin).rotation.x = Math.PI / 2;
 };
 B.GOLD_STANDARD = async (g) => {
   const gold = toy(COL.gold, { r: 0.28, cc: 0.8, e: 0x442200, ei: 0.25 }), blue = toy(0x1f67e0, { r: 0.5, cc: 0.15 });
