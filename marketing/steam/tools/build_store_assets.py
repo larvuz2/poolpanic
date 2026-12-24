@@ -27,8 +27,8 @@ BRAND = os.path.join(STEAM, "brand")
 
 # Faces and heads that must stay clear of the logo, in c1-panic.jpg's own pixels (1840x1056): x0, y0, x1, y1
 PROTECT = [
-    (1125, 255, 1545, 600),  # Coach Waters' face: eyes, brows, moustache (the cap and hands may be overlapped or cropped)
-    (455, 235, 715, 555),    # Carl, mid-cannonball
+    (1140, 265, 1520, 572),  # Coach Waters' face: eyes, brows, moustache (the cap and hands may be overlapped or cropped)
+    (470, 242, 700, 432),    # Carl's head and shoulders, mid-cannonball
     (870, 715, 1070, 860),   # the dog's head
     (0, 700, 245, 940),      # the swimmer with the fish
     (395, 820, 575, 945),    # the swimmer under the splash
@@ -150,7 +150,7 @@ def wide(W, H, logo, frac, kmul_opts=(1.0, 1.06, 1.12, 1.2, 1.3)):
     key = paint_out_lamp(Image.open(os.path.join(ART, "c1-panic.jpg")).convert("RGB"))
     ar = logo.width / logo.height
     lf = letter_frac(logo)
-    passes = [(frac, True), (frac - 0.01, True), (frac - 0.02, True), (frac, False)] + [(frac - d / 100, False) for d in range(1, 16)]
+    passes = [(frac - d / 100, True) for d in range(0, 10)] + [(frac - d / 100, False) for d in range(0, 16)]
     for f, carl_required in passes:
         lw = f * W / lf
         lh = lw / ar

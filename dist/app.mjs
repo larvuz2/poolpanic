@@ -2256,7 +2256,9 @@ function renderQuality() {
     : capped
       ? `Held back after a shift stopped the browser (${gfx.plan.says}).`
       : chosen === "auto"
-        ? "Auto: Standard, lighter on phones and tablets."
+        ? isDesktop()
+          ? "Auto: Standard."
+          : "Auto: Standard, lighter on phones and tablets."
         : chosen === "ultra"
           ? "Ultra draws more pixels than the screen has: for strong graphics cards."
           : "";
@@ -5645,7 +5647,13 @@ try {
     isFullscreen: () =>
       globalThis.desktop?.isFullscreen ? globalThis.desktop.isFullscreen() : !!document.fullscreenElement,
     quit: isDesktop() ? quitGame : null,
-    build: BUILD.commit === "dev" ? "" : "BUILD " + String(BUILD.commit).slice(0, 7).toUpperCase(),
+    build:
+      BUILD.commit === "dev"
+        ? ""
+        : LOCKED
+          ? // (a Steam build says its version, as a game does: v1.0.0 (dbc9580))
+            "v" + (BUILD.version || "1.0.0") + " (" + String(BUILD.commit).slice(0, 7).toLowerCase() + ")"
+          : "BUILD " + String(BUILD.commit).slice(0, 7).toUpperCase(),
   });
   applySettings();
   // A new player's first line under the menu says what the game is; a tip from then on.

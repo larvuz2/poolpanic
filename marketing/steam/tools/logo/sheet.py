@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 ST = os.path.normpath(os.path.join(HERE, "..", ".."))
 BR, OLD = ST + "/brand", os.environ.get("OLD_LOGO", "/tmp/claude-0/-home-user-poolpanic/f9da28c2-d63a-53dc-bbde-2b0f72760653/scratchpad/logo/old.webp")
-A = Image.open(BR + "/logo-master.png"); B = Image.open(BR + "/logo-no-running-b.png")
+A = Image.open(BR + "/logo-master.png"); B = Image.open(BR + "/logo-tight.png")
 ART = Image.open(ST + "/posters/harbour-chaos-hero.jpg").convert("RGB")
 SIZES = [(920, 430), (462, 174), (184, 69), (120, 45)]
 GROUNDS = {"key art": None, "Steam dark": (27, 40, 56), "white": (255, 255, 255)}
@@ -24,7 +24,7 @@ def put(fr, logo, fill=0.80):
     fr.alpha_composite(lg, ((w - lg.width) // 2, (h - lg.height) // 2)); return fr
 
 font = ImageFont.load_default(size=16)
-cols = [("A  sign as the O", A), ("B  sign as the dot", B)]
+cols = [("logo", A), ("logo-tight (no splashes)", B)]
 W = 2 * 940 + 60; rows = []
 for g, col in GROUNDS.items():
     for name, lg in cols:
