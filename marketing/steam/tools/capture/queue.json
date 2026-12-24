@@ -1,242 +1,71 @@
 {
-  "note": "format: marketing/steam/tools/trailer/film-job.mjs (a job = one recorded shift + the ranges of it to film; ids prefixed t- trailer, c- clips)",
+  "note": "finals of the new picks, 1920x1080",
   "defaults": {
-    "level": "hard",
-    "fps": 12,
-    "size": "1280x720",
-    "quality": "low",
-    "warm": 1.5
+    "level": "expert",
+    "fps": 10,
+    "size": "1920x1080",
+    "warm": 2.5
   },
   "jobs": [
     {
-      "pool": "club",
+      "id": "c-f-karen-sen3cc",
+      "pool": "senior",
       "seed": 3,
-      "id": "t-club3",
+      "force": "karen@70",
+      "args": "--coachcam --aim v:karen",
       "ranges": [
         {
-          "name": "dog",
-          "from": 24.9,
-          "to": 28.066666666666666
+          "name": "a770",
+          "from": 77,
+          "to": 77.3,
+          "still": true
         },
         {
-          "name": "slip",
-          "from": 43.6,
-          "to": 45.93333333333334
-        },
-        {
-          "name": "tummy",
-          "from": 48,
-          "to": 51.166666666666664
+          "name": "b778",
+          "from": 77.8,
+          "to": 78.1,
+          "still": true
         }
       ],
-      "cams": {
-        "dog": {
-          "hud": false,
-          "segs": [
-            {
-              "t0": 25.2,
-              "t1": 27.7,
-              "subject": "dog",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 2.4,
-                "h": 0.5,
-                "az": 35,
-                "look": 0.45,
-                "fov": 45,
-                "side": 0
-              },
-              "b": {
-                "d": 3.2,
-                "h": 0.5,
-                "az": 35,
-                "look": 0.45,
-                "fov": 45,
-                "side": 0
-              }
-            }
-          ]
-        },
-        "slip": {
-          "hud": false,
-          "segs": [
-            {
-              "t0": 43.9,
-              "t1": 44.4,
-              "subject": "coach",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 3,
-                "h": 0.7,
-                "az": 25,
-                "look": 0.8,
-                "fov": 42,
-                "side": 0
-              },
-              "b": {
-                "d": 3,
-                "h": 0.7,
-                "az": 25,
-                "look": 0.8,
-                "fov": 42,
-                "side": 0
-              }
-            },
-            {
-              "t0": 44.4,
-              "t1": 45.56666666666666,
-              "subject": "coach",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 3.2,
-                "h": 0.8,
-                "az": 0,
-                "look": 0.7,
-                "fov": 42,
-                "side": 0
-              },
-              "b": {
-                "d": 2.7,
-                "h": 0.8,
-                "az": 0,
-                "look": 0.7,
-                "fov": 42,
-                "side": 0
-              }
-            }
-          ]
-        },
-        "tummy": {
-          "hud": false,
-          "segs": [
-            {
-              "t0": 48.3,
-              "t1": 49.55,
-              "subject": "person:8",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 2.4,
-                "h": 1.3,
-                "az": 20,
-                "look": 1.2,
-                "fov": 36,
-                "side": 0
-              },
-              "b": {
-                "d": 2.4,
-                "h": 1.3,
-                "az": 20,
-                "look": 1.2,
-                "fov": 36,
-                "side": 0
-              }
-            },
-            {
-              "t0": 49.55,
-              "t1": 50.8,
-              "subject": "person:8",
-              "rel": false,
-              "ease": true,
-              "a": {
-                "d": 3.2,
-                "h": 1.2,
-                "az": -70,
-                "look": 1,
-                "fov": 38,
-                "side": 0
-              },
-              "b": {
-                "d": 3.2,
-                "h": 1.2,
-                "az": -70,
-                "look": 1,
-                "fov": 38,
-                "side": 0
-              }
-            }
-          ]
-        }
-      }
+      "zoom": 1.3
     },
     {
-      "pool": "dive",
-      "seed": 4,
-      "id": "t-dive",
+      "id": "c-f-shark6cc",
+      "pool": "beach",
+      "seed": 6,
+      "force": "shark@60",
+      "args": "--coachcam --aim shark",
       "ranges": [
         {
-          "name": "carl-run",
-          "from": 66.9,
-          "to": 68.81666666666668
+          "name": "a606",
+          "from": 60.6,
+          "to": 60.9,
+          "still": true
         },
         {
-          "name": "carl-splash",
-          "from": 68.9,
-          "to": 70.81666666666668
+          "name": "b620",
+          "from": 62,
+          "to": 62.3,
+          "still": true
         }
       ],
-      "cams": {
-        "carl-run": {
-          "hud": false,
-          "segs": [
-            {
-              "t0": 67.2,
-              "t1": 68.45,
-              "subject": "person:9",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 2.4,
-                "h": 0.7,
-                "az": 180,
-                "look": 1,
-                "fov": 45,
-                "side": 0
-              },
-              "b": {
-                "d": 3.4,
-                "h": 1.3,
-                "az": 180,
-                "look": 1,
-                "fov": 45,
-                "side": 0
-              }
-            }
-          ]
-        },
-        "carl-splash": {
-          "hud": false,
-          "segs": [
-            {
-              "t0": 69.2,
-              "t1": 70.45,
-              "subject": "pt:3.445,-4.31",
-              "rel": false,
-              "ease": true,
-              "a": {
-                "d": 3,
-                "h": 0.3,
-                "az": -90,
-                "look": 1,
-                "fov": 55,
-                "side": 0
-              },
-              "b": {
-                "d": 3.4,
-                "h": 0.3,
-                "az": -90,
-                "look": 1,
-                "fov": 55,
-                "side": 0
-              }
-            }
-          ]
+      "zoom": 1.3
+    },
+    {
+      "id": "c-f-onsen8cc",
+      "pool": "onsen",
+      "seed": 8,
+      "args": "--coachcam --aim monkey",
+      "ranges": [
+        {
+          "name": "a622",
+          "from": 62.2,
+          "to": 62.5,
+          "still": true
         }
-      }
+      ],
+      "zoom": 1.3
     }
   ],
-  "requested": "2026-12-24T05:20:19.158Z"
+  "requested": "2026-12-24T05:24:50.114Z"
 }
