@@ -6902,8 +6902,9 @@ body.calm .grain {
      with the box taken out again, 24 December 2026, the streak card was cut at its right edge) */
   box-sizing: content-box;
   left: calc(var(--edge) - 24px);
-  top: 100px;
-  padding: 12px 16px 0 24px;
+  /* (and over the first card, room for its NEW flag, which stands 15 px over the card's edge) */
+  top: 84px;
+  padding: 28px 16px 0 24px;
   bottom: 112px;
   width: calc(min(22vw, 300px) - var(--edge) - 10px);
   min-width: 170px;
