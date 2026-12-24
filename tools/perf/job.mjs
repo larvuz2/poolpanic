@@ -14,7 +14,9 @@ const ROOT = resolve(HERE, "../..");
 const A = process.argv.slice(2);
 const cmd = A[0];
 const val = (n, d) => (A.indexOf("--" + n) >= 0 ? A[A.indexOf("--" + n) + 1] : d);
-const queue = JSON.parse(readFileSync(resolve(val("queue", join(ROOT, "tools/perf/queue.json"))), "utf8"));
+const queue0 = JSON.parse(readFileSync(resolve(val("queue", join(ROOT, "tools/perf/queue.json"))), "utf8"));
+// (--section mac: the queue's `mac` part, the real-card jobs of perf.yml: its own defaults and jobs, the same base)
+const queue = val("section") ? { ...queue0, ...queue0[val("section")], defaults: queue0[val("section")].defaults, jobs: queue0[val("section")].jobs } : queue0;
 const work = resolve(val("work", "/tmp/perf-trees"));
 const sh = (c, args, cwd = ROOT) => execFileSync(c, args, { cwd, stdio: ["ignore", "inherit", "inherit"] });
 
@@ -94,6 +96,7 @@ async function measure() {
 }
 // what the table needs of a summary (the rest stays in the run's own files)
 export function slim(S) {
+  if (S.kind === "real") return { ...S, series: undefined, loafs: S.loafs.slice(0, 5) };
   return {
     script: S.script,
     frames: S.frames,

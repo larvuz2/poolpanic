@@ -51,6 +51,26 @@ const jobs = order.map((pool) => {
   cases.push({ id: `${pool}-natural`, pool, from: 0, to: 45 });
   return { id: pool, runs, cases };
 });
+if (A.includes("--mac")) {
+  // the real-card set (perf.yml, macos-15): a shift of 70 s at 1280 x 720 in real time with the incidents one after another
+  const m = (id, pool, force) => ({ id, runs: ["base", "patch", "patch", "base"], cases: [{ id: `${id}-real`, pool, force }] });
+  const q0 = JSON.parse(readFileSync(join(HERE, "queue.json"), "utf8"));
+  q0.mac = {
+    defaults: { level: "hard", seed: 7, size: "1280x720", real: true, from: 0, to: 70 },
+    jobs: [
+      m("onsen", "onsen", "monkey@8,dog@20,fish@32,karen@44"),
+      m("club", "club", "dog@12,fish@26,carl@40,karen@54"),
+      m("beach", "beach", "shark@10,dog@24,fish@38,karen@52"),
+      m("aquatic", "aquatic", "leak@10,dog@45"),
+      m("disco", "disco", "dog@12,influencer@26,fish@40"),
+      m("roof", "roof", "dog@12,karen@28,fish@44,cramp@56"),
+    ],
+  };
+  if (A.includes("--no-linux")) q0.jobs = [];
+  writeFileSync(join(HERE, "queue.json"), JSON.stringify(q0, null, 2) + "\n");
+  console.log("mac:", q0.mac.jobs.map((x) => x.id).join(" "), "| linux jobs:", q0.jobs.length);
+  process.exit(0);
+}
 const q = JSON.parse(readFileSync(join(HERE, "queue.json"), "utf8"));
 q.jobs = jobs;
 writeFileSync(join(HERE, "queue.json"), JSON.stringify(q, null, 2) + "\n");

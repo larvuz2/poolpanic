@@ -1,7 +1,7 @@
 {
   "note": "what perf.yml measures: a push that changes this file starts it (tools/perf/perf-remote.sh sets base and requested, and sends tools/perf/patch.diff)",
   "base": "c7f18bc157c2f9834736d7e6c5d285248d1daa04",
-  "requested": "2026-12-24T06:48:30.643Z",
+  "requested": "2026-12-24T07:16:06.327Z",
   "defaults": {
     "level": "hard",
     "seed": 7,
@@ -10,423 +10,113 @@
     "settle": 4,
     "quality": "low"
   },
-  "jobs": [
-    {
-      "id": "onsen",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "onsen-natural",
-          "pool": "onsen",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "onsen-monkey",
-          "pool": "onsen",
-          "force": "monkey@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "onsen-dog",
-          "pool": "onsen",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "onsen-fish",
-          "pool": "onsen",
-          "force": "fish@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "onsen-karen",
-          "pool": "onsen",
-          "force": "karen@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
+  "jobs": [],
+  "mac": {
+    "defaults": {
+      "level": "hard",
+      "seed": 7,
+      "size": "1280x720",
+      "real": true,
+      "from": 0,
+      "to": 70
     },
-    {
-      "id": "club",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "club-natural",
-          "pool": "club",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "club-dog",
-          "pool": "club",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "resort",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "resort-natural",
-          "pool": "resort",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "resort-dog",
-          "pool": "resort",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "lagoon",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "lagoon-natural",
-          "pool": "lagoon",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "lagoon-dog",
-          "pool": "lagoon",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "aquatic",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "aquatic-natural",
-          "pool": "aquatic",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "aquatic-dog",
-          "pool": "aquatic",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "disco",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "disco-natural",
-          "pool": "disco",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "disco-dog",
-          "pool": "disco",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "kids",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "kids-natural",
-          "pool": "kids",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "kids-dog",
-          "pool": "kids",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "senior",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "senior-natural",
-          "pool": "senior",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "senior-dog",
-          "pool": "senior",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "river",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "river-natural",
-          "pool": "river",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "river-dog",
-          "pool": "river",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "wave",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "wave-natural",
-          "pool": "wave",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "wave-dog",
-          "pool": "wave",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "beach",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "beach-natural",
-          "pool": "beach",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "beach-dog",
-          "pool": "beach",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "roof",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "roof-natural",
-          "pool": "roof",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "roof-dog",
-          "pool": "roof",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "cruise",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "cruise-natural",
-          "pool": "cruise",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "cruise-dog",
-          "pool": "cruise",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "dive",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "dive-natural",
-          "pool": "dive",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "dive-dog",
-          "pool": "dive",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    },
-    {
-      "id": "arena",
-      "runs": [
-        "base",
-        "patch"
-      ],
-      "cases": [
-        {
-          "id": "arena-natural",
-          "pool": "arena",
-          "from": 4,
-          "to": 17,
-          "ff": true,
-          "settle": 3
-        },
-        {
-          "id": "arena-dog",
-          "pool": "arena",
-          "force": "dog@10",
-          "from": 8,
-          "to": 19,
-          "ff": true,
-          "settle": 3
-        }
-      ]
-    }
-  ]
+    "jobs": [
+      {
+        "id": "onsen",
+        "runs": [
+          "base",
+          "patch",
+          "patch",
+          "base"
+        ],
+        "cases": [
+          {
+            "id": "onsen-real",
+            "pool": "onsen",
+            "force": "monkey@8,dog@20,fish@32,karen@44"
+          }
+        ]
+      },
+      {
+        "id": "club",
+        "runs": [
+          "base",
+          "patch",
+          "patch",
+          "base"
+        ],
+        "cases": [
+          {
+            "id": "club-real",
+            "pool": "club",
+            "force": "dog@12,fish@26,carl@40,karen@54"
+          }
+        ]
+      },
+      {
+        "id": "beach",
+        "runs": [
+          "base",
+          "patch",
+          "patch",
+          "base"
+        ],
+        "cases": [
+          {
+            "id": "beach-real",
+            "pool": "beach",
+            "force": "shark@10,dog@24,fish@38,karen@52"
+          }
+        ]
+      },
+      {
+        "id": "aquatic",
+        "runs": [
+          "base",
+          "patch",
+          "patch",
+          "base"
+        ],
+        "cases": [
+          {
+            "id": "aquatic-real",
+            "pool": "aquatic",
+            "force": "leak@10,dog@45"
+          }
+        ]
+      },
+      {
+        "id": "disco",
+        "runs": [
+          "base",
+          "patch",
+          "patch",
+          "base"
+        ],
+        "cases": [
+          {
+            "id": "disco-real",
+            "pool": "disco",
+            "force": "dog@12,influencer@26,fish@40"
+          }
+        ]
+      },
+      {
+        "id": "roof",
+        "runs": [
+          "base",
+          "patch",
+          "patch",
+          "base"
+        ],
+        "cases": [
+          {
+            "id": "roof-real",
+            "pool": "roof",
+            "force": "dog@12,karen@28,fish@44,cramp@56"
+          }
+        ]
+      }
+    ]
+  }
 }
