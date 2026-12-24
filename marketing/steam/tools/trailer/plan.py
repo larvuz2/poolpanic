@@ -16,7 +16,7 @@ def cine(t0, t1, c0, c1): return {"hud": False, "segs": [{"t0": t0, "t1": t1, "c
 jobs = [
   {"id": "t-club3", "pool": "club", "seed": 3},
   {"id": "t-poo", "pool": "club", "seed": 3, "bot": "glow", "env": {"POO": "1", "GLOW": "0"}},
-  {"id": "t-glow", "pool": "club", "level": "expert", "seed": 3, "bot": "glow", "env": {"GLOW": "1", "GLOW_FROM": "72", "GLOW_BLOCK": "48-72"}, "zoom": 1.7},
+  {"id": "t-glow", "pool": "club", "level": "expert", "seed": 3, "bot": "glow", "env": {"GLOW": "1", "GLOW_FROM": "72", "GLOW_BLOCK": "48-72"}},
   {"id": "t-end", "pool": "club", "level": "expert", "seed": 3, "bot": "glow", "env": {"GLOW": "1", "GLOW_FROM": "72", "GLOW_BLOCK": "48-72"}},
   {"id": "t-resort", "pool": "resort", "seed": 6},
   {"id": "t-dive", "pool": "dive", "seed": 4},
@@ -55,7 +55,7 @@ card("rules"); card("r1")
 shot("sprint", "t-resort", 24.55, 4, cam(seg(0, 0.7, "coach", 4.6, 1.0, 180, 0.8, 38, d2=4.0), seg(0.7, D(4), "coach", 3.2, 0.5, 0, 0.8, 42, d2=2.4, fov2=38, rel=True)))
 shot("slip", "t-club3", 43.9, 4, cam(seg(0, 0.5, "coach", 3.0, 0.7, 25, 0.8, 42, rel=True), seg(0.5, D(4), "coach", 3.2, 0.8, 0, 0.7, 42, d2=2.7, rel=True)), extra=2.0)
 # the core of the game, late in an Expert shift: a line of four, one picked, the places glow, the guest walks
-shot("glow", "t-glow", 71.4, 6)
+shot("glow", "t-glow", 71.2, 6, cam(seg(0, D(6), "queue+pt:0,-3", 10, 8, -90, 0, 36, d2=9), hud=True))
 card("r2")
 # 2 NO DIVING: Carl from behind, then from the water looking up, then the splash (one continuous 2.5 s of the shift)
 shot("carl", "t-dive", 67.5, 6, cam(seg(0, D(2), "person:9", 2.4, 0.7, 180, 1.0, 45, d2=3.4, h2=1.3, rel=True), seg(D(2), D(4), "pt:3.445,-4.31", 3.5, 0.25, -100, 1.6, 60), seg(D(4), D(6), "pt:3.445,-4.31", 3.0, 0.3, -90, 1.0, 55, d2=3.4)), extra=2.0)
@@ -81,7 +81,7 @@ for pool, (c0, c1) in [("cruise", (1.9, 2.7)), ("roof", (3.6, 4.4)), ("onsen", (
     shot("pool-" + pool, "t-cine-" + pool, 70.0, 2, cine(0, D(2), c0, c1))
 shot("swing", "t-aq", 12.9, 3)
 shot("hammer", "t-aq", 23.0, 3)
-shot("streak", "t-glow", 90.0, 4)
+shot("streak", "t-glow", 90.0, 4, cam(seg(0, D(4), "coach", 9, 6.5, -90, 0.3, 36, d2=7.5), hud=True))
 card("guard")
 shot("blackout", "t-outage", 46.6, 6)
 shot("freak", "t-outage", 49.9, 3, cam(seg(0, D(3), "coach", 2.6, 1.4, 0, 1.4, 36, d2=2.0, rel=True)))

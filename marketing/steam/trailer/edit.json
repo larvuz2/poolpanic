@@ -106,8 +106,7 @@
     "GLOW": "1",
     "GLOW_FROM": "72",
     "GLOW_BLOCK": "48-72"
-   },
-   "zoom": 1.7
+   }
   },
   {
    "id": "t-end",
@@ -410,7 +409,36 @@
    "beat": 18,
    "beats": 6,
    "job": "t-glow",
-   "rec": 71.4
+   "rec": 71.2,
+   "cam": {
+    "hud": true,
+    "clear": true,
+    "segs": [
+     {
+      "t0": 0,
+      "t1": 2.5,
+      "subject": "queue+pt:0,-3",
+      "rel": false,
+      "ease": true,
+      "a": {
+       "d": 10,
+       "h": 8,
+       "az": -90,
+       "look": 0,
+       "fov": 36,
+       "side": 0
+      },
+      "b": {
+       "d": 9,
+       "h": 8,
+       "az": -90,
+       "look": 0,
+       "fov": 36,
+       "side": 0
+      }
+     }
+    ]
+   }
   },
   {
    "type": "card",
@@ -1195,7 +1223,36 @@
    "beat": 96,
    "beats": 4,
    "job": "t-glow",
-   "rec": 90.0
+   "rec": 90.0,
+   "cam": {
+    "hud": true,
+    "clear": true,
+    "segs": [
+     {
+      "t0": 0,
+      "t1": 1.6666666666666667,
+      "subject": "coach",
+      "rel": false,
+      "ease": true,
+      "a": {
+       "d": 9,
+       "h": 6.5,
+       "az": -90,
+       "look": 0.3,
+       "fov": 36,
+       "side": 0
+      },
+      "b": {
+       "d": 7.5,
+       "h": 6.5,
+       "az": -90,
+       "look": 0.3,
+       "fov": 36,
+       "side": 0
+      }
+     }
+    ]
+   }
   },
   {
    "type": "card",
