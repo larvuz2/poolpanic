@@ -1,23 +1,321 @@
 {
-  "name": "No Running! gameplay trailer",
-  "bpm": 144,
-  "fps": 60,
-  "size": [1920, 1080],
-  "musicStartBeat": 10,
-  "totalBeats": 132,
-  "cards": [
-    { "id": "rules", "text": "POOL RULES", "beats": 2, "style": "y" },
-    { "id": "r1", "num": "1", "text": "NO RUNNING", "beats": 2 },
-    { "id": "r2", "num": "2", "text": "NO DIVING", "beats": 2 },
-    { "id": "r3", "num": "3", "text": "NO DOGS", "beats": 2 },
-    { "id": "r4", "num": "4", "text": "NO FISHING", "beats": 2 },
-    { "id": "r5", "num": "5", "text": "KEEP IT CLEAN", "beats": 2 },
-    { "id": "r6", "num": "6", "text": "BE POLITE TO STAFF", "beats": 2, "style": "big" },
-    { "id": "r7", "num": "7", "text": "NO SHARKS", "beats": 2 },
-    { "id": "pools", "num": "15", "text": "POOLS", "beats": 2, "style": "t2" },
-    { "id": "guard", "num": "1", "text": "LIFEGUARD", "beats": 2, "style": "t2" },
-    { "id": "date", "text": "…AND A DATE ON SUNDAY", "beats": 4, "style": "y big" }
-  ],
-  "shots": {},
-  "timeline": []
+ "name": "No Running! gameplay trailer",
+ "bpm": 144,
+ "fps": 60,
+ "size": [
+  1920,
+  1080
+ ],
+ "musicStartBeat": 10,
+ "totalBeats": 132,
+ "cards": [
+  {
+   "id": "rules",
+   "text": "POOL RULES",
+   "beats": 2,
+   "style": "y"
+  },
+  {
+   "id": "r1",
+   "num": "1",
+   "text": "NO RUNNING",
+   "beats": 2
+  },
+  {
+   "id": "r2",
+   "num": "2",
+   "text": "NO DIVING",
+   "beats": 2
+  },
+  {
+   "id": "r3",
+   "num": "3",
+   "text": "NO DOGS",
+   "beats": 2
+  },
+  {
+   "id": "r4",
+   "num": "4",
+   "text": "NO FISHING",
+   "beats": 2
+  },
+  {
+   "id": "r5",
+   "num": "5",
+   "text": "KEEP IT CLEAN",
+   "beats": 2
+  },
+  {
+   "id": "r6",
+   "num": "6",
+   "text": "BE POLITE TO STAFF",
+   "beats": 2,
+   "style": "big"
+  },
+  {
+   "id": "r7",
+   "num": "7",
+   "text": "NO SHARKS",
+   "beats": 2
+  },
+  {
+   "id": "pools",
+   "num": "15",
+   "text": "POOLS",
+   "beats": 2,
+   "style": "t2"
+  },
+  {
+   "id": "guard",
+   "num": "1",
+   "text": "LIFEGUARD",
+   "beats": 2,
+   "style": "t2"
+  },
+  {
+   "id": "date",
+   "text": "…AND A DATE ON SUNDAY",
+   "beats": 4,
+   "style": "y big"
+  }
+ ],
+ "shots": {},
+ "timeline": [],
+ "jobs": [
+  {
+   "id": "t-club3",
+   "pool": "club",
+   "seed": 3,
+   "cand": {
+    "calm": [
+     5,
+     14
+    ],
+    "dogfins": [
+     23,
+     31
+    ],
+    "slip": [
+     41,
+     46
+    ],
+    "poo": [
+     46,
+     53
+    ]
+   }
+  },
+  {
+   "id": "t-carl",
+   "pool": "club",
+   "seed": 3,
+   "force": "carl@8",
+   "cand": {
+    "carl": [
+     8,
+     24
+    ]
+   }
+  },
+  {
+   "id": "t-fish",
+   "pool": "club",
+   "seed": 3,
+   "force": "fish@8",
+   "cand": {
+    "fish": [
+     8,
+     24
+    ]
+   }
+  },
+  {
+   "id": "t-karen",
+   "pool": "club",
+   "seed": 3,
+   "force": "karen@8",
+   "cand": {
+    "karen": [
+     8,
+     26
+    ]
+   }
+  },
+  {
+   "id": "t-outage",
+   "pool": "club",
+   "seed": 3,
+   "force": "outage@8",
+   "cand": {
+    "outage": [
+     8,
+     32
+    ]
+   }
+  },
+  {
+   "id": "t-dive",
+   "pool": "dive",
+   "seed": 4,
+   "cand": {
+    "fail": [
+     26,
+     31
+    ],
+    "cannon": [
+     66,
+     71
+    ]
+   }
+  },
+  {
+   "id": "t-beach",
+   "pool": "beach",
+   "seed": 4,
+   "force": "shark@8",
+   "cand": {
+    "shark": [
+     8,
+     30
+    ]
+   }
+  },
+  {
+   "id": "t-aq",
+   "pool": "aquatic",
+   "seed": 4,
+   "force": "leak@8",
+   "cand": {
+    "leak": [
+     8,
+     30
+    ]
+   }
+  },
+  {
+   "id": "t-resort",
+   "pool": "resort",
+   "seed": 6,
+   "cand": {
+    "sprint": [
+     22,
+     28
+    ],
+    "park": [
+     40,
+     46
+    ]
+   }
+  },
+  {
+   "id": "t-cruise",
+   "pool": "cruise",
+   "seed": 6,
+   "cand": {
+    "p": [
+     13,
+     20
+    ]
+   }
+  },
+  {
+   "id": "t-roof",
+   "pool": "roof",
+   "seed": 6,
+   "cand": {
+    "p": [
+     24,
+     31
+    ]
+   }
+  },
+  {
+   "id": "t-onsen",
+   "pool": "onsen",
+   "seed": 6,
+   "cand": {
+    "p": [
+     18,
+     25
+    ]
+   }
+  },
+  {
+   "id": "t-wave",
+   "pool": "wave",
+   "seed": 6,
+   "cand": {
+    "p": [
+     27,
+     36
+    ]
+   }
+  },
+  {
+   "id": "t-river",
+   "pool": "river",
+   "seed": 6,
+   "cand": {
+    "p": [
+     28,
+     36
+    ]
+   }
+  },
+  {
+   "id": "t-disco",
+   "pool": "disco",
+   "seed": 6,
+   "cand": {
+    "p": [
+     36,
+     44
+    ]
+   }
+  },
+  {
+   "id": "t-kids",
+   "pool": "kids",
+   "seed": 6,
+   "cand": {
+    "p": [
+     20,
+     27
+    ]
+   }
+  },
+  {
+   "id": "t-senior",
+   "pool": "senior",
+   "seed": 6,
+   "cand": {
+    "p": [
+     23,
+     30
+    ]
+   }
+  },
+  {
+   "id": "t-arena",
+   "pool": "arena",
+   "seed": 6,
+   "cand": {
+    "p": [
+     23,
+     30
+    ]
+   }
+  },
+  {
+   "id": "t-lagoon",
+   "pool": "lagoon",
+   "seed": 6,
+   "cand": {
+    "p": [
+     48,
+     55
+    ]
+   }
+  }
+ ]
 }

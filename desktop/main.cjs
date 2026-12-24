@@ -36,7 +36,10 @@ const GAME_ROOT = fs.existsSync(path.join(bundled, "index.html"))
 // Which build this is (lib.cjs): what prepare-game.mjs stamped into the game's version.mjs. A Steam build (the release, or the reviewers' variant)
 // is LOCKED: no developer tools, no address switches, no tester mode, no environment overrides. A locked build marked "not for upload" (our own
 // tests: CI's smoke test) is the same game with the test hooks left in, and is never sent to Valve. SHIPPING is a locked build that may be.
-const BUILD = lib.parseBuild(readText(path.join(GAME_ROOT, "version.mjs"))) || { context: "local" };
+// (A packaged app whose stamp cannot be read is a Steam build that was damaged: it is treated as locked, never as a developer's.)
+const BUILD = lib.parseBuild(readText(path.join(GAME_ROOT, "version.mjs"))) || {
+  context: app.isPackaged ? "steam" : "local",
+};
 const LOCKED = lib.isLocked(BUILD);
 const SHIPPING = lib.isShipping(BUILD);
 // The game's name, as one setting (dist/name.mjs; `node tools/set-name.mjs "New Name"`).
@@ -174,20 +177,14 @@ protocol.registerSchemesAsPrivileged([
 // ---- the progress mirror -----------------------------------------------------------------------------------------------------
 // The file, or the one before it when the file is damaged (a crash or a full disk in the middle of a write leaves one or the other whole).
 function readSaves() {
-  for (const file of [SAVES, SAVES_PREVIOUS]) {
-    try {
-      const saved = lib.readSaveFile(fs.readFileSync(file, "utf8"));
-      if (saved) {
-        if (file !== SAVES) log("The progress file could not be read: using the one before it");
-        return saved.keys;
-      }
-    } catch {}
-  }
-  if (fs.existsSync(SAVES))
+  const picked = lib.pickSaves([SAVES, SAVES_PREVIOUS], (file) => fs.readFileSync(file, "utf8"));
+  if (picked?.older)
+    log("The progress file could not be read: using the one before it, only for what is missing");
+  if (!picked && fs.existsSync(SAVES))
     log(
       "The progress file could not be read and there is no earlier one: starting from the browser's own storage",
     );
-  return null;
+  return picked;
 }
 // Written whole to a temporary file and renamed over the old one, with the one before kept beside it, so a crash or a power
 // cut in the middle leaves a good file.
@@ -259,6 +256,9 @@ function createWindow() {
   });
   if (state.maximized) win.maximize();
   win.once("ready-to-show", () => win.show());
+  // (the page's Settings shows full screen as it is, also when F11 or Alt+Enter changed it)
+  for (const event of ["enter-full-screen", "leave-full-screen"])
+    win.on(event, () => win?.webContents?.send("desktop:fullscreen-changed", win.isFullScreen()));
   win.on("resize", debounce(rememberWindow, 400));
   win.on("move", debounce(rememberWindow, 400));
   win.on("close", rememberWindow);
@@ -349,7 +349,10 @@ on("desktop:boot", (event) => {
     platform: process.platform,
     steam: steam.status(),
     saveKeys: lib.SAVE_KEYS,
-    saves: readSaves(),
+    ...(() => {
+      const picked = readSaves();
+      return { saves: picked?.keys || null, savesOlder: !!picked?.older };
+    })(),
     tester: !!TESTER,
     support: SUPPORT,
     coop: COOP,
@@ -504,6 +507,10 @@ async function smoke(dir) {
     out.crashErrors =
       await run(`(()=>{try{const ids=JSON.parse(localStorage.getItem("pool-panic.crashlog.v1")||"[]");let n=0;
       for(const id of ids){const s=JSON.parse(localStorage.getItem("pool-panic.crashlog.v1."+id)||"{}");n+=(s.errors||[]).length}return n}catch(e){return -1}})()`);
+    // The progress mirror: a changed save key must reach the file in the data folder (whatever that folder's path is made of).
+    await run('localStorage.setItem("pool-panic.free.v1", JSON.stringify({ smokeProbe: 1 }))');
+    await sleep(3500);
+    out.saved = readText(SAVES).includes("smokeProbe");
     out.ok = true;
   } catch (error) {
     out.error = String(error?.message || error);

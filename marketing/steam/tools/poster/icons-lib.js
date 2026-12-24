@@ -440,8 +440,8 @@ B.LOCAL_KNOWLEDGE = async (g) => {
   g.userData.fin = f;
 };
 
-B.WATERS_FACE = async (g) => { // the game's icon: Coach Waters, hands on his cap, the face of panic (he has no mouth)
-  const m = await model('coach-panic.glb', { clip: 'Panic', t: 0.3, face: 'panic' });
+B.WATERS_FACE = async (g, item) => { // the game's icon: Coach Waters, hands on his cap, the face of panic (he has no mouth)
+  const m = await model('coach-panic.glb', { clip: item.clip || 'Panic', t: item.t ?? 0.3, face: item.face || 'panic' });
   g.add(fitTo(m, 2.0));
 };
 

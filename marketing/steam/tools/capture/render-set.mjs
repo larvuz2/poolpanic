@@ -29,7 +29,8 @@ const recipes = JSON.parse(readFileSync(join(HERE, "recipes.json"), "utf8"));
 const D = recipes.defaults;
 const run = (c, args, opts = {}) =>
   new Promise((res, rej) => {
-    const [bin, ...pre] = SLOT ? [SLOT, c] : [c];
+    // (only the films, which draw the 3D game, wait for a render slot)
+    const [bin, ...pre] = SLOT && args[0]?.endsWith("film.cjs") ? [SLOT, c] : [c];
     const p = spawn(bin, [...pre, ...args], { stdio: ["ignore", "inherit", "inherit"], env: { ...process.env, NODE_PATH: process.env.NODE_PATH || spawnSync("npm", ["root", "-g"]).stdout.toString().trim() }, ...opts });
     p.on("exit", (code) => (code === 0 || code === 3 ? res(code) : rej(new Error(c + " " + args.join(" ") + " exit " + code))));
   });
@@ -38,7 +39,7 @@ function runFile(r) {
   const f = join(CACHE, "runs", key + ".json");
   return { key, f, make: async () => existsSync(f) || run("node", [join(HERE, "bot-run.mjs"), "--pool", r.pool, "--level", r.level || D.level, "--seed", String(r.seed), ...(r.force ? ["--force", r.force] : []), ...(r.man ? ["--man", r.man] : []), "--out", f]) };
 }
-const quality = (r) => (DRAFT ? ["--size", "960x540", "--quality", "medium"] : ["--size", r.size || D.size, "--quality", r.quality || D.quality]);
+const quality = (r) => [...(DRAFT ? ["--size", "960x540", "--quality", "medium"] : ["--size", r.size || D.size, "--quality", r.quality || D.quality]), ...(r.zoom || D.zoom ? ["--zoom", String(r.zoom || D.zoom)] : [])];
 async function pool(tasks, n) {
   const q = [...tasks];
   await Promise.all(Array.from({ length: n }, async () => { while (q.length) await q.shift()(); }));

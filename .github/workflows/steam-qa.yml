@@ -1,0 +1,164 @@
+# The Windows tester (24 December 2026): packs the not-for-upload twin of the Steam release and the reviewers' variant on a clean Windows machine,
+# then plays one scenario per fresh Windows machine (tools/qa/qa.mjs) with real mouse and keyboard input, and uploads its pictures and a result.json.
+# It starts only from a change to tools/qa/queue.json (or by hand). It never uploads anything to Steam, reads no secret, and fixes nothing.
+# The runners have no graphics card and no sound device: frame rates mean nothing here, everything is slow, and that is also a test.
+name: Steam QA (Windows)
+
+on:
+  push:
+    paths:
+      - "tools/qa/queue.json"
+  workflow_dispatch:
+    inputs:
+      scenarios:
+        description: 'Scenarios, e.g. ["01","05"] (empty: the ones in tools/qa/queue.json)'
+        required: false
+        default: ""
+
+concurrency:
+  group: steam-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Which scenarios
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        env:
+          PICKED: ${{ inputs.scenarios }}
+        run: |
+          node -e '
+            const q = JSON.parse(require("fs").readFileSync("tools/qa/queue.json", "utf8"));
+            let s = q.scenarios;
+            if (process.env.PICKED) { try { s = JSON.parse(process.env.PICKED); } catch {} }
+            s = s.filter((x) => /^[0-9a-z-]{1,12}$/.test(String(x))).map(String);
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, "matrix=" + JSON.stringify({ scenario: s }) + "\n");
+          '
+
+  pack:
+    name: Pack the twin and the reviewers' variant (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: Pack the not-for-upload twin of the release
+        run: npm run pack:win -- --not-for-upload
+      - name: Pack the reviewers' variant (not for upload)
+        run: npm run pack:review:win -- --not-for-upload
+      - name: Zip them
+        run: |
+          (cd out-NOT-FOR-UPLOAD/win-unpacked && 7z a -tzip -mx=1 "$RUNNER_TEMP/twin.zip" . > /dev/null)
+          (cd out-review-NOT-FOR-UPLOAD/win-unpacked && 7z a -tzip -mx=1 "$RUNNER_TEMP/review.zip" . > /dev/null)
+          ls -la "$RUNNER_TEMP"/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-builds
+          path: |
+            ${{ runner.temp }}/twin.zip
+            ${{ runner.temp }}/review.zip
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  play:
+    name: Scenario ${{ matrix.scenario }} (Windows)
+    needs: [plan, pack]
+    runs-on: windows-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-builds
+          path: ${{ runner.temp }}/builds
+      - name: Unzip the builds
+        run: |
+          mkdir -p "$RUNNER_TEMP/twin" "$RUNNER_TEMP/review"
+          7z x -y -o"$RUNNER_TEMP/twin" "$RUNNER_TEMP/builds/twin.zip" > /dev/null
+          7z x -y -o"$RUNNER_TEMP/review" "$RUNNER_TEMP/builds/review.zip" > /dev/null
+          ls "$RUNNER_TEMP/twin" | head
+      - name: The machine (what the player's PC looks like here)
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_VideoController | Select-Object Name, CurrentHorizontalResolution, CurrentVerticalResolution | Format-List
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version | Format-List
+          Get-CimInstance Win32_SoundDevice | Select-Object Name, Status | Format-List
+          Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Screen]::PrimaryScreen.Bounds | Format-List
+      - name: Play the scenario
+        run: |
+          node tools/qa/qa.mjs "${{ matrix.scenario }}" --twin "$RUNNER_TEMP/twin" --review "$RUNNER_TEMP/review" --out "$RUNNER_TEMP/qa-out/${{ matrix.scenario }}"
+      - name: Gather the proof (pictures kept small)
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/qa-out"
+          cd "$RUNNER_TEMP/qa-out" && find . -type f | wc -l
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-${{ matrix.scenario }}
+          path: ${{ runner.temp }}/qa-out
+          retention-days: 5
+          if-no-files-found: warn
+      - name: Fail the job when the scenario failed (after the proof is uploaded)
+        run: |
+          node -e '
+            const fs = require("fs"), p = require("path"), d = process.argv[1];
+            const files = []; const walk = (x) => { for (const f of fs.readdirSync(x, { withFileTypes: true })) f.isDirectory() ? walk(p.join(x, f.name)) : f.name === "result.json" && files.push(p.join(x, f.name)); };
+            try { walk(d); } catch {}
+            if (!files.length) { console.log("no result.json: the scenario did not finish"); process.exit(1); }
+            let bad = 0;
+            for (const f of files) { const r = JSON.parse(fs.readFileSync(f, "utf8")); const n = r.checks.filter((c) => !c.ok).length; console.log(r.id, n ? "FAILED " + n : "ok", r.findings.length + " findings"); if (n || r.findings.some((x) => x.severity === "reject")) bad++; }
+            process.exit(bad ? 1 : 0);
+          ' "$RUNNER_TEMP/qa-out"
+
+  summary:
+    name: The result
+    needs: [play]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: qa-[0-9a-z]*
+          path: results
+      - name: Table
+        run: |
+          node -e '
+            const fs = require("fs"), p = require("path");
+            const rows = []; const walk = (x) => { for (const f of fs.readdirSync(x, { withFileTypes: true })) f.isDirectory() ? walk(p.join(x, f.name)) : f.name === "result.json" && rows.push(JSON.parse(fs.readFileSync(p.join(x, f.name), "utf8"))); };
+            try { walk("results"); } catch {}
+            let t = "| scenario | checks failed | findings | seconds |\n|---|---|---|---|\n";
+            for (const r of rows) t += `| ${r.id} | ${r.checks.filter((c) => !c.ok).length} / ${r.checks.length} | ${r.findings.length} | ${r.seconds} |\n`;
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, t); console.log(t);
+          '
+      - name: Any scenario job that failed fails this one too
+        if: needs.play.result != 'success'
+        run: echo "a scenario job did not succeed (${{ needs.play.result }})"; exit 1

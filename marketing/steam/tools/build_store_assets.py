@@ -143,14 +143,52 @@ def paint_out_lamp(im):
     return out
 
 
+def carl_cutout(src):
+    """Carl, cut out of the key art's sky (he is mid-air against it): an RGBA picture of the cannonball."""
+    box = (440, 210, 760, 560)
+    c = src.crop(box)
+    a = np.asarray(c).astype(np.float32)
+    alpha = np.clip((62 - (a[..., 2] - a[..., 0])) / 26, 0, 1)
+    solid = alpha > 0.5
+    lab, n = ndimage.label(solid)
+    if n:
+        keep = lab == (1 + int(np.argmax(ndimage.sum(solid, lab, range(1, n + 1)))))
+        keep = ndimage.binary_erosion(ndimage.binary_fill_holes(ndimage.binary_closing(keep, iterations=3)), iterations=1)
+        alpha = ndimage.gaussian_filter(keep.astype(np.float32), 1.0)
+    out = c.convert("RGBA")
+    out.putalpha(Image.fromarray((np.clip(alpha, 0, 1) * 255).astype(np.uint8)))
+    bb = out.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
+    return out.crop(bb)
+
+
+def remove_carl(src):
+    """The key art without Carl: the sky either side continued across him row by row (he hangs in plain sky), softened."""
+    a = np.asarray(src).astype(np.float32).copy()
+    x0, x1 = 448, 728
+    y0, y1 = 228, 566
+    for y in range(y0, y1):
+        l, r = a[y, x0 - 10:x0].mean(axis=0), a[y, x1:x1 + 10].mean(axis=0)
+        t = np.linspace(0, 1, x1 - x0)[:, None]
+        a[y, x0:x1] = l * (1 - t) + r * t
+    out = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    soft = out.crop((x0 - 12, y0 - 12, x1 + 12, y1 + 12)).filter(ImageFilter.GaussianBlur(5))
+    m = Image.new("L", soft.size, 0)
+    m.paste(255, (12, 12, soft.width - 12, soft.height - 12))
+    out.paste(soft, (x0 - 12, y0 - 12), m.filter(ImageFilter.GaussianBlur(8)))
+    return out
+
+
 def wide(W, H, logo, frac, kmul_opts=(1.0, 1.06, 1.12, 1.2, 1.3)):
     """The key art laid out for a wide capsule so that the lettering is `frac` of the width (letters alone, splashes left out)
     and the logo's whole rectangle clears every protected face. The art may be scaled up, shifted (the coach cropped on the right),
     and dropped under extended sky; the least change that fits wins. frac is lowered by 0.01 at a time only if nothing fits."""
-    key = paint_out_lamp(Image.open(os.path.join(ART, "c1-panic.jpg")).convert("RGB"))
+    key0 = paint_out_lamp(Image.open(os.path.join(ART, "c1-panic.jpg")).convert("RGB"))
+    key = key0
+    carl_img = carl_cutout(key0)
+    key_moved = remove_carl(key0)
     ar = logo.width / logo.height
     lf = letter_frac(logo)
-    passes = [(frac - d / 100, True) for d in range(0, 10)] + [(frac - d / 100, False) for d in range(0, 16)]
+    passes = [(frac - d / 100, True) for d in range(0, 3)] + [(frac - d / 100, False) for d in range(0, 16)]
     for f, carl_required in passes:
         lw = f * W / lf
         lh = lw / ar
@@ -165,6 +203,8 @@ def wide(W, H, logo, frac, kmul_opts=(1.0, 1.06, 1.12, 1.2, 1.3)):
                 for E in range(-150, int(H * 0.6), 3):
                     boxes = boxes_in(k, ox, E)
                     wf, cb = boxes[0], boxes[1]
+                    if not carl_required:
+                        boxes = [boxes[0]] + boxes[2:]
                     if wf[0] < 0 or wf[2] > W or wf[1] < 0 or wf[3] > H * 0.985:
                         continue
                     if carl_required and (cb[0] < 0 or cb[2] > W or cb[1] < 0 or cb[3] > H * 0.985):
@@ -180,7 +220,7 @@ def wide(W, H, logo, frac, kmul_opts=(1.0, 1.06, 1.12, 1.2, 1.3)):
                     break
         if best:
             _, k, ox, E = best
-            art = key.resize((round(KEY_W * k), round(KEY_H * k)), Image.LANCZOS)
+            art = (key if carl_required else key_moved).resize((round(KEY_W * k), round(KEY_H * k)), Image.LANCZOS)
             x0 = int(round(-ox))
             if E >= 0:
                 art = sky_extend(art, E)
@@ -189,8 +229,18 @@ def wide(W, H, logo, frac, kmul_opts=(1.0, 1.06, 1.12, 1.2, 1.3)):
                 art = art.crop((x0, -E, x0 + W, -E + H))
             assert art.size == (W, H), art.size
             out, rect = put_logo(art, logo, r)
+            if not carl_required:
+                # Carl, lifted out of his place, falls in under the name (the room he took is the name's)
+                ch = min(0.4 * H, H - rect[3] - 12)
+                cs = ch / carl_img.height
+                cw, chh = round(carl_img.width * cs), round(carl_img.height * cs)
+                face_x0 = boxes_in(k, ox, E)[0][0]
+                cx = int(min(r[0] + (r[2] - r[0]) * 0.2, face_x0 - cw - 16))
+                cy = int(min(H - chh - 6, rect[3] + 6))
+                ci = carl_img.resize((cw, chh), Image.LANCZOS)
+                o2 = out.convert("RGBA"); o2.alpha_composite(ci, (max(4, cx), cy)); out = o2.convert("RGB")
             if f < frac or not carl_required:
-                print("note: %dx%d lettering %.0f%% of the width (wanted %.0f%%), Carl %s" % (W, H, f * 100, frac * 100, "shown" if carl_required else "cropped out to give the name room"))
+                print("note: %dx%d lettering %.0f%% of the width (wanted %.0f%%), Carl %s" % (W, H, f * 100, frac * 100, "where he was" if carl_required else "lifted out and set under the name"))
             return out, rect, boxes_in(k, ox, E)
     die("no layout keeps the logo off the faces for %dx%d" % (W, H))
 
@@ -229,25 +279,25 @@ def small(W, H, tight):
     return out, rect
 
 
-def page_background(W, H):
-    """Quiet deep-blue pool water: tile joints and slow caustic light, very low contrast, nothing to fight text."""
-    rng = np.random.default_rng(9)
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    base = np.zeros((H, W, 3), np.float32)
-    t = (yy / H)[..., None]
-    base[:] = np.array([10, 34, 78], np.float32) * (1 - t) + np.array([8, 52, 98], np.float32) * t
-    n = np.zeros((H, W), np.float32)
-    for s, amp in ((90, 1.0), (45, 0.6), (22, 0.3)):
-        g = rng.standard_normal((H // s + 3, W // s + 3)).astype(np.float32)
-        n += amp * ndimage.zoom(g, s, order=3)[:H, :W]
-    n = ndimage.gaussian_filter(n, 6)
-    ridges = 1 - np.abs(np.sin(n * 2.4))  # caustic lines are where the field crosses zero
-    ridges = ridges ** 8
-    tile = 120
-    grid = ((xx % tile < 3) | (yy % tile < 3)).astype(np.float32)
-    img = base + ridges[..., None] * np.array([16, 34, 40], np.float32) + grid[..., None] * np.array([3, 9, 14], np.float32)
-    img *= (1 - 0.35 * (((xx / W - 0.5) ** 2 + (yy / H - 0.5) ** 2) ** 0.5)[..., None])
-    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+def page_background(W, H, hero_path):
+    """A real still, the hero scene: blurred, darkened and tinted to the page's navy, brightest at the top, plain #0b1a2b at the
+    bottom, nothing recognisable (a blur of about a ninth of the height) and nothing sharp behind the text column."""
+    navy = np.array([11, 26, 43], np.float32)
+    if not os.path.exists(hero_path):
+        die("page background needs the hero render %s" % hero_path)
+    hero = Image.open(hero_path).convert("RGB")
+    cw = round(hero.height * W / H)
+    x0 = (hero.width - cw) // 2
+    im = hero.crop((x0, 0, x0 + cw, hero.height)).resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(H / 9))
+    a = np.asarray(im).astype(np.float32)
+    lum = (a @ np.array([0.3, 0.59, 0.11], np.float32) / 255)[..., None]
+    tint = np.array([34, 96, 150], np.float32) * (0.35 + 0.9 * lum) + a * 0.12
+    yy = (np.arange(H, dtype=np.float32) / (H - 1))[:, None, None]
+    fade = np.clip(1.0 - yy * 1.15, 0, 1) ** 1.3 * 0.9
+    xx = (np.arange(W, dtype=np.float32) / (W - 1))[None, :, None]
+    vig = 1 - 0.55 * np.clip(np.abs(xx - 0.5) * 2 - 0.2, 0, 1)
+    out = navy + (tint - navy) * fade * vig
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
 def check(path, size, exts):
@@ -301,7 +351,7 @@ def main():
     if not os.path.exists(hero):
         die("library hero missing: %s (render it with tools/poster/studio.cjs, see README)" % hero)
     Image.open(hero).convert("RGB").save(os.path.join(OUT, "library_hero_3840x1240.jpg"), quality=93, subsampling=0)
-    page_background(1438, 810).save(os.path.join(OUT, "page_background_1438x810.jpg"), quality=92)
+    page_background(1438, 810, hero).save(os.path.join(OUT, "page_background_1438x810.jpg"), quality=92)
     # checks
     for name, size in SPECS.items():
         check(os.path.join(OUT, name), size, ("PNG",) if name.endswith("png") else ("JPEG",))
@@ -309,25 +359,30 @@ def main():
     if lgim.width > 1280 or lgim.height > 720:
         die("library logo too big %s" % (lgim.size,))
     print("all %d pictures written and checked in %s" % (len(SPECS) + 1, OUT))
-    # contact sheet
-    if True:
-        tiles = [("capsule_header_920x430.png", 460), ("capsule_main_1232x706.png", 616), ("capsule_small_462x174.png", 462), ("capsule_small_462x174.png", 184), ("capsule_small_462x174.png", 120),
-                 ("capsule_vertical_748x896.png", 374), ("library_capsule_600x900.png", 300), ("page_background_1438x810.jpg", 360)]
-        S = Image.new("RGB", (1500, 1220), (24, 32, 44))
-        x = y = 12
-        rowh = 0
-        for n, wd in tiles:
-            im = Image.open(os.path.join(OUT, n)).convert("RGB")
-            im = im.resize((wd, round(im.height * wd / im.width)), Image.LANCZOS)
-            if x + im.width > 1488:
-                x, y, rowh = 12, y + rowh + 12, 0
-            S.paste(im, (x, y)); x += im.width + 12; rowh = max(rowh, im.height)
-        hy = y + rowh + 12
-        hero_im = Image.open(os.path.join(OUT, "library_hero_3840x1240.jpg")).resize((1476, 477), Image.LANCZOS)
-        S.paste(hero_im, (12, hy))
-        S.crop((0, 0, 1500, min(1220, hy + 477 + 12))).save(os.path.join(OUT, "contact_sheet.jpg"), quality=90)
-        if a.sheet:
-            S.crop((0, 0, 1500, min(1220, hy + 477 + 12))).save(a.sheet, quality=90)
-
+    # contact sheet: every picture, and the ones Steam shows small at the sizes it shows them
+    def tile(n, wd, ht=None):
+        im = Image.open(os.path.join(OUT, n)).convert("RGB")
+        return im.resize((wd, ht or round(im.height * wd / im.width)), Image.LANCZOS)
+    lg_over = Image.open(os.path.join(OUT, "library_hero_3840x1240.png")).convert("RGB")
+    lw = 1000
+    lgi = Image.open(os.path.join(OUT, "library_logo_1280.png")).convert("RGBA")
+    lgi = lgi.resize((lw, round(lgi.height * lw / lgi.width)), Image.LANCZOS)
+    lg_over = lg_over.convert("RGBA"); lg_over.alpha_composite(lgi, (90, 1240 - 70 - lgi.height)); lg_over = lg_over.convert("RGB")
+    tiles = [tile("capsule_header_920x430.png", 460), tile("capsule_main_1232x706.png", 616),
+             tile("capsule_header_920x430.png", 292, 136), tile("capsule_small_462x174.png", 231, 87), tile("capsule_small_462x174.png", 184, 69), tile("capsule_small_462x174.png", 120, 45),
+             tile("capsule_small_462x174.png", 462), tile("capsule_vertical_748x896.png", 374), tile("capsule_vertical_748x896.png", 187, 224),
+             tile("library_capsule_600x900.png", 300), tile("library_capsule_600x900.png", 150, 225), tile("page_background_1438x810.jpg", 360)]
+    S = Image.new("RGB", (1500, 2400), (24, 32, 44))
+    x = y = 12; rowh = 0
+    for im in tiles:
+        if x + im.width > 1488:
+            x, y, rowh = 12, y + rowh + 12, 0
+        S.paste(im, (x, y)); x += im.width + 12; rowh = max(rowh, im.height)
+    hy = y + rowh + 12
+    S.paste(lg_over.resize((1476, 477), Image.LANCZOS), (12, hy))
+    S = S.crop((0, 0, 1500, hy + 477 + 12))
+    S.save(os.path.join(OUT, "contact_sheet.jpg"), quality=90)
+    if a.sheet:
+        S.save(a.sheet, quality=90)
 
 main()

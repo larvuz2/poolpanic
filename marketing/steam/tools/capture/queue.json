@@ -1,25 +1,271 @@
 {
-  "note": "format: marketing/steam/tools/trailer/film-job.mjs (a job = one recorded shift + the ranges of it to film; ids are prefixed by their owner: t- trailer, c- clips)",
+  "note": "format: marketing/steam/tools/trailer/film-job.mjs (a job = one recorded shift + the ranges of it to film; ids prefixed t- trailer, c- clips)",
   "defaults": {
     "level": "hard",
-    "fps": 60,
-    "size": "1920x1080",
-    "quality": "standard",
-    "warm": 2.5
+    "fps": 12,
+    "size": "1280x720",
+    "quality": "low",
+    "warm": 1.5
   },
   "jobs": [
     {
-      "id": "t-test",
+      "id": "t-club3",
       "pool": "club",
       "seed": 3,
       "ranges": [
         {
-          "name": "a",
+          "name": "calm",
+          "from": 5,
+          "to": 14
+        },
+        {
+          "name": "dogfins",
+          "from": 23,
+          "to": 31
+        },
+        {
+          "name": "slip",
+          "from": 41,
+          "to": 46
+        },
+        {
+          "name": "poo",
+          "from": 46,
+          "to": 53
+        }
+      ]
+    },
+    {
+      "id": "t-carl",
+      "pool": "club",
+      "seed": 3,
+      "force": "carl@8",
+      "ranges": [
+        {
+          "name": "carl",
+          "from": 8,
+          "to": 24
+        }
+      ]
+    },
+    {
+      "id": "t-fish",
+      "pool": "club",
+      "seed": 3,
+      "force": "fish@8",
+      "ranges": [
+        {
+          "name": "fish",
+          "from": 8,
+          "to": 24
+        }
+      ]
+    },
+    {
+      "id": "t-karen",
+      "pool": "club",
+      "seed": 3,
+      "force": "karen@8",
+      "ranges": [
+        {
+          "name": "karen",
+          "from": 8,
+          "to": 26
+        }
+      ]
+    },
+    {
+      "id": "t-outage",
+      "pool": "club",
+      "seed": 3,
+      "force": "outage@8",
+      "ranges": [
+        {
+          "name": "outage",
+          "from": 8,
+          "to": 32
+        }
+      ]
+    },
+    {
+      "id": "t-dive",
+      "pool": "dive",
+      "seed": 4,
+      "ranges": [
+        {
+          "name": "fail",
+          "from": 26,
+          "to": 31
+        },
+        {
+          "name": "cannon",
+          "from": 66,
+          "to": 71
+        }
+      ]
+    },
+    {
+      "id": "t-beach",
+      "pool": "beach",
+      "seed": 4,
+      "force": "shark@8",
+      "ranges": [
+        {
+          "name": "shark",
+          "from": 8,
+          "to": 30
+        }
+      ]
+    },
+    {
+      "id": "t-aq",
+      "pool": "aquatic",
+      "seed": 4,
+      "force": "leak@8",
+      "ranges": [
+        {
+          "name": "leak",
+          "from": 8,
+          "to": 30
+        }
+      ]
+    },
+    {
+      "id": "t-resort",
+      "pool": "resort",
+      "seed": 6,
+      "ranges": [
+        {
+          "name": "sprint",
+          "from": 22,
+          "to": 28
+        },
+        {
+          "name": "park",
           "from": 40,
-          "to": 42
+          "to": 46
+        }
+      ]
+    },
+    {
+      "id": "t-cruise",
+      "pool": "cruise",
+      "seed": 6,
+      "ranges": [
+        {
+          "name": "p",
+          "from": 13,
+          "to": 20
+        }
+      ]
+    },
+    {
+      "id": "t-roof",
+      "pool": "roof",
+      "seed": 6,
+      "ranges": [
+        {
+          "name": "p",
+          "from": 24,
+          "to": 31
+        }
+      ]
+    },
+    {
+      "id": "t-onsen",
+      "pool": "onsen",
+      "seed": 6,
+      "ranges": [
+        {
+          "name": "p",
+          "from": 18,
+          "to": 25
+        }
+      ]
+    },
+    {
+      "id": "t-wave",
+      "pool": "wave",
+      "seed": 6,
+      "ranges": [
+        {
+          "name": "p",
+          "from": 27,
+          "to": 36
+        }
+      ]
+    },
+    {
+      "id": "t-river",
+      "pool": "river",
+      "seed": 6,
+      "ranges": [
+        {
+          "name": "p",
+          "from": 28,
+          "to": 36
+        }
+      ]
+    },
+    {
+      "id": "t-disco",
+      "pool": "disco",
+      "seed": 6,
+      "ranges": [
+        {
+          "name": "p",
+          "from": 36,
+          "to": 44
+        }
+      ]
+    },
+    {
+      "id": "t-kids",
+      "pool": "kids",
+      "seed": 6,
+      "ranges": [
+        {
+          "name": "p",
+          "from": 20,
+          "to": 27
+        }
+      ]
+    },
+    {
+      "id": "t-senior",
+      "pool": "senior",
+      "seed": 6,
+      "ranges": [
+        {
+          "name": "p",
+          "from": 23,
+          "to": 30
+        }
+      ]
+    },
+    {
+      "id": "t-arena",
+      "pool": "arena",
+      "seed": 6,
+      "ranges": [
+        {
+          "name": "p",
+          "from": 23,
+          "to": 30
+        }
+      ]
+    },
+    {
+      "id": "t-lagoon",
+      "pool": "lagoon",
+      "seed": 6,
+      "ranges": [
+        {
+          "name": "p",
+          "from": 48,
+          "to": 55
         }
       ]
     }
-  ],
-  "requested": "2026-12-24T03:08:32.485Z"
+  ]
 }

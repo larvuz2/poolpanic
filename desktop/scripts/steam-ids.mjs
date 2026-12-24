@@ -4,7 +4,7 @@
 // It fills steam.config.json (the app id, `restartIfNeeded` true, the depots) and writes steam/app_build.vdf (the release) and
 // steam/app_build_review.vdf (the reviewers' variant, for a password-protected beta branch). Windows only for the first submission: a system's
 // depot is left out of the scripts unless its id is given. `--root <folder>` works on another copy of desktop/ (the checks use it).
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -105,7 +105,10 @@ function script(variant) {
     }));
   return renderAppBuild({
     appId: next.appId === TEST_APP_ID && app === undefined ? 0 : next.appId,
-    desc: variant === "review" ? "Reviewers' variant (DEV menu on), beta branch only" : "Release build",
+    desc:
+      variant === "review"
+        ? "REVIEWERS ONLY - never set live on default (has the DEV menu)"
+        : `RELEASE ${JSON.parse(readFileSync(join(existsSync(join(root, "package.json")) ? root : desktopDir, "package.json"), "utf8")).version}`,
     contentRoot: `../${out}`,
     buildOutput: "../steam/output",
     depots: chosen,

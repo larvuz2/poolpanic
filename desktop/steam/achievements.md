@@ -24,7 +24,7 @@ descriptions, hidden).
 | `FLAWLESS_SHIFT` | Nothing to report | Earn three stars in a shift with no accident in the water and nobody lost. | no | `ach_FLAWLESS_SHIFT.jpg`, `ach_FLAWLESS_SHIFT_locked.jpg` | A clipboard with one big green tick, a sparkle, and a perfectly clear blue pool tile behind it |
 | `FIRST_DATE` | Pier pressure | Fill the Date Fund in week one and take Marina for ice cream on the pier. | no | `ach_FIRST_DATE.jpg`, `ach_FIRST_DATE_locked.jpg` | A two-scoop ice-cream cone with a small pink heart on top |
 | `OCEAN_FUND` | Beach bound | Win the season finale at the Grand Gala Arena and take Marina on the ocean trip. | yes | `ach_OCEAN_FUND.jpg`, `ach_OCEAN_FUND_locked.jpg` | A gold trophy standing on a striped beach towel with a blue wave behind |
-| `DELUXE_DATE` | Money to burn | Fill the Date Fund to one and a half times its goal for a deluxe date. | no | `ach_DELUXE_DATE.jpg`, `ach_DELUXE_DATE_locked.jpg` | A gold gift box with a red bow and a big glittering diamond on the lid |
+| `DELUXE_DATE` | Money to burn | Take Marina on a deluxe date. | no | `ach_DELUXE_DATE.jpg`, `ach_DELUXE_DATE_locked.jpg` | A gold gift box with a red bow and a big glittering diamond on the lid |
 | `STAR_COLLECTOR` | Constellation | Earn thirty stars in all. | no | `ach_STAR_COLLECTOR.jpg`, `ach_STAR_COLLECTOR_locked.jpg` | A glass jar overflowing with gold stars |
 | `POOL_CRAWL` | Pool crawl | Earn a star at ten different pools. | no | `ach_POOL_CRAWL.jpg`, `ach_POOL_CRAWL_locked.jpg` | A row of small coloured pool tiles joined by a dotted line, ending in a red map pin with a star |
 | `GOLD_STANDARD` | Gold standard | Earn three stars at five different pools. | no | `ach_GOLD_STANDARD.jpg`, `ach_GOLD_STANDARD_locked.jpg` | A gold medal on a blue ribbon with five small stars round its rim |
@@ -42,7 +42,7 @@ descriptions, hidden).
 
 `FIRST_SHIFT`, `FIRST_STAR` (guided lessons count), `THREE_STARS`, `STREAK_TOP` (best streak 12) and `FLAWLESS_SHIFT` (three stars, no accident
 in the water, no guest lost): any week or Free Play shift, the last three not in a guided lesson. `FIRST_DATE` (week one's date),
-`OCEAN_FUND` (week four's date: the Gala finale), `DELUXE_DATE` (fund at 1.5 times the goal). `STAR_COLLECTOR` (30 stars in all runs),
+`OCEAN_FUND` (week four's date: the Gala finale), `DELUXE_DATE` (a deluxe date: the fund at 1.5 times the goal, or two conditions taken on). `STAR_COLLECTOR` (30 stars in all runs),
 `POOL_CRAWL` (a star at 10 pools), `GOLD_STANDARD` (three stars at 5 pools): from the week's saved stars and each pool's best. The incident ones
 (`RESCUE` to `BREAKER`, `LOCAL_KNOWLEDGE`) come from the simulation's saves, in any shift. Nothing is earned in a shift with a DEV-menu forced
 incident, in a recording played back, or in the highlight replay. In co-op every machine earns what the crew's shift saves. An achievement

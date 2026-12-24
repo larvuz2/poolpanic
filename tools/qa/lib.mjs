@@ -1,0 +1,466 @@
+// The tester's toolkit (plain Node 22, no dependency). Starts a packed No Running! the way a player's machine does, drives it with real input
+// where the system allows it (Windows: SendInput through input.ps1), reads the page through the app's own window (Chromium's remote debugging
+// port, a command-line switch the app does not close), and writes pictures, texts and a result.json. It changes nothing in the game.
+import { spawn, spawnSync } from "node:child_process";
+import { createInterface } from "node:readline";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+  statSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir, platform } from "node:os";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const WIN = process.platform === "win32";
+export const HERE = dirname(fileURLToPath(import.meta.url));
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const now = () => Date.now();
+
+// Words a player must never read (the brief): web, browser, preview, test, build tool, tester, debug, TODO, and the old name.
+export const BANNED = [
+  /\bbrowser\b/i,
+  /\bweb ?(page|site|app)\b/i,
+  /\bpreview\b/i,
+  /\btest(er|ing)?\b/i,
+  /\bdebug/i,
+  /\btodo\b/i,
+  /\blorem\b/i,
+  /\bplaceholder\b/i,
+  /\bnetlify\b/i,
+  /\bgithub\b/i,
+  /\bpool panic\b/i,
+  /\bpoolpanic\b/i,
+  /\bundefined\b/,
+  /\bNaN\b/,
+  /\[object /,
+  /\bplaytest/i,
+  /\bdev mode\b/i,
+  /\bchrome\b/i,
+  /\belectron\b/i,
+  /\bsafari\b/i,
+  /\bipad\b/i,
+  /\bclaude\b/i,
+];
+
+export function findApp(dir) {
+  const app = [join(dir, "resources", "app")].find((d) => existsSync(join(d, "main.cjs")));
+  if (!app) throw new Error("not a packed app folder: " + dir);
+  const slug =
+    (readFileSync(join(app, "game", "name.mjs"), "utf8").match(/GAME_SLUG\s*=\s*"([^"]+)"/) || [])[1] ||
+    "NoRunning";
+  const exe = [join(dir, slug + ".exe"), join(dir, slug)].find(existsSync);
+  if (!exe) throw new Error("no executable in " + dir);
+  return { app, slug, exe };
+}
+
+// ---- the hands: real input on Windows, the page's own events elsewhere (a dry run on Linux) -------------------------------------------
+class Hands {
+  constructor(game) {
+    this.game = game;
+    this.queue = Promise.resolve();
+    if (WIN) {
+      this.ps = spawn(
+        "powershell.exe",
+        ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(HERE, "input.ps1")],
+        { stdio: ["pipe", "pipe", "pipe"] },
+      );
+      this.rl = createInterface({ input: this.ps.stdout });
+      this.waiting = [];
+      this.rl.on("line", (l) => (l === "READY" ? (this.ready = true) : this.waiting.shift()?.(l)));
+      this.ps.stderr.on("data", (d) => (this.err = (this.err || "") + d));
+    }
+  }
+  async cmd(line, timeout = 30000) {
+    if (!WIN) throw new Error("no hands");
+    const run = async () => {
+      for (let i = 0; i < 100 && !this.ready; i++) await sleep(200);
+      return new Promise((res, rej) => {
+        const t = setTimeout(
+          () => rej(new Error("input helper silent: " + line + " " + (this.err || ""))),
+          timeout,
+        );
+        this.waiting.push((l) => (clearTimeout(t), res(l)));
+        this.ps.stdin.write(line + "\n");
+      });
+    };
+    const p = this.queue.then(run, run);
+    this.queue = p.catch(() => {});
+    const reply = await p;
+    if (reply.startsWith("ERR")) throw new Error(`${line}: ${reply}`);
+    return reply;
+  }
+  close() {
+    try {
+      this.ps?.stdin.write("quit\n");
+      this.ps?.kill();
+    } catch {}
+  }
+}
+
+// ---- a minimal DevTools-protocol client over Node's own WebSocket -------------------------------------------------------------------
+class Cdp {
+  constructor(ws) {
+    this.ws = ws;
+    this.id = 0;
+    this.pending = new Map();
+    ws.onmessage = (m) => {
+      const d = JSON.parse(m.data);
+      if (d.id && this.pending.has(d.id)) {
+        const p = this.pending.get(d.id);
+        this.pending.delete(d.id);
+        d.error ? p.rej(new Error(d.error.message)) : p.res(d.result);
+      }
+    };
+    ws.onclose = () => {
+      for (const p of this.pending.values()) p.rej(new Error("window closed"));
+      this.pending.clear();
+      this.closed = true;
+    };
+  }
+  send(method, params = {}, timeout = 30000) {
+    return new Promise((res, rej) => {
+      const id = ++this.id;
+      const t = setTimeout(() => {
+        this.pending.delete(id);
+        rej(new Error("no answer to " + method));
+      }, timeout);
+      this.pending.set(id, { res: (v) => (clearTimeout(t), res(v)), rej: (e) => (clearTimeout(t), rej(e)) });
+      try {
+        this.ws.send(JSON.stringify({ id, method, params }));
+      } catch (e) {
+        clearTimeout(t);
+        rej(e);
+      }
+    });
+  }
+  async eval(expression, timeout) {
+    const r = await this.send(
+      "Runtime.evaluate",
+      { expression, returnByValue: true, awaitPromise: true },
+      timeout,
+    );
+    if (r.exceptionDetails)
+      throw new Error("page: " + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+    return r.result.value;
+  }
+}
+
+export class Game {
+  // opts: dir (packed folder), data (data folder or null for the real %APPDATA%), env, args, port, out (result folder), label
+  constructor(opts) {
+    this.o = { port: 9400 + Math.floor(Math.random() * 400), env: {}, args: [], ...opts };
+    this.out = opts.out;
+    mkdirSync(this.out, { recursive: true });
+    this.found = findApp(opts.dir);
+    this.hands = new Hands(this);
+    this.pics = [];
+    this.notes = [];
+    this.t0 = now();
+  }
+  note(s) {
+    const line = `[${((now() - this.t0) / 1000).toFixed(0)}s] ${s}`;
+    this.notes.push(line);
+    console.log(line);
+  }
+  get dataDir() {
+    return (
+      this.o.data || join(process.env.APPDATA || join(process.env.HOME || ".", ".config"), this.found.slug)
+    );
+  }
+  get logFile() {
+    return join(this.dataDir, "logs", "main.log");
+  }
+  readLog() {
+    try {
+      return readFileSync(this.logFile, "utf8");
+    } catch {
+      return "";
+    }
+  }
+  readSaves() {
+    try {
+      return JSON.parse(readFileSync(join(this.dataDir, "saves", "progress.json"), "utf8"));
+    } catch {
+      return null;
+    }
+  }
+
+  async start({ wait = true } = {}) {
+    const env = {
+      ...process.env,
+      POOLPANIC_SOFTWARE_GL: "1",
+      SteamAppId: "480",
+      SteamGameId: "480",
+      ...this.o.env,
+    };
+    delete env.ELECTRON_RUN_AS_NODE;
+    if (this.o.data) env.POOLPANIC_DATA = this.o.data;
+    else delete env.POOLPANIC_DATA;
+    const args = [
+      `--remote-debugging-port=${this.o.port}`,
+      "--remote-allow-origins=*",
+      ...(WIN ? [] : ["--no-sandbox"]),
+      ...this.o.args,
+    ];
+    this.child = spawn(this.found.exe, args, { env, stdio: ["ignore", "pipe", "pipe"] });
+    this.output = "";
+    this.child.stdout.on("data", (d) => (this.output += d));
+    this.child.stderr.on("data", (d) => (this.output += d));
+    this.exited = null;
+    this.child.on("exit", (code, signal) => (this.exited = { code, signal, at: now() }));
+    this.note(`started pid ${this.child.pid}`);
+    if (wait) await this.attach();
+    return this;
+  }
+  async attach(timeout = 120000) {
+    const end = now() + timeout;
+    while (now() < end && !this.exited) {
+      try {
+        const list = await (await fetch(`http://127.0.0.1:${this.o.port}/json`)).json();
+        const page = list.find((t) => t.type === "page" && /^app:/.test(t.url));
+        if (page) {
+          const ws = new WebSocket(page.webSocketDebuggerUrl);
+          await new Promise((res, rej) => {
+            ws.onopen = res;
+            ws.onerror = () => rej(new Error("ws"));
+          });
+          this.cdp = new Cdp(ws);
+          await this.cdp.send("Page.enable");
+          return;
+        }
+      } catch {}
+      await sleep(500);
+    }
+    throw new Error(
+      this.exited ? "the app exited at start " + JSON.stringify(this.exited) : "the page never came up",
+    );
+  }
+  alive() {
+    return !this.exited && !this.cdp?.closed;
+  }
+  eval(code, timeout) {
+    return this.cdp.eval(code, timeout);
+  }
+
+  // geometry: the page's CSS pixels to screen pixels (client origin plus a scale taken from the real client size)
+  async geometry() {
+    const v = await this.eval(`({w:innerWidth,h:innerHeight,dpr:devicePixelRatio})`);
+    if (!WIN) return { x: 0, y: 0, s: 1, ...v };
+    const r = (await this.hands.cmd(`client ${this.child.pid}`)).split(" ");
+    const x = +r[1],
+      y = +r[2],
+      cw = +r[3],
+      ch = +r[4];
+    return { x, y, cw, ch, s: cw / v.w, ...v, raw: r.slice(5).join(" ") };
+  }
+  async rect(selector) {
+    return this
+      .eval(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;const r=e.getBoundingClientRect(),c=getComputedStyle(e);
+      if(e.hidden||r.width<1||r.height<1||c.visibility==='hidden'||c.display==='none'||+c.opacity===0)return null;return{x:r.x,y:r.y,w:r.width,h:r.height}})()`);
+  }
+  async visible(selector) {
+    return !!(await this.rect(selector));
+  }
+  async waitFor(selector, timeout = 60000, what) {
+    const end = now() + timeout;
+    while (now() < end) {
+      if (!this.alive()) throw new Error("the app is gone while waiting for " + (what || selector));
+      if (await this.visible(selector).catch(() => false)) return true;
+      await sleep(500);
+    }
+    throw new Error("timed out waiting for " + (what || selector));
+  }
+  // a real click on the middle of a page element (CSS px -> screen px)
+  async click(selector, opts = {}) {
+    const r = await this.rect(selector);
+    if (!r) throw new Error("nothing to click: " + selector);
+    return this.clickAt(r.x + r.w / 2, r.y + r.h / 2, opts);
+  }
+  async clickAt(cx, cy, opts = {}) {
+    if (WIN) {
+      const g = await this.geometry();
+      await this.hands.cmd(
+        `click ${Math.round(g.x + cx * g.s)} ${Math.round(g.y + cy * g.s)}${opts.button ? " " + opts.button : ""}`,
+      );
+    } else {
+      const button = opts.button === "right" ? "right" : "left";
+      await this.cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: cx, y: cy });
+      await this.cdp.send("Input.dispatchMouseEvent", {
+        type: "mousePressed",
+        x: cx,
+        y: cy,
+        button,
+        clickCount: 1,
+      });
+      await this.cdp.send("Input.dispatchMouseEvent", {
+        type: "mouseReleased",
+        x: cx,
+        y: cy,
+        button,
+        clickCount: 1,
+      });
+    }
+    await sleep(opts.after ?? 400);
+  }
+  async key(spec, hold = 0) {
+    if (WIN) {
+      await this.hands.cmd(`key ${spec} ${hold}`);
+    } else {
+      const parts = spec.split("+"),
+        k = parts.pop();
+      const mods =
+        (parts.includes("ctrl") ? 2 : 0) |
+        (parts.includes("alt") ? 1 : 0) |
+        (parts.includes("shift") ? 8 : 0);
+      const map = { ESC: "Escape", ENTER: "Enter", TAB: "Tab", SPACE: " " };
+      const key =
+        map[k.toUpperCase()] || (/^F\d+$/i.test(k) ? k.toUpperCase() : k.length === 1 ? k.toLowerCase() : k);
+      await this.cdp.send("Input.dispatchKeyEvent", {
+        type: "rawKeyDown",
+        key,
+        code: key,
+        modifiers: mods,
+        windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0,
+      });
+      await sleep(hold || 40);
+      await this.cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, modifiers: mods });
+    }
+    await sleep(350);
+  }
+  async focus() {
+    if (WIN) await this.hands.cmd(`focus ${this.child.pid}`);
+  }
+
+  // pictures: the window as the screen shows it (Windows), else the page's own picture
+  async shot(name, { page = false } = {}) {
+    const file = join(this.out, `${name}.png`);
+    try {
+      if (WIN && !page) {
+        const g = await this.geometry();
+        await this.hands.cmd(`shot ${file} ${g.x} ${g.y} ${g.cw} ${g.ch}`);
+      } else {
+        const r = await this.cdp.send("Page.captureScreenshot", { format: "png" }, 60000);
+        writeFileSync(file, Buffer.from(r.data, "base64"));
+      }
+      this.pics.push(name);
+    } catch (e) {
+      this.note(`picture ${name} failed: ${e.message}`);
+    }
+    return file;
+  }
+  async screenshotFull(name) {
+    if (!WIN) return this.shot(name);
+    const f = join(this.out, `${name}.png`);
+    await this.hands.cmd(`shot ${f}`);
+    this.pics.push(name);
+    return f;
+  }
+
+  // what the page says right now: every visible text, per element, the visible buttons and whether any is outside the view or overlapped
+  async texts() {
+    return this.eval(`(()=>{
+      const out={text:document.body.innerText.replace(/\\n{2,}/g,'\\n').trim(),buttons:[],outside:[],overlaps:[],w:innerWidth,h:innerHeight};
+      const vis=(e)=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);if(e.hidden||r.width<2||r.height<2||c.visibility==='hidden'||c.display==='none'||+c.opacity<0.05)return null;
+        for(let p=e.parentElement;p;p=p.parentElement){const pc=getComputedStyle(p);if(p.hidden||pc.display==='none'||pc.visibility==='hidden'||+pc.opacity<0.05)return null}return r};
+      for(const b of document.querySelectorAll('button,[role=button],a[href],input,select')){const r=vis(b);if(!r)continue;
+        const label=(b.innerText||b.value||b.getAttribute('aria-label')||b.title||b.id||'').trim().replace(/\\s+/g,' ').slice(0,60);
+        out.buttons.push({id:b.id||'',label,x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)});
+        if(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1)out.outside.push({id:b.id||'',label,x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)})}
+      const bs=out.buttons;for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i],b=bs[j];
+        const ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),oy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);
+        if(ox>6&&oy>6&&!document.querySelector('#'+CSS.escape(a.id||'x'))?.contains(document.querySelector('#'+CSS.escape(b.id||'y'))))out.overlaps.push([a.label||a.id,b.label||b.id,ox,oy])}
+      return out})()`);
+  }
+  bannedIn(text) {
+    return BANNED.filter((re) => re.test(text)).map((re) => re.source);
+  }
+
+  // leaving
+  async quit(how = "close", timeout = 20000) {
+    if (this.exited) return this.exited;
+    if (how === "kill") {
+      if (WIN) spawnSync("taskkill", ["/PID", String(this.child.pid), "/T", "/F"]);
+      else this.child.kill("SIGKILL");
+    } else if (how === "close") {
+      if (WIN) await this.hands.cmd(`close ${this.child.pid}`).catch(() => {});
+      else this.child.kill("SIGTERM");
+    } else if (how === "altf4") await this.key("alt+F4");
+    const end = now() + timeout;
+    while (!this.exited && now() < end) await sleep(300);
+    if (!this.exited) {
+      this.note("did not leave in " + timeout / 1000 + " s: killing it");
+      if (WIN) spawnSync("taskkill", ["/PID", String(this.child.pid), "/T", "/F"]);
+      else this.child.kill("SIGKILL");
+      await sleep(1000);
+      return { stuck: true, ...(this.exited || {}) };
+    }
+    return this.exited;
+  }
+  async finish() {
+    try {
+      await this.quit("kill", 5000);
+    } catch {}
+    this.hands.close();
+  }
+}
+
+export function newDataDir(tag = "data") {
+  return mkdtempSync(join(tmpdir(), `qa-${tag}-`));
+}
+
+// A scenario's outcome: checks (each a pass or a fail with proof), findings (what Valve would send it back for, by severity), pictures, timing.
+export class Report {
+  constructor(id, title) {
+    this.id = id;
+    this.title = title;
+    this.checks = [];
+    this.findings = [];
+    this.t0 = now();
+    this.data = {};
+  }
+  check(name, ok, proof = "") {
+    this.checks.push({ name, ok: !!ok, proof: String(proof).slice(0, 600) });
+    console.log(`${ok ? "PASS" : "FAIL"} ${name}${proof ? " :: " + String(proof).slice(0, 200) : ""}`);
+    return !!ok;
+  }
+  find(severity, text, proof = "") {
+    this.findings.push({ severity, text, proof: String(proof).slice(0, 800) });
+    console.log(`FINDING[${severity}] ${text}`);
+  }
+  done(game) {
+    const result = {
+      id: this.id,
+      title: this.title,
+      ok: this.checks.every((c) => c.ok) && !this.findings.some((f) => f.severity === "reject"),
+      seconds: Math.round((now() - this.t0) / 1000),
+      checks: this.checks,
+      findings: this.findings,
+      data: this.data,
+      notes: game?.notes?.slice(-400) || [],
+      pictures: game?.pics || [],
+      platform: process.platform,
+    };
+    writeFileSync(join(game?.out || ".", "result.json"), JSON.stringify(result, null, 2));
+    return result;
+  }
+}
+
+// the app's own log: lines that mean something went wrong
+export const BAD_LOG = [
+  /UNCAUGHT EXCEPTION/,
+  /UNHANDLED REJECTION/,
+  /process is gone/,
+  /failed to load/,
+  /A process of the app is gone/,
+  /console: .*(Uncaught|TypeError|ReferenceError|SyntaxError|Failed to load|404|ERR_)/i,
+  /not responding/,
+];
+export function badLines(log) {
+  return log.split("\n").filter((l) => BAD_LOG.some((re) => re.test(l)));
+}

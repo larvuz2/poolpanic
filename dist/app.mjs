@@ -5435,6 +5435,10 @@ function bind() {
       if (key === "escape") pause();
     },
   });
+  // The window's own full screen (F11, Alt+Enter) while Settings is open: its switch follows.
+  globalThis.desktop?.onFullscreenChange?.((on) => {
+    if ($("set-fullscreen")) $("set-fullscreen").checked = on;
+  });
   document.addEventListener("keydown", (e) => {
     // F9: the Look tuner, in dev mode (look-tuner.mjs)
     if (e.key === "F9" && devMode() && !LOCKED && lookTuner) {

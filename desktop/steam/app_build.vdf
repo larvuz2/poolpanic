@@ -3,7 +3,7 @@
 	// Made by `npm run steam:ids` (desktop/scripts/steam-ids.mjs). Upload with steamcmd:
 	//   steamcmd +login <build account> +run_app_build "<full path>/this file" +quit
 	"AppID" "YOUR_APP_ID"
-	"Desc" "Release build"
+	"Desc" "RELEASE 1.0.0"
 	// "Preview" "1" only lists what would be uploaded.
 	"Preview" "0"
 	// Empty: the upload never goes live by itself. Pick the build in Steamworks > SteamPipe > Builds (a branch, or `default` once the game is approved).

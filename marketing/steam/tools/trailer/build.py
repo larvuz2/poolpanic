@@ -1,0 +1,88 @@
+#!/usr/bin/python3 -I
+"""build.py [--animatic] : puts the film together from marketing/steam/trailer/edit.json.
+  chunks:   CHUNKS (env, default scratch/chunks) holds <job>-<range>.mkv from the film runs (film-job.mjs); cards from cards.cjs; logo from marketing/steam/trailer/logo/.
+  timeline: edit.json "timeline": {type: shot|card|still|end, beat, beats, ...}; a frame is 1/60 s (25 frames a beat at 144 BPM), chunks of another frame rate are
+            repeated to fit (the animatic's 12 fps), so the real film (60 fps chunks) never repeats a frame.
+  output:   WORK/seq/%05d.jpg (png for the film) then ffmpeg: video + the sound from mix.py → the MP4s. --animatic: 640x360, JPEG, quick.
+"""
+import json, os, subprocess, sys, shutil, glob
+from PIL import Image, ImageFilter
+here = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(here, "../../../.."))
+E = json.load(open(os.path.join(ROOT, "marketing/steam/trailer/edit.json")))
+animatic = "--animatic" in sys.argv
+WORK = os.environ.get("WORK", "/tmp/trailer-work")
+CH = os.environ.get("CHUNKS", os.path.join(WORK, "chunks"))
+W, H = (640, 360) if animatic else (1920, 1080)
+FPS = 60
+BEAT = 60.0 / E["bpm"]
+F = lambda beats: round(beats * BEAT * FPS)
+os.makedirs(WORK, exist_ok=True)
+seq = os.path.join(WORK, "seq-animatic" if animatic else "seq")
+shutil.rmtree(seq, ignore_errors=True); os.makedirs(seq)
+cache = {}
+def frames_of(name):
+    """the frames of a chunk, extracted once: (list of files, fps)"""
+    if name in cache: return cache[name]
+    d = os.path.join(WORK, "x-animatic" if animatic else "x", name); os.makedirs(d, exist_ok=True)
+    src = os.path.join(CH, name + ".mkv")
+    fps = eval(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", src]).decode().strip())
+    if not glob.glob(d + "/*.png"):
+        vf = "scale=in_range=tv:in_color_matrix=bt709:out_range=full:out_color_matrix=bt709,format=rgb24" + (",scale=%d:%d:flags=area" % (W, H) if animatic else "")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vf", vf, d + "/%05d.png"], check=True)
+    cache[name] = (sorted(glob.glob(d + "/*.png")), fps)
+    return cache[name]
+out = 0
+def emit(path_or_img, n=1):
+    global out
+    for _ in range(n):
+        dst = os.path.join(seq, "%05d.png" % out)
+        if isinstance(path_or_img, str):
+            im = Image.open(path_or_img).convert("RGB")
+            if im.size != (W, H): im = im.resize((W, H), Image.LANCZOS)
+            im.save(dst, compress_level=1)
+        else:
+            path_or_img.save(dst, compress_level=1)
+        out += 1
+total = F(E["totalBeats"])
+tl = sorted(E["timeline"], key=lambda t: t["beat"])
+for t in tl:
+    start = F(t["beat"]); n = F(t["beats"])
+    assert out == start, f"timeline gap/overlap before {t.get('id')}: at frame {out}, wanted {start}"
+    if t["type"] == "shot":
+        files, fps = frames_of(t["chunk"])
+        i0 = round(t.get("in", 0) * fps)
+        for k in range(n):
+            j = min(len(files) - 1, i0 + int(k * fps / FPS))
+            emit(files[j])
+    elif t["type"] == "card":
+        d = os.path.join(WORK, "cards", t["id"]); files = sorted(glob.glob(d + "/*.png"))
+        for k in range(n):
+            emit(files[min(k, len(files) - 1)])
+    elif t["type"] == "still":
+        base = Image.open(os.path.join(ROOT, t["image"])).convert("RGB")
+        z0, z1 = t.get("zoom", [1.0, 1.06])
+        big = base.resize((int(W * 1.0), int(W * base.height / base.width)), Image.LANCZOS)
+        for k in range(n):
+            z = z0 + (z1 - z0) * k / max(1, n - 1)
+            cw, ch = base.width / z, base.height / z
+            x0, y0 = (base.width - cw) / 2, (base.height - ch) / 2
+            im = base.crop((x0, y0, x0 + cw, y0 + ch)).resize((W, H), Image.BICUBIC)
+            fade = min(1, k / 8, (n - 1 - k) / 8)
+            if fade < 1: im = Image.blend(Image.new("RGB", (W, H), (8, 20, 30)), im, fade)
+            emit(im)
+    elif t["type"] == "end":  # the closing shot under the logo's own animation (logo-intro.webm, VP9 with alpha)
+        files, fps = frames_of(t["chunk"])
+        ov = os.path.join(WORK, "logo-frames"); os.makedirs(ov, exist_ok=True)
+        if not glob.glob(ov + "/*.png"):
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-c:v", "libvpx-vp9", "-i", os.path.join(ROOT, "marketing/steam/trailer/logo/logo-intro.webm"), "-pix_fmt", "rgba", ov + "/%05d.png"], check=True)
+        lf = sorted(glob.glob(ov + "/*.png"))
+        for k in range(n):
+            bg = Image.open(files[min(len(files) - 1, int((t.get("in", 0) * fps) + k * fps / FPS))]).convert("RGBA").resize((W, H), Image.LANCZOS)
+            shade = Image.new("RGBA", (W, H), (2, 20, 50, int(110 * min(1, k / 12))))
+            bg = Image.alpha_composite(bg, shade)
+            lo = Image.open(lf[min(k, len(lf) - 1)]).convert("RGBA")
+            if lo.size != (W, H): lo = lo.resize((W, H), Image.LANCZOS)
+            emit(Image.alpha_composite(bg, lo).convert("RGB"))
+assert out == total, f"{out} frames, wanted {total}"
+print(out, "frames in", seq)

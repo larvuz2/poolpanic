@@ -86,10 +86,13 @@ jobs:
         if: steps.ids.outputs.for_upload == 'true'
         run: npm run pack:win -- --not-for-upload
 
-      # ---- check ----
+      # ---- check, and start it on a clean machine (software drawing, a fresh data folder). One failing test does not hide the others: each step
+      # carries on after a failure (continue-on-error), the verdict step fails the job if any did, and the kits are made only when all passed. ----
       - name: The packed folders, checked again (the table is the job's summary)
+        id: verify
+        continue-on-error: true
         run: |
-          rel=out; rev=out-review; tw=out-NOT-FOR-UPLOAD/win-unpacked
+          rel=out; rev=out-review
           if [ "${{ steps.ids.outputs.for_upload }}" != "true" ]; then rel=out-NOT-FOR-UPLOAD; rev=out-review-NOT-FOR-UPLOAD; fi
           flag=""; [ "${{ steps.ids.outputs.for_upload }}" = "true" ] || flag="--allow-not-for-upload"
           {
@@ -100,29 +103,65 @@ jobs:
             echo '```'
           } | tee verify.txt >> "$GITHUB_STEP_SUMMARY"
           if grep -q "VERIFY FAILED" verify.txt; then exit 1; fi
-
-      # ---- start it on a clean machine: software drawing, a fresh data folder ----
-      - name: Start the packed app (the main menu draws, no uncaught error)
-        run: |
-          dir=out-NOT-FOR-UPLOAD/win-unpacked
-          node scripts/smoke.mjs "$dir" --shots "$RUNNER_TEMP/shots"
+      - name: "Start the packed app: the main menu draws, a save is written, no uncaught error"
+        id: start
+        continue-on-error: true
+        run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --shots "$RUNNER_TEMP/shots"
       - name: Start it again with the overlay's command-line switches forced on (what every Steam player's build has)
+        id: overlay
+        continue-on-error: true
         run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --overlay --shots "$RUNNER_TEMP/shots"
-      - name: Start it as a player who played the earlier name (the saves come across once)
+      - name: "Start it as a player who played the earlier name, twice (the saves come across once, never over newer ones)"
+        id: migrate
+        continue-on-error: true
+        env:
+          CI: "true"
         run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --migrate
+      - name: "Start it from a folder with a space and non-ASCII letters in its path, the program's own folder read-only"
+        id: spaces
+        continue-on-error: true
+        run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --spaces --shots "$RUNNER_TEMP/shots-spaces"
       - name: "Start the very build that goes to Valve (no hook there: the window shows, the page loads, the log is clean)"
+        id: light
         if: steps.ids.outputs.for_upload == 'true'
+        continue-on-error: true
         run: node scripts/smoke.mjs out/win-unpacked --light
       - name: Start the reviewers' variant the same way
+        id: light-review
+        continue-on-error: true
         run: |
           if [ "${{ steps.ids.outputs.for_upload }}" = "true" ]; then d=out-review; else d=out-review-NOT-FOR-UPLOAD; fi
           node scripts/smoke.mjs "$d/win-unpacked" --light
+      - name: "UPLOAD.bat from a folder named O'Brien & Co (test) é! (fetches and starts steamcmd, no login)"
+        id: bat
+        continue-on-error: true
+        shell: pwsh
+        working-directory: desktop
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "O'Brien & Co (test) é!"
+          node scripts/make-upload.mjs --selftest-kit $dir
+          if ($LASTEXITCODE -ne 0) { throw "could not make the self-test kit" }
+          Push-Location (Join-Path $dir "upload")
+          cmd.exe /c "UPLOAD.bat -selftest"
+          $code = $LASTEXITCODE
+          Pop-Location
+          if ($code -ne 0) { throw "UPLOAD.bat -selftest failed ($code)" }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: smoke-pictures
-          path: ${{ runner.temp }}/shots
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/shots-spaces
           if-no-files-found: ignore
+      - name: Did every test pass? (the kits below are made only if so)
+        if: always()
+        shell: bash
+        env:
+          RESULTS: ${{ join(steps.*.outcome, ' ') }}
+        run: |
+          echo "outcomes: $RESULTS"
+          if echo "$RESULTS" | grep -qw failure; then echo "::error::at least one test failed (see the steps above); no kit is made"; exit 1; fi
 
       # ---- the kits: content/ (the depot's files, the .exe at its root) and upload/ (UPLOAD.bat + the script), zipped ----
       - name: Make the upload kits

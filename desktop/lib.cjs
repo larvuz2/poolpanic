@@ -171,6 +171,19 @@ function parseName(text) {
   };
 }
 
+// The progress to start from: the file, or, when the file is damaged, the one before it. `older` says it is the one before: it is older than what the
+// browser's own storage may already hold, so the page uses it only to fill keys that are missing, never to overwrite a value.
+// `read(file)` gives a file's text (or throws).
+function pickSaves(files, read) {
+  for (const [index, file] of files.entries()) {
+    try {
+      const saved = readSaveFile(read(file));
+      if (saved) return { keys: saved.keys, older: index > 0, file };
+    } catch {}
+  }
+  return null;
+}
+
 // A game that was renamed has a new data folder. On the first start under the new name (no such folder yet), the saves of the earlier name's folder are
 // copied across, once (the old folder stays as it was). Returns the earlier slug that was copied, or "".
 function migrateSaves(appData, slug, legacy, fs = require("node:fs")) {
@@ -260,6 +273,7 @@ module.exports = {
   isLocked,
   isShipping,
   migrateSaves,
+  pickSaves,
   parseBuild,
   parseName,
   DEFAULT_REPORTS,

@@ -38,7 +38,7 @@ export const ACHIEVEMENTS = [
     id: "DELUXE_DATE",
     icon: "💎",
     name: "Money to burn",
-    text: "Fill the Date Fund to one and a half times its goal for a deluxe date.",
+    text: "Take Marina on a deluxe date.",
   },
   // What lasts across runs
   { id: "STAR_COLLECTOR", icon: "🌠", name: "Constellation", text: "Earn thirty stars in all." },

@@ -20,9 +20,11 @@ const snapshot = () => {
 const same = (a, b) => boot.saveKeys.every((key) => (a[key] ?? null) === (b[key] ?? null));
 
 // The file is the truth when there is one: a newer one may have come down from the cloud while the game was closed.
+// (When the file was damaged and the one before it is used, that older copy only fills keys that are missing: it never overwrites a value.)
 if (boot.saves) {
   for (const [key, value] of Object.entries(boot.saves)) {
     try {
+      if (boot.savesOlder && localStorage.getItem(key) !== null) continue;
       localStorage.setItem(key, value);
     } catch {}
   }
@@ -80,6 +82,7 @@ contextBridge.exposeInMainWorld(
     ...(boot.tester && { sendReport: (text) => ipcRenderer.invoke("desktop:report", String(text)) }),
     toggleFullscreen: () => ipcRenderer.send("desktop:fullscreen"),
     isFullscreen: () => !!ipcRenderer.sendSync("desktop:is-fullscreen"),
+    onFullscreenChange: (fn) => ipcRenderer.on("desktop:fullscreen-changed", (_event, on) => fn(!!on)),
     quit: () => ipcRenderer.send("desktop:quit"),
     openExternal: (url) => ipcRenderer.send("desktop:open", String(url)),
   }),

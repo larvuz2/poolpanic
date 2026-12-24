@@ -685,7 +685,7 @@ function trackedGameFiles() {
   );
   assert.match(
     builder,
-    new RegExp("executableName: \"?" + lib.parseName(read("dist/name.mjs")).slug + "\\b"),
+    new RegExp('executableName: "?' + lib.parseName(read("dist/name.mjs")).slug + "\\b"),
     "an executable with no space in its name, for the launch options",
   );
   for (const file of ["main.cjs", "preload.cjs", "lib.cjs", "steam.cjs", "steam.config.json"])

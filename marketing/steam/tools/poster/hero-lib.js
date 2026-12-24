@@ -89,7 +89,7 @@ const clipUp = new THREE.Plane(new V3(0, 1, 0), -0.02); // keeps what is above t
 function setting(root) {
   // water
   const wt = waterTexture(); wt.repeat.set(36, 36);
-  const water = add(new THREE.PlaneGeometry(260, 260), new THREE.MeshStandardMaterial({ map: wt, roughness: 0.18, metalness: 0, emissive: 0x0a5b78, emissiveIntensity: 0.55 }), 0, WATER_Y, -40, root);
+  const water = add(new THREE.PlaneGeometry(260, 260), new THREE.MeshStandardMaterial({ map: wt, roughness: 0.55, metalness: 0, emissive: 0x0a6a8a, emissiveIntensity: 0.5 }), 0, WATER_Y, -40, root);
   water.rotation.x = -Math.PI / 2; water.castShadow = false;
   // deck: a long slab, its tiled face to the water, its top cream stone
   const wall = add(new THREE.BoxGeometry(60, DECK_Y + 0.9, 3), new THREE.MeshStandardMaterial({ map: (() => { const t = tileTexture('#2fb7d4', '#7fe0ee'); t.repeat.set(40, 1); return t; })(), roughness: 0.3 }), 0, (DECK_Y - 0.9) / 2, -2.8, root);
@@ -99,11 +99,11 @@ function setting(root) {
   // far side: a low hedge and round trees
   add(rbox(60, 1.5, 1.2, 0.3), toy(0x2f9a4a, { r: 0.8, cc: 0 }), 0, DECK_Y + 0.75, -13.5, root);
   let seed = 21; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let x = -24; x <= 24; x += 3.1 + rnd() * 2) { const h = 3 + rnd() * 3.5; add(cyl(0.14, 0.18, h * 0.5, 12), toy(0x7a4a22, { r: 0.8, cc: 0 }), x, DECK_Y + h * 0.25, -13.8, root); add(ball(1.2 + rnd() * 0.8), toy([0x2f9a4a, 0x3fb85a, 0x278a52][(rnd() * 3) | 0], { r: 0.8, cc: 0 }), x, DECK_Y + h * 0.5 + 1.1, -13.8, root); }
+  for (let x = -24; x <= 24; x += 3.1 + rnd() * 2) { const h = 3 + rnd() * 3.5; add(cyl(0.14, 0.18, h * 0.5, 12), toy(0x7a4a22, { r: 0.8, cc: 0 }), x, DECK_Y + h * 0.25, -13.8, root); add(ball(0.9 + rnd() * 0.7), toy([0x2a8a46, 0x359a50, 0x237a4a, 0x4aa85a][(rnd() * 4) | 0], { r: 0.9, cc: 0 }), x, DECK_Y + h * 0.4 + 1.0, -13.8, root); }
   // lane rope floating across the far water, red and white floats
   for (let x = -14; x <= 14; x += 0.45) add(ball(0.13), toy(Math.round(x / 0.45) % 2 ? 0xe8322e : 0xffffff, { r: 0.4 }), x, 0.02, -0.5, root).castShadow = false;
 }
-const foam = (root, x, z, r = 0.6) => { const t = add(new THREE.TorusGeometry(r, 0.06, 10, 40), toy(0xeafcff, { r: 0.5, cc: 0, a: 0.85 }), x, 0.03, z, root); t.rotation.x = Math.PI / 2; t.scale.set(1, 0.7, 1); t.castShadow = false; return t; };
+const foam = (root, x, z, r = 0.6) => { const t = add(new THREE.TorusGeometry(r, 0.035, 10, 40), toy(0xeafcff, { r: 0.5, cc: 0, a: 0.55 }), x, 0.03, z, root); t.rotation.x = Math.PI / 2; t.scale.set(1, 0.7, 1); t.castShadow = false; return t; };
 async function figure(root, c) {
   const m = await model(c.f, { clip: c.clip, t: c.t, src: c.src, face: c.face });
   const holder = new THREE.Group(); holder.add(m); root.add(holder);
@@ -120,21 +120,21 @@ function build(layout) {
   setting(g);
   const SW = 'swimmer-woman.glb';
   const cast = layout === 'portrait' ? [] : [
-    { f: 'coach-panic.glb', x: 0.1, z: -1.1, s: 1.32, clip: 'FreakOut', t: 0.4, face: 'panic', floor: DECK_Y, turn: 0.06 },
-    { f: 'models/karen.glb', x: 3.1, z: -2.4, s: 1.1, clip: 'Complain', t: 0.4, floor: DECK_Y, turn: -0.35 },
-    { f: 'fish-kid.glb', x: 5.0, z: -1.6, s: 1.0, clip: 'BucketDump', t: 0.5, floor: DECK_Y, turn: -0.3 },
-    { f: 'models/dog.glb', x: -2.7, z: -1.5, s: 1.15, clip: 'Run', t: 0.3, floor: DECK_Y, turn: 0.5 },
-    { f: 'leopard-man.glb', x: -4.7, z: -2.4, s: 1.05, clip: 'Panic', t: 0.6, floor: DECK_Y, turn: 0.3 },
-    { f: 'models/marco.glb', x: 6.7, z: -2.6, s: 1.05, clip: 'Panic', t: 0.1, floor: DECK_Y, turn: -0.3 },
-    { f: 'models/valentina.glb', x: -6.5, z: -3.2, s: 1.0, clip: 'Panic', t: 0.45, floor: DECK_Y, turn: 0.3 },
-    { f: 'carl.glb', x: -1.5, z: -2.4, s: 1.1, clip: 'Cannonball', t: 0.55, floor: DECK_Y, y: 3.0, turn: 0.2 },
+    { f: 'coach-panic.glb', x: 0.2, z: -1.0, s: 1.5, clip: 'FreakOut', t: 0.4, face: 'panic', floor: DECK_Y, turn: 0.05 },
+    { f: 'models/karen.glb', x: 2.7, z: -1.9, s: 1.3, clip: 'Complain', t: 0.4, floor: DECK_Y, turn: -0.4 },
+    { f: 'fish-kid.glb', x: 4.3, z: -1.1, s: 1.25, clip: 'BucketDump', t: 0.5, floor: DECK_Y, turn: -0.3 },
+    { f: 'models/dog.glb', x: -2.4, z: -0.9, s: 1.4, clip: 'Run', t: 0.3, floor: DECK_Y, turn: 0.55 },
+    { f: 'leopard-man.glb', x: -4.0, z: -2.1, s: 1.25, clip: 'Panic', t: 0.6, floor: DECK_Y, turn: 0.3 },
+    { f: 'models/marco.glb', x: 6.0, z: -2.4, s: 1.25, clip: 'Panic', t: 0.1, floor: DECK_Y, turn: -0.3 },
+    { f: 'models/valentina.glb', x: -6.0, z: -2.6, s: 1.2, clip: 'Panic', t: 0.45, floor: DECK_Y, turn: 0.3 },
+    { f: 'carl.glb', x: -1.5, z: -2.0, s: 1.35, clip: 'Cannonball', t: 0.55, floor: DECK_Y, y: 3.2, turn: 0.2 },
     // fleeing swimmers, chest-deep
-    { f: SW, x: -7.7, z: 1.0, s: 1.1, clip: 'Panic', t: 0.6, floor: -1.0, wet: true, turn: 0.5 },
-    { f: 'swimmer-tall-man.glb', x: -9.4, z: -0.2, s: 1.1, clip: 'Panic', t: 0.15, floor: -1.05, wet: true, turn: 0.7 },
-    { f: 'swimmer-boy.glb', x: -5.6, z: 0.5, s: 1.1, clip: 'Panic', t: 0.7, floor: -0.85, wet: true, turn: 0.4 },
-    { f: 'swimmer-heavy-man.glb', x: 7.6, z: 0.8, s: 1.1, clip: 'Panic', t: 0.2, floor: -1.0, wet: true, turn: -0.5 },
-    { f: 'swimmer-tall-woman.glb', x: 9.4, z: -0.2, s: 1.1, clip: 'Panic', t: 0.9, floor: -1.05, wet: true, turn: -0.7 },
-    { f: 'seniors/senior-grandpa.glb', x: 5.8, z: 0.2, s: 1.1, clip: 'Panic', t: 0.4, floor: -0.9, wet: true, turn: -0.4 },
+    { f: SW, x: -6.4, z: 1.2, s: 1.3, clip: 'Panic', t: 0.6, floor: -1.05, wet: true, turn: 0.5 },
+    { f: 'swimmer-tall-man.glb', x: -7.9, z: 0.0, s: 1.25, clip: 'Panic', t: 0.15, floor: -1.1, wet: true, turn: 0.7 },
+    { f: 'swimmer-heavy-man.glb', x: 5.0, z: 1.9, s: 1.3, clip: 'Panic', t: 0.2, floor: -1.05, wet: true, turn: -0.5 },
+    { f: 'swimmer-tall-woman.glb', x: 7.2, z: 0.6, s: 1.3, clip: 'Panic', t: 0.9, floor: -1.1, wet: true, turn: -0.7 },
+    { f: 'seniors/senior-grandpa.glb', x: 2.6, z: 2.5, s: 1.3, clip: 'Panic', t: 0.4, floor: -1.0, wet: true, turn: -0.4 },
+    { f: 'swimmer-boy.glb', x: -3.3, z: 0.6, s: 1.25, clip: 'Panic', t: 0.7, floor: -0.9, wet: true, turn: 0.4 },
   ];
   return { g, cast };
 }
@@ -146,12 +146,12 @@ window.__hero = {
     for (const c of built.cast) await figure(built.g, c);
     // a shark fin cutting the water in front of the dog, splash crowns where things land
     const fin = new THREE.Shape(); fin.moveTo(-0.3, 0); fin.bezierCurveTo(-0.15, 0.3, 0, 0.7, 0.4, 1.0); fin.bezierCurveTo(0.38, 0.55, 0.42, 0.2, 0.55, 0); fin.closePath();
-    const f = add(extrude(fin, 0.06, 0.03), toy(0x7a8aa0, { r: 0.4, cc: 0.5 }), -2.4, 0.0, 0.9, built.g); f.scale.setScalar(1.1); f.rotation.y = 0.5;
-    foam(built.g, -2.4, 0.9, 0.5);
-    for (const [x, z, r, h] of [[-3.4, -0.3, 0.6, 0.5], [2.6, 0.5, 0.5, 0.4], [-7.9, 2.0, 0.5, 0.35], [8.3, 1.9, 0.5, 0.35], [0.9, 0.2, 0.45, 0.4]]) { const sp = splash(built.g, r, h, 12); sp.position.set(x, 0, z); }
+    const f = add(extrude(fin, 0.06, 0.03), toy(0x7a8aa0, { r: 0.4, cc: 0.5 }), -1.9, 0.0, 1.5, built.g); f.scale.setScalar(1.3); f.rotation.y = 0.5;
+    foam(built.g, -1.9, 1.5, 0.55);
+    for (const [x, z, r, h] of [[-1.1, 0.1, 0.6, 0.5], [3.7, 0.9, 0.5, 0.4], [-5.0, 0.4, 0.5, 0.4], [6.2, 2.0, 0.5, 0.35], [1.6, 0.3, 0.45, 0.4], [-6.9, 1.6, 0.45, 0.35]]) { const sp = splash(built.g, r, h, 12); sp.position.set(x, 0, z); }
     // toys on the water: the ring and a duck, a ball
-    const ring = await model('props/carry-lifering.glb'); const rh = S.fitTo(ring, 1.1); rh.position.set(-1.5, 0.15, 1.9); rh.rotation.x = 0.0; built.g.add(rh);
-    for (const [x, z, col] of [[3.8, 1.8, 0xff6fa8], [-4.2, 2.4, 0xffe033]]) { const b = add(ball(0.32), toy(col, { r: 0.3, cc: 0.8 }), x, 0.22, z, built.g); }
+    const ring = await model('props/carry-lifering.glb'); const rh = S.fitTo(ring, 1.1); rh.position.set(1.0, 0.15, 2.6); rh.rotation.x = 0.0; built.g.add(rh);
+    for (const [x, z, col] of [[6.4, 3.0, 0xff6fa8], [-0.6, 3.4, 0xffe033]]) { const b = add(ball(0.32), toy(col, { r: 0.3, cc: 0.8 }), x, 0.22, z, built.g); }
     built.g.traverse((q) => q.layers.set(1));
     for (const l of [sun, hemi2, fill2, rim2]) l.layers.set(1);
     // the camera and the painted sky matched to its horizon

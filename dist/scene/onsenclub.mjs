@@ -62,7 +62,12 @@ export function buildOnsenClub(w, venue) {
     O = onsenClubModel(),
     info = O.info;
   // (the caustics stay in the four springs' boxes: the snow and the forest lie below the water's level too)
-  const boxes = venue.onsen.springs.map((s) => [s.x - s.rx * 1.2, s.x + s.rx * 1.2, s.z - s.rz * 1.2, s.z + s.rz * 1.2]);
+  const boxes = venue.onsen.springs.map((s) => [
+    s.x - s.rx * 1.2,
+    s.x + s.rx * 1.2,
+    s.z - s.rz * 1.2,
+    s.z + s.rz * 1.2,
+  ]);
   dressModel(w, O, { look: w.look, name: "onsenclub", deckSet: "flagstone", caustics: boxes });
   water(ctx);
   mountains(ctx);

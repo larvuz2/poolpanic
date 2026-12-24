@@ -1,0 +1,190 @@
+{
+ "defaults": {
+  "level": "hard",
+  "size": "1920x1080",
+  "quality": "standard",
+  "warm": 2.5,
+  "zoom": 1.3,
+  "clipFps": 15,
+  "clipSize": "1280x720",
+  "clipQuality": "medium"
+ },
+ "shots": [
+  {
+   "id": "01-community-chaos",
+   "out": "gameplay/01-community-pool-dog-and-fins.jpg",
+   "pool": "club",
+   "seed": 28,
+   "at": 35.9,
+   "edit": [
+    "35.5:const q = s.people.find((p) => p.status === 'queue' && p.type !== 'daredevil'); if (q) s.select(q.id); return 1"
+   ]
+  },
+  {
+   "id": "02-carl-splash",
+   "out": "gameplay/02-cannonball-carl.jpg",
+   "pool": "resort",
+   "seed": 4,
+   "force": "carl@30",
+   "man": "carl",
+   "at": 37.85
+  },
+  {
+   "id": "03-cruise-lean",
+   "out": "gameplay/03-cruise-ship-leans.jpg",
+   "pool": "cruise",
+   "seed": 8,
+   "at": 91.4
+  },
+  {
+   "id": "04-leak-pipe",
+   "out": "gameplay/04-the-leak.jpg",
+   "pool": "aquatic",
+   "seed": 2,
+   "force": "leak@30",
+   "at": 59.8
+  },
+  {
+   "id": "05-shark",
+   "out": "gameplay/05-sharkfin-beach.jpg",
+   "pool": "beach",
+   "seed": 1,
+   "at": 23.3
+  },
+  {
+   "id": "06-karen",
+   "out": "gameplay/06-karen-hold-wheel.jpg",
+   "pool": "club",
+   "seed": 2,
+   "force": "karen@30",
+   "at": 36
+  },
+  {
+   "id": "07-monkeys",
+   "out": "gameplay/07-hot-springs-snow-monkeys.jpg",
+   "pool": "onsen",
+   "seed": 3,
+   "at": 96.8
+  },
+  {
+   "id": "08-rooftop-margaritas",
+   "out": "gameplay/08-rooftop-pool-margaritas.jpg",
+   "pool": "roof",
+   "seed": 7,
+   "at": 38.5
+  },
+  {
+   "id": "09-dive",
+   "out": "gameplay/09-jumping-pool-high-board.jpg",
+   "pool": "dive",
+   "seed": 7,
+   "at": 103.6
+  },
+  {
+   "id": "10-power-cut",
+   "out": "gameplay/10-aqua-disco-power-cut.jpg",
+   "pool": "disco",
+   "seed": 7,
+   "force": "outage@40",
+   "at": 48.5
+  }
+ ],
+ "clips": [
+  {
+   "id": "hero",
+   "cy": 0.5,
+   "segments": [
+    {
+     "pool": "resort",
+     "seed": 4,
+     "force": "carl@30",
+     "man": "carl",
+     "from": 35.2,
+     "to": 39.4
+    }
+   ]
+  },
+  {
+   "id": "shift",
+   "cy": 0.5,
+   "segments": [
+    {
+     "pool": "club",
+     "seed": 28,
+     "from": 29.0,
+     "to": 34.2
+    }
+   ]
+  },
+  {
+   "id": "incidents",
+   "cy": 0.5,
+   "segments": [
+    {
+     "pool": "club",
+     "seed": 28,
+     "from": 35.0,
+     "to": 40.0
+    }
+   ]
+  },
+  {
+   "id": "venues",
+   "cy": 0.5,
+   "loop": 0,
+   "segments": [
+    {
+     "pool": "lagoon",
+     "seed": 3,
+     "force": "carl@30",
+     "man": "carl",
+     "from": 36.8,
+     "to": 38.1
+    },
+    {
+     "pool": "onsen",
+     "seed": 3,
+     "from": 95.4,
+     "to": 96.7
+    },
+    {
+     "pool": "roof",
+     "seed": 7,
+     "from": 37.0,
+     "to": 38.3
+    },
+    {
+     "pool": "cruise",
+     "seed": 8,
+     "from": 90.4,
+     "to": 91.7
+    }
+   ]
+  },
+  {
+   "id": "leak",
+   "cy": 0.5,
+   "segments": [
+    {
+     "pool": "aquatic",
+     "seed": 2,
+     "force": "leak@30",
+     "from": 57.6,
+     "to": 62.2
+    }
+   ]
+  },
+  {
+   "id": "dive",
+   "cy": 0.5,
+   "segments": [
+    {
+     "pool": "dive",
+     "seed": 7,
+     "from": 102.6,
+     "to": 105.6
+    }
+   ]
+  }
+ ]
+}

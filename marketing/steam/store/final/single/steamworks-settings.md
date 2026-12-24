@@ -74,7 +74,7 @@ review; the pictures are in `marketing/steam/store-assets/achievements/` as `ach
 | `FLAWLESS_SHIFT` | Nothing to report | Earn three stars in a shift with no accident in the water and nobody lost. | no | ach_FLAWLESS_SHIFT.jpg | ach_FLAWLESS_SHIFT_locked.jpg |
 | `FIRST_DATE` | Pier pressure | Fill the Date Fund in week one and take Marina for ice cream on the pier. | no | ach_FIRST_DATE.jpg | ach_FIRST_DATE_locked.jpg |
 | `OCEAN_FUND` | Beach bound | Win the season finale at the Grand Gala Arena and take Marina on the ocean trip. | yes | ach_OCEAN_FUND.jpg | ach_OCEAN_FUND_locked.jpg |
-| `DELUXE_DATE` | Money to burn | Fill the Date Fund to one and a half times its goal for a deluxe date. | no | ach_DELUXE_DATE.jpg | ach_DELUXE_DATE_locked.jpg |
+| `DELUXE_DATE` | Money to burn | Take Marina on a deluxe date. | no | ach_DELUXE_DATE.jpg | ach_DELUXE_DATE_locked.jpg |
 | `STAR_COLLECTOR` | Constellation | Earn thirty stars in all. | no | ach_STAR_COLLECTOR.jpg | ach_STAR_COLLECTOR_locked.jpg |
 | `POOL_CRAWL` | Pool crawl | Earn a star at ten different pools. | no | ach_POOL_CRAWL.jpg | ach_POOL_CRAWL_locked.jpg |
 | `GOLD_STANDARD` | Gold standard | Earn three stars at five different pools. | no | ach_GOLD_STANDARD.jpg | ach_GOLD_STANDARD_locked.jpg |

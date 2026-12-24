@@ -19,7 +19,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import scipy.ndimage as ndi
 
+import os
+
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+# (the poster's deco capitals are tall and narrow: the repository's Barlow Condensed is the nearest of the faces it has)
+DECO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "godot", "tools", "blender", "fonts", "BarlowCondensed-ExtraBold.ttf")
 # the pictures' places in the packed atlas (x0, y0, x1, y1), and the boxes in it (atlas pixels): [x0, y0, x1, y1, haze, draw]
 REF_POSTER = (4, 4, 416, 552)
 POSTER_PLATE = (46, 497, 373, 527)
@@ -69,7 +73,7 @@ def gold_mask(a, lo=28, hi=125, luma=70):
     return (r - b > lo) & (r - b < hi) & (y > luma)
 
 
-def text_layer(size, lines, box, colour, grad=None, spacing=0.06, ss=4):
+def text_layer(size, lines, box, colour, grad=None, spacing=0.06, ss=4, face=None, cap=0.73):
     """The lines centred in box on a transparent layer of `size`, drawn at 4x and brought down."""
     w, h = size
     layer = Image.new("L", (w * ss, h * ss), 0)
@@ -78,10 +82,11 @@ def text_layer(size, lines, box, colour, grad=None, spacing=0.06, ss=4):
     n = len(lines)
     gap = (y1 - y0) * (0.12 if n > 1 else 0)
     lh = ((y1 - y0) - gap * (n - 1)) / n
-    fs = int(lh / 0.73)  # (cap height of the face is 0.73 em)
+    face = face or FONT
+    fs = int(lh / cap)  # (the face's cap height, as a part of its em)
     # the size every line fits at: as tall as the lines allow, no wider than the box
     for _ in range(40):
-        font = ImageFont.truetype(FONT, fs)
+        font = ImageFont.truetype(face, fs)
         wide = max(sum(font.getlength(c) for c in ln) + spacing * fs * (len(ln) - 1) for ln in lines)
         if wide <= (x1 - x0) or fs < 8:
             break
@@ -149,14 +154,19 @@ def repaint_poster(img, rect):
     (x0, y0), (x1, y1) = m(POSTER_PLATE[0], POSTER_PLATE[1]), m(POSTER_PLATE[2], POSTER_PLATE[3])
     x0, y0, x1, y1 = int(x0), int(y0), int(round(x1)), int(round(y1))
     sub = a[y0:y1, x0:x1]
-    text = ndi.binary_dilation(gold_mask(sub, lo=40, hi=140, luma=110), iterations=2)
-    sub[...] = diffuse(sub, text)
-    box = (0, 0, x1 - x0, y1 - y0)
-    cw = box[2]
-    layer = text_layer((x1 - x0, y1 - y0), ["SEASON FINALE"], (cw * 0.22, 1, cw * 0.78, box[3] - 1), (0, 0, 0), spacing=0.12)
-    lm = np.array(layer.filter(ImageFilter.GaussianBlur(0.5))).astype(float) / 255
+    y = 0.3 * sub[..., 0] + 0.59 * sub[..., 1] + 0.11 * sub[..., 2]
+    gold = gold_mask(sub, lo=40, hi=140, luma=110)
+    # the old words' gold, for the new: lighter at the letters' head, deeper at their foot
     h = y1 - y0
-    top, bot = np.array([244, 206, 120.0]), np.array([205, 150, 62.0])
+    top = np.median(sub[: h // 2][gold[: h // 2]], axis=0) if gold[: h // 2].sum() > 20 else np.array([244.0, 206, 120])
+    bot = np.median(sub[h // 2 :][gold[h // 2 :]], axis=0) if gold[h // 2 :].sum() > 20 else np.array([205.0, 150, 62])
+    # the plate inside is flat navy: the old words are wiped by filling it with the plate's own colour and a little grain
+    plate = np.median(sub[y < 60], axis=0)
+    rng = np.random.default_rng(7)
+    sub[...] = plate + rng.normal(0, 2.2, sub.shape)
+    cw = x1 - x0
+    layer = text_layer((cw, h), ["SEASON FINALE"], (cw * 0.17, 1, cw * 0.83, h - 1), (0, 0, 0), spacing=0.1, face=DECO if os.path.exists(DECO) else None, cap=0.7)
+    lm = np.array(layer.filter(ImageFilter.GaussianBlur(0.45))).astype(float) / 255
     t = np.linspace(0, 1, h)[:, None, None]
     col = top * (1 - t) + bot * t
     sub[...] = sub * (1 - lm[..., None]) + col * lm[..., None]
