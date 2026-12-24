@@ -1,0 +1,8 @@
+{
+  "note": "parts: [chunk, start s, length s, cy]; chunks are the trailer's <job>-<shot>.mkv (scratchpad/trailer/work/chunks/). Names are filled in as the chunks exist.",
+  "clips": [
+    { "id": "hero", "loop": 0.3, "parts": [["t-dive-carl", 0, 3.5, 0.5]] },
+    { "id": "incidents", "loop": 0, "parts": [["t-club3-dog", 0, 3.2, 0.5], ["t-karen-karen", 0, 3.2, 0.5]] },
+    { "id": "shark", "loop": 0.3, "parts": [["t-beach-shark", 0, 4.0, 0.5]] }
+  ]
+}

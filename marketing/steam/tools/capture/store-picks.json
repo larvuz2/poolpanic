@@ -1,21 +1,101 @@
 {
-  "note": "the picked frame of each store screenshot: job id, range, frame of that range (the three neighbours are f0000-f0002). Change a pick here and run pick-shots.py again.",
-  "picks": [
-    { "out": "01-cannonball-carl-in-the-air.jpg", "job": "c-carl-aquatic1", "range": "c383", "frame": 1 },
-    { "out": "02-loose-dog-community-pool.jpg", "job": "c-dog-club3", "range": "b278", "frame": 1 },
-    { "out": "03-karen-shouting-hold-wheel.jpg", "job": "c-karen-club2", "range": "c380", "frame": 1 },
-    { "out": "04-the-leak.jpg", "job": "c-leak-aquatic2", "range": "d598", "frame": 1 },
-    { "out": "05-sharkfin-beach.jpg", "job": "c-shark-beach1", "range": "b234", "frame": 1 },
-    { "out": "06-cruise-ship-sloshing.jpg", "job": "c-cruise8", "range": "b854", "frame": 1 },
-    { "out": "07-hot-springs-snow-monkeys.jpg", "job": "c-monkeys-onsen13", "range": "b1014", "frame": 1 },
-    { "out": "08-rooftop-cheers.jpg", "job": "c-roof3", "range": "b659", "frame": 1 },
-    { "out": "09-jumping-pool-wet-spot.jpg", "job": "c-dive14", "range": "b1047", "frame": 1 },
-    { "out": "10-grand-gala-lights-flickering.jpg", "job": "c-power-arena4", "range": "a475", "frame": 1 },
-    { "out": "spare-karen-lagoon.jpg", "job": "c-karen-lagoon2", "range": "a330", "frame": 1 },
-    { "out": "spare-carl-splash-resort.jpg", "job": "c-carl-resort7", "range": "c526", "frame": 1 },
-    { "out": "spare-aqua-disco-power-cut.jpg", "job": "c-power-disco7", "range": "a475", "frame": 1 },
-    { "out": "spare-hot-springs-2.jpg", "job": "c-monkeys-onsen3", "range": "b969", "frame": 1 },
-    { "out": "spare-rooftop-2.jpg", "job": "c-roof9", "range": "b826", "frame": 1 },
-    { "out": "spare-jumping-pool-2.jpg", "job": "c-dive7", "range": "b1037", "frame": 1 }
-  ]
+ "note": "the picked frame of each store screenshot (the coordinator's order of 24 December): job id, range, frame of that range (f0000-f0002 are the neighbours). Change a pick and run pick-shots.py again.",
+ "picks": [
+  {
+   "out": "01-cannonball-carl-in-the-air.jpg",
+   "job": "c-g-carl-aq1",
+   "range": "c385",
+   "frame": 1
+  },
+  {
+   "out": "02-sharkfin-beach-coach-cam.jpg",
+   "job": "c-g-shark6cc",
+   "range": "c562",
+   "frame": 1
+  },
+  {
+   "out": "03-karen-in-your-face-coach-cam.jpg",
+   "job": "c-f-karen-sen5cc",
+   "range": "b695",
+   "frame": 1
+  },
+  {
+   "out": "04-the-leak.jpg",
+   "job": "c-leak-aquatic2",
+   "range": "d598",
+   "frame": 1
+  },
+  {
+   "out": "05-aqua-disco.jpg",
+   "job": "c-g-disco6",
+   "range": "b1095",
+   "frame": 1
+  },
+  {
+   "out": "06-kids-pool.jpg",
+   "job": "c-f-kids2",
+   "range": "a1164",
+   "frame": 1
+  },
+  {
+   "out": "07-hot-springs-monkey.jpg",
+   "job": "c-f-onsen8",
+   "range": "b629",
+   "frame": 1
+  },
+  {
+   "out": "08-wave-pool-monster-wave.jpg",
+   "job": "c-g-wave1",
+   "range": "b784",
+   "frame": 1
+  },
+  {
+   "out": "09-community-pool-the-line.jpg",
+   "job": "c-g-line9",
+   "range": "b1081",
+   "frame": 1
+  },
+  {
+   "out": "10-cruise-ship.jpg",
+   "job": "c-g-cruise4",
+   "range": "b886",
+   "frame": 1
+  },
+  {
+   "out": "spare-hot-springs-coach-cam-monkey.jpg",
+   "job": "c-f-onsen8cc",
+   "range": "b642",
+   "frame": 1
+  },
+  {
+   "out": "spare-dog-resort.jpg",
+   "job": "c-f-dog-resort8",
+   "range": "a611",
+   "frame": 1
+  },
+  {
+   "out": "spare-rooftop.jpg",
+   "job": "c-f-roof10",
+   "range": "a1233",
+   "frame": 1
+  },
+  {
+   "out": "spare-jumping-pool.jpg",
+   "job": "c-f-dive6",
+   "range": "a1108",
+   "frame": 1
+  },
+  {
+   "out": "spare-disco-neighbour.jpg",
+   "job": "c-f-disco4",
+   "range": "b1107",
+   "frame": 1
+  },
+  {
+   "out": "spare-gala-lights.jpg",
+   "job": "c-power-arena4",
+   "range": "a475",
+   "frame": 1
+  }
+ ]
 }
