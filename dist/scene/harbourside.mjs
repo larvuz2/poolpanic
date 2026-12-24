@@ -18,6 +18,7 @@
 // only inside them (`motes`), the lamps' glows (`glows`), caustics on everything under the water.
 import { THREE } from "./kit.mjs";
 import { CAUSTIC_GLSL, buildPool } from "./pool.mjs";
+import { CAUSTIC_BOX_GLSL, causticBoxes } from "./dressed.mjs";
 import {
   station,
   finRack,
@@ -111,6 +112,12 @@ export function primeHarbourside(model) {
 
 // Light on what lies under the water (caustics, like the classic basin's: pool.mjs), and on the deck its paint and its contact
 // shadows: one addition to every material of the venue, so they all stay one program each.
+// (the caustics stay in the pool's own box: the ground outside the club lies below the water's level too; the model's basin, which
+// a lesson's narrow pool is cut from, when there is one)
+function harbourBox(w) {
+  const b = w.venue?.builtBasin || w.venue?.pool;
+  return causticBoxes(b && [-b.halfX - 0.05, b.halfX + 0.05, -b.halfZ - 0.05, b.halfZ + 0.05]);
+}
 function venueShader(material, w, { deck = false } = {}) {
   const u = w.poolUniforms,
     T = harbourModel().textures,
@@ -118,6 +125,7 @@ function venueShader(material, w, { deck = false } = {}) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = u.uTime;
     shader.uniforms.uCaustic = u.uCaustic;
+    shader.uniforms.uCausticBox = { value: harbourBox(w) };
     if (deck) {
       shader.uniforms.uPaint = { value: T.floor_paint };
       shader.uniforms.uFloorAO = { value: T.floor_ao };
@@ -132,8 +140,9 @@ function venueShader(material, w, { deck = false } = {}) {
       );
     let fragment = shader.fragmentShader.replace(
       "#include <common>",
-      "#include <common>\nvarying vec3 vHarbour;\nuniform float uTime;\nuniform float uCaustic;\n" +
+      "#include <common>\nvarying vec3 vHarbour;\nuniform float uTime;\nuniform float uCaustic;\nuniform vec4 uCausticBox[4];\n" +
         CAUSTIC_GLSL +
+        CAUSTIC_BOX_GLSL +
         (deck
           ? "\nuniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;\nuniform vec4 uNarrow;"
           : ""),
@@ -176,6 +185,7 @@ function venueShader(material, w, { deck = false } = {}) {
       "#include <emissivemap_fragment>",
       `#include <emissivemap_fragment>
       float under = 1.0 - smoothstep(${(WATER_Y - 0.12).toFixed(2)}, ${(WATER_Y + 0.06).toFixed(2)}, vHarbour.y);
+      under *= inCausticBox(uCausticBox, vHarbour.xz);
       totalEmissiveRadiance += vec3(0.55, 0.95, 0.95) * caustic(vHarbour.xz, uTime) * uCaustic * under * 0.8;`,
     );
   };

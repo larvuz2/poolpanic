@@ -70,7 +70,17 @@ export function buildRiverClub(w, venue) {
     O = riverClubModel(),
     info = O.info,
     A = info.anchors || {};
-  const root = dressModel(w, O, { look: w.look, name: "riverclub", deckSet: "sandstone" });
+  // (the caustics stay along the river: four boxes over its course, the jungle and the banks lie below the water's level too)
+  const S = venue.river.samples,
+    reach = Math.ceil(S.length / 4),
+    pad = venue.river.halfWidth + 0.4,
+    boxes = [0, 1, 2, 3].map((k) => {
+      const part = S.slice(k * reach, Math.min(S.length, (k + 1) * reach + 1));
+      const xs = part.map((p) => p.x),
+        zs = part.map((p) => p.z);
+      return [Math.min(...xs) - pad, Math.max(...xs) + pad, Math.min(...zs) - pad, Math.max(...zs) + pad];
+    });
+  const root = dressModel(w, O, { look: w.look, name: "riverclub", deckSet: "sandstone", caustics: boxes });
   water(ctx);
   waterfall(ctx);
   ctx.flames = (A.Flame || []).map(([x, y, z]) => ({ x, y, z, size: flameSize(y) }));

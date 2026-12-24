@@ -235,12 +235,13 @@ const log = (...a) => !quiet && console.error(...a);
       // (film-multi: --ranges "name:from-to,name:from-to" ascending in the shift; a range whose folder is complete is skipped)
       const ranges = String(val("ranges", "")).split(",").filter(Boolean).map((r) => { const [name, ft] = r.split(":"); const [f, t] = ft.split("-").map(Number); return { name, f, t }; });
       nFrames = 0;
+      const EXT = flag("png") ? ".png" : ".jpg";
       for (const r of ranges) {
         const n = Math.round((r.t - r.f) * FPS);
         const dir = path.join(out, r.name);
         fs.mkdirSync(dir, { recursive: true });
-        if (fs.readdirSync(dir).filter((x) => x.endsWith(".jpg")).length >= n) { log("skip", r.name); continue; }
-        await shoot(r.f, r.t, (k) => path.join(dir, "f" + String(k).padStart(4, "0") + ".jpg"), n);
+        if (fs.readdirSync(dir).filter((x) => x.endsWith(EXT)).length >= n) { log("skip", r.name); continue; }
+        await shoot(r.f, r.t, (k) => path.join(dir, "f" + String(k).padStart(4, "0") + EXT), n);
         nFrames += n;
         const s0 = Math.round(r.f * 60), s1 = Math.round(r.t * 60);
         fs.writeFileSync(path.join(dir, "events.json"), JSON.stringify(run.events.filter(([tk]) => tk > s0 && tk <= s1).map(([tk, e]) => ({ t: +((tk - s0) / 60).toFixed(3), tick: tk, ...e }))));

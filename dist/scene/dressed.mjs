@@ -144,6 +144,20 @@ export function dressedVenue({ dir, file, label, horizon = null }) {
 // water's level, Senior Aqua Fit's garden; everywhere by default)
 // (`frame`: an object the model moves with whose own frame the shader should work in, the Cruise Ship's rolling scene: the paint,
 // the lamps' pools and the caustics stay put on the deck as it tips; the world's frame by default)
+// The caustics' boxes as the shader reads them: up to four [minX, maxX, minZ, maxZ] (a box, or a list of them: the Hot Springs'
+// four springs, the river's reaches); an unused one is an empty box (min above max) that matches nothing.
+export function causticBoxes(boxes) {
+  const list = !boxes ? [[-1e4, 1e4, -1e4, 1e4]] : typeof boxes[0] === "number" ? [boxes] : boxes;
+  return Array.from({ length: 4 }, (_, i) => new THREE.Vector4(...(list[i] || [1, -1, 1, -1])));
+}
+// The same test in the shader: 1 inside any of the boxes (x, z of the world, or of the ship's frame)
+export const CAUSTIC_BOX_GLSL = `
+      float inCausticBox(vec4 boxes[4], vec2 p) {
+        float k = 0.0;
+        for (int i = 0; i < 4; i++) k = max(k, step(boxes[i].x, p.x) * step(p.x, boxes[i].y) * step(boxes[i].z, p.y) * step(p.y, boxes[i].w));
+        return k;
+      }`;
+
 export function dressModel(w, model, { look, name, deckSet, hour = false, caustics = null, frame = null }) {
   const info = model.info;
   // Every picture of the model is freed from the graphics card with the venue (the world's `textures`): the deck's paint and AO
@@ -152,7 +166,7 @@ export function dressModel(w, model, { look, name, deckSet, hour = false, causti
   w.textures?.push(...Object.values(model.textures || {}));
   const U = {
     frame: { value: new THREE.Matrix4() },
-    causticBox: { value: new THREE.Vector4(...(caustics || [-1e4, 1e4, -1e4, 1e4])) },
+    causticBox: { value: causticBoxes(caustics) },
     lamps: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Vector4()) },
     lampCount: { value: 0 },
     lampColor: { value: new THREE.Color(look.lampColor ?? 0xffc477) },
@@ -373,8 +387,9 @@ function venueShader(material, w, U, model, { deck = false } = {}) {
       uniform vec3 uLampColor;
       uniform float uNight;
       uniform float uClouds;
-      uniform vec4 uCausticBox;
+      uniform vec4 uCausticBox[4];
       ${CAUSTIC_GLSL}
+      ${CAUSTIC_BOX_GLSL}
       float cloudHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float cloudNoise(vec2 p) {
         vec2 i = floor(p), f = fract(p);
@@ -417,7 +432,7 @@ function venueShader(material, w, U, model, { deck = false } = {}) {
       "#include <emissivemap_fragment>",
       `#include <emissivemap_fragment>
       float under = 1.0 - smoothstep(${(WATER_Y - 0.12).toFixed(2)}, ${(WATER_Y + 0.06).toFixed(2)}, vDressed.y);
-      under *= step(uCausticBox.x, vDressed.x) * step(vDressed.x, uCausticBox.y) * step(uCausticBox.z, vDressed.z) * step(vDressed.z, uCausticBox.w);
+      under *= inCausticBox(uCausticBox, vDressed.xz);
       totalEmissiveRadiance += vec3(0.55, 0.95, 0.95) * caustic(vDressed.xz, uTime) * uCaustic * under * 0.8;`,
     );
   };

@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+// film-job.mjs QUEUE.json JOB_ID OUTDIR: one job of the film queue, on a runner (or here): plays the shift with the coach bot (bot-run.mjs), films every range of the job
+// with the game's own camera and HUD (film-multi.cjs, PNG frames), checks them, and encodes each range as a near-lossless H.264 (4:4:4, BT.709) chunk.
+//   queue.json: { requested, defaults:{level,fps,size,quality,warm}, jobs:[{ id, pool, level?, seed, force?, fps?, size?, quality?, warm?, args?, ranges:[{ name, from, to, crop? }] }] }
+//   from/to: seconds of the record (the 3 s countdown included); frames = round((to-from)*fps); crop: "w:h:x:y" in output pixels, applied when encoding.
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { dirname, resolve, join } from "node:path";
+import { fileURLToPath } from "node:url";
+const HERE = dirname(fileURLToPath(import.meta.url));
+const CAP = resolve(HERE, "../capture");
+const [queueFile, id, out] = process.argv.slice(2);
+const q = JSON.parse(readFileSync(queueFile, "utf8"));
+const job = { ...q.defaults, ...q.jobs.find((j) => j.id === id) };
+if (!job.pool) throw new Error("no such job " + id);
+mkdirSync(out, { recursive: true });
+const sh = (cmd, args, ok = [0]) => {
+  const r = spawnSync(cmd, args, { stdio: "inherit", env: process.env });
+  if (!ok.includes(r.status)) throw new Error(cmd + " " + args.slice(0, 4).join(" ") + " … exit " + r.status);
+  return r.status;
+};
+const t0 = Date.now();
+const runFile = join(out, "run.json");
+sh("node", [join(CAP, "bot-run.mjs"), "--pool", job.pool, "--level", job.level || "hard", "--seed", String(job.seed), ...(job.force ? ["--force", job.force] : []), "--out", runFile]);
+const frames = join(out, "frames");
+const ranges = job.ranges.map((r) => `${r.name}:${r.from}-${r.to}`).join(",");
+const extra = job.args ? String(job.args).split(" ").filter(Boolean) : [];
+const code = sh(
+  "node",
+  [join(HERE, "film-multi.cjs"), runFile, "--png", "--fps", String(job.fps || 60), "--size", job.size || "1920x1080", ...(job.quality ? ["--quality", job.quality] : []), ...(job.warm !== undefined ? ["--warm", String(job.warm)] : []), "--out", frames, "--ranges", ranges, ...extra],
+  [0, 3],
+);
+const report = { id, drift: code === 3, ranges: [], secondsTotal: 0 };
+for (const r of job.ranges) {
+  const dir = join(frames, r.name);
+  const files = readdirSync(dir).filter((f) => f.endsWith(".png")).sort();
+  const want = Math.round((r.to - r.from) * (job.fps || 60));
+  const small = files.filter((f) => statSync(join(dir, f)).size < 20000);
+  const rep = { name: r.name, frames: files.length, want, tiny: small.length };
+  if (files.length !== want || small.length) throw new Error(`range ${r.name}: ${files.length}/${want} frames, ${small.length} empty-looking`);
+  const vf = [...(r.crop ? [`crop=${r.crop}`] : []), "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int", "format=yuv444p"].join(",");
+  sh("ffmpeg", ["-loglevel", "error", "-y", "-framerate", String(job.fps || 60), "-i", join(dir, "f%04d.png"), "-vf", vf, "-c:v", "libx264", "-crf", "4", "-preset", "medium", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", join(out, `${id}-${r.name}.mkv`)]);
+  sh("cp", [join(dir, "events.json"), join(out, `${id}-${r.name}.events.json`)]);
+  report.ranges.push(rep);
+}
+report.secondsTotal = Math.round((Date.now() - t0) / 1000);
+writeFileSync(join(out, `${id}.report.json`), JSON.stringify({ ...report, job }, null, 1));
+rmSync(frames, { recursive: true, force: true });
+console.log(JSON.stringify(report));
+if (report.drift) { console.error("DRIFT: the film is not the recorded shift"); process.exit(3); }

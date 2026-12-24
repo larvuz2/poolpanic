@@ -76,7 +76,10 @@ export function buildKidsPool(w, venue) {
     pennants: null,
   });
   w.water.material.uniforms.uSun.value.set(...(w.look.sun?.[2] || [-16, 30, 6])).normalize();
-  const root = dressModel(w, S, { look, name: "kidspool", deckSet: "rubber" });
+  // (the caustics stay in the pool's box: the ground outside lies below the water's level too, 24 December 2026)
+  const P = venue.pool,
+    box = [-P.halfX - 0.05, P.halfX + 0.05, -P.halfZ - 0.05, P.halfZ + 0.05];
+  const root = dressModel(w, S, { look, name: "kidspool", deckSet: "rubber", caustics: box });
   liveParts(w, venue, root, info);
   // (the game's own: the toys floating in the pool, the balloons on the gate's posts)
   toys({ w, venue });

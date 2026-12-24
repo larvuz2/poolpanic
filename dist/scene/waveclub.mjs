@@ -93,7 +93,10 @@ export function buildWaveClub(w, venue) {
     O = waveClubModel(),
     info = O.info,
     A = info.anchors || {};
-  const root = dressModel(w, O, { look: w.look, name: "waveclub", deckSet: ["pavers", "sand"] });
+  // (the caustics stay in the basin's box: the beach, the pavers and the ground outside lie below the water's level too)
+  const P = venue.pool,
+    box = [-P.halfX - 0.05, P.halfX + 0.05, -P.halfZ - 0.05, P.halfZ + 0.05];
+  const root = dressModel(w, O, { look: w.look, name: "waveclub", deckSet: ["pavers", "sand"], caustics: box });
   water(ctx);
   if (A.Surge) surges(ctx, A.Surge);
   if (A.LED)
