@@ -6898,8 +6898,12 @@ body.calm .grain {
    and banner, the guided first shift's tip, the streak, the toasts, the selected guest and the big moment's result. */
 .hud-rail {
   position: absolute;
-  left: var(--edge);
-  top: 112px;
+  /* (the column clips what runs past its foot, but not a card's own pop, shake or slide: a margin of padding round the cards,
+     with the box taken out again, 24 December 2026, the streak card was cut at its right edge) */
+  box-sizing: content-box;
+  left: calc(var(--edge) - 24px);
+  top: 100px;
+  padding: 12px 16px 0 24px;
   bottom: 112px;
   width: calc(min(22vw, 300px) - var(--edge) - 10px);
   min-width: 170px;
@@ -6988,7 +6992,13 @@ body.calm .grain {
 }
 .hud-rail > .combo {
   align-self: flex-start;
+  /* (never wider than the column, so its pop and shake stay inside the margin: 90% x 1.1) */
+  max-width: 90%;
+  box-sizing: border-box;
   transform: rotate(-2deg);
+}
+.hud-rail > .combo strong {
+  overflow-wrap: anywhere;
 }
 .hud-rail > .combo.tier-up {
   animation: railComboTier 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
@@ -7018,7 +7028,7 @@ body.calm .grain {
     transform: rotate(-2deg) scale(1);
   }
   35% {
-    transform: rotate(2deg) scale(1.2);
+    transform: rotate(2deg) scale(1.1);
   }
 }
 @keyframes railComboBreak {
@@ -7081,6 +7091,8 @@ body.calm .grain {
     top: 150px;
     bottom: auto;
     width: auto;
+    padding: 0;
+    box-sizing: border-box;
     min-width: 0;
     max-height: 48vh;
     align-items: center;

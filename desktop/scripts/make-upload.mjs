@@ -94,6 +94,9 @@ setlocal
 set "KIT=%~dp0"
 cd /d "%KIT%"
 title Upload to Steam
+rem steamcmd itself refuses to run from a folder whose path has letters outside plain English ("cannot run from a folder path that includes non-English characters").
+powershell -NoProfile -Command "if ($env:KIT -match '[^\\x20-\\x7E]') { exit 1 }"
+if errorlevel 1 goto nonascii
 set "SCRIPT=app_build.vdf"
 if /i "%~1"=="-preview" set "SCRIPT=app_build_preview.vdf"
 echo.
@@ -144,6 +147,11 @@ echo   4. Give the password to Valve in the build review form (Help us skip ahea
 echo   4. When it works, set it live on default and press Publish (Valve's review needs the build on default).`
 }
 echo ==========================================================================================
+goto end
+:nonascii
+echo THIS FOLDER'S PATH HAS LETTERS THAT STEAMCMD CANNOT HANDLE (for example an accented letter in a user name or a folder name).
+echo Move the whole kit folder (content and upload together) to a plain path such as C:\\SteamUpload and run this again from there.
+set "BADEXIT=1"
 goto end
 :selftest
 "%KIT%steamcmd\\steamcmd.exe" +quit

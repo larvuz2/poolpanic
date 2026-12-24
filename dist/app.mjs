@@ -3999,11 +3999,49 @@ function placeTags(tagTop) {
       b._h = b.offsetHeight;
     }
   }
-  const width = windowSize().w;
+  const view = windowSize(),
+    width = view.w,
+    boxes = hudBoxes();
   for (let i = 0; i < tagQueue.length; i++) {
     const b = tagQueue[i],
-      left = Math.round(Math.max(b._w / 2 + 8, Math.min(width - b._w / 2 - 8, b._sx))),
-      top = Math.round(Math.max(tagTop + b._h, b._sy));
+      left = Math.round(Math.max(b._w / 2 + 8, Math.min(width - b._w / 2 - 8, b._sx)));
+    let top = Math.round(Math.max(tagTop + b._h, b._sy)),
+      hide = false;
+    // A tag never lies under or over the coins, the clock or the chips by them (24 December 2026): one that touches them with its
+    // guest in the picture steps up out of the way; with its guest behind the HUD or off the screen it is not drawn.
+    for (let pass = 0; pass < 3 && !hide; pass++) {
+      let moved = false;
+      for (let k = 0; k < boxes.length; k += 4) {
+        if (
+          left + b._w / 2 <= boxes[k] ||
+          left - b._w / 2 >= boxes[k + 2] ||
+          top <= boxes[k + 1] ||
+          top - b._h >= boxes[k + 3]
+        )
+          continue;
+        const inPicture =
+          b._sx >= 0 &&
+          b._sx <= width &&
+          b._sy >= 0 &&
+          b._sy <= view.h &&
+          !(
+            b._sx >= boxes[k] &&
+            b._sx <= boxes[k + 2] &&
+            b._sy >= boxes[k + 1] - 30 &&
+            b._sy <= boxes[k + 3]
+          );
+        if (!inPicture || boxes[k + 1] - 2 - b._h < tagTop) hide = true;
+        else {
+          top = Math.round(boxes[k + 1] - 2);
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    if (b._hide !== hide) {
+      b._hide = hide;
+      b.style.visibility = hide ? "hidden" : "";
+    }
     if (b._left !== left) {
       b._left = left;
       b.style.left = left + "px";
@@ -4014,6 +4052,42 @@ function placeTags(tagTop) {
     }
   }
   tagQueue.length = 0;
+}
+// The boxes of the HUD that the tags keep off (the coins, the clock, the chips by it: the carried item, the tools, the lane chips),
+// each a few pixels wider, as left, top, right, bottom. Measured when one of them or the window changes size, in the observer's
+// callback (the page has just been laid out there), never in a frame.
+const hudRects = [];
+let hudWatch = null;
+const HUD_KEEP_OFF = [
+  "#hud-coins",
+  "#hud-clock",
+  "#pause-btn",
+  "#coach-state",
+  "#care-actions > *",
+  "#lane-controls > *",
+];
+function measureHud() {
+  hudRects.length = 0;
+  for (const el of document.querySelectorAll(HUD_KEEP_OFF.join(","))) {
+    if (el.hidden || el.closest("[hidden]")) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    hudRects.push(r.left - 6, r.top - 4, r.right + 6, r.bottom + 4);
+  }
+}
+function hudBoxes() {
+  if (!hudWatch) {
+    hudWatch = typeof ResizeObserver === "function" ? new ResizeObserver(measureHud) : { none: true };
+    if (!hudWatch.none) {
+      for (const el of document.querySelectorAll(
+        "#hud-coins,#hud-clock,#coach-state,#care-actions,#lane-controls",
+      ))
+        hudWatch.observe(el);
+      hudWatch.observe(document.body);
+    }
+    measureHud();
+  }
+  return hudRects;
 }
 const TAG_OUT = new Set(["exit", "enter", "evacuating", "panic", "recovering"]),
   TAG_PICKABLE = new Set(["queue", "swim", "injured"]),

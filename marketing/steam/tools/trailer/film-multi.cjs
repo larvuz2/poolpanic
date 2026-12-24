@@ -4,6 +4,7 @@
 //   a sequence:  node film.cjs run.json --from 40 --to 46 --fps 30 --out frames/   (frames/f000.png …, frames/events.json, frames/manifest.json)
 // options: --size 1920x1080  --warm 2.5 (s of unseen frames before the first one: camera, tags, particles settle)
 //          --nohud (only the 3D view: for venue pictures)
+//          --coachcam [--aim v:karen|p:vip|swim|xz:x,z] [--pitch -0.1]  (the Coach Cam, the look turned to the subject)
 //          --zoom 1.6 (the player's own zoom, as the + key gives it)
 //          --slowmo (keep the game's own sting slow motion and hit-stops; default off, so the motion is even)
 //          --jpg 92 (a JPEG at that quality for stills)  --keep-open  --port 8123
@@ -179,7 +180,12 @@ const log = (...a) => !quiet && console.error(...a);
     log("rig:", JSON.stringify(info));
     // --nohud: a clean picture of the venue (the HUD, tags and the countdown hidden; the 3D view only)
     if (flag("nohud")) await p.addStyleTag({ content: "body * { visibility: hidden !important; } canvas { visibility: visible !important; }" });
+    // --coachcam: the Coach Cam (Settings; the player's own eyes, HUD on). The view's yaw is the script's: --aim "v:karen" (a visitor kind), "p:vip"
+    // (nearest guest with that type or tag), "xz:12,-3" (a place), "swim" (the nearest swimmer) turns the look to it every frame; --pitch radians.
+    // (The page's frame copies the look into the coach (`lookAngle`); the script puts it back to null after each frame, so the shift is the recorded one.)
+    if (flag("coachcam")) await p.evaluate(() => window.__pool.coachCam(true));
     // the player's own zoom (the + key, Settings' zoom buttons: world.zoomBy), kept for the whole film
+    if (val("aim")) await p.evaluate(([a, pt]) => { window.__aim = a; if (pt !== null) window.__pitch = pt; }, [val("aim"), val("pitch") !== undefined ? Number(val("pitch")) : null]);
     if (val("zoom")) await p.evaluate((z) => window.__pool.world.zoomBy(z), Number(val("zoom")));
     const seconds = (n) => (n - 0.5) / 60;
     const ffTo = (tick) =>
@@ -198,11 +204,26 @@ const log = (...a) => !quiet && console.error(...a);
         w = P.world;
       r.mode = "frame";
       while (r.ticks < tick) r.doTick();
+      if (window.__aim && w.viewMode === "coach") {
+        const s2 = P.sim, c = s2.coach, a = window.__aim;
+        let tg = null;
+        if (a.startsWith("v:")) tg = (s2.visitors || []).filter((v) => v.kind === a.slice(2)).sort((u, v) => Math.hypot(u.x - c.x, u.z - c.z) - Math.hypot(v.x - c.x, v.z - c.z))[0];
+        else if (a.startsWith("xz:")) { const [x, z] = a.slice(3).split(",").map(Number); tg = { x, z }; }
+        else if (a === "swim") tg = s2.people.filter((p) => p.status === "swim").sort((u, v) => Math.hypot(u.x - c.x, u.z - c.z) - Math.hypot(v.x - c.x, v.z - c.z))[0];
+        else if (a.startsWith("p:")) tg = s2.people.filter((p) => p.type === a.slice(2) || p.vip && a.slice(2) === "vip").sort((u, v) => Math.hypot(u.x - c.x, u.z - c.z) - Math.hypot(v.x - c.x, v.z - c.z))[0];
+        if (tg) {
+          const want = Math.atan2(tg.x - c.x, tg.z - c.z), cur = w.coachCam.yaw;
+          const d = Math.atan2(Math.sin(want - cur), Math.cos(want - cur));
+          w.coachCam.yaw = cur + Math.max(-0.12, Math.min(0.12, d));
+        }
+        if (window.__pitch !== undefined) w.coachCam.pitch = window.__pitch;
+      }
       const keep = w.render;
       if (!render) w.render = () => {};
       try {
         // (every callback held: the game's frame loop, and the page's own one-shot users of requestAnimationFrame)
         for (const cb of window.__held.splice(0)) cb(t);
+        P.sim.coach.lookAngle = null;
       } finally {
         if (!render) w.render = keep;
         r.mode = "step";

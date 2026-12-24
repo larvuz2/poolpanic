@@ -1,0 +1,135 @@
+// Plays one free-play shift in Node with the coach bot (check-bot.mjs) and records it the way the game's own recorder does,
+// so the page can play the very same shift again (film.cjs). Also keeps every event of the shift with its tick.
+//
+//   node bot-run.mjs --pool club --level hard --seed 7 [--force kind@seconds,…] [--man carl|leopard] [--out run.json] [--stop SECONDS]   (also: import { playShift })
+//
+// The record is { v, level, seed, week:{config, perks}, ticks, vecs, inputs, checks } (dist/replay.mjs) plus:
+//   meta     {pool, levelId, seed, known}  how to start the same shift in the page
+//   hacks    {noCramps:true}               what the bot does that is not an input (check-bot.mjs manage(): crampAt = Infinity);
+//                                          the page does the same before every tick (film.cjs)
+//   events   [[tick, {event}], …]           the simulation's events (noisy ones left out), for sound and for the scanner
+//   checks   a hash every 60 ticks (stateHash): film.cjs compares them, a drift is reported and the film is not trusted
+import { writeFileSync } from "node:fs";
+import { pathToFileURL, fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+const imp = (p) => import(pathToFileURL(resolve(ROOT, p)).href);
+// bot-run-glow.mjs: bot-run.mjs (copied) with one change: the first few guests the coach picks are sent to their lane 0.8 s AFTER they are picked, so that the picked
+// guest and the glowing places can be filmed (the bot picks and sends in one tick). Everything is still the simulation's own inputs, recorded at their ticks.
+const { freePlayShift } = await imp("dist/week.mjs");
+const { PoolSimulation } = await imp("dist/sim.mjs");
+const { Recorder, stateHash } = await imp("dist/replay.mjs");
+const { isNoisy } = await imp("dist/trace.mjs");
+const { CoachBot } = await imp("check-bot.mjs");
+
+export const CHECK_EVERY = 60;
+// What the bot's frames do besides the inputs: the same lines run in film.cjs before every tick.
+export function applyHacks(s, hacks) {
+  if (hacks?.noCramps) for (const p of s.people) p.crampAt = Infinity;
+}
+
+// The shift the page makes for FREE PLAY at `pool`/`levelId` with the seed `seed` (film.cjs starts it the same way).
+export function makeShift(pool, levelId, seed, known = []) {
+  const shift = freePlayShift(pool, levelId, seed, known);
+  return shift;
+}
+
+export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {}, force = null, man = null }) {
+  const shift = makeShift(pool, levelId, seed, known);
+  // (man: "carl" or "leopard": which cannonball man comes; the page is given ?cannonball= the same, as the DEV tools do)
+  if (man) shift.config = { ...shift.config, cannonball: man };
+  const s = new PoolSimulation(shift.tier, seed, {
+    config: shift.config,
+    booking: shift.booking,
+    perks: shift.perks,
+  });
+  const bot = new CoachBot(shift.tier, seed, { sim: null, ...botOptions, config: shift.config, perks: shift.perks });
+  // (the bot made its own simulation: use that one, built exactly as the page builds it)
+  bot.s = s;
+  bot.helper = false;
+  const meta = { pool, levelId, seed, known, ...(man && { man }) };
+  const rec = new Recorder(s, {
+    level: shift.tier,
+    seed,
+    week: { config: shift.config, perks: shift.perks || {} },
+    booking: null,
+    meta,
+    hacks: { noCramps: true },
+  }, { inputs: 1e6 });
+  const events = [];
+  // where the coach and the visitors are, every 12 ticks (5 Hz): the scanner ranks a moment by how near the coach is to it
+  const trace = [];
+  const tick = s.tick;
+  // force: "kind@seconds[,kind@seconds]": the DEV menu's way, an incident called up through triggerChaos (an input: it is recorded)
+  const forced = (force ? String(force).split(",") : []).map((f) => f.split("@")).map(([k, t]) => ({ k, tick: Math.round(Number(t) * 60) }));
+  s.tick = (dt) => {
+    while (forced.length && forced[0].tick <= rec.ticks) s.triggerChaos(forced.shift().k);
+    const r = tick.call(s, dt);
+    if (rec.ticks % 12 === 0) trace.push([rec.ticks, Math.round(s.coach.x * 100) / 100, Math.round(s.coach.z * 100) / 100, (s.visitors || []).map((v) => [v.kind, Math.round(v.x * 10) / 10, Math.round(v.z * 10) / 10])]);
+    for (const e of s.events) events.push([rec.ticks, { ...JSON.parse(JSON.stringify(e)), ...(isNoisy(e) && { n: 1 }) }]);
+    return r;
+  };
+  // (the bot presses E through the interaction it found: logged as the E key, which is what the page replays)
+  const near = s.nearestInteraction.bind(s);
+  s.nearestInteraction = (...a) => {
+    const o = near(...a);
+    if (!o) return o;
+    return {
+      ...o,
+      run: () => {
+        if (rec.depth === 0) rec.guard(() => rec.log("interact", []));
+        rec.depth++;
+        try {
+          return o.run();
+        } finally {
+          rec.depth--;
+        }
+      },
+    };
+  };
+  // the glow: the first GLOW assignments wait HOLD ticks after the pick
+  const GLOW = Number(process.env.GLOW || 3), HOLD = Number(process.env.GLOW_HOLD || 50);
+  const realAssign = s.assign.bind(s);
+  let pending = null, count = 0;
+  s.assign = (...a) => { if (pending) return true; if (count < GLOW && rec.ticks > 400) { pending = { at: rec.ticks + HOLD, a }; count++; return true; } return realAssign(...a); };
+  // (the page counts down 3 s before the shift; the bot's own s.start() must not restart it)
+  s.start({ countdown: true });
+  s.start = () => {};
+  // checks every CHECK_EVERY ticks (the recorder's own are every 300)
+  const origAfter = rec.after.bind(rec);
+  rec.after = () => {
+    origAfter();
+    if (rec.ticks % CHECK_EVERY === 0 && rec.ticks % 300 !== 0) rec.record.checks.push([rec.ticks, stateHash(s)]);
+  };
+  const frames = (bot.cap = Math.ceil(s.config.duration * 60 * 4));
+  const hacksTick = s.tick;
+  s.tick = (dt) => {
+    // (the bot's manage() sets crampAt itself, before the tick: the hack is the same line, so only the inputs are recorded)
+    return hacksTick(dt);
+  };
+  const gen = bot.run$();
+  while (rec.ticks < stop * 60 && !(s.status === "ended")) {
+    if (pending && rec.ticks >= pending.at) { const p = pending; pending = null; realAssign(...p.a); } // (between ticks, like the bot's own inputs: so that it is recorded)
+    if (gen.next().done) break;
+    bot.tickFrame();
+  }
+  rec.record.checks.sort((a, b) => a[0] - b[0]);
+  return { sim: s, record: rec.record, events, trace, bot, shift };
+}
+
+function arg(name, d) {
+  const i = process.argv.indexOf("--" + name);
+  return i >= 0 ? process.argv[i + 1] : d;
+}
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const pool = arg("pool", "club"),
+    levelId = arg("level", "hard"),
+    seed = Number(arg("seed", 1)),
+    out = arg("out", `run-${pool}-${levelId}-${seed}.json`);
+  const t0 = Date.now();
+  const r = playShift({ pool, levelId, seed, force: arg("force", null), man: arg("man", null), stop: Number(arg("stop", Infinity)) });
+  writeFileSync(out, JSON.stringify({ ...r.record, events: r.events, trace: r.trace }));
+  console.log(
+    `${out}: ${pool}/${levelId} seed ${seed}: ${r.record.ticks} ticks (${(r.record.ticks / 60).toFixed(1)} s), ${r.record.inputs.length} inputs, ${r.events.length} events, score ${Math.round(r.sim.score)}, ${((Date.now() - t0) / 1000).toFixed(1)} s to play`,
+  );
+}

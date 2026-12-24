@@ -63,7 +63,7 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   s.tick = (dt) => {
     while (forced.length && forced[0].tick <= rec.ticks) s.triggerChaos(forced.shift().k);
     const r = tick.call(s, dt);
-    if (rec.ticks % 12 === 0) trace.push([rec.ticks, Math.round(s.coach.x * 100) / 100, Math.round(s.coach.z * 100) / 100, (s.visitors || []).map((v) => [v.kind, Math.round(v.x * 10) / 10, Math.round(v.z * 10) / 10])]);
+    if (rec.ticks % 12 === 0) trace.push([rec.ticks, Math.round(s.coach.x * 100) / 100, Math.round(s.coach.z * 100) / 100, (s.visitors || []).map((v) => [v.kind, Math.round(v.x * 10) / 10, Math.round(v.z * 10) / 10]), s.people.filter((p) => p.status !== "gone" && Math.hypot(p.x - s.coach.x, p.z - s.coach.z) < 14).length]);
     for (const e of s.events) events.push([rec.ticks, { ...JSON.parse(JSON.stringify(e)), ...(isNoisy(e) && { n: 1 }) }]);
     return r;
   };

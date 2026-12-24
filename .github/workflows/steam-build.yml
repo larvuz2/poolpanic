@@ -132,20 +132,28 @@ jobs:
         run: |
           if [ "${{ steps.ids.outputs.for_upload }}" = "true" ]; then d=out-review; else d=out-review-NOT-FOR-UPLOAD; fi
           node scripts/smoke.mjs "$d/win-unpacked" --light
-      - name: "UPLOAD.bat from a folder named O'Brien & Co (test) é! (fetches and starts steamcmd, no login)"
+      - name: "UPLOAD.bat from folders with awkward names: O'Brien & Co (test)! must work, a path with an accented letter must be refused in plain words (steamcmd cannot run there)"
         id: bat
         continue-on-error: true
         shell: pwsh
         working-directory: desktop
         run: |
-          $dir = Join-Path $env:RUNNER_TEMP "O'Brien & Co (test) é!"
-          node scripts/make-upload.mjs --selftest-kit $dir
+          $plain = Join-Path $env:RUNNER_TEMP "O'Brien & Co (test)!"
+          node scripts/make-upload.mjs --selftest-kit $plain
           if ($LASTEXITCODE -ne 0) { throw "could not make the self-test kit" }
-          Push-Location (Join-Path $dir "upload")
+          Push-Location (Join-Path $plain "upload")
           cmd.exe /c "UPLOAD.bat -selftest"
           $code = $LASTEXITCODE
           Pop-Location
-          if ($code -ne 0) { throw "UPLOAD.bat -selftest failed ($code)" }
+          if ($code -ne 0) { throw "UPLOAD.bat -selftest failed in a folder with an apostrophe, an ampersand, parentheses and an exclamation mark ($code)" }
+          $accent = Join-Path $env:RUNNER_TEMP "Zoë Ünal kit"
+          node scripts/make-upload.mjs --selftest-kit $accent
+          Push-Location (Join-Path $accent "upload")
+          $said = (cmd.exe /c "UPLOAD.bat -selftest" 2>&1 | Out-String)
+          $code = $LASTEXITCODE
+          Pop-Location
+          Write-Output $said
+          if ($code -eq 0 -or $said -notmatch "CANNOT HANDLE") { throw "a path with an accented letter was not refused in plain words (exit $code)" }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

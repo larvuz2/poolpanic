@@ -29,6 +29,8 @@ export const KINDS = {
   slip: { w: 4, test: (e) => e.type === "coach-slip" },
   poo: { w: 6, test: (e) => e.type === "incident" && e.kind === "stomach" },
   fish: { w: 6, test: (e) => e.type === "chaos" && e.kind === "fish" },
+  // any busy moment: a guest sent somewhere (the crowd is what counts)
+  crowd: { w: 3, test: (e) => e.type === "assigned" },
 };
 const arg = (n, d) => (process.argv.includes("--" + n) ? process.argv[process.argv.indexOf("--" + n) + 1] : d);
 export function scanOne(pool, seed, levelId = "hard", force = null, man = null) {
@@ -41,7 +43,8 @@ export function scanOne(pool, seed, levelId = "hard", force = null, man = null) 
         const busy = ev.filter(([t, f]) => Math.abs(t - tick) < 180 && ["incident", "save", "chaos", "splash"].includes(f.type)).length;
         const tr = r.trace.find((q) => q[0] >= tick) || r.trace[r.trace.length - 1];
         const near = Number.isFinite(e.x) && tr ? +Math.hypot(tr[1] - e.x, tr[2] - e.z).toFixed(1) : null;
-        out.push({ pool, seed, tick, t: +(tick / 60).toFixed(2), kind: name, type: e.type, w: k.w, busy, near, x: e.x, z: e.z });
+        const cluster = name.startsWith("dive") ? ev.filter(([t2, f]) => f.type === "dive-splash" && Math.abs(t2 - tick) < 75).length : 0;
+        out.push({ pool, seed, tick, t: +(tick / 60).toFixed(2), kind: name, type: e.type, w: k.w, busy, near, crowd: tr ? tr[4] : 0, cluster, x: e.x, z: e.z });
       }
   return out;
 }
@@ -52,7 +55,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
   const all = [];
   for (const pool of pools) for (let seed = a; seed <= (b || a); seed++) all.push(...scanOne(pool, seed, arg("level", "hard"), force, arg("man", null)));
   // (weight first, then busy, then how near the coach stands to it: the camera follows the coach, so a near moment fills the picture)
-  const score = (m) => m.w * 10 + Math.min(m.busy, 12) - (m.near ?? 8) * 1.5;
+  const score = (m) => m.w * 10 + Math.min(m.busy, 12) + Math.min(m.crowd, 18) * 3 + (m.cluster || 0) * 8 - (m.near ?? 8) * 3;
   all.sort((x, y) => score(y) - score(x));
   writeFileSync(arg("out", "scan.json"), JSON.stringify(all));
   const top = Number(arg("top", 4)),
@@ -60,6 +63,6 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
   for (const m of all) {
     const key = m.pool + ":" + m.kind;
     seen[key] = (seen[key] || 0) + 1;
-    if (seen[key] <= top) console.log(key.padEnd(24), "seed", String(m.seed).padEnd(4), "t", String(m.t).padEnd(7), "busy", String(m.busy).padEnd(3), "near", m.near, m.type);
+    if (seen[key] <= top) console.log(key.padEnd(24), "seed", String(m.seed).padEnd(4), "t", String(m.t).padEnd(7), "busy", String(m.busy).padEnd(3), "near", String(m.near).padEnd(5), "crowd", m.crowd, m.cluster ? "cluster " + m.cluster : "", m.type);
   }
 }

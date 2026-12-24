@@ -829,6 +829,10 @@ const failed = (r) => r.rows.filter((x) => x.status === "FAIL").map((x) => x.che
     "tar, then .NET, to unpack steamcmd",
   );
   assert.ok(
+    bat.includes(":nonascii") && bat.includes("[^\\x20-\\x7E]") && bat.includes("CANNOT HANDLE"),
+    "a path steamcmd cannot run from is refused in plain words",
+  );
+  assert.ok(
     bat.includes("STEP 1 OF 2 FAILED") && bat.includes("STEP 2 OF 2 FAILED"),
     "it says which step failed",
   );

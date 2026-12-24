@@ -40,6 +40,9 @@ CAMS = {
     "a": {"pos": [0, 1.35, -4.6], "at": [0, 1.55, -11.6], "fov": 32},
     "b": {"pos": [0, 1.0, -4.2], "at": [0, 1.6, -11.6], "fov": 34},
     "c": {"pos": [0.4, 1.7, -4.8], "at": [0, 1.45, -11.6], "fov": 31},
+    "d": {"pos": [0, 2.6, -3.4], "at": [0, 0.95, -11.6], "fov": 32},
+    "e": {"pos": [0, 2.2, -2.6], "at": [0, 1.1, -11.6], "fov": 36},
+    "f": {"pos": [0, 3.0, -3.0], "at": [0, 0.8, -11.6], "fov": 30},
 }
 ap = argparse.ArgumentParser()
 ap.add_argument("--size", default="960x310")
@@ -53,7 +56,7 @@ poses = {k: v[2] for k, v in POSES.items()}
 spots = {k: (v[0], v[1], 0) for k, v in POSES.items()}
 cast = M.cast(poses, 1.0, spots)
 lib = open(os.path.join(HERE, "poster-lib.js")).read()
-pre = "window.__studio = { bg() {}, async show(item) { const c = item.cam; const cam = w.camera; w.placeCamera = function () { this.camera.clearViewOffset(); this.camera.fov = c.fov; this.camera.aspect = %d / %d; this.camera.near = 0.2; this.camera.updateProjectionMatrix(); this.camera.position.set(...c.pos); this.camera.lookAt(...c.at); this.camera.updateMatrixWorld(true); }; w.placeCamera(); await new Promise((r) => setTimeout(r, 500)); return 1; } };\n" % (W, H)
+pre = "window.__studio = { bg() {}, async show(item) { w.scene.traverse((o) => { if (o.isSprite || (o.isMesh && [].concat(o.material)[0]?.map?.isCanvasTexture)) o.visible = false; }); const c = item.cam; const cam = w.camera; w.placeCamera = function () { this.camera.clearViewOffset(); this.camera.fov = c.fov; this.camera.aspect = %d / %d; this.camera.near = 0.2; this.camera.updateProjectionMatrix(); this.camera.position.set(...c.pos); this.camera.lookAt(...c.at); this.camera.updateMatrixWorld(true); }; w.placeCamera(); await new Promise((r) => setTimeout(r, 500)); return 1; } };\n" % (W, H)
 body = "const CAST = %s; const C = %s; const A = 0; const CLEAR = %s; const CUT = %s; const STUDIO = null;\n" % (json.dumps(cast), json.dumps([0, -11.6]), json.dumps([M.BUNTING, M.TRIMS]), json.dumps(M.CUT_BLOCKS))
 open(os.path.join(a.out, "hero-wide-lib.js"), "w").write(pre + body + lib)
 # blank sign atlas (cream) and a transparent floor paint (white, alpha 0): no words anywhere

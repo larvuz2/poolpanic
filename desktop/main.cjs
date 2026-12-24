@@ -570,5 +570,10 @@ if (started.restart || !app.requestSingleInstanceLock()) {
     log("The app is quitting");
     rememberWindow();
   });
-  app.on("will-quit", () => log("The app has quit"));
+  app.on("will-quit", () => {
+    log("The app has quit");
+    // Everything is saved and closed: leave now. (On a machine with slow software drawing the graphics process held a finished app open for twelve
+    // seconds after this point; a player who pressed the X should not see the game linger, and Steam shows it "running" until it is gone.)
+    setImmediate(() => app.exit(0));
+  });
 }

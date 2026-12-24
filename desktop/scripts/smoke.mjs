@@ -96,15 +96,20 @@ if (spaces) {
   // (the program is looked up before the folder is locked)
   exeFound = [join(packed, name.slug + ".exe"), join(packed, name.slug)].find(existsSync);
   if (win) {
-    // What an install folder a player cannot write to looks like (Program Files): reading and running stay; on every folder, making a file or a folder in it and deleting from it are denied to everyone.
+    // What an install folder a player cannot write to looks like (Program Files): every inherited permission is removed and Everyone may read and run,
+    // nothing more, so nobody (the test's own user included) can make, change or delete anything there until the cleanup resets it.
     spawnSync("attrib", ["+R", join(packed, "*"), "/S", "/D"]);
-    const r = spawnSync("icacls", [packed, "/deny", "*S-1-1-0:(CI)(WD,AD,DC)", "/T", "/C", "/Q"], {
+    const a1 = spawnSync("icacls", [packed, "/inheritance:r", "/T", "/C", "/Q"], { encoding: "utf8" });
+    const a2 = spawnSync("icacls", [packed, "/grant:r", "*S-1-1-0:(OI)(CI)(RX)", "/T", "/C", "/Q"], {
       encoding: "utf8",
     });
-    if (r.status !== 0)
-      problems.push("could not make the packed folder read-only: " + (r.stdout + r.stderr).slice(0, 200));
+    if (a1.status !== 0 || a2.status !== 0)
+      problems.push(
+        "could not make the packed folder read-only: " +
+          (a1.stdout + a1.stderr + a2.stdout + a2.stderr).slice(0, 300),
+      );
     cleanups.push(() => {
-      spawnSync("icacls", [packed, "/remove:d", "*S-1-1-0", "/T", "/C", "/Q"]);
+      spawnSync("icacls", [packed, "/reset", "/T", "/C", "/Q"]);
       spawnSync("attrib", ["-R", join(packed, "*"), "/S", "/D"]);
     });
   } else {
