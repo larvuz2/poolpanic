@@ -176,7 +176,7 @@ function wallFlags(c) {
     parts = [],
     rand = rngOf((S.seed ?? 3) + 4);
   if (S.crest) {
-    const sign = tex(c, signTexture({ ...S.crest, w: 1024, h: 576, font: 190 })),
+    const sign = tex(c, signTexture({ w: 1024, h: 576, font: 190, ...S.crest })),
       geo = flagGeo(S.crest.width ?? 6.6, S.crest.height ?? 3.5, { edge: "top", cols: 12, rows: 6 });
     const mesh = new THREE.Mesh(
       placed(geo, { at: [mid, S.crest.y ?? S.eave - 0.3, S.minZ + 0.14] }),

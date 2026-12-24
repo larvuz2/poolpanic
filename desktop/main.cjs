@@ -123,6 +123,17 @@ log(
 if (migrated) log("First start under this name: copied the saves of the old folder " + migrated);
 
 // ---- Steam: before the app is ready, because the overlay's switches must be on the command line by then ----------------
+// Where a player is told to ask for help (steam.config.json "support": words, never an address the game would open).
+const SUPPORT = (() => {
+  try {
+    return String(JSON.parse(readText(path.join(__dirname, "steam.config.json"))).support || "").slice(
+      0,
+      200,
+    );
+  } catch {
+    return "";
+  }
+})();
 const config = readConfig(path.join(__dirname, "steam.config.json"), SHIPPING ? {} : env);
 const steam = createSteam({ config, log });
 const started = steam.start();
@@ -343,6 +354,7 @@ on("desktop:boot", (event) => {
     saveKeys: lib.SAVE_KEYS,
     saves: readSaves(),
     tester: !!TESTER,
+    support: SUPPORT,
   };
 });
 on("desktop:save", (_event, values) => writeSaves(values));

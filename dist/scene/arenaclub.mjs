@@ -1,5 +1,5 @@
 // The Grand Gala Arena dressed for real (2 November 2026, the creator: "Now do the same for the next venue!!!! same about of deal!"):
-// THE POOL PANIC AWARDS, the season's last night, in a grand old domed arena.
+// THE GRAND GALA AWARDS, the season's last night, in a grand old domed arena.
 //
 // Its materials are photographic, painted once on fal and made seamless (tools/venues/arena/arena_textures.py): an ivory terrazzo
 // deck with brass strips, the pool in navy and gold glass mosaic with an art deco sunburst band at its waterline, black marble
@@ -10,7 +10,7 @@
 // clothes; the far walls' opera boxes and arched windows on the night. And the gala's nonsense at the edges: the CHAMPAGNE BAR (it's
 // sparkling pool water), an ice swan melting into a bucket (PLEASE DO NOT LICK), the VIP lounge's velvet chaises, the confetti
 // cannons, the flamingo's memorial (2019 – 2026, SHE FLOATED), the winner's lectern, the press pen of rubber ducks with their
-// flashes and the POOL PANIC TV jib, the orchestra pit (THE CANNONBALL OVERTURE, a duck in the tuba, a seal as the guest artist),
+// flashes and the GALA TV jib, the orchestra pit (THE CANNONBALL OVERTURE, a duck in the tuba, a seal as the guest artist),
 // the royal box with its one empty throne (Reserved · M.), the coaches' tunnel; and the pictures with our characters in them (GPT
 // Image 2.5, the coaches as the references): THE GRAND GALA poster, COACH OF THE YEAR · THE NOMINEES, the red carpet's photograph.
 // For the Coach Cam: the coffered vault, its gilded trusses, two crystal chandeliers, the banners, the near side's wall and stand.

@@ -5,7 +5,7 @@ lane numbers) and the backstroke flags' posts; the timing wall along the back (w
 bands, the frames round the game's timing board and pace clocks, the QUIET PLEASE banner); the hall's floor, its far walls (white
 panels, a band of tall windows glowing with daylight) with the clubs' banners and the AQUATIC CENTRE lettering; the grandstands on
 the far side and the far end (concrete tiers, rows of moulded seats in sections of blue, white and red, aisles of steps, a glass
-front with a chrome rail, a handrail at the back), the press box with the POOL PANIC TV booth over the far stand; and, for the Coach
+front with a chrome rail, a handrail at the back), the press box with the CLUB CHAMPS TV booth over the far stand; and, for the Coach
 Cam only (ceiling.glb), the roof (a white barrel vault on lattice trusses with skylights and hanging lamps and banners) and the
 near side (its wall and its grandstand).
 
@@ -444,7 +444,7 @@ for s in STANDS:
 parts.append(join(stand_parts[False], "Stands"))
 ceiling.append(join(stand_parts[True], "StandNear"))
 
-# the press box over the far end's stand: a glazed booth on legs, the POOL PANIC TV booth with its logo, a commentator's desk
+# the press box over the far end's stand: a glazed booth on legs, the CLUB CHAMPS TV booth with its logo, a commentator's desk
 PZ0, PZ1 = 22.75, 24.4
 pb = []
 pb.append(slab("PressBox", -6.0, 6.0, PZ0, PZ1, 3.4, 5.8, M["white"], 0.03))

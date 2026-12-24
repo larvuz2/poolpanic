@@ -98,7 +98,7 @@ const DISCO_HALL = {
   motes: 40,
   crest: {
     text: "AQUA DISCO",
-    sub: "POOL PANIC · AQUA AEROBICS CLASS",
+    sub: "AQUA AEROBICS CLASS",
     bg: "#1a0f33",
     fg: "#ff8ad8",
     width: 8,

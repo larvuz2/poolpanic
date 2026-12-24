@@ -45,6 +45,7 @@ window.addEventListener("pagehide", () => {
 const steam = Object.freeze({
   available: !!boot.steam.available,
   name: boot.steam.name || null,
+  reason: String(boot.steam.reason || "").slice(0, 200),
   onDeck: !!boot.steam.deck,
   unlock: (id) => ipcRenderer.send("steam:unlock", String(id)),
   setStat: (name, value) => ipcRenderer.send("steam:stat", String(name), Number(value)),
@@ -69,6 +70,8 @@ contextBridge.exposeInMainWorld(
   Object.freeze({
     platform: boot.platform,
     version: boot.version,
+    // Words for the crash dialog ("how to reach support"): dist/channel.mjs `supportLine`.
+    support: String(boot.support || ""),
     steam,
     // Only a tester build can post the game's log (desktop/main.cjs says where to; the page cannot choose).
     tester: !!boot.tester,

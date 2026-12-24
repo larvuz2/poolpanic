@@ -100,7 +100,8 @@ const CLUB_HALL = {
   bunting: [0xee8864, 0xf4c849, 0x118c94, 0xfff6e4, 0xe0513f],
   gallery: { y: 4.2, depth: 3.1, height: 2.7 },
   crest: {
-    text: "POOL PANIC",
+    text: "COMMUNITY POOL",
+    font: 110,
     sub: "SWIM CLUB · EST. 1986",
     bg: "#118c94",
     fg: "#fff6e4",
@@ -185,7 +186,7 @@ function rearWall(w) {
     w.lightShafts.push(shaft);
   }
   w.box(5.3, 1.22, 0.22, 0xfff6d1, 0, 1.94, z0 + 0.39, 0.1);
-  w.textPlane("POOL PANIC", 4.95, 0.74, "#fff6d1", "#167b84", 0, 2.04, z0 + 0.513, w.scene, 87);
+  w.textPlane("COMMUNITY POOL", 4.95, 0.74, "#fff6d1", "#167b84", 0, 2.04, z0 + 0.513, w.scene, 58);
   w.textPlane("SWIM CLUB · EST. 1986", 4.3, 0.23, "#fff6d1", "#558480", 0, 1.6, z0 + 0.52, w.scene, 30);
   // Bulletin board beside the office entrance.
   w.box(3.8, 2.2, 0.17, 0xc19858, 4.8, 1.72, z0 + 0.42, 0.07);

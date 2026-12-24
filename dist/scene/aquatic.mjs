@@ -89,7 +89,7 @@ const AQUATIC_HALL = {
   motes: 30,
   crest: {
     text: "AQUATIC CENTRE",
-    sub: "POOL PANIC · CLUB CHAMPIONSHIPS",
+    sub: "CLUB CHAMPIONSHIPS",
     bg: "#10284a",
     fg: "#ffffff",
     width: 10,
