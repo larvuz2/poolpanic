@@ -267,17 +267,22 @@ def splash(S, ox, oy, direction, seed, scale=1.0, flip=1):
     -> (keyline svg, body svg)"""
     rnd = random.Random(seed)
     drops = []
-    fan = [(-60, 0.55, 0.22), (-22, 1.1, 0.2), (14, 0.92, 0.22), (46, 0.6, 0.21)]
+    fan = [(-72, 0.66, 0.27), (-40, 0.95, 0.25), (-8, 1.15, 0.24), (24, 0.98, 0.25), (56, 0.7, 0.27)]
     for da, ls, rs in fan:
         a = direction + da * flip + rnd.uniform(-4, 4)
-        L = 270 * ls * scale * rnd.uniform(0.85, 1.15)
+        L = 265 * ls * scale * rnd.uniform(0.94, 1.06)
         drops.append((ox, oy, a, L, L * rs, da / 70 * 0.42 * flip))
-    for i in range(4):  # loose drops further out
+    placed = []
+    tries = 0
+    while len(placed) < 6 and tries < 200:  # loose drops further out, none touching another
+        tries += 1
         a = direction + rnd.uniform(-80, 80)
         dist = rnd.uniform(250, 380) * scale
         r = rnd.uniform(14, 26) * scale
         x, y = ox + dist * math.cos(math.radians(a)), oy + dist * math.sin(math.radians(a))
-        drops.append((x, y, a, r * 3.4, r, 0.0))
+        if all(math.hypot(x - px, y - py) > (r + pr) * 3.2 for px, py, pr in placed):
+            placed.append((x, y, r))
+            drops.append((x, y, a, r * 3.4, r, 0.0))
     key = body = gl = ""
     kw = 2 * (6 + 10)
     for (x, y, a, L, r, bend) in drops:
@@ -292,14 +297,6 @@ def splash(S, ox, oy, direction, seed, scale=1.0, flip=1):
             f'<path d="M{-r*1.05:.1f},{-r*0.3:.1f} Q{-r*0.4:.1f},{-r*0.8:.1f} {r*0.55:.1f},{-r*0.5:.1f} Q{-r*0.3:.1f},{-r*0.44:.1f} {-r*1.05:.1f},{-r*0.3:.1f} Z" fill="{WHITE}" opacity="0.95"/>'
             f'<circle cx="{r*0.1:.1f}" cy="{r*0.45:.1f}" r="{max(2.2, r*0.12):.1f}" fill="{WHITE}" opacity="0.9"/></g>'
         )
-    # two thin arcs flung out beside the crown
-    for da, rad, sw in ((-40, 300, 6), (30, 285, 5)):
-        a0, a1 = math.radians(direction + da * flip - 9), math.radians(direction + da * flip + 9)
-        r_ = rad * scale
-        x0, y0, x1, y1 = ox + r_ * math.cos(a0), oy + r_ * math.sin(a0), ox + r_ * math.cos(a1), oy + r_ * math.sin(a1)
-        d = f"M{x0:.1f},{y0:.1f} A{r_:.1f},{r_:.1f} 0 0 1 {x1:.1f},{y1:.1f}"
-        key += f'<path d="{d}" fill="none" stroke="{WHITE}" stroke-width="{sw+14}" stroke-linecap="round"/>'
-        gl += f'<path d="{d}" fill="none" stroke="{CYAN}" stroke-width="{sw}" stroke-linecap="round"/>'
     return key, body + gl
 
 

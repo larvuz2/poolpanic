@@ -15,3 +15,8 @@ ok CLEANUP 6.8s {"k":0.964}
 ok FISH_STOPPED 7.0s {"k":0.95}
 ok FISH_CAUGHT 6.8s {"k":1.023}
 ok DOG_OUT 7.2s {"k":1.205}
+ok RED_CARD 6.4s {"k":0.683}
+ok KAREN_CALMED 10.2s {"k":1.151}
+ok BREAKER 8.0s {"k":0.807}
+ok LOCAL_KNOWLEDGE 6.6s {"k":1.449}
+errors []
