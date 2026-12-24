@@ -270,9 +270,10 @@ code.slot { font-size: 0.78rem; overflow-wrap: anywhere; display: block; max-wid
 .achs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .ach { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 10px; min-width: 0; flex-wrap: wrap; }
 .icons { display: flex; gap: 10px; flex: none; }
-.icons figure { margin: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.icons figure { margin: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; width: 7.5rem; }
 .icons img { width: 72px; height: 72px; border-radius: 8px; display: block; }
-.icons .act { flex-direction: column; align-items: center; }
+.icons .act { flex-direction: column; align-items: center; max-width: 100%; }
+.icons .open-link { overflow-wrap: anywhere; text-align: center; max-width: 100%; }
 .achtext { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .achtext .val-line { padding: 2px 0; border-bottom: 1px solid var(--line); }
 .achtext .vtag { min-width: 5.6rem; }
@@ -293,11 +294,8 @@ code.slot { font-size: 0.78rem; overflow-wrap: anywhere; display: block; max-wid
 .q .note { margin: 0; }
 
 /* trailer and ladder */
-.trailer-card { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
-.film { width: 96px; aspect-ratio: 16 / 9; border-radius: 6px; background: var(--navy); position: relative; }
-.film::after { content: ""; position: absolute; left: 40%; top: 28%; border-left: 22px solid var(--signal); border-top: 13px solid transparent; border-bottom: 13px solid transparent; }
-.trailer-card > div { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-@media (max-width: 480px) { .trailer-card { grid-template-columns: 1fr; } }
+.trailer { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.watch { width: 100%; max-width: 640px; height: auto; aspect-ratio: 16 / 9; border-radius: 6px; background: var(--navy); }
 .setup, .ladder { margin: 0; padding-left: 1.4em; }
 .setup li, .ladder li { margin: 4px 0; }
 .ladder { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; counter-reset: l; }

@@ -79,3 +79,11 @@ For what a frame costs when nothing arrives (counts and bytes are exact on any m
 * `frame-diff.mjs --pool onsen --dist DIR --out a.png` and `png-diff.py a.png b.png`: the same frozen frame (a fixed clock, a fixed `Math.random`, no CSS animation, the 3D picture alone) from two trees, compared
   pixel by pixel. Two runs of one tree are the same picture to a few pixels; a camera that moves by 2 cm is 12 000 of them.
 * `run.mjs --heap 1` names the heap profile's owners down to three's own functions (`[three setValueM4] ← render`), with the game function that called them.
+
+## Arrivals with the drawing left out (24 December 2026)
+
+* `--nodraw`: after the six warm-up frames the draw calls (`drawElements`, `drawArrays`, their instanced and range versions, the multi-draw extension) are counted and not made, so a software card never blocks the
+  page and a frame's script time is the game's own work. Counts (programs, first-time combinations, pictures, geometry) are unchanged; what a real driver does with a draw is not measured.
+* `--force kind@s,kind@s`: also `poo` and `wee` (a tummy ache now), `selfie` (the rooftop's), `monkeys3` (three snow monkeys in one tick); `--man leopard` for the leopard man's cannonball.
+* `queue.json` may say `"patchRef": "<commit>"`: the second tree is a git worktree of that commit (no `patch.diff` any more); a job's cases may say `"repeats": 5` (seeds seed, seed+1 …, the trees alternating which goes first).
+  `gen-final.mjs` writes the queue of every arrival (two pools or more each), `final.mjs DIR` the report from the downloaded jobs, `perf-final.sh` (next to `perf-remote.sh`, outside the repository) sends it.

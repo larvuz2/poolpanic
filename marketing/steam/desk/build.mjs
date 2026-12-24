@@ -374,12 +374,24 @@ const ASSETS = [
 // B12: trailer
 {
   const row = table(sec('steamworks-settings.md', '6. Store graphics').lines).rows.find((r) => r[0] === 'Trailer');
-  add('B12', `<div class="trailer"><div class="trailer-card"><div class="film" aria-hidden="true"></div><div>
-<p><b>This file is not on this page.</b> It is too big, so it is delivered to you separately. Look for this name:</p>
-<div class="rows"><dl class="rows">${`<div class="row"><dt>File name</dt><dd><div class="val-line"><span class="val" data-valtext><code>no-running-gameplay-trailer.mp4</code></span>${btn('Copy', reg('no-running-gameplay-trailer.mp4'), 'sm', 'Copy the trailer file name')}</div></dd></div>
-<div class="row"><dt>Poster picture</dt><dd><div class="val-line"><span class="val" data-valtext><code>trailer-poster-1920x1080.jpg</code></span>${btn('Copy', reg('trailer-poster-1920x1080.jpg'), 'sm', 'Copy the poster file name')}</div></dd></div>`}</dl></div>
+  const NAME = 'no-running-gameplay-trailer.mp4', POSTER = 'trailer-poster-1920x1080.jpg';
+  // (a small copy to watch on this page, made from the master when it is here; both are left out of git: .gitignore)
+  const small = path.join(THUMBS, 'trailer-preview.mp4');
+  if (exists('trailer/' + NAME) && stale(small, 'trailer/' + NAME)) {
+    try {
+      execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', path.join(SRC, 'trailer/' + NAME), '-vf', 'scale=960:-2,fps=30', '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-preset', 'slow', '-crf', '26', '-maxrate', '1600k', '-bufsize', '3200k', '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-movflags', '+faststart', small], { stdio: 'pipe' });
+    } catch (e) { warn('no small copy of the trailer'); }
+  }
+  const poster = publish('files/trailer/' + POSTER, 'trailer/' + POSTER), still = thumb('trailer-still.jpg', 'trailer/' + POSTER, 960);
+  const watch = fs.existsSync(small)
+    ? `<video class="watch" controls playsinline preload="none" poster="${still}" src="${publish('thumbs/trailer-preview.mp4', 'desk/thumbs/trailer-preview.mp4')}" aria-label="The trailer, a small copy"></video><p class="note">A small copy to watch here, with sound. Do not upload this one.</p>`
+    : `<img class="watch" loading="lazy" src="${still}" alt="A frame of the trailer">`;
+  add('B12', `<div class="trailer">${watch}
+<p><b>The file to upload is not on this page.</b> It is too big for it (87 MB), so it was sent to you as a file. Look for this name:</p>
+<div class="rows"><dl class="rows"><div class="row"><dt>File name</dt><dd><div class="val-line"><span class="val" data-valtext><code>${NAME}</code></span>${btn('Copy', reg(NAME), 'sm', 'Copy the trailer file name')}</div></dd></div>
+<div class="row"><dt>Still picture</dt><dd><div class="val-line"><span class="val" data-valtext><code>${POSTER}</code></span>${saveBtn(poster, POSTER, 'Save the still picture', 'sm')}</div></dd></div></dl></div>
 <p class="note">${inline(row ? row[1] : '1920 x 1080 MP4')}. In Steamworks: Store Page Admin › <b>Trailers</b>.</p>
-<ol class="setup"><li>Set the category to <b>Gameplay</b>.</li><li>Wait until Steam finishes processing it.</li><li>Set it <b>Visible on Store</b>.</li><li>Put it first.</li></ol></div></div></div>`);
+<ol class="setup"><li>Set the category to <b>Gameplay</b>.</li><li>Wait until Steam finishes processing it.</li><li>Set it <b>Visible on Store</b>.</li><li>Put it first.</li></ol></div>`);
 }
 
 // B13: survey

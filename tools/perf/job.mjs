@@ -31,9 +31,11 @@ function prepare() {
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
   const base = queue.base || "HEAD";
+  // the second tree: a commit (`patchRef` in the queue, a git worktree of it) or, with none, base with tools/perf/patch.diff applied
+  const refs = { base, patch: queue.patchRef || base };
   for (const name of ["base", "patch"]) {
     const dir = join(work, name);
-    sh("git", ["worktree", "add", "--detach", dir, base]);
+    sh("git", ["worktree", "add", "--detach", dir, refs[name]]);
     // the rig of this checkout, for both
     rmSync(join(dir, "tools/perf"), { recursive: true, force: true });
     cpSync(join(ROOT, "tools/perf"), join(dir, "tools/perf"), {
@@ -42,9 +44,10 @@ function prepare() {
     });
   }
   const diff = join(ROOT, "tools/perf/patch.diff");
-  if (existsSync(diff) && statSync(diff).size > 0)
-    sh("git", ["apply", "--whitespace=nowarn", diff], join(work, "patch"));
-  else console.error("[perf] no patch.diff: the two trees are the same game (a control run)");
+  if (!queue.patchRef) {
+    if (existsSync(diff) && statSync(diff).size > 0) sh("git", ["apply", "--whitespace=nowarn", diff], join(work, "patch"));
+    else console.error("[perf] no patchRef and no patch.diff: the two trees are the same game (a control run)");
+  } else console.error("[perf] the patched tree is " + queue.patchRef);
 }
 
 async function measure() {
@@ -62,38 +65,37 @@ async function measure() {
   }));
   const order = job.runs || ["base", "patch", "patch", "base"];
   const results = [];
-  // (a case at a time, the trees one after the other for it: if the machine's time runs out, the cases done are done for both)
+  // a case at a time; `repeats` runs of it with seeds seed, seed+1 …, the two trees alternating which goes first; without `repeats` the order is `runs`
   for (const c of cases) {
-    for (let k = 0; k < order.length; k++) {
-      const tree = order[k];
+    const reps = c.repeats ? Number(c.repeats) : 0;
+    const plan = reps
+      ? Array.from({ length: reps }, (_, r) =>
+          (r % 2 ? ["patch", "base"] : ["base", "patch"]).map((tree) => ({ tree, rep: r, seed: Number(c.seed ?? 7) + r })),
+        ).flat()
+      : order.map((tree, k) => ({ tree, rep: k, seed: Number(c.seed ?? 7) }));
+    for (const step of plan) {
+      const { tree, rep } = step;
       const dir = join(work, tree);
-      {
-        // each run in its own process, from its own tree's rig (a tree's `dist` is what the page serves)
-        const prefix = join(out, `${c.cid}.${k + 1}-${tree}`);
-        const args = ["tools/perf/run.mjs", "--out", prefix, "--quiet"];
-        for (const [n, v] of Object.entries(c))
-          if (!["id", "cid", "note", "cases", "runs"].includes(n))
-            args.push("--" + n, ...(v === true ? [] : [String(v)]));
-        console.error(`[perf] ${c.cid} run ${k + 1}/${order.length} on ${tree}`);
-        try {
-          execFileSync("node", args, {
-            cwd: dir,
-            stdio: ["ignore", "inherit", "inherit"],
-            timeout: 50 * 60 * 1000,
-          });
-        } catch (e) {
-          console.error("[perf] run failed:", e.message);
-        }
-        try {
-          const sum = JSON.parse(readFileSync(prefix + ".summary.json", "utf8"));
-          results.push({ k: k + 1, tree, case: c.cid, summary: slim(sum) });
-        } catch (e) {
-          results.push({ k: k + 1, tree, case: c.cid, error: String(e.message) });
-        }
-        // (the raw frames and the profile stay on the machine unless asked: the artifact keeps the summaries)
-        if (!job.keepRaw)
-          for (const f of [prefix + ".json", prefix + ".cpuprofile"]) rmSync(f, { force: true });
+      // each run in its own process, from its own tree's rig (a tree's `dist` is what the page serves)
+      const prefix = join(out, `${c.cid}.${rep + 1}-${tree}-${step.seed}`);
+      const args = ["tools/perf/run.mjs", "--out", prefix, "--quiet"];
+      for (const [n, v] of Object.entries({ ...c, seed: step.seed }))
+        if (!["id", "cid", "note", "cases", "runs", "repeats", "patchRef"].includes(n))
+          args.push("--" + n, ...(v === true ? [] : [String(v)]));
+      console.error(`[perf] ${c.cid} run ${rep + 1} on ${tree} (seed ${step.seed})`);
+      try {
+        execFileSync("node", args, { cwd: dir, stdio: ["ignore", "inherit", "inherit"], timeout: 50 * 60 * 1000 });
+      } catch (e) {
+        console.error("[perf] run failed:", e.message);
       }
+      try {
+        const sum = JSON.parse(readFileSync(prefix + ".summary.json", "utf8"));
+        results.push({ k: rep + 1, tree, case: c.cid, seed: step.seed, summary: slim(sum) });
+      } catch (e) {
+        results.push({ k: rep + 1, tree, case: c.cid, seed: step.seed, error: String(e.message) });
+      }
+      // (the raw frames and the profile stay on the machine unless asked: the artifact keeps the summaries)
+      if (!job.keepRaw) for (const f of [prefix + ".json", prefix + ".cpuprofile", prefix + ".summary.json"]) rmSync(f, { force: true });
     }
   }
   writeFileSync(

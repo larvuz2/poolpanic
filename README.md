@@ -3513,8 +3513,9 @@ pools: frames with nothing moved 427 to 0, a guest's picture and shapes in their
    warm-up's guests in `clickables`, unseen, taking the clicks of the lanes behind them (found by an independent reading, not by a player).
 2. **A shift's models are in before it starts.** START asks for everything the shift can show (`shiftLoads`: Karen, the dog, the cannonball
    man, the fish kid, the star, the venue's own people, the props, the fin station, what the coach carries) and the doors wait for it, 10 s at
-   most. What still comes late (a failing disk) is compiled and sent far under the floor, never seen (`admitLate`), and the warm-up waits
-   2.5 s for it (`holdWarmUp`).
+   most. A wait longer than a third of a second says *Filling the pool…* (`#pool-loading`, `whenVenue`): before, a slow disk left the light
+   through the doors standing with nothing on it. What still comes late (a failing disk) is compiled and sent far under the floor, never seen
+   (`admitLate`), and the warm-up waits 2.5 s for it (`holdWarmUp`).
 3. **The warm-up draws the shift as it is.** Shown hidden things add lights, and a shader is made for a number of lights; so after the
    all-shown drawing it draws twice more as the shift really is (three.js draws the shadows with the lights of the frame before), with a plane
    of every cut-out material. `renderer.compile` starts all the shaders together first, so the driver can work on several at once.

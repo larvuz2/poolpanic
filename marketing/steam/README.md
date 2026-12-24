@@ -9,12 +9,12 @@ earlier work (4 November), kept because its pictures and tools are still used.
 | Where | What |
 | --- | --- |
 | `SUBMIT.md` | **The whole road through Steamworks, step by step, for the creator**: the account and the app fee, the store page, the build, the review, Coming Soon, the release, and Steam Next Fest (part F). The first submission is Windows only and single player only |
-| `desk/` | A page made from all of it (`node marketing/steam/desk/build.mjs`), to keep open beside Steamworks (being finished) |
+| `desk/` | A page made from all of it (`node marketing/steam/desk/build.mjs`), to keep open beside Steamworks: every step with its tick box, every text to copy, every picture to save, the trailer to watch |
 | `store/` | The store texts: edit `store/src`, build with `node marketing/steam/store/build.mjs "No Running!" --exe NoRunning.exe --save NoRunning`, paste from `store/final/single` (`store/final/coop` only after the two-machine co-op test passes) |
 | `store-assets/` | Every capsule, library picture and icon at Valve's sizes, and the 20 achievement icon pairs (`achievements/`); `tools/build_store_assets.py` makes them |
 | `shots/gameplay/` | Ten real-play screenshots in upload order (and `spares/`) |
 | `clips/` | The clips for the description: the seven `SUBMIT.md` (B7) names |
-| `trailer/` | The gameplay trailer (being finished; its README says what is in it) |
+| `trailer/` | The gameplay trailer, 55 s, 1080p60 (its README says what is in it and how to make it again). The films are 40 to 90 MB, so git leaves them out: they are handed over as files |
 | `tools/capture/`, `tools/trailer/`, `tools/logo/`, `.github/workflows/film.yml` | How real play is filmed, how the trailer is made, the logo (its README), and the workflow that films on GitHub's machines |
 
 ## The earlier kit (4 November 2026)

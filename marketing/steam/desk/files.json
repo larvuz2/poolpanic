@@ -73,6 +73,7 @@
  "files/store-assets/library_hero_3840x1240.png": "store-assets/library_hero_3840x1240.png",
  "files/store-assets/library_logo_1280.png": "store-assets/library_logo_1280.png",
  "files/store-assets/shortcut_icon_512.png": "store-assets/shortcut_icon_512.png",
+ "files/trailer/trailer-poster-1920x1080.jpg": "trailer/trailer-poster-1920x1080.jpg",
  "thumbs/asset-app_icon_184.webp": "desk/thumbs/asset-app_icon_184.webp",
  "thumbs/asset-capsule_header_920x430.webp": "desk/thumbs/asset-capsule_header_920x430.webp",
  "thumbs/asset-capsule_main_1232x706.webp": "desk/thumbs/asset-capsule_main_1232x706.webp",
@@ -100,5 +101,7 @@
  "thumbs/shot-07-karen-in-your-face-coach-cam.jpg": "desk/thumbs/shot-07-karen-in-your-face-coach-cam.jpg",
  "thumbs/shot-08-sharkfin-beach-coach-cam.jpg": "desk/thumbs/shot-08-sharkfin-beach-coach-cam.jpg",
  "thumbs/shot-09-wave-pool-the-coach-slips.jpg": "desk/thumbs/shot-09-wave-pool-the-coach-slips.jpg",
- "thumbs/shot-10-kids-pool.jpg": "desk/thumbs/shot-10-kids-pool.jpg"
+ "thumbs/shot-10-kids-pool.jpg": "desk/thumbs/shot-10-kids-pool.jpg",
+ "thumbs/trailer-preview.mp4": "desk/thumbs/trailer-preview.mp4",
+ "thumbs/trailer-still.jpg": "desk/thumbs/trailer-still.jpg"
 }
