@@ -157,6 +157,7 @@ const log = (...a) => !quiet && console.error(...a);
         };
         rig.tickOnce = () => {
           if (run.hacks?.noCramps) for (const p of s.people) p.crampAt = Infinity;
+          if (run.hacks?.clearWater) s.contamination = Math.min(s.contamination, run.hacks.clearWater);
           feed();
           while (rig.edits.length && rig.edits[0].tick <= rig.ticks) {
             const e = rig.edits.shift();

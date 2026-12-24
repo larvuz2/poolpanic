@@ -1,7 +1,7 @@
 // Plays one free-play shift in Node with the coach bot (check-bot.mjs) and records it the way the game's own recorder does,
 // so the page can play the very same shift again (film.cjs). Also keeps every event of the shift with its tick.
 //
-//   node bot-run.mjs --pool club --level hard --seed 7 [--force kind@seconds,…] [--man carl|leopard] [--out run.json] [--stop SECONDS]   (also: import { playShift })
+//   node bot-run.mjs --pool club --level hard --seed 7 [--force kind@seconds,…] [--man carl|leopard] [--clear 10] [--out run.json] [--stop SECONDS]   (also: import { playShift })
 //
 // The record is { v, level, seed, week:{config, perks}, ticks, vecs, inputs, checks } (dist/replay.mjs) plus:
 //   meta     {pool, levelId, seed, known}  how to start the same shift in the page
@@ -24,6 +24,9 @@ export const CHECK_EVERY = 60;
 // What the bot's frames do besides the inputs: the same lines run in film.cjs before every tick.
 export function applyHacks(s, hacks) {
   if (hacks?.noCramps) for (const p of s.people) p.crampAt = Infinity;
+  // What an attentive player does with the chlorine runs and the test bot does not: the water stays clear (clarity = 100 - contamination).
+  // `--clear 8` holds the contamination at 8 at most, so the Water Check stays hidden and the water blue (film.cjs does the same line).
+  if (hacks?.clearWater) s.contamination = Math.min(s.contamination, hacks.clearWater);
 }
 
 // The shift the page makes for FREE PLAY at `pool`/`levelId` with the seed `seed` (film.cjs starts it the same way).
@@ -32,7 +35,7 @@ export function makeShift(pool, levelId, seed, known = []) {
   return shift;
 }
 
-export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {}, force = null, man = null }) {
+export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {}, force = null, man = null, clear = 0 }) {
   const shift = makeShift(pool, levelId, seed, known);
   // (man: "carl" or "leopard": which cannonball man comes; the page is given ?cannonball= the same, as the DEV tools do)
   if (man) shift.config = { ...shift.config, cannonball: man };
@@ -45,14 +48,14 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   // (the bot made its own simulation: use that one, built exactly as the page builds it)
   bot.s = s;
   bot.helper = false;
-  const meta = { pool, levelId, seed, known, ...(man && { man }) };
+  const meta = { pool, levelId, seed, known, ...(man && { man }), ...(clear && { clear }) };
   const rec = new Recorder(s, {
     level: shift.tier,
     seed,
     week: { config: shift.config, perks: shift.perks || {} },
     booking: null,
     meta,
-    hacks: { noCramps: true },
+    hacks: { noCramps: true, ...(clear && { clearWater: clear }) },
   }, { inputs: 1e6 });
   const events = [];
   // where the coach and the visitors are, every 12 ticks (5 Hz): the scanner ranks a moment by how near the coach is to it
@@ -61,9 +64,10 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   // force: "kind@seconds[,kind@seconds]": the DEV menu's way, an incident called up through triggerChaos (an input: it is recorded)
   const forced = (force ? String(force).split(",") : []).map((f) => f.split("@")).map(([k, t]) => ({ k, tick: Math.round(Number(t) * 60) }));
   s.tick = (dt) => {
+    applyHacks(s, { clearWater: clear });
     while (forced.length && forced[0].tick <= rec.ticks) s.triggerChaos(forced.shift().k);
     const r = tick.call(s, dt);
-    if (rec.ticks % 12 === 0) trace.push([rec.ticks, Math.round(s.coach.x * 100) / 100, Math.round(s.coach.z * 100) / 100, (s.visitors || []).map((v) => [v.kind, Math.round(v.x * 10) / 10, Math.round(v.z * 10) / 10]), s.people.filter((p) => p.status !== "gone" && Math.hypot(p.x - s.coach.x, p.z - s.coach.z) < 14).length]);
+    if (rec.ticks % 12 === 0) trace.push([rec.ticks, Math.round(s.coach.x * 100) / 100, Math.round(s.coach.z * 100) / 100, (s.visitors || []).map((v) => [v.kind, Math.round(v.x * 10) / 10, Math.round(v.z * 10) / 10]), s.people.filter((p) => p.status !== "gone" && Math.hypot(p.x - s.coach.x, p.z - s.coach.z) < 14).length, Math.round(s.contamination), Math.round(s.chlorine)]);
     for (const e of s.events) events.push([rec.ticks, { ...JSON.parse(JSON.stringify(e)), ...(isNoisy(e) && { n: 1 }) }]);
     return r;
   };
@@ -119,7 +123,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     seed = Number(arg("seed", 1)),
     out = arg("out", `run-${pool}-${levelId}-${seed}.json`);
   const t0 = Date.now();
-  const r = playShift({ pool, levelId, seed, force: arg("force", null), man: arg("man", null), stop: Number(arg("stop", Infinity)) });
+  const r = playShift({ pool, levelId, seed, force: arg("force", null), man: arg("man", null), clear: Number(arg("clear", 0)), stop: Number(arg("stop", Infinity)) });
   writeFileSync(out, JSON.stringify({ ...r.record, events: r.events, trace: r.trace }));
   console.log(
     `${out}: ${pool}/${levelId} seed ${seed}: ${r.record.ticks} ticks (${(r.record.ticks / 60).toFixed(1)} s), ${r.record.inputs.length} inputs, ${r.events.length} events, score ${Math.round(r.sim.score)}, ${((Date.now() - t0) / 1000).toFixed(1)} s to play`,

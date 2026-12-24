@@ -19,12 +19,11 @@ jobs = [
   {"id": "t-resort", "pool": "resort", "seed": 6},
   {"id": "t-resort-end", "pool": "resort", "seed": 6},
   {"id": "t-dive", "pool": "dive", "seed": 4},
-  {"id": "t-divezoom", "pool": "dive", "seed": 4, "zoom": 1.3},
   {"id": "t-fish", "pool": "club", "seed": 15, "force": "fish@30"},
   {"id": "t-karen", "pool": "club", "seed": 3, "force": "karen@8"},
   {"id": "t-beach", "pool": "beach", "seed": 13, "force": "shark@8"},
   {"id": "t-aq", "pool": "aquatic", "seed": 4, "force": "leak@8"},
-  {"id": "t-outage", "pool": "club", "seed": 3, "force": "outage@8"},
+  {"id": "t-outage", "pool": "club", "seed": 3, "force": "outage@40"},
 ]
 for p in ["cruise", "roof", "onsen", "disco", "wave", "river", "senior", "arena", "club", "lagoon", "kids", "resort"]:
     jobs.append({"id": "t-cine-" + p, "pool": p, "seed": 6})
@@ -57,7 +56,7 @@ card("r3")
 shot("dog", "t-club3", 25.2, 6, cam(seg(0, D(6), "dog", 2.4, 0.5, 35, 0.45, 45, d2=3.2, rel=True)))
 card("r4")
 shot("kid", "t-fish", 36.1, 2, cam(seg(0, D(2), "kid", 2.6, 1.0, 40, 1.0, 38, d2=2.2, rel=True)))
-shot("fish", "t-fish", 47.5, 2, cam(seg(0, D(2), "fish", 3.0, 0.7, -90, 0.3, 45, d2=2.4)))
+shot("fish", "t-fish", 38.0, 2, cam(seg(0, D(2), "fish", 3.0, 0.7, -90, 0.3, 45, d2=2.4)))
 shot("net", "t-fish", 51.0, 2, cam(seg(0, D(2), "coach", 3.0, 1.1, 30, 1.0, 40, d2=2.4, rel=True)))
 card("r5")
 shot("tummy", "t-club3", 48.3, 6, cam(seg(0, D(3), "person:8", 2.4, 1.3, 20, 1.2, 36, rel=True), seg(D(3), D(6), "person:8", 3.2, 1.2, -70, 1.0, 38)))
@@ -70,11 +69,11 @@ for pool, (c0, c1) in [("cruise", (1.9, 2.7)), ("roof", (3.6, 4.4)), ("onsen", (
     shot("pool-" + pool, "t-cine-" + pool, 3.3, 2, cine(0, D(2), c0, c1))
 shot("swing", "t-aq", 12.9, 3)
 shot("hammer", "t-aq", 23.0, 3)
-shot("streak", "t-divezoom", 53.0, 4)
+shot("streak", "t-dive", 53.0, 4)
 card("guard")
-shot("blackout", "t-outage", 14.6, 6)
-shot("freak", "t-outage", 17.8, 3, cam(seg(0, D(3), "coach", 2.6, 1.4, 0, 1.4, 36, d2=2.0, rel=True)))
-shot("rescue", "t-divezoom", 31.0, 3)
+shot("blackout", "t-outage", 46.6, 6)
+shot("freak", "t-outage", 49.9, 3, cam(seg(0, D(3), "coach", 2.6, 1.4, 0, 1.4, 36, d2=2.0, rel=True)))
+shot("rescue", "t-dive", 31.0, 3, cam(seg(0, D(3), "coach", 3.2, 1.0, -90, 0.6, 42, d2=2.6)))
 T.append({"type": "still", "id": "marina", "beat": b, "beats": 4, "image": "dist/assets/story/marina-ready.webp", "zoom": [1.0, 1.07]}); b += 4
 card("date", 4)
 shot("end", "t-resort-end", 23.4, 10, None, kind="end")

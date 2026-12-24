@@ -112,12 +112,6 @@
    "seed": 4
   },
   {
-   "id": "t-divezoom",
-   "pool": "dive",
-   "seed": 4,
-   "zoom": 1.3
-  },
-  {
    "id": "t-fish",
    "pool": "club",
    "seed": 15,
@@ -145,7 +139,7 @@
    "id": "t-outage",
    "pool": "club",
    "seed": 3,
-   "force": "outage@8"
+   "force": "outage@40"
   },
   {
    "id": "t-cine-cruise",
@@ -536,7 +530,7 @@
    "beat": 44,
    "beats": 2,
    "job": "t-fish",
-   "rec": 47.5,
+   "rec": 38.0,
    "cam": {
     "hud": false,
     "segs": [
@@ -992,7 +986,7 @@
    "id": "streak",
    "beat": 96,
    "beats": 4,
-   "job": "t-divezoom",
+   "job": "t-dive",
    "rec": 53.0
   },
   {
@@ -1007,7 +1001,7 @@
    "beat": 102,
    "beats": 6,
    "job": "t-outage",
-   "rec": 14.6
+   "rec": 46.6
   },
   {
    "type": "shot",
@@ -1015,7 +1009,7 @@
    "beat": 108,
    "beats": 3,
    "job": "t-outage",
-   "rec": 17.8,
+   "rec": 49.9,
    "cam": {
     "hud": false,
     "segs": [
@@ -1050,8 +1044,36 @@
    "id": "rescue",
    "beat": 111,
    "beats": 3,
-   "job": "t-divezoom",
-   "rec": 31.0
+   "job": "t-dive",
+   "rec": 31.0,
+   "cam": {
+    "hud": false,
+    "segs": [
+     {
+      "t0": 0,
+      "t1": 1.25,
+      "subject": "coach",
+      "rel": false,
+      "ease": true,
+      "a": {
+       "d": 3.2,
+       "h": 1.0,
+       "az": -90,
+       "look": 0.6,
+       "fov": 42,
+       "side": 0
+      },
+      "b": {
+       "d": 2.6,
+       "h": 1.0,
+       "az": -90,
+       "look": 0.6,
+       "fov": 42,
+       "side": 0
+      }
+     }
+    ]
+   }
   },
   {
    "type": "still",
