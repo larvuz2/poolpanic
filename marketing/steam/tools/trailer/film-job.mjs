@@ -19,11 +19,11 @@ const sh = (cmd, args, ok = [0], env = process.env) => {
   if (!ok.includes(r.status)) throw new Error(cmd + " " + args.slice(0, 4).join(" ") + " … exit " + r.status);
   return r.status;
 };
+const envx = { ...process.env, ...(job.env || {}) };
 const t0 = Date.now();
 const runFile = join(out, "run.json");
-sh("node", [job.bot === "glow" ? join(HERE, "bot-run-glow.mjs") : join(CAP, "bot-run.mjs"), "--pool", job.pool, "--level", job.level || "hard", "--seed", String(job.seed), ...(job.force ? ["--force", job.force] : []), ...(job.man ? ["--man", job.man] : []), ...(job.clear ? ["--clear", String(job.clear)] : []), "--out", runFile]);
+sh("node", [job.bot === "glow" ? join(HERE, "bot-run-glow.mjs") : join(CAP, "bot-run.mjs"), "--pool", job.pool, "--level", job.level || "hard", "--seed", String(job.seed), ...(job.force ? ["--force", job.force] : []), ...(job.man ? ["--man", job.man] : []), ...(job.clear ? ["--clear", String(job.clear)] : []), "--out", runFile], [0], envx);
 const frames = join(out, "frames");
-const envx = { ...process.env, ...(job.env || {}) };
 // the director's camera (cam-page.js): job.cam (one spec for the whole job), job.cams ({range name: spec}); job.stills [{name, t, cam}] → <id>-<name>.jpg
 if (job.cams) writeFileSync(join(out, "cams.json"), JSON.stringify(job.cams));
 if (job.cam) writeFileSync(join(out, "cam.json"), JSON.stringify(job.cam));

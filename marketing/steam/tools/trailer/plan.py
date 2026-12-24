@@ -59,7 +59,7 @@ shot("kid", "t-fish", 36.1, 2, cam(seg(0, D(2), "kid", 2.6, 1.0, 40, 1.0, 38, d2
 shot("fish", "t-fish", 38.0, 2, cam(seg(0, D(2), "fish", 3.0, 0.7, -90, 0.3, 45, d2=2.4)))
 shot("net", "t-fish", 51.0, 2, cam(seg(0, D(2), "coach", 3.0, 1.1, 30, 1.0, 40, d2=2.4, rel=True)))
 card("r5")
-shot("tummy", "t-club3", 48.3, 6, cam(seg(0, D(3), "person:8", 2.4, 1.3, 20, 1.2, 36, rel=True), seg(D(3), D(6), "person:8", 3.2, 1.2, -70, 1.0, 38)))
+shot("tummy", "t-club3", 48.8, 6, cam(seg(0, D(6), "person:8", 2.8, 1.2, 20, 1.1, 38, d2=2.2, rel=True)))
 card("r6")
 shot("karen", "t-karen", 12.2, 6, cam(seg(0, D(4), "karen", 3.0, 1.4, 50, 1.5, 36, d2=2.4, rel=True), seg(D(4), D(6), "coach", 2.6, 1.3, -40, 1.3, 36, d2=2.2)))
 card("r7")
@@ -76,7 +76,7 @@ shot("freak", "t-outage", 49.9, 3, cam(seg(0, D(3), "coach", 2.6, 1.4, 0, 1.4, 3
 shot("rescue", "t-dive", 31.0, 3, cam(seg(0, D(3), "coach", 3.2, 1.0, -90, 0.6, 42, d2=2.6)))
 T.append({"type": "still", "id": "marina", "beat": b, "beats": 4, "image": "dist/assets/story/marina-ready.webp", "zoom": [1.0, 1.07]}); b += 4
 card("date", 4)
-shot("end", "t-resort-end", 23.4, 10, None, kind="end")
+shot("end", "t-resort-end", 23.4, 10, cam(seg(0, D(10), "coach", 4.8, 0.9, 180, 1.6, 36, d2=5.6)), kind="end")
 assert b == 132, b
 cues = []
 def q(shot, at, file, gain=-6, **k): cues.append({"shot": shot, "at": at, "file": file, "gain": gain, **k})
