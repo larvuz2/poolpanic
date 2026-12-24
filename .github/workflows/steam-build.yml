@@ -183,3 +183,4 @@ jobs:
           [IO.File]::WriteAllBytes("steamcmd/config/config.vdf", [Convert]::FromBase64String($env:STEAM_CONFIG_VDF))
           & steamcmd/steamcmd.exe +login $env:STEAM_BUILD_USER +run_app_build "$PWD/kit/upload/app_build.vdf" +quit
           if ($LASTEXITCODE -ne 0) { throw "steamcmd failed ($LASTEXITCODE)" }
+# First run on a real Windows machine: 24 December 2026.
