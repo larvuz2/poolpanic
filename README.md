@@ -3765,6 +3765,9 @@ A tester played the packed build on Windows and found what a Valve reviewer meet
 - **QUIT is logged at the click** (`quit` crumb in the game's log, "Quit asked by the page" in the app's `main.log`, and "The app
   has quit N ms after QUIT was asked"); the window goes out of sight at once, so the seconds the page and the graphics process take
   to stop are not a game that seems to hang. Nothing else waits there (the three-second guard only runs after the last window closed).
+  A window of this app goes on drawing while hidden (the shift's clock), so one that was leaving drew frames nobody saw and could close only
+  between two of them: it stops drawing as it goes out of sight (`leave`, desktop/main.cjs). The build's test on Windows judges what a player
+  sees and keeps: out of sight within two seconds, the last copy of the progress saved, the process gone within eight.
 
 ### The Look tuner (3 November 2026)
 
@@ -3774,9 +3777,6 @@ different default settings". In dev mode, **F9** (or Settings > Developer > *Loo
 (`dist/look-tuner.mjs`); the view makes room for it and the shift goes on beside it, or stands still with *Freeze the shift* (the
 simulation is not stepped; nothing is recorded). Its 32 knobs, in eight groups:
 
-  A window of this app goes on drawing while hidden (the shift's clock), so one that was leaving drew frames nobody saw and could close only
-  between two of them: it stops drawing as it goes out of sight (`leave`, desktop/main.cjs). The build's test on Windows judges what a player
-  sees and keeps: out of sight within two seconds, the last copy of the progress saved, the process gone within eight.
 - **Light**: exposure, sun, sky light (the ambient), fill light, reflections (the environment), sun warmth (cool to warm), sun
   height, and the tone mapping (ACES filmic, the game's, AgX, Neutral, Reinhard, Cineon, Linear).
 - **Shadows**: on or off, darkness, the edges (soft PCF, the game's; filtered PCF; blurred VSM; hard), the shadow map's size, blur.
