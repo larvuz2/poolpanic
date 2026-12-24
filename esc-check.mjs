@@ -54,6 +54,14 @@ assert.match(app, /crashlog\.crumb\("quit", "quit asked from the main menu"\)/);
 // 6) it fits: two columns on a wide window, the quick row of small buttons, a smaller heading
 assert.match(css, /@media \(min-width: 820px\) \{\s*\.pause-modal \{\s*max-width: 760px;/);
 assert.match(css, /\.pause-quick \{\s*display: flex;/);
+// 7) Marina's gift: Esc is "back" (the menu, the gift kept for the next START), only "No, thanks" leaves it
+{
+  const ui = readFileSync("dist/week-ui.mjs", "utf8"),
+    esc = ui.slice(ui.indexOf('$("shop-dialog").addEventListener("cancel"')).slice(0, 400);
+  assert.match(esc, /e\.preventDefault\(\);[\s\S]*\$\("shop-dialog"\)\.close\(\);\s*returnMenu\(\);/);
+  assert.ok(!/closeGift|skipPick/.test(esc.slice(0, esc.indexOf("});"))), "Esc never throws the gift away");
+  assert.match(ui, /\$\("shop-next"\)\.onclick = closeGift;/);
+}
 console.log(
-  "Esc checks passed: every Esc that opens a window stops the browser's default first; the pause menu has Main menu (not in co-op), two columns when wide, the quit asked is logged.",
+  "Esc checks passed: every Esc that opens a window stops the browser's default first; the pause menu has Main menu (not in co-op), two columns when wide, the quit asked is logged; Marina's gift survives Esc.",
 );

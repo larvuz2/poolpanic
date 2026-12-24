@@ -424,11 +424,22 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     "on the bench, they let go of it",
   );
   assert.equal(tip().id, "hang", "then: the ring back on its hook");
+  const ringAlert = s.loudestAlert();
+  assert.deepEqual(
+    [ringAlert?.kind, ringAlert?.label, ringAlert?.x, ringAlert?.z, ringAlert?.near],
+    ["ring", "Life ring", ring.x, ring.z, 1],
+    "the marker, with its metres, is on the ring",
+  );
   assert.match(tip().text, /Pick up the life ring by the bench/);
   go(s, ring.x, ring.z);
   assert.ok(s.interact());
   assert.equal(s.coach.carry, "lifering");
   assert.match(tip().text, /Hang the life ring back/);
+  assert.deepEqual(
+    [s.loudestAlert()?.label, s.loudestAlert()?.x, s.loudestAlert()?.z],
+    ["Its hook", ring.mount.x, ring.mount.z],
+    "then on its hook",
+  );
   go(s, ring.mount.x, ring.mount.z);
   wait(() => s.returnItem() || ring.state === "wall", 5);
   assert.equal(ring.state, "wall");
@@ -443,6 +454,32 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   );
   assert.equal((s.met || []).length, 0, "no incident in it");
   assert.ok(s.score >= sh.pass, "passed: " + s.score + " ≥ " + sh.pass);
+  // Everyone gone, the swimmer saved, and only the ring still to hang up: the shift waits for it, and is over (the lesson done) once it hangs; not
+  // for ever (25 s), nor when the swimmer was not saved (the lesson comes back then).
+  const left = (saved) => {
+    const z = new PoolSimulation(sh.tier, 77, { config: sh.config });
+    z.start();
+    until(z, () => z.nextArrival >= z.schedule.length, 60);
+    for (const q of z.people) Object.assign(q, { status: "gone", problem: null, path: [] });
+    z.rescue = null;
+    z.lessonCrampDone = saved || undefined;
+    Object.assign(z.lifeRings[0], { state: "deck", x: -7.6, z: 0 });
+    tick(z, 300);
+    return z;
+  };
+  const waiting = left(true);
+  assert.equal(waiting.status, "playing", "the ring still lies on the deck: the shift goes on");
+  waiting.lifeRings[0].state = "wall";
+  tick(waiting, 2);
+  assert.equal(waiting.status, "ended", "hung up: over");
+  assert.ok(waiting.summary().lessons, "and the lesson is done");
+  const never = left(true);
+  tick(never, 15 * 60);
+  assert.equal(never.status, "playing", "20 s: still time");
+  tick(never, 6 * 60);
+  assert.equal(never.status, "ended", "nobody stands in an empty pool for long");
+  assert.ok(never.time < 90 && !never.summary().lessons, "and the lesson comes back");
+  assert.equal(left(false).status, "ended", "nobody saved: over as before");
   // Outside the lessons a guest who asks for fins has no marker of the kind.
   const later = new PoolSimulation(6, 2, {});
   later.start();

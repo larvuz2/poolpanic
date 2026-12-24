@@ -178,7 +178,10 @@ export class Recorder {
     this.push([
       this.ticks,
       name,
-      ...args.filter((a) => ["string", "number", "boolean"].includes(typeof a) || a === null),
+      // (a guest handed over whole, as the panels' cramp is, is written down as their number)
+      ...args
+        .map((a) => (a && typeof a === "object" && Number.isInteger(a.id) ? a.id : a))
+        .filter((a) => ["string", "number", "boolean"].includes(typeof a) || a === null),
     ]);
   }
   // The direction the coach looks (the Coach Cam turns it; null is the overview, where he faces the way he walks), when it has changed

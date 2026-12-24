@@ -382,6 +382,33 @@ export class CoachController {
   // from 1 m away, where the other alerts wait for 4).
   collectAlerts(alerts) {
     if (this.config?.tutorial !== 2) return;
+    // The rescue's last step: the ring by the bench, then its hook (24 December 2026: only a line of words said it).
+    if (this.lessonCrampDone && !this.rescue) {
+      const held = this.coach.carry === "lifering",
+        ring = held ? this.lifeRing : this.lifeRings.find((r) => r.state === "deck");
+      if (ring && held)
+        alerts.push({
+          kind: "ring",
+          icon: "🛟",
+          label: "Its hook",
+          x: ring.mount.x,
+          z: ring.mount.z,
+          y: 1.7,
+          urgency: 45,
+          near: 1,
+        });
+      else if (ring && !this.coach.carry)
+        alerts.push({
+          kind: "ring",
+          icon: "🛟",
+          label: "Life ring",
+          x: ring.x,
+          z: ring.z,
+          y: 1,
+          urgency: 45,
+          near: 1,
+        });
+    }
     const p = this.people.find((q) => q.finsFirst && !q.hasFins && q.status === "queue"),
       rack = this.venue.stations?.fins;
     if (!p || !rack) return;

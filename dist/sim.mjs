@@ -517,6 +517,8 @@ export function loopPosition(p, center = 0) {
   if (p < 30) return { x: center - 0.6, z: 7.2 - (p - 15.6), angle: Math.PI };
   return { x: center - 0.6 + (p - 30), z: -7.2, angle: Math.PI / 2 };
 }
+// How long the rescue's lesson waits for the life ring to be hung up once every guest has gone, in seconds.
+const RING_WAIT = 25;
 // (the second guided shift's fins guest, still coming in or waiting for a lane: tickLessons, lessonsDone)
 const finsWaiting = (p) => !!p && (p.status === "arriving" || p.status === "queue");
 
@@ -1961,12 +1963,17 @@ export class PoolSimulation extends ChaosController {
       }
       if (this.contamination < 30) this.warnedWater = false;
     }
-    // (a guided shift that is over once its few guests have all come and gone: `config.endWhenDone`, the first one's four swimmers)
-    const allDone =
+    // (a guided shift that is over once its few guests have all come and gone: `config.endWhenDone`, the first one's four swimmers; the third
+    // waits RING_WAIT s for the ring the coach still has to hang up: it ended under the very tip that asked for it, and a player who had saved
+    // the swimmer got the whole lesson again the next day, 24 December 2026)
+    const empty =
       this.config.endWhenDone &&
       this.nextArrival >= this.schedule.length &&
       this.people.length > 0 &&
       this.people.every((p) => p.status === "gone");
+    if (empty) this.emptyAt ??= this.time;
+    const allDone =
+      empty && !(this.lessonCrampDone && !this.lessonsDone() && this.time - this.emptyAt < RING_WAIT);
     if ((this.time >= this.config.duration || allDone) && !this.clockHeld()) {
       this.status = "ended";
       for (const p of this.people) {

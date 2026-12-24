@@ -808,7 +808,10 @@ fun game."
   tick (in co-op, each machine's by its own frame). The menu's pool now moves only while the menu is up. In the Coach Cam the shift turns the
   coach as the record says, to the last digit. **Checked in the real page** (`tools/perf/replays.cjs`: the coach bot, stray keys and clicks and a
   pause, at real speed; then the record played again beside the shift, everybody's place compared at every tick, and the highlight watched to
-  its end): all fifteen pools and a new player's first four shifts the same at every tick, every highlight offered played.
+  its end): all fifteen pools and a new player's first four shifts the same at every tick, every highlight offered played; and again with
+  every incident a pool can have started one after another (`--incidents`), with nothing in the game's own list of errors it caught and
+  kept quiet about. A cramp forced from the DEV menu or the 🐞 panel is recorded with the guest who has it (it was not, and that shift's
+  highlight could not be played).
   `replay-check.mjs` counts what the page itself writes on the simulation, so a new line of that kind fails.
 - **Star targets, again** (`SCORE_SCALE` in `dist/week.mjs`, `FREE_PLAY_SCALE` in `dist/sim.mjs`). The big moment, the tips and the
   streak's new tiers add points, so every pool was measured again with the expert bot (tiers 2 to 20 in all thirteen pools, before
@@ -918,7 +921,9 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
   first lane's number, its no-diving sign and its block's shadow at the first lane). The classic Community Pool (`?nomodels`,
   before the model is in) is built from the plan and is narrow by itself. Seen in Chromium with software drawing, all three
   lessons (and the classic one); `harbourside-check.mjs` and `onboarding-check.mjs` pin it. Each has its own few guests (`config.arrivals`, the
-  types and the seconds they come at), is over as soon as the last of them has gone (`config.endWhenDone`), and has no VIP, Marco,
+  types and the seconds they come at), is over as soon as the last of them has gone (`config.endWhenDone`; the third waits 25 s for the life ring the coach still has to
+  hang up: until 24 December 2026 it ended under the tip that asked for it, and a player who had saved the swimmer got
+  the whole lesson again the next day), and has no VIP, Marco,
   golden guest, incident, twist or big moment; nobody else asks for fins, nobody drips a wet spot, nobody loses goggles, and the
   simulation plays it at its own level whatever the week drew (`GUIDED` and `guidedShift` in week.mjs, `guidedDue` says which is
   next; week-ui builds the door and the shift from it). The door says *LESSON 1 OF 3 · ONE LANE* (… *TWO SPEEDS*, … *FINS AND A
@@ -943,7 +948,7 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
     the other alerts from 4 m), and only in this lesson. Once that guest is sent, the swimmer longest in the water cramps three
     seconds later (`tickLessons` in sim.mjs; the fins guest if nobody else is in), and the tips walk through the rescue: a glowing
     ring from the wall, the edge (the coach dives in), the swim, the climb out, and the ring back on its hook once the swimmer on
-    the bench lets go of it; then *You're a real lifeguard now!* Played by the check's script, 2,351 points in 92 s (three stars
+    the bench lets go of it (a marker with metres on the ring, *🛟 Life ring*, then on *Its hook*); then *You're a real lifeguard now!* Played by the check's script, 2,351 points in 92 s (three stars
     of 700 / 1,300 / 1,700; its pass is 300: the lesson is what counts). Not finished (`summary().lessons`), it comes back on the
     next shift until it is (`lesson2` in the week save). After it the game goes on as it is.
   - In all three, everyone waits 2.5 times longer and nobody falls ill or cramps unless the lesson says so; never on the finale
@@ -2420,7 +2425,8 @@ anything; a lost run restarted at its dullest; after week 1 nothing was new. Wha
     else the run is over. Once a run.
   - **The surplus counts**: half of what is over the goal starts next week's fund (`CARRY_SHARE`), up to the deluxe line: a week
     that ends at one and a half times its goal (`DELUXE`) is a **deluxe date** 💎 (gold in the album) and Marina has a gift on
-    Monday (three perks, one to take, for nothing).
+    Monday (three perks, one to take, for nothing). (Esc goes back to the menu and keeps the gift for the next START; only *No, thanks* leaves it: until 24 December 2026 one press of
+    Esc threw it away.)
   - **A veteran's Monday**: from the third run (`VETERAN_RUNS`), no gentle minute: Monday is a real shift, with doors from the
     first day and a perk on the house before it. (It was two levels up as well until 16 November 2026, which the creator found
     too much; and since then any coach who has lost a run skips the gentle minute and has doors from Monday, `week.returning`.)

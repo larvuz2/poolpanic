@@ -49,6 +49,14 @@ function play(sim, seconds, seed, { recorder = null, extra = () => {} } = {}) {
     else if (x < 0.025) sim.approachVisitor(sim.visitors[0]?.id ?? 0);
     else if (x < 0.0255)
       sim.useFixture(["fishNet", "treats", "fuseBox", "flashlight", "medkit"][Math.floor(r() * 5)]);
+    else if (x < 0.04) {
+      // (and somebody into the water: without this nobody ever swam in these shifts, and half the game was not replayed, 24 December 2026)
+      const p = sim.people.find((q) => q.status === "queue");
+      if (p) {
+        sim.select(p.id);
+        sim.assign(Math.floor(r() * sim.lanes.length));
+      }
+    }
     extra(sim, t);
     sim.tick(1 / 60);
     sim.events.length = 0;
@@ -60,23 +68,27 @@ const viaJson = (record) => JSON.parse(JSON.stringify(record));
 // incidents and a cramp started by hand in the middle (those are inputs too).
 {
   const cases = [
-    { level: 3, seed: 41, seconds: 70 },
-    { level: 4, seed: 2024, seconds: 100 },
-    { level: 10, seed: 777, seconds: 100 },
-    { level: 14, seed: 5, seconds: 100 },
-    { level: 18, seed: 99, seconds: 100 },
-    { level: 6, seed: 11, seconds: 60, booking: "regular" },
+    // (by hand: the fish kid, whose fish empties the pool for the rest of a shift nobody saves, or a cramp)
+    { level: 3, seed: 41, seconds: 70, hand: "cramp" },
+    { level: 4, seed: 2024, seconds: 100, hand: "fish" },
+    { level: 10, seed: 777, seconds: 100, hand: "cramp" },
+    { level: 14, seed: 5, seconds: 100, hand: "fish" },
+    { level: 18, seed: 99, seconds: 100, hand: "cramp" },
+    { level: 6, seed: 11, seconds: 60, hand: "fish", booking: "regular" },
   ];
+  let cramps = 0;
   for (const meta of cases) {
     const sim = makeSim({ ...meta, seed: meta.seed });
+    let cramp = false;
     const recorder = new Recorder(sim, { level: meta.level, seed: meta.seed, booking: meta.booking || "" });
     sim.start({ countdown: true });
     play(sim, meta.seconds, meta.seed, {
       extra(s, t) {
-        if (t === 600) s.triggerChaos("fish");
-        if (t === 1500) {
+        if (meta.hand === "fish" && t === 600) s.triggerChaos("fish");
+        // (asked for until somebody has one: a shift where it was refused every time tested nothing)
+        if (meta.hand === "cramp" && t >= 600 && t % 30 === 0 && !cramp) {
           const p = s.people.find((q) => q.status === "swim" && !q.problem);
-          if (p) s.startCramp(p);
+          if (p && s.startCramp(p)) cramps += cramp = true;
         }
       },
     });
@@ -93,7 +105,18 @@ const viaJson = (record) => JSON.parse(JSON.stringify(record));
       JSON.stringify(record).length < 15000,
       `a ${Math.round(record.ticks / 60)} s shift is ${JSON.stringify(record).length} bytes`,
     );
+    if (cramp)
+      assert.ok(
+        record.inputs.some((e) => e[1] === "startCramp" && Number.isInteger(e[2])),
+        "the record says who has the cramp",
+      );
   }
+  assert.equal(cramps, 3, "a cramp was started by hand in each shift that asked for one");
+  assert.equal(
+    makeSim({ level: 3, seed: 1 }).startCramp(undefined),
+    false,
+    "(an old record's cramp says nobody)",
+  );
 }
 
 // 2) A drill is replayed as the drill it was (its own configuration), and the cannonball man that was asked for is the one that comes.

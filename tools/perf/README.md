@@ -111,9 +111,11 @@ The median of the arrival frame (the slowest of it and the two after it) over fi
 ```
 NODE_PATH=$(npm root -g) node tools/perf/replays.cjs --pools club,onsen      each pool from FREE PLAY (all fifteen without --pools)
 NODE_PATH=$(npm root -g) node tools/perf/replays.cjs --run 4                 a new player's first four shifts, from START, day after day
+NODE_PATH=$(npm root -g) node tools/perf/replays.cjs --incidents             every incident a pool can have, one after another
 ```
 
 "Watch the highlight", a playtest's replay and co-op all stand on a shift being decided by its level, its seed and its inputs. The checks in Node cannot see what the page does around
 the ticks, so this plays whole shifts in the real page at real speed (the drawing left out; about 2.5 minutes a shift) with the coach bot, stray keys and clicks and one pause, plays the
-record again beside each, compares the clock, the score, the coaches, every guest and every visitor at every tick, and watches the highlight to its end. A line a shift: `same`, or
+record again beside each, compares the clock, the score, the coaches, every guest and every visitor at every tick, and watches the highlight to its end. It also reads the errors the game
+caught and only wrote in its own log (`crashlog.session.errors`): the player sees nothing of them, or a toast, and no other test looked there. A line a shift: `same`, or
 `DRIFTS` with the first difference, the inputs just before it and the recording kept in `tools/perf/out/`. Run it after any change to the frame loop, the way a shift begins, or the inputs.
