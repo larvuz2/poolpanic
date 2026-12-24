@@ -1,5 +1,14 @@
 # Pool Panic: handoff brief for the agent (30 November 2026)
 
+> **Note of 24 December 2026: parts of this brief are out of date. Read `CLAUDE.md` and `README.md` for the truth.**
+> - **The game is now called No Running!** (Pool Panic until 24 December: a live US trademark). The name is in `dist/name.mjs`. The repository, the
+>   site's address, the save keys (`pool-panic.*`) and `POOLPANIC_*` keep the old name on purpose; this brief keeps it where it was written.
+> - **`main` and the checks** are no longer at `dc26bb5` and 87 checks: ask `git log` and `npm test`.
+> - **Deadlines:** the February 2027 Steam Next Fest was cancelled by Valve. The next is 14 to 21 June 2027 (registration closes 25 April 2027),
+>   and the creator has not chosen between it and an earlier release. The road through Steamworks is `marketing/steam/SUBMIT.md`.
+> - **"Dev mode off for the demo"** is done by the build's channel (`dist/channel.mjs`): a Steam build locks dev mode, the Look tuner, playtest,
+>   reports and co-op off. The first Steam submission is Windows and single player only (`desktop/README.md`, "The Steam build").
+> - **A real app icon** exists (`marketing/steam/store-assets/`); there are 20 achievements; controller support and key rebinding are still to do.
 (This file is `docs/handoff.md`; what it points to is in `docs/handoff/`. The creator also has an extras zip with what is
 not in the repo: the renders, the raw Meshy files, copies of the claude.ai pages, the full package lists.)
 
@@ -39,8 +48,9 @@ environment. Nothing about the game, its rules or the way of working has changed
   `stack-and-physics.md`, `starter-image.md`).
 
 ## What to do next (the evaluation's plan, not yet approved by the creator)
-- **Deadlines:** Steam Next Fest runs 22 February to 1 March 2027. Registration closes 10 January; the demo must be in
-  review by 8 February.
+- **Deadlines (as of 30 November; see the note at the top):** Steam Next Fest was to run 22 February to 1 March 2027, registration
+  closing 10 January and the demo in review by 8 February. Valve cancelled it; the next runs 14 to 21 June 2027, registration closing
+  25 April 2027.
 
 **Only the creator can do these** (remind them; they block the demo):
 - The Steamworks account and the $100 fee.

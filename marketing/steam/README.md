@@ -1,11 +1,30 @@
-# The Steam page kit (4 November 2026)
+# The Steam page kit (4 November 2026; the submission kit added 24 December 2026)
 
-Everything for Pool Panic's Steam store page, ready to upload once the Steamworks account and app exist: five capsule proposals, nineteen
-staged screenshots, ten ultra-wide clips for the About section, three posters of the whole cast, the short and long descriptions, tags, a brand book and a launch plan.
-`index.html` is the review page (open it in a browser: every picture, clip and text below in one place). No trailer yet, on purpose (the
-creator: "we'll do that later").
+Everything for the Steam store page of **No Running!** (Pool Panic until 24 December 2026), ready to upload once the Steamworks account and app
+exist. **Start with the submission kit** (24 December 2026), which is the whole road and everything it pastes from; the rest of this folder is the
+earlier work (4 November), kept because its pictures and tools are still used.
 
-## What is here
+## The submission kit (24 December 2026)
+
+| Where | What |
+| --- | --- |
+| `SUBMIT.md` | **The whole road through Steamworks, step by step, for the creator**: the account and the app fee, the store page, the build, the review, Coming Soon, the release, and Steam Next Fest (part F). The first submission is Windows only and single player only |
+| `desk/` | A page made from all of it (`node marketing/steam/desk/build.mjs`), to keep open beside Steamworks (being finished) |
+| `store/` | The store texts: edit `store/src`, build with `node marketing/steam/store/build.mjs "No Running!" --exe NoRunning.exe --save NoRunning`, paste from `store/final/single` (`store/final/coop` only after the two-machine co-op test passes) |
+| `store-assets/` | Every capsule, library picture and icon at Valve's sizes, and the 20 achievement icon pairs (`achievements/`); `tools/build_store_assets.py` makes them |
+| `shots/gameplay/` | Ten real-play screenshots in upload order (and `spares/`) |
+| `clips/` | The clips for the description: the seven `SUBMIT.md` (B7) names |
+| `trailer/` | The gameplay trailer (being finished; its README says what is in it) |
+| `tools/capture/`, `tools/trailer/`, `tools/logo/`, `.github/workflows/film.yml` | How real play is filmed, how the trailer is made, the logo (its README), and the workflow that films on GitHub's machines |
+
+## The earlier kit (4 November 2026)
+
+Five capsule proposals, nineteen staged screenshots, ten ultra-wide clips for the About section, three posters of the whole cast, the short and
+long descriptions, tags, a brand book and a launch plan. `index.html` is its review page, **replaced by `SUBMIT.md` and `desk/`** (it still opens in a
+browser: every picture, clip and text of the earlier kit in one place). The capsule proposals, the posters and the staged screenshots below are earlier
+work, not what is submitted.
+
+## What is here (the earlier kit)
 
 | Folder | What | Steam's spec |
 | --- | --- | --- |
@@ -15,7 +34,7 @@ creator: "we'll do that later").
 | `clips/` | Ten About-section clips, 1170×260 (the dive 1170×300), as GIF and MP4 | ≤ 5 MB each, ≤ 15 MB for the page, ≤ 12 s; GIFs become looping video |
 | `posters/` | Three posters of the whole cast (the party at the Grand Gala Arena, the chaos at the Harbourside, both at once at Splash Park), each as `-hero` and `-group` (1920×1080) and `-portrait` (1440×1800, 4:5 for social posts); the cast stacked on a gradient in three options (`stack-1` the bleachers, `stack-2` the pyramid, `stack-3a`/`3b` the two through GPT Image 2.5; `-clean` without the comic marks); `marina-design.jpg` | Marketing, not the screenshot slots (Steam wants gameplay there) |
 | `store/` | `short.txt` (three short descriptions, ≤ 300 characters), `about.bbcode` (the About section, ready to paste), `tags.txt` (20 tags) | |
-| `brand/` | The logo as the game ships it, and two alternate-name logos in its style (`alt-coach-waters.png`, `alt-pool-patrol.png`), references only: the game is still Pool Panic | |
+| `brand/` | The logo as the game ships it, and two alternate-name logos in its style (`alt-coach-waters.png`, `alt-pool-patrol.png`), references only: the game is now No Running! (24 December 2026), its logo `logo-no-running.svg` and `logo-master.png` | |
 | `tools/capture/` | **The capture rig** (real play filmed): `bot-run.mjs`, `scan.mjs`, `film.cjs`, `render-set.mjs`, `store-queue.json` + `pick-shots.py` (the screenshots), `store-clips-queue.json` + `make-clips.py` (the clips); README.md there | |
 | `tools/` | How every picture was made, to make more: `photo.cjs` (stage a moment in the real game and photograph it, or film it frame by frame), `shots/*.json` and `gifs/*.json` (one file a moment), `mk.sh` (frames to GIF/MP4/WEBM), `compose.py` + `concepts.json` (capsule art + the real logo at Steam's sizes), `queue.sh` (two renders at a time), `poster/` (the cast posters: `make.py`, `poster-lib.js`, Marina's model) | |
 
@@ -116,7 +135,7 @@ Pieces that would gain from a paid image pass: the hero (a studio set, not a pai
 
 ## The brand book (short)
 
-- **Logo:** `brand/logo.webp` as it is (only 640 wide: a 2560-wide or vector master is needed for the library logo). Clear space of an "O" all
+- **Logo:** `brand/logo.webp` as it is (640 wide; `logo-no-running.svg` and `logo-master.png`, 4096 wide, are the masters, from `tools/logo/`). Clear space of an "O" all
   round; over sky, water or the deep-pool navy; never stretched, recoloured or set over a face.
 - **Colour:** Panic Yellow `#fdd106`, Lifeguard Navy `#022763`, Splash Cyan `#19b1f8`, Sunburn `#b54c05`, Cap Red `#c62828` (sampled from the
   logo and Coach Waters); the game's interface tokens Deep Pool `#092b38`, Ink `#103b48`, Lane Teal `#15717b`, Mint `#a9e6db`, Cream
@@ -127,7 +146,11 @@ Pieces that would gain from a paid image pass: the hero (a studio set, not a pai
 - **Pictures:** one joke a screenshot, the "uh-oh" second; clips 1170×260, 4–7 s, looping, no text baked in; key art in one colour family with
   the red cap as the hot spot, our characters only, room left for the logo.
 
-## The plan (proposed; the dates are the creator's)
+## The plan (proposed on 4 November; the dates are the creator's, and Valve's Next Fest dates changed)
+
+Valve cancelled the February 2027 Next Fest; the June one (14 to 21 June 2027, registration closes 25 April) is the one below, and the creator has not
+yet chosen between waiting for it and releasing earlier (`SUBMIT.md`, part F). Valve's announcement of 3 November 2026: a review takes up to 12
+business days; a release comes 21 days after the app fee is paid and at least two weeks after Coming Soon.
 
 1. **November 2026:** the Steamworks account and app fee, the app id; this kit uploaded; the Coming Soon page submitted (English and Simplified
    Chinese store text). Wishlists start the day it is public.

@@ -1,15 +1,17 @@
 # The road to a Steam release
 
-Pool Panic's goal is a release on Steam, single player first. This is the whole road: what only you can do on Valve's side, what the game
-and the desktop app already have, and what is still to build. Sizes and rules below are Valve's as of writing: Steamworks' own pages
-(and https://partner.steamgames.com/doc/store/releasing) are the truth, so check a number there before you make art for it.
+No Running!'s goal (Pool Panic until 24 December 2026) is a release on Steam, single player first. **The road itself, step by step, is
+`marketing/steam/SUBMIT.md`** (written 24 December 2026; `marketing/steam/desk/` is a page made from all of it, to keep open beside Steamworks).
+This file keeps what that one does not have: where the game stands, what the game still needs (section D) and the last pass (section E).
+Sizes and rules below are Valve's as of writing: Steamworks' own pages (and https://partner.steamgames.com/doc/store/releasing) are the truth, so
+check a number there before you make art for it.
 
 ## Where the game stands
 
 | Stage | What it is | State |
 | --- | --- | --- |
 | **1. The game** | Systems, mechanics, characters, incidents, the loop that makes people play "one more shift" | **Now.** This is where the time goes: it has to work perfectly before anything is polished |
-| **2. Steam readiness** | The desktop app, Steam calls, achievements, cloud saves, controller support, settings, a build pipeline | Started: the app, the bridge, 20 achievements, cloud-ready saves, SteamPipe scripts, bundled fonts. Left: controller, key rebinding, Deck |
+| **2. Steam readiness** | The desktop app, Steam calls, achievements, cloud saves, controller support, settings, a build pipeline | Started: the app, the bridge, 20 achievements, cloud-ready saves, SteamPipe scripts, bundled fonts. Left: controller, key rebinding, Deck, localisation. The Steam build for Windows is made and tested by `.github/workflows/steam-build.yml` |
 | **3. Look** | Lighting, textures, the art pass ("pimping out") | Last, on purpose: nothing here should change how it plays |
 | **4. Launch** | Store page, wishlists, demo, review, release | The store page can start long before stage 3 |
 
@@ -20,8 +22,9 @@ and the desktop app already have, and what is still to build. Sizes and rules be
 2. **Pay the app fee: $100 per app** ("Steam Direct"). It comes back once the game has earned $1,000.
 3. **Create the app** in Steamworks. That gives the **app id** (put it in `desktop/steam.config.json`, and set `restartIfNeeded` to true) and the
    **depot ids** (one per system: Windows, Linux, macOS; put them in `desktop/steam/app_build.vdf`).
-4. **Decide the name and the price.** Check the name is free (Steam search, the trademark office of your country). Games of this size usually
-   cost a few dollars up to about fifteen; it is easy to change before and after release.
+4. **Decide the name and the price.** The name is **No Running!** (24 December 2026; Pool Panic was a live US trademark): have a trademark
+   lawyer clear it before the page goes to review (`SUBMIT.md`, the top and A12). Games of this size usually cost a few dollars up to about
+   fifteen (`SUBMIT.md` proposes $14.99); it is easy to change before and after release.
 5. **Rights to your own art.** Valve asks, and a publisher or a platform will too:
    - Steam makes you **disclose AI-generated content** in the store page's content survey: the Meshy and Tripo models, the Nano Banana and
      GPT Image pictures, the ElevenLabs music and sounds, the promo art. Say so honestly; it does not stop a release, hiding it can.
@@ -32,11 +35,13 @@ and the desktop app already have, and what is still to build. Sizes and rules be
 
 ## B. The store page (start it early: wishlists are the biggest thing a launch has)
 
-**Ready to upload (4 November 2026): `marketing/steam/`** has the capsules (five proposals), ten screenshots, the About section's clips,
-the short and long descriptions, the tags, a brand book and a launch plan; its README says which are the picks.
+**Ready to upload (24 December 2026): `marketing/steam/`** has the store texts (`store/`), every capsule, library picture and icon at Valve's
+sizes (`store-assets/`), ten real-play screenshots (`shots/gameplay/`), the About section's clips, the trailer, a brand book and a plan;
+`SUBMIT.md` says where each goes. (The four-November capsule proposals, posters and staged screenshots are earlier work.)
 
 A page can be public as **Coming soon** for months before the game is done; people wishlist it, and Steam tells them at release. The page must be
-live at least two weeks before release, and Valve reviews it first (a few working days).
+live at least two weeks before release, and Valve reviews it first (Valve's announcement of 3 November 2026: up to 12 business days; and a release
+comes no sooner than 21 days after the app fee is paid).
 
 - **Capsule art** (Steamworks > Store Presence > Graphical Assets): header 920 x 430, small 462 x 174, main 1232 x 706, vertical 748 x 896, library
   capsule 600 x 900, library hero 3840 x 1240, library logo (transparent PNG), plus a page background if you like.
@@ -44,15 +49,18 @@ live at least two weeks before release, and Valve reviews it first (a few workin
   kid dumping a fish, Carl's cannonball, Karen, a blackout, in the first ten seconds).
 - Short description (300 characters), long description, tags (management, comedy, casual, 3D, family-friendly...), languages, system requirements.
 - The **content survey** (age ratings), the **AI disclosure**, and the price.
-- A **demo** is its own free app in Steamworks and the best tool for wishlists: levels 1 to 5 would do. Steam Next Fest (a few times a year) puts
-  demos in front of a lot of people; you apply for a slot months ahead.
+- A **demo** is its own free app in Steamworks and the best tool for wishlists: levels 1 to 5 would do. Steam Next Fest puts
+  demos in front of a lot of people: the February 2027 one was cancelled by Valve; the next is **14 to 21 June 2027** (registration closes
+  25 April 2027; a game joins once, and only while unreleased). The creator has not chosen between waiting for it and releasing earlier
+  (`SUBMIT.md`, part F).
 
 ## C. Builds
 
-1. `desktop/README.md` : `npm run pack:win` (on Windows), `pack:mac`, `pack:linux`; upload with SteamCMD (`app_build.vdf`).
+1. `desktop/README.md` : `npm run pack:win` (on Windows), `pack:mac`, `pack:linux`; upload with SteamCMD (`app_build.vdf`). **The first submission is
+   Windows only and single player only**: `.github/workflows/steam-build.yml` makes the release build and the reviewers' variant and tests them.
 2. Put the build on a private branch (`beta`), install it from your own library, and play it through on each system.
 3. **Steam Cloud** settings (a table in `desktop/README.md`) and the **achievements** (`desktop/steam/achievements.md`, with 256 x 256 pictures).
-4. Submit the build for **review** (Valve checks it starts and matches the page): about three working days. A release needs the page approved, the build approved,
+4. Submit the build for **review** (Valve checks it starts and matches the page): up to 12 business days. A release needs the page approved, the build approved,
    and a date at least two weeks away from when the page went public.
 
 ## D. What the game itself still needs for a paid release (Stage 2)
@@ -69,7 +77,7 @@ Roughly in the order that costs a player the most if it is missing:
 | **Saves** that cannot be lost | Players are furious about lost progress | Saved to a file, backed up (`progress.previous.json`); Auto-Cloud settings are in `desktop/README.md` |
 | Accessibility: colour-blind safe tags, text size, reduced motion | Valve and players ask; reduced motion is in | Partly |
 | **Localisation** | The first translations (French, German, Spanish, Portuguese, Chinese, Russian) buy a lot of sales | Not started; all text is in a few modules |
-| Real **icon**, window title art, a proper **logo** | `desktop/build/icon.png` is a placeholder | Placeholder |
+| Real **icon**, window title art, a proper **logo** | Valve and players see them first | **Done** (24 December 2026): the icon (`desktop/build/icon.png`, `marketing/steam/store-assets/`) and the new logo |
 | **Dev mode off** by default | Dev mode (Settings, Developer) opens every pool and difficulty in FREE PLAY for testing; a player must earn them | **Done by channel** (24 December 2026): the Steam build (`context: "steam"`) has no dev mode at all, whatever a save or an address says (`dist/channel.mjs`); tester builds and the web keep `DEV_DEFAULT = true` for the creator's tests |
 
 ## E. The last pass before Release
@@ -109,6 +117,8 @@ these are the items it had and this file did not. Tick them on the release candi
   30). The quality tiers are in `dist/gfx.mjs`.
 - [ ] **Screens**: 1280 x 720, 1920 x 1080, 2560 x 1440, 4K and an ultrawide; windowed and full screen; the HUD readable and nothing cut
   off, and the window's size and full screen remembered.
+- [ ] **Co-op over two machines on Steam** (needed before co-op is offered; the first submission is single player only): the host and a guest
+  play a shift (`desktop/README.md`, "Try co-op over Steam"), and the `coop/` store texts are used only after it passes.
 - [ ] **The settings saved and restored** after a restart (volumes, graphics, full screen, reduce motion).
 
 **The words and the first ten minutes**
