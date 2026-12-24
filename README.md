@@ -3572,7 +3572,7 @@ hour; on a small computer after an evening it would have been. Every change of p
    had missed it because they were taken on Low, which has no shadows. A light is let go of with its pool now (kit.mjs).
 
 What the page has asked the card to hold after a shift at the Community Pool, on its first, second and third visit with two other pools between
-(standard quality): 269, 381 and 477 MB before, 269, 285 and 285 after. Every pool twice: 266 to 423 MB on the first lap, 284 to 414 on the second, the
+(standard quality): 269, 381 and 477 MB before, 269, 285 and 285 after. On High, six shifts: 362 to 1,103 MB before, 362 to 463 after. Every pool twice: 266 to 423 MB on the first lap, 284 to 414 on the second, the
 same pool within a few MB once the models all pools share are in.
 
 Counted in Chromium, every pool in turn, twice (`tools/perf/memory.cjs`, the shift played at once, no graphics card), the Community Pool on its first visit

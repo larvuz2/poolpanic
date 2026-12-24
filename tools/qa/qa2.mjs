@@ -1152,6 +1152,10 @@ async function s2f() {
       dlg === false,
       String(dlg),
     );
+    if (dlg) {
+      await g2.clickText(/^(back to the menu|not now|close)/i, { after: 800 });
+      await sleep(500);
+    }
     const t0 = now();
     await g2.click("#ts-quit");
     const ex = await g2.quit("none", 60000);
