@@ -50,12 +50,12 @@ After every change here click **Publish** (Steamworks > your app > Publish): "in
 | Byte quota per user | `5242880` (5 MB; the save file is a few KB, a small quota only risks a silent failure) |
 | Number of files allowed per user | `20` |
 | Auto-Cloud: Root path | `WinAppDataRoaming` |
-| Auto-Cloud: Subdirectory | `{SAVE_FOLDER}/saves` |
+| Auto-Cloud: Subdirectory | `{SAVE_FOLDER}/saves/{64BitSteamID}` (type it exactly like that, braces included: Steam puts each player's own number there) |
 | Auto-Cloud: Pattern | `*.json` |
 | Auto-Cloud: OS restriction | Cross-Platform (the default; Valve advises it even for one platform) |
 | Shared Cloud App ID | `0` |
 
-The game writes `%APPDATA%\{SAVE_FOLDER}\saves\progress.json` (and `progress.previous.json`, the copy before the last write; both sync). Click
+The game writes `%APPDATA%\{SAVE_FOLDER}\saves\<your Steam number>\progress.json` (and `progress.previous.json`, the copy before the last write; both sync); graphics, volume and full-screen settings stay on the computer and do not sync, as Valve asks. Click
 **Save**, then **Publish**. Before submitting the build, a team member must play the submitted build and write a save (Valve's rule).
 When macOS or Linux ship, add their root rows from `desktop/README.md`.
 

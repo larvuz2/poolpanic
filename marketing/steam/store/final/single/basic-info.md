@@ -63,21 +63,20 @@ spelling, so the words below are the store's usual tags and the wizard is the ch
 13. Resource Management
 14. Replay Value
 15. Arcade
-16. Strategy
-17. Singleplayer
-18. Roguelite
-19. Action
-20. Physics
+16. Singleplayer
+17. Roguelite
+18. Action
+19. Physics
 
 Left out on purpose: **Family Friendly** (poo, wee and cocktails are in the game; a reviewer compares), **Romance** and **Dating Sim** (they
-promise a dating game; the game's romance is a few pictures), **Controller**, **Relaxing**, **Cozy**, **Wholesome**. The last three tags are the
+promise a dating game; the game's romance is a few pictures), **Controller**, **Relaxing**, **Cozy**, **Wholesome**. The last tags are the
 weakest fits: drop them first if you doubt one.
 
-## Mature Content Description (optional field: use it)
+## Mature content
 
-> Cartoon toilet humour (a swimmer's poo or wee in the pool, cleared up with a net), cocktails at two bars, swimwear, slapstick tumbles and a
-> mild romance told in fully clothed still pictures. A cartoon shark circles a beach; it never hurts anybody. No nudity, no blood, no real
-> gambling.
+Tick **only** "General Mature Content" (mild) and paste this description; leave frequent violence or gore, nudity or sexual content and Adult Only unticked.
+
+> Cartoon toilet humour (a swimmer's poo or wee in the pool, cleared up with a net), cocktails served at two bars and bars as scenery in other pools, comic slapstick tumbles and swimmers in distress rescued with a life ring, swimwear, and a mild romance told in fully clothed still pictures. A cartoon shark circles a beach; it never hurts anybody. No nudity, no blood, no real gambling.
 
 ## Which file is which
 

@@ -2,61 +2,61 @@
  "note": "the picked frame of each store screenshot (the coordinator's order of 24 December): job id, range, frame of that range (f0000-f0002 are the neighbours). Change a pick and run pick-shots.py again.",
  "picks": [
   {
-   "out": "01-sharkfin-beach-coach-cam.jpg",
+   "out": "08-sharkfin-beach-coach-cam.jpg",
    "job": "c-z-shark6cc",
    "range": "b556",
    "frame": 2
   },
   {
-   "out": "02-the-leak.jpg",
+   "out": "06-the-leak.jpg",
    "job": "c-leak-aquatic2",
    "range": "d598",
    "frame": 1
   },
   {
-   "out": "03-karen-in-your-face-coach-cam.jpg",
+   "out": "07-karen-in-your-face-coach-cam.jpg",
    "job": "c-f-karen-sen5cc",
    "range": "b695",
    "frame": 1
   },
   {
-   "out": "04-community-pool-the-line.jpg",
+   "out": "01-community-pool-the-line.jpg",
    "job": "c-g-line9",
    "range": "b1081",
    "frame": 1
   },
   {
-   "out": "05-cannonball-carl-in-the-air.jpg",
+   "out": "04-cannonball-carl-in-the-air.jpg",
    "job": "c-g-carl-aq1",
    "range": "b382",
    "frame": 1
   },
   {
-   "out": "06-aqua-disco.jpg",
+   "out": "02-aqua-disco.jpg",
    "job": "c-g-disco6",
    "range": "b1095",
    "frame": 1
   },
   {
-   "out": "07-hot-springs-monkey.jpg",
+   "out": "03-hot-springs-monkey.jpg",
    "job": "c-f-onsen8",
    "range": "b629",
    "frame": 1
   },
   {
-   "out": "08-wave-pool-monster-wave.jpg",
+   "out": "09-wave-pool-the-coach-slips.jpg",
    "job": "c-g-wave2",
    "range": "c775",
    "frame": 1
   },
   {
-   "out": "09-kids-pool.jpg",
+   "out": "10-kids-pool.jpg",
    "job": "c-f-kids2",
    "range": "b1168",
    "frame": 1
   },
   {
-   "out": "10-cruise-ship.jpg",
+   "out": "05-cruise-ship.jpg",
    "job": "c-g-cruise4",
    "range": "b886",
    "frame": 1

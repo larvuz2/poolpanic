@@ -9,14 +9,14 @@ the survey with the build, and a hidden item costs more than a disclosed one.
 
 | Topic | Answer | The game's facts (where a reviewer finds them) |
 | --- | --- | --- |
-| Violence | Cartoon slapstick only; no injury shown | Slips on wet floors, cannonballs, wipeouts at the Jumping Pool (a ring rescue follows), a dizzy bather knocked under by a wave. Nobody is hurt; no blood. |
+| Violence | Cartoon slapstick only; no injury shown | Slips on wet floors, cannonballs, wipeouts at the Jumping Pool, cramps and a dizzy bather knocked under by a wave: comic swimmers in distress, each rescued with a life ring. Nobody is hurt; no blood. |
 | Blood and gore | None | grep of all strings and stickers: none |
 | Fear, horror | None. (A cartoon shark with a smiling fin circles a beach; the player rings a bell and nobody is eaten.) | Sharkfin Beach |
 | Sexual content, nudity | None | Marina's story is 15 still pictures, fully clothed; holding hands, ice cream, a picnic, sailing; a cartoon heart is the most affection shown |
 | Language | None (no profanity anywhere in the text; nothing is spoken) | |
-| Alcohol, tobacco, drugs | **Yes: alcohol, comic.** Cocktails at the Rooftop Pool and the Cruise Ship bars; a guest can become "tipsy" and wobble near the edge. No tobacco, no drugs. | Rooftop Pool: SKY BAR; Cruise Ship: the Lido Bar |
+| Alcohol, tobacco, drugs | **Yes: alcohol, comic.** Cocktails are served at the Rooftop Pool and the Cruise Ship bars (a guest can become "tipsy" and wobble near the edge); bars appear as scenery in other pools (a tiki bar, a champagne kiosk, a disco bartender). No tobacco, no drugs. | Rooftop Pool: SKY BAR; Cruise Ship: the Lido Bar; scenery: Sunset Lagoon, Grand Gala Arena, Aqua Disco |
 | Bodily humour | **Yes, mild:** a swimmer's poo or wee in the pool, cleared up by the coach (yellow water for a wee) | Any tummy-trouble incident: Community Pool onward |
-| Gambling | None. Two perks are named "High roller" and "Double or nothing"; they are choices paid in the game's own money, no chance, no real money | `PERKS` in `week.mjs` |
+| Gambling | None. Two perks are named "High roller" and "Double or nothing"; they are choices paid in the game's own money, no chance, no real money; High roller shows a slot-machine icon but pays by stars, not chance | `PERKS` in `week.mjs` |
 @single | Online interactions, chat | None | |
 @coop | Online interactions, chat | Friends-only Steam lobby, up to three players; no voice chat, no text chat, no player text except Steam names | |
 | User-generated content | None | |
@@ -31,13 +31,11 @@ the survey with the build, and a hidden item costs more than a disclosed one.
 | Frequent violence or gore | No |
 | Nudity or sexual content | No |
 | Adult Only Sexual Content | No |
-| General Mature Content | **Yes** (mild), with the description below |
+| General Mature Content | **Tick this one only** (mild), and paste the description below |
 
 Description to paste (it is also in `basic-info.md`):
 
-> Cartoon toilet humour (a swimmer's poo or wee in the pool, cleared up with a net), cocktails at two bars, swimwear, slapstick tumbles and a
-> mild romance told in fully clothed still pictures. A cartoon shark circles a beach; it never hurts anybody. No nudity, no blood, no real
-> gambling.
+> Cartoon toilet humour (a swimmer's poo or wee in the pool, cleared up with a net), cocktails served at two bars and bars as scenery in other pools, comic slapstick tumbles and swimmers in distress rescued with a life ring, swimwear, and a mild romance told in fully clothed still pictures. A cartoon shark circles a beach; it never hurts anybody. No nudity, no blood, no real gambling.
 
 **Make it easy to find** (Valve's tip): the notes to the reviewer say where each thing is, and the reviewers' beta branch (`reviewers`, password
 `BETA_PASSWORD`) has a DEV menu that starts any pool in one click (the Rooftop Pool for the cocktails, the Cruise Ship's Lido Bar, Sharkfin Beach for the shark) and forces the cramp, the dog, Karen and the other incidents. Tummy trouble (poo or wee) comes from ordinary shifts: tell them to play a few minutes of any pool.

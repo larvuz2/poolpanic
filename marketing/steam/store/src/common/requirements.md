@@ -19,7 +19,7 @@ number that did not hold.
 | Sound card | leave empty | |
 @single | Network | leave empty | |
 @coop | Network | Broadband Internet connection | |
-| Additional notes | Keyboard and mouse. Integrated graphics: choose Low in Settings. The game offers lighter graphics after a slow shift. | |
+| Additional notes | Keyboard and mouse. On integrated graphics choose Low under Settings > Graphics. | |
 
 ## Recommended
 

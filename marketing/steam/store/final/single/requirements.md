@@ -18,7 +18,7 @@ number that did not hold.
 | Storage | 1 GB available space | measured size, rounded up: Electron about 290 MB plus the game's `dist` 185 MB is about 475 MB on disk; replace with the zip's real size from the build report |
 | Sound card | leave empty | |
 | Network | leave empty | |
-| Additional notes | Keyboard and mouse. Integrated graphics: choose Low in Settings. The game offers lighter graphics after a slow shift. | |
+| Additional notes | Keyboard and mouse. On integrated graphics choose Low under Settings > Graphics. | |
 
 ## Recommended
 

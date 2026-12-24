@@ -12,25 +12,28 @@ output like any other content: it must not be illegal or infringing, and it must
 
 ## The description to paste (pre-generated)
 
-> Everything players see and hear in the game was made before release; nothing is generated while the game is played. We used AI tools to
-> make: the 3D models of the characters and props (the models are then rigged and animated with our own scripts); pictures, textures,
-> posters, interface stickers, story illustrations and the logo art (image models, always working from our own character designs as
-> references); and the menu music and the sound effects. The coaches never speak: their efforts are non-verbal sound effects, each checked for
-> stray words. The music during a shift is synthesised by the game's own code, not AI. Store page art was made the same way, and the
-> screenshots and trailer are captured from the game itself. A person directed all of it, chose what shipped and checked every piece in the
-> game; nothing went in unreviewed. The game's code was written with an AI coding assistant, which Valve's text treats as an efficiency
-> tool. The in-game credits name the tools.
+> Everything made with AI tools was made before release; the game generates nothing with AI while it is played. We used AI tools to make:
+> the 3D models of the characters and props (then rigged and animated with scripts); pictures, textures, posters, interface stickers and
+> story illustrations (image models, working from our own character designs as references); and the menu music and the sound effects. The
+> in-game writing (jokes, incident and card text, Marina's messages, achievement names) and the store page texts were drafted with an AI
+> assistant under the developer's direction, and the characters' rigs and animations were scripted with it. The coaches never speak: their
+> efforts are non-verbal sound effects. The music during a shift is played by the game's own code, not made with AI. Store page art was made
+> the same way as the game's pictures; the screenshots and the trailer are captured from the game itself. The logo is drawn as vector art,
+> not by an image model. The game's code was written with an AI coding assistant, which Valve's text treats as an efficiency tool. The
+> in-game credits name the tools.
 
-(About 1,100 characters. If the form has a smaller box, cut from the middle but keep the first sentence and the "No live generation" answer.)
+(About 1,150 characters. If the form has a smaller box, cut from the end but keep the first four sentences.)
 
 ## What stands behind each claim (so you can answer a follow-up)
 
 | Claim | Where it is true |
 | --- | --- |
 | 3D models made with AI tools | Meshy (image to 3D) for characters and props, Tripo for some venue props; the rigs and clips are Blender scripts (`tools/blender/`) |
-| Pictures, textures, stickers, stills, logo art | GPT Image and Nano Banana, from the game's own characters as references (`tools/hud/stickers.mjs`, `tools/venues/*`) |
+| Pictures, textures, stickers, stills (not the logo: it is vector art) | GPT Image and Nano Banana, from the game's own characters as references (`tools/hud/stickers.mjs`, `tools/venues/*`) |
 | Lettering on signs | drawn by scripts, not the image models (`tools/venues/*/signs.py`) |
 | Menu music, sound effects, efforts | ElevenLabs Music and Sound Effects; efforts checked with a speech-to-text tool |
+| Writing: in-game text, Marina's messages, achievements, store texts | drafted with an AI assistant under the developer's direction (the credits name it) |
+| Rigs and animations | scripted with an AI assistant (`tools/blender/`) |
 | Shift music | synthesised in `dist/music.mjs` |
 | No live generation | no network call for content at runtime |
 

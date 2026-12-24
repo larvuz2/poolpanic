@@ -13,7 +13,6 @@ Fast-Paced
 Resource Management
 Replay Value
 Arcade
-Strategy
 Singleplayer
 Roguelite
 Action
