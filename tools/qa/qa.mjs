@@ -303,15 +303,29 @@ async function s05() {
     }
     await g.shot("keys-after");
     // full screen toggles: full screen when the client area is the whole window and the window is the whole screen
-    const isFull = async () => { const gm = await g.geometry(); const m = /win (-?\d+) (-?\d+) (\d+) (\d+)/.exec(gm.raw || ""); const sc = (await g.hands.cmd("screen")).split(" "); return { full: !!m && +m[3] === gm.cw && +m[4] === gm.ch && gm.cw >= +sc[1] && gm.ch >= +sc[2], raw: `client ${gm.cw}x${gm.ch} ${gm.raw} screen ${sc[1]}x${sc[2]}` }; };
+    const isFull = async () => {
+      const gm = await g.geometry();
+      const m = /win (-?\d+) (-?\d+) (\d+) (\d+)/.exec(gm.raw || "");
+      const sc = (await g.hands.cmd("screen")).split(" ");
+      return {
+        full: !!m && +m[3] === gm.cw && +m[4] === gm.ch && gm.cw >= +sc[1] && gm.ch >= +sc[2],
+        raw: `client ${gm.cw}x${gm.ch} ${gm.raw} screen ${sc[1]}x${sc[2]}`,
+      };
+    };
     for (const k of ["F11", "alt+ENTER"]) {
       const before = await isFull();
-      await g.key(k); await sleep(2500);
+      await g.key(k);
+      await sleep(2500);
       const during = await isFull();
       await g.shot("fullscreen-" + k.replace("+", "-"), { screen: true });
-      await g.key(k); await sleep(2500);
+      await g.key(k);
+      await sleep(2500);
       const after = await isFull();
-      r.check(`${k} toggles full screen and back`, before.full !== during.full && after.full === before.full, `before ${before.raw} | during ${during.raw} | after ${after.raw}`);
+      r.check(
+        `${k} toggles full screen and back`,
+        before.full !== during.full && after.full === before.full,
+        `before ${before.raw} | during ${during.raw} | after ${after.raw}`,
+      );
       r.check(`after ${k} the menu still shows`, await g.visible(MENU));
     }
     // mouse: right click on the stage and on a button, middle, back and forward buttons, double click on the title

@@ -524,8 +524,9 @@ void main() {
     float streak = sin(p.x * 4.8 + t * 2.45 + 3.0 * n1 + 0.8 * sin(p.y * 2.6));
     color += (0.12 + 0.15 * offshore) * smoothstep(0.87, 1.0, streak) * smoothstep(0.35, 0.8, n2) * clean;
     // Curl the whitecap over the face of each swell with the same noise as the wash.
-    float cap = smoothstep(0.12, 0.49, vWorld.y + 0.25 + 0.22 * (n2 - 0.5));
-    color = mix(color, vec3(0.91, 1.0, 0.99), cap * smoothstep(0.18, 0.7, n1) * clean);
+    // (a swell's whitecap: broken by the fine noise along its edge, the coarse one only thinning it, never cutting it into blocks)
+    float cap = smoothstep(0.1, 0.55, vWorld.y + 0.25 + 0.3 * (n2 - 0.5));
+    color = mix(color, vec3(0.91, 1.0, 0.99), cap * mix(0.5, 1.0, smoothstep(0.1, 0.8, n1)) * clean);
     float wash = 1.0 - smoothstep(0.015, 0.24, depth);
     color = mix(color, vec3(0.94, 1.0, 0.98), 0.8 * wash * smoothstep(0.25, 0.66, n1 + n2 * 0.5));
     color = mix(color, vec3(0.73, 0.88, 0.94), smoothstep(38.0, 112.0, length(p)));
