@@ -1,456 +1,125 @@
 {
-  "note": "format: marketing/steam/tools/trailer/film-job.mjs (ids prefixed c- are the store screenshots and clips)",
+  "note": "c- = store clips",
   "defaults": {
     "level": "hard",
-    "fps": 10,
-    "size": "1920x1080",
-    "warm": 2.5
+    "fps": 30,
+    "size": "1280x720",
+    "quality": "standard",
+    "warm": 2
   },
   "jobs": [
     {
-      "id": "c-carl-resort7",
+      "id": "c-clip-hero",
       "pool": "resort",
       "seed": 7,
       "force": "carl@30",
       "man": "carl",
       "ranges": [
         {
-          "name": "a520",
-          "from": 52,
-          "to": 52.3,
-          "still": true
-        },
-        {
-          "name": "b523",
-          "from": 52.3,
-          "to": 52.6,
-          "still": true
-        },
-        {
-          "name": "c526",
-          "from": 52.6,
-          "to": 52.9,
-          "still": true
-        },
-        {
-          "name": "d529",
-          "from": 52.9,
-          "to": 53.2,
-          "still": true
+          "name": "hero",
+          "from": 50.6,
+          "to": 54.6
         }
       ],
       "zoom": 1.3
     },
     {
-      "id": "c-carl-aquatic1",
-      "pool": "aquatic",
-      "seed": 1,
-      "force": "carl@30",
-      "man": "carl",
-      "ranges": [
-        {
-          "name": "a377",
-          "from": 37.7,
-          "to": 38,
-          "still": true
-        },
-        {
-          "name": "b380",
-          "from": 38,
-          "to": 38.3,
-          "still": true
-        },
-        {
-          "name": "c383",
-          "from": 38.3,
-          "to": 38.6,
-          "still": true
-        },
-        {
-          "name": "d386",
-          "from": 38.6,
-          "to": 38.9,
-          "still": true
-        }
-      ],
-      "zoom": 1.3
-    },
-    {
-      "id": "c-dog-club24",
+      "id": "c-clip-club24",
       "pool": "club",
       "seed": 24,
-      "edits": [
-        "25.6:const q = s.people.find((p) => p.status === 'queue' && p.type !== 'daredevil'); if (q) s.select(q.id); return 1"
-      ],
       "ranges": [
         {
-          "name": "a260",
-          "from": 26,
-          "to": 26.3,
-          "still": true
+          "name": "shift",
+          "from": 20,
+          "to": 24.5
         },
         {
-          "name": "b264",
-          "from": 26.4,
-          "to": 26.7,
-          "still": true
-        },
-        {
-          "name": "c268",
-          "from": 26.8,
-          "to": 27.1,
-          "still": true
-        },
-        {
-          "name": "d272",
-          "from": 27.2,
-          "to": 27.5,
-          "still": true
+          "name": "dog",
+          "from": 25,
+          "to": 29.5
         }
       ],
       "zoom": 1.3
     },
     {
-      "id": "c-karen-lagoon2",
-      "pool": "lagoon",
-      "seed": 2,
-      "force": "karen@30",
-      "ranges": [
-        {
-          "name": "a330",
-          "from": 33,
-          "to": 33.3,
-          "still": true
-        },
-        {
-          "name": "b350",
-          "from": 35,
-          "to": 35.3,
-          "still": true
-        },
-        {
-          "name": "c370",
-          "from": 37,
-          "to": 37.3,
-          "still": true
-        }
-      ],
-      "zoom": 1.3
-    },
-    {
-      "id": "c-karen-club2",
-      "pool": "club",
-      "seed": 2,
-      "force": "karen@30",
-      "ranges": [
-        {
-          "name": "a340",
-          "from": 34,
-          "to": 34.3,
-          "still": true
-        },
-        {
-          "name": "b360",
-          "from": 36,
-          "to": 36.3,
-          "still": true
-        },
-        {
-          "name": "c380",
-          "from": 38,
-          "to": 38.3,
-          "still": true
-        }
-      ],
-      "zoom": 1.3
-    },
-    {
-      "id": "c-cruise8",
+      "id": "c-clip-cruise8",
       "pool": "cruise",
       "seed": 8,
       "ranges": [
         {
-          "name": "a849",
-          "from": 84.9,
-          "to": 85.2,
-          "still": true
-        },
-        {
-          "name": "b854",
-          "from": 85.4,
-          "to": 85.7,
-          "still": true
-        },
-        {
-          "name": "c910",
-          "from": 91,
-          "to": 91.3,
-          "still": true
-        },
-        {
-          "name": "d916",
-          "from": 91.6,
-          "to": 91.9,
-          "still": true
-        },
-        {
-          "name": "e921",
-          "from": 92.1,
-          "to": 92.4,
-          "still": true
+          "name": "cruise",
+          "from": 90.5,
+          "to": 91.5
         }
       ],
       "zoom": 1.3
     },
     {
-      "id": "c-monkeys-onsen13",
+      "id": "c-clip-onsen13",
       "pool": "onsen",
       "seed": 13,
       "ranges": [
         {
-          "name": "a1010",
-          "from": 101,
-          "to": 101.3,
-          "still": true
-        },
-        {
-          "name": "b1014",
-          "from": 101.4,
-          "to": 101.7,
-          "still": true
-        },
-        {
-          "name": "c1019",
-          "from": 101.9,
-          "to": 102.2,
-          "still": true
+          "name": "onsen",
+          "from": 100.9,
+          "to": 101.9
         }
       ],
       "zoom": 1.3
     },
     {
-      "id": "c-monkeys-onsen3",
-      "pool": "onsen",
-      "seed": 3,
-      "ranges": [
-        {
-          "name": "a964",
-          "from": 96.4,
-          "to": 96.7,
-          "still": true
-        },
-        {
-          "name": "b969",
-          "from": 96.9,
-          "to": 97.2,
-          "still": true
-        }
-      ],
-      "zoom": 1.3
-    },
-    {
-      "id": "c-roof9",
+      "id": "c-clip-roof9",
       "pool": "roof",
       "seed": 9,
       "ranges": [
         {
-          "name": "a822",
-          "from": 82.2,
-          "to": 82.5,
-          "still": true
-        },
-        {
-          "name": "b826",
-          "from": 82.6,
-          "to": 82.9,
-          "still": true
-        },
-        {
-          "name": "c830",
-          "from": 83,
-          "to": 83.3,
-          "still": true
+          "name": "roof",
+          "from": 81.9,
+          "to": 82.9
         }
       ],
       "zoom": 1.3
     },
     {
-      "id": "c-roof3",
-      "pool": "roof",
-      "seed": 3,
-      "ranges": [
-        {
-          "name": "a655",
-          "from": 65.5,
-          "to": 65.8,
-          "still": true
-        },
-        {
-          "name": "b659",
-          "from": 65.9,
-          "to": 66.2,
-          "still": true
-        },
-        {
-          "name": "c663",
-          "from": 66.3,
-          "to": 66.6,
-          "still": true
-        }
-      ],
-      "zoom": 1.3
-    },
-    {
-      "id": "c-dive14",
+      "id": "c-clip-dive14",
       "pool": "dive",
       "seed": 14,
       "ranges": [
         {
-          "name": "a1044",
-          "from": 104.4,
-          "to": 104.7,
-          "still": true
-        },
-        {
-          "name": "b1047",
-          "from": 104.7,
-          "to": 105,
-          "still": true
-        },
-        {
-          "name": "c1050",
-          "from": 105,
-          "to": 105.3,
-          "still": true
+          "name": "dive",
+          "from": 103.6,
+          "to": 107.1
         }
       ],
       "zoom": 1.3
     },
     {
-      "id": "c-dive7",
-      "pool": "dive",
-      "seed": 7,
+      "id": "c-clip-beach1",
+      "pool": "beach",
+      "seed": 1,
       "ranges": [
         {
-          "name": "a1034",
-          "from": 103.4,
-          "to": 103.7,
-          "still": true
-        },
-        {
-          "name": "b1037",
-          "from": 103.7,
-          "to": 104,
-          "still": true
-        },
-        {
-          "name": "c1040",
-          "from": 104,
-          "to": 104.3,
-          "still": true
+          "name": "beach",
+          "from": 22.9,
+          "to": 23.9
         }
       ],
       "zoom": 1.3
     },
     {
-      "id": "c-power-disco7",
-      "pool": "disco",
-      "seed": 7,
-      "force": "outage@40",
-      "ranges": [
-        {
-          "name": "a475",
-          "from": 47.5,
-          "to": 47.8,
-          "still": true
-        },
-        {
-          "name": "b485",
-          "from": 48.5,
-          "to": 48.8,
-          "still": true
-        },
-        {
-          "name": "c500",
-          "from": 50,
-          "to": 50.3,
-          "still": true
-        }
-      ],
-      "zoom": 1.3
-    },
-    {
-      "id": "c-power-arena4",
-      "pool": "arena",
-      "seed": 4,
-      "force": "outage@40",
-      "ranges": [
-        {
-          "name": "a475",
-          "from": 47.5,
-          "to": 47.8,
-          "still": true
-        },
-        {
-          "name": "b485",
-          "from": 48.5,
-          "to": 48.8,
-          "still": true
-        },
-        {
-          "name": "c500",
-          "from": 50,
-          "to": 50.3,
-          "still": true
-        }
-      ],
-      "zoom": 1.3
-    },
-    {
-      "id": "c-leak-aquatic2",
+      "id": "c-clip-leak2",
       "pool": "aquatic",
       "seed": 2,
       "force": "leak@30",
-      "zoom": 1,
       "ranges": [
         {
-          "name": "a340",
-          "from": 34,
-          "to": 34.3,
-          "still": true
-        },
-        {
-          "name": "b400",
-          "from": 40,
-          "to": 40.3,
-          "still": true
-        },
-        {
-          "name": "c594",
-          "from": 59.4,
-          "to": 59.7,
-          "still": true
-        },
-        {
-          "name": "d598",
-          "from": 59.8,
-          "to": 60.1,
-          "still": true
-        },
-        {
-          "name": "e602",
-          "from": 60.2,
-          "to": 60.5,
-          "still": true
-        },
-        {
-          "name": "f606",
-          "from": 60.6,
-          "to": 60.9,
-          "still": true
+          "name": "leak",
+          "from": 58.5,
+          "to": 62.5
         }
-      ]
+      ],
+      "zoom": 1
     }
   ],
-  "requested": "2026-12-24T04:30:21.388Z"
+  "requested": "2026-12-24T04:42:58.863Z"
 }
