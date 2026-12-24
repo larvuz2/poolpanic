@@ -976,9 +976,8 @@ async function s06q() {
         r.data.countdownVisible = await g.visible("#countdown");
         break;
       }
-      const t = await g.texts().catch(() => null);
-      const pick = t?.buttons.find((b) => /^(next|let'?s go|start the shift)/i.test(b.label));
-      if (pick) await g.clickAt(pick.x + pick.w / 2, pick.y + pick.h / 2, { after: 500 });
+      if (await g.clickText(/^(start the shift|next|let'?s go|continue|got it)/i, { after: 500 }))
+        await sleep(300);
       else if (await g.visible("#intro-cine")) await g.key("SPACE");
       await sleep(500);
     }

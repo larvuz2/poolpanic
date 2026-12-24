@@ -96,13 +96,26 @@ if (spaces) {
   // (the program is looked up before the folder is locked)
   exeFound = [join(packed, name.slug + ".exe"), join(packed, name.slug)].find(existsSync);
   if (win) {
-    // What an install folder a player cannot write to looks like (Program Files): every inherited permission is removed and Everyone may read and run,
+    // What an install folder a player cannot write to looks like (Program Files): every inherited permission is removed and Everyone, SYSTEM (the virus scanner runs as it) and the Administrators may read and run,
     // nothing more, so nobody (the test's own user included) can make, change or delete anything there until the cleanup resets it.
     spawnSync("attrib", ["+R", join(packed, "*"), "/S", "/D"]);
     const a1 = spawnSync("icacls", [packed, "/inheritance:r", "/T", "/C", "/Q"], { encoding: "utf8" });
-    const a2 = spawnSync("icacls", [packed, "/grant:r", "*S-1-1-0:(OI)(CI)(RX)", "/T", "/C", "/Q"], {
-      encoding: "utf8",
-    });
+    const a2 = spawnSync(
+      "icacls",
+      [
+        packed,
+        "/grant:r",
+        "*S-1-1-0:(OI)(CI)(RX)",
+        "*S-1-5-18:(OI)(CI)(RX)",
+        "*S-1-5-32-544:(OI)(CI)(RX)",
+        "/T",
+        "/C",
+        "/Q",
+      ],
+      {
+        encoding: "utf8",
+      },
+    );
     if (a1.status !== 0 || a2.status !== 0)
       problems.push(
         "could not make the packed folder read-only: " +
@@ -198,8 +211,14 @@ async function start(label) {
       child = spawn(exe, extra, { env, stdio: ["ignore", "pipe", "pipe"] });
       break;
     } catch (error) {
-      if (attempt >= 6 || !["EPERM", "EBUSY", "EACCES"].includes(error.code)) throw error;
-      console.error(`starting ${exe} failed (${error.code}), attempt ${attempt} of 6: waiting`);
+      if (attempt >= 4 || !["EPERM", "EBUSY", "EACCES"].includes(error.code)) {
+        if (win)
+          error.message +=
+            " | permissions: " +
+            spawnSync("icacls", [exe], { encoding: "utf8" }).stdout.replace(/\s+/g, " ").slice(0, 400);
+        throw error;
+      }
+      console.error(`starting ${exe} failed (${error.code}), attempt ${attempt} of 4: waiting`);
       await sleep(5000);
     }
   }

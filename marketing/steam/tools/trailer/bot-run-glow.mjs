@@ -89,6 +89,9 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   };
   // the glow: the first GLOW assignments wait HOLD ticks after the pick
   const GLOW = Number(process.env.GLOW || 3), HOLD = Number(process.env.GLOW_HOLD || 50);
+  // POO=n: the first n guests with a tummy ache are NOT sent home (the bot always does it at once): the mess the rules sign is about
+  { const realHome = s.home.bind(s), letGo = new Set(); let left = Number(process.env.POO || 0);
+    s.home = (...a) => { const p = s.people.find((q) => q.id === s.coach.selected); if (left > 0 && p?.stomachWarning && !p.queasy) { if (!letGo.has(p.id)) { letGo.add(p.id); left--; } return false; } if (p && letGo.has(p.id)) return false; return realHome(...a); }; }
   const realAssign = s.assign.bind(s);
   let pending = null, count = 0;
   s.assign = (...a) => { if (pending) return true; if (count < GLOW && rec.ticks > 400) { pending = { at: rec.ticks + HOLD, a }; count++; return true; } return realAssign(...a); };
