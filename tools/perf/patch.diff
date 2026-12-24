@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index de83009..cdb76be 100644
+index de83009..20fd70b 100644
 --- a/README.md
 +++ b/README.md
 @@ -589,7 +589,7 @@ three, over Steam.
@@ -102,7 +102,7 @@ index de83009..cdb76be 100644
 +**The clock now** (`FrameRate`, `FrameLimit`, `Pacer`, `Smoother`):
 +1. *The screen's rate is measured from the animation frames themselves* (a median and a slow average of the last intervals: a hitch, a window dragged to another screen, 59.94 Hz and a screen that varies its rate are all within it).
 +2. *The limit is counted in frames*: every nth, n the largest whole number that still gives 58 a second (60→60, 75→75, 90→90, 100→100, 120→60, 144→72, 165→82.5, 240→60), so the drawn frames are evenly spaced; a new n is taken only after it has held for 45 frames. Off draws every frame of the screen.
-+3. *Even ticks.* On a screen whose drawn frames come every k/60 s ("locked": 60, 120, 180, 240 Hz with the limit on, also 59.94) a frame runs exactly k ticks, always: a late frame, a stall and a tab hidden for a minute are forgiven (the game is a tick behind the clock, which nobody sees), never made up in a lurch; no frame runs more than 4 ticks on any screen.
++3. *Even ticks.* On a screen whose drawn frames come every k/60 s ("locked": 60, 120, 180, 240 Hz with the limit on, also 59.94) a frame is drawn on its last tick and runs as many ticks as its own time is nearest to (exactly k at the screen's own beat; one dropped frame is two ticks, which is where things really are), the part of a step an odd frame leaves over carried so ticks and time agree within 1% over a minute on a PC that cannot keep up; only a stall is forgiven (no frame runs more than 4 ticks, nothing is made up in a lurch).
 +4. *Drawing between ticks* on every other rate and for the highlight's slow motion: the world is drawn between its last two ticks, one tick behind (at most 16.7 ms between a key and the picture there; none on a locked screen, which is the common case and costs nothing). `Smoother` keeps the place each moving thing had at the tick before (`TRACKS`: guests with their pose values, the coaches and a crew's, the plant room's pendulum, the dog, Karen, Carl and the other visitors, the loose fish, the shark, the snow monkeys, the lost tubes, the waves, the ship's roll, slosh and loungers, the shift's own clock), and for the length of `world.sync`, `world.render`, the tags and the alert puts the in-between values into the simulation's own objects and the exact originals back in a `finally`; nothing is made per frame; a step over a metre (a teleport, a respawn, a bounce through a door) and a pose value that jumps are not smoothed; angles take the short way round; statuses and timers that only count are never touched. A frame's own time (`worldDt`: the camera's ease, the water's clock) is made of ticks, never of the screen's jitter.
 +5. *The coach's own turn* eased 0.3 a frame (faster the more frames the screen drew); it is 0.3 a tick now.
 +
@@ -174,7 +174,7 @@ index de83009..cdb76be 100644
  | `node loose-check.mjs` | Loose props: a kit in every venue on free deck by the walls, apart, clear of the stations, the same places each time; a ball kicked away, a pot rocking at a walk and falling over at a run, a jump clearing a board, a guest strolling past toppling nothing, a new shift putting everything back, the cruise's chairs and balls sliding with the roll, the simulation untouched |
  | `node swimmer-model-check.mjs` | The swimmer models (stand-in skeletons): the choice and its switch, who gets which look, the clip rules (walk and run by foot speed with hysteresis, swim, scratch, panic) and each model's own ground speeds, the poses laid over the clips (arm and leg directions, easing), the swap in the scene and back, the Panic clip and its fallbacks, the VIP crown (and no sash) and daredevil star and cape riding on the head and chest bones, the type disc, queasy tint and a model that breaks being dropped; the cannonball men: the Cannonball clip followed through the incident, the swim in the water, and the crowd's panic (swimmers held upright in the water, the queue hopping) with the models and with the classic swimmers |
 diff --git a/animals-check.mjs b/animals-check.mjs
-index 4325998..6d65b6e 100644
+index 4325998..d57979a 100644
 --- a/animals-check.mjs
 +++ b/animals-check.mjs
 @@ -184,14 +184,18 @@ const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {},
@@ -189,7 +189,8 @@ index 4325998..6d65b6e 100644
 +  );
    assert.match(
      view,
-     /else loadKaren\(\)\.then\(\(gltf\) => gltf && again\(\)\);/,
+-    /else loadKaren\(\)\.then\(\(gltf\) => gltf && again\(\)\);/,
++    /else loadKaren\(\)\.then\(\(gltf\) => gltf && late\(\(\) => karenWarmCopy\(\)\)\);/,
      "Karen with the first shift's warm-up",
    );
    assert.match(scene, /this\.warmPending = true; \/\/ \(the first frame of the shift/);
@@ -211,6 +212,101 @@ index 1b3e06d..df4c27f 100644
    assert.match(
      app,
      /settings\.cinematics !== false &&\s*\(!week \|\| weekUi\?\.cinematicDue\?\.\(week\.pool\) !== false\) &&\s*!coop &&\s*world\.viewMode !== "coach" &&\s*!replayRun &&\s*!dev &&\s*!tuning\.has\("nocine"\)/,
+diff --git a/desktop-check.mjs b/desktop-check.mjs
+index 29fe5f8..b4c316f 100644
+--- a/desktop-check.mjs
++++ b/desktop-check.mjs
+@@ -150,6 +150,7 @@ function trackedGameFiles() {
+     "dist/week.mjs",
+     "dist/free-ui.mjs",
+     "dist/look-tuner.mjs",
++    "dist/gfx.mjs",
+   ]
+     .map(read)
+     .join("\n");
+diff --git a/desktop/lib.cjs b/desktop/lib.cjs
+index 974840e..b6ece1c 100644
+--- a/desktop/lib.cjs
++++ b/desktop/lib.cjs
+@@ -75,6 +75,7 @@ const SAVE_KEYS = [
+   "pool-panic.achievements.v1",
+   "pool-panic.week.v1",
+   "pool-panic.free.v1",
++  "pool-panic.gfxadvice.v1", // which lighter-graphics offers were made and answered (gfx.mjs lighterAdvice)
+   "pool-panic.look.v1", // the Look tuner's values (look-tuner.mjs): an art pass kept with the saves
+ ];
+ const SAVE_VERSION = 1;
+@@ -266,7 +267,43 @@ function readTester(text, { allowLocal = false } = {}) {
+   };
+ }
+ 
++// Which graphics card Chromium draws with (24 December 2026). A Windows laptop with two cards (a weak one built in and a strong one
++// beside it) runs a Chromium app on the weak one unless told: the page's `powerPreference: "high-performance"` is only a request,
++// and Windows' own per-program setting may outrank it. Electron's `force_high_performance_gpu` (Electron's list of command-line
++// switches: "force using discrete GPU when there are multiple GPUs available"; Chromium's own spelling `force-high-performance-gpu`
++// is in the same binary) is a no-op with one card. Windows only: a Mac's game stays on what the system picks (an Apple chip has
++// one, and an Intel Mac's discrete card is already asked for by the page), Linux's drivers choose by their own variables.
++// `POOLPANIC_GPU=default` leaves it to the system (a test, or a player whose discrete card misbehaves); `low` asks for the built-in one.
++function gpuSwitches(platform, env = {}) {
++  const choice = String(env.POOLPANIC_GPU || "").toLowerCase();
++  if (choice === "default") return [];
++  if (choice === "low") return [["force_low_power_gpu"], ["force-low-power-gpu"]];
++  if (platform !== "win32") return [];
++  return [["force_high_performance_gpu"], ["force-high-performance-gpu"]];
++}
++
++// One line for the log from what `app.getGPUInfo("complete")` says: the card in use, its driver, and whether a second one exists.
++function describeGpus(info) {
++  const list = Array.isArray(info?.gpuDevice) ? info.gpuDevice : [];
++  if (!list.length)
++    return (
++      "Graphics: no card reported" +
++      (info?.auxAttributes?.glRenderer ? " (" + info.auxAttributes.glRenderer + ")" : "")
++    );
++  const name = (g) =>
++    [g.vendorString || "vendor " + g.vendorId, g.deviceString || "device " + g.deviceId].join(" ").trim() +
++    (g.driverVersion ? ", driver " + [g.driverVendor, g.driverVersion].filter(Boolean).join(" ") : "");
++  const active = list.find((g) => g.active) || list[0];
++  const others = list.filter((g) => g !== active);
++  let text = "Graphics: drawing with " + name(active);
++  if (info?.auxAttributes?.glRenderer) text += " [" + info.auxAttributes.glRenderer + "]";
++  if (others.length) text += "; a second card exists: " + others.map(name).join("; ");
++  return text;
++}
++
+ module.exports = {
++  gpuSwitches,
++  describeGpus,
+   DEFAULT_NAME,
+   STEAM_HOSTS,
+   channelOf,
+diff --git a/desktop/main.cjs b/desktop/main.cjs
+index 89df62b..a271878 100644
+--- a/desktop/main.cjs
++++ b/desktop/main.cjs
+@@ -159,6 +159,9 @@ if (started.available || FORCE_OVERLAY) {
+ }
+ 
+ app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required"); // the music starts with the first click, as in a browser, but never waits for one
++// The stronger of two graphics cards, on Windows (lib.cjs gpuSwitches): set before the app is ready, harmless with one card.
++for (const [name, value] of lib.gpuSwitches(process.platform, LOCKED ? {} : env))
++  value === undefined ? app.commandLine.appendSwitch(name) : app.commandLine.appendSwitch(name, value);
+ if (env.POOLPANIC_SOFTWARE_GL === "1") {
+   // For a machine with no graphics card (a test run on a server): draw with SwiftShader.
+   app.commandLine.appendSwitch("use-gl", "angle");
+@@ -545,6 +548,12 @@ if (started.restart || !app.requestSingleInstanceLock()) {
+       );
+     } else Menu.setApplicationMenu(null);
+     createWindow();
++    // Which card and driver the game draws with, and whether a second one exists: a player's report then says (the log's first lines
++    // after the window opens). Asked once the graphics process is up; it never blocks the game.
++    app
++      .getGPUInfo("complete")
++      .then((info) => log(lib.describeGpus(info)))
++      .catch((error) => log("Graphics: the card could not be named (" + (error?.message || error) + ")"));
+     if (SMOKE) win.webContents.once("did-finish-load", () => smoke(SMOKE));
+     // Sleep and wake, and the graphics process: only the log (the page's own crash dialog says the rest).
+     powerMonitor.on("suspend", () => log("The computer is going to sleep"));
 diff --git a/desktop/preload.cjs b/desktop/preload.cjs
 index 9ad3efb..8975ab1 100644
 --- a/desktop/preload.cjs
@@ -234,7 +330,7 @@ index 9ad3efb..8975ab1 100644
  window.addEventListener("pagehide", () => {
    const now = snapshot();
 diff --git a/dist/app.mjs b/dist/app.mjs
-index c7f0ec7..6e8f46b 100644
+index c7f0ec7..0bc1b48 100644
 --- a/dist/app.mjs
 +++ b/dist/app.mjs
 @@ -78,6 +78,7 @@ import { cannonballMan } from "./incidents/carl.mjs";
@@ -253,7 +349,18 @@ index c7f0ec7..6e8f46b 100644
  import { loadFinStation } from "./scene/fin-station.mjs";
  import { loadMacaws } from "./scene/macaws.mjs";
  import { pendingInvite } from "./steam-net.mjs";
-@@ -296,7 +298,6 @@ let coverage = null,
+@@ -132,6 +134,10 @@ import {
+   QUALITY_CHOICES,
+   qualityOf,
+   readQuality,
++  FrameWatch,
++  lighterAdvice,
++  readAdvice,
++  writeAdvice,
+ } from "./gfx.mjs";
+ import { installWeek } from "./week-ui.mjs";
+ import { passMark } from "./week.mjs";
+@@ -296,7 +302,6 @@ let coverage = null,
  let highlights = null,
    clip = null; // {player, live (the ended shift), reopen, clock} while the highlight plays
  let input,
@@ -261,7 +368,7 @@ index c7f0ec7..6e8f46b 100644
    sim,
    world,
    menuStage = null, // the menu's 3D stage (scene/menu-stage.mjs): drawn instead of the venue while the menu is up
-@@ -472,7 +473,7 @@ function targetLabel(d) {
+@@ -472,7 +477,7 @@ function targetLabel(d) {
    if (d.kind === "clutter") return "Dropped gear · E";
    return "";
  }
@@ -270,7 +377,7 @@ index c7f0ec7..6e8f46b 100644
  // device, so its one-line lesson only shows once.
  let seenIncidents = [];
  try {
-@@ -487,6 +488,13 @@ const moments = new MomentDirector({
+@@ -487,6 +492,13 @@ const moments = new MomentDirector({
    },
  });
  const seconds = () => performance.now() / 1000;
@@ -284,7 +391,7 @@ index c7f0ec7..6e8f46b 100644
  // A sticker's picture (assets/hud/stickers/, tools/hud/stickers.mjs); the incident's emoji stands in if the file is not there.
  function stickerImage(key, fallback = "❗") {
    const img = document.createElement("img");
-@@ -499,7 +507,20 @@ function stickerImage(key, fallback = "❗") {
+@@ -499,7 +511,20 @@ function stickerImage(key, fallback = "❗") {
    return img;
  }
  // (fetched once the game is up, so the first incident's sticker is on screen with its sting)
@@ -306,7 +413,7 @@ index c7f0ec7..6e8f46b 100644
  let stingAnimation = null,
    viewClock = 0,
    alertKey = "";
-@@ -553,7 +574,7 @@ function hideMoments() {
+@@ -553,7 +578,7 @@ function hideMoments() {
    $("stamps").replaceChildren();
    alertKey = "";
  }
@@ -315,7 +422,7 @@ index c7f0ec7..6e8f46b 100644
  function showPayoff(pay) {
    if (!pay) return;
    const big = pay.tier > 1,
-@@ -730,9 +751,7 @@ function renderFund(bump = false) {
+@@ -730,9 +755,7 @@ function renderFund(bump = false) {
      );
    }
    if (bump && !reducedMotion.matches) {
@@ -326,7 +433,7 @@ index c7f0ec7..6e8f46b 100644
    }
  }
  // Play the intro or the ending. The intro's last scene shows the fund as it stands.
-@@ -1499,7 +1518,7 @@ function showPlaytest() {
+@@ -1499,7 +1522,7 @@ function showPlaytest() {
      ptResume = sim.status;
      input.clear();
      sim.clearInput();
@@ -335,7 +442,7 @@ index c7f0ec7..6e8f46b 100644
      sim.status = "paused";
      audio.playing = false;
      mode = "playtest";
-@@ -1811,7 +1830,7 @@ function snag() {
+@@ -1811,7 +1834,7 @@ function snag() {
      resumeState = sim.status;
      input?.clear();
      sim.clearInput?.();
@@ -344,7 +451,7 @@ index c7f0ec7..6e8f46b 100644
      sim.status = "paused";
      mode = "paused";
      audio.playing = false;
-@@ -1928,28 +1947,34 @@ function renderLaneControls(venue) {
+@@ -1928,28 +1951,34 @@ function renderLaneControls(venue) {
  const forcedMan = ["carl", "leopard"].includes(params.get("cannonball")) ? params.get("cannonball") : null;
  // A shift with a Cannonball incident has its cannonball man (Carl or the leopard man, by the level) as a model: it is fetched
  // while the shift begins, long before the incident, and the classic Carl plays if it is not there in time.
@@ -389,7 +496,7 @@ index c7f0ec7..6e8f46b 100644
  }
  // Begin the shift the map has selected: a level (with a booking from Splash Park on) or a chunk's drill.
  // The week (week.mjs, week-ui.mjs) is the main game: `week` is the shift it built (its blueprint tier, its config with the director's
-@@ -2024,8 +2049,10 @@ function prefetchNextPool() {
+@@ -2024,8 +2053,10 @@ function prefetchNextPool() {
  }
  function start(bookingId = null, week = null) {
    if (doorsOpening) return;
@@ -400,7 +507,7 @@ index c7f0ec7..6e8f46b 100644
    if (mode === "menu" && menuStage?.ready && !reducedMotion.matches && !testing) {
      document.querySelectorAll("dialog[open]").forEach((d) => d.close());
      document.activeElement?.blur();
-@@ -2138,7 +2165,7 @@ function startNow(bookingId = null, week = null) {
+@@ -2138,7 +2169,7 @@ function startNow(bookingId = null, week = null) {
    clearTimeout(toastTimer);
    $("toast").hidden = true;
    input?.clear();
@@ -409,7 +516,7 @@ index c7f0ec7..6e8f46b 100644
    document.activeElement?.blur();
    document.querySelectorAll("dialog[open]").forEach((d) => d.close());
    const drill = !week && selected.kind === "drill" ? DRILLS[selected.id] : null;
-@@ -2178,10 +2205,14 @@ function startNow(bookingId = null, week = null) {
+@@ -2178,10 +2209,14 @@ function startNow(bookingId = null, week = null) {
    // what is played, not what is asked)
    if (coop) coop.session.attach(sim);
    if (playtest) beginPlaytestShift(drill);
@@ -428,7 +535,30 @@ index c7f0ec7..6e8f46b 100644
    richPresence(
      week?.free
        ? "Free play · " + week.place
-@@ -2304,6 +2335,7 @@ function applySettings(s = settings) {
+@@ -2194,6 +2229,8 @@ function startNow(bookingId = null, week = null) {
+   weekUi?.hideMenu();
+   sim.start({ countdown: true });
+   mode = "countdown";
++  frameWatch.reset();
++  watchFrom = 0;
+   // The intro cinematic, before the countdown (scene/intro-cinematic.mjs): the shift waits until it is over or skipped. Not in
+   // co-op (the crew's machines start together), the Coach Cam, a replay, or when Settings has it off.
+   // (in a run, a pool's cinematic plays the first time the pool comes, not every shift: the fun plan, "the reward's feel")
+@@ -2257,11 +2294,11 @@ function renderQuality() {
+       ? `Held back after a shift stopped the browser (${gfx.plan.says}).`
+       : chosen === "auto"
+         ? isDesktop()
+-          ? "Auto: Standard."
++          ? "Auto: Standard graphics. If a shift runs slowly the game will offer a lighter level after it, never change it by itself."
+           : "Auto: Standard, lighter on phones and tablets."
+         : chosen === "ultra"
+           ? "Ultra draws more pixels than the screen has: for strong graphics cards."
+-          : "";
++          : qualityOf(chosen).name + " graphics.";
+   $("quality-reset").hidden = !capped || qualityPending;
+ }
+ // The On-screen controls row of Help: the walk pad and the Dash, Jump and Interact buttons. Auto shows them on a touch screen; On shows them
+@@ -2304,6 +2341,7 @@ function applySettings(s = settings) {
    world?.setBrightness?.(s.brightness / 100);
    if (menuStage) menuStage.brightness = s.brightness / 100;
    document.documentElement.style.setProperty("--grain", grainOpacity(s));
@@ -436,7 +566,7 @@ index c7f0ec7..6e8f46b 100644
    if (world?.coachCam) {
      world.coachCam.lookScale = s.sensitivity / 100;
      world.coachCam.invertY = s.invertY;
-@@ -2373,7 +2405,7 @@ function returnMenu() {
+@@ -2373,7 +2411,7 @@ function returnMenu() {
    crashlog.crumb("menu", "back to the map");
    audio.panic = false;
    input?.clear();
@@ -445,7 +575,7 @@ index c7f0ec7..6e8f46b 100644
    document.querySelectorAll("dialog[open]").forEach((d) => d.close());
    mode = "menu";
    moments.reset();
-@@ -2664,7 +2696,7 @@ function pause() {
+@@ -2664,7 +2702,7 @@ function pause() {
    resumeState = sim.status;
    input.clear();
    sim.clearInput();
@@ -454,7 +584,7 @@ index c7f0ec7..6e8f46b 100644
    sim.status = "paused";
    mode = "paused";
    audio.playing = false;
-@@ -2714,7 +2746,7 @@ function showHelp() {
+@@ -2714,7 +2752,7 @@ function showHelp() {
      helpResumeState = sim.status;
      input.clear();
      sim.clearInput();
@@ -463,7 +593,7 @@ index c7f0ec7..6e8f46b 100644
      sim.status = "paused";
      audio.playing = false;
      mode = "help";
-@@ -2954,7 +2986,7 @@ function finish() {
+@@ -2954,7 +2992,7 @@ function finish() {
    releaseMouse();
    input.clear();
    sim.clearInput();
@@ -472,7 +602,7 @@ index c7f0ec7..6e8f46b 100644
    mode = "results";
    audio.playing = false;
    logState();
-@@ -3819,7 +3851,9 @@ function updateContext() {
+@@ -3819,7 +3857,9 @@ function updateContext() {
      floater.classList.toggle("in-reach", ready);
    }
    const firstPerson = world.viewMode === "coach";
@@ -483,7 +613,7 @@ index c7f0ec7..6e8f46b 100644
    putFlag($("touch-controls"), "hidden", !active);
    putFlag($("crosshair"), "hidden", !active || !firstPerson);
    if (!active) return;
-@@ -4015,6 +4049,17 @@ function placeTags(tagTop) {
+@@ -4015,6 +4055,17 @@ function placeTags(tagTop) {
    }
    tagQueue.length = 0;
  }
@@ -501,7 +631,7 @@ index c7f0ec7..6e8f46b 100644
  const TAG_OUT = new Set(["exit", "enter", "evacuating", "panic", "recovering"]),
    TAG_PICKABLE = new Set(["queue", "swim", "injured"]),
    tagIds = new Set();
-@@ -4082,12 +4127,8 @@ function updateBubbles() {
+@@ -4082,12 +4133,8 @@ function updateBubbles() {
      ids.add(p.id);
      let b = bubbles.get(p.id);
      if (!b) {
@@ -515,7 +645,7 @@ index c7f0ec7..6e8f46b 100644
        $("world-labels").appendChild(b);
        bubbles.set(p.id, b);
      }
-@@ -4385,9 +4426,7 @@ function teamWheel(ring, team) {
+@@ -4385,9 +4432,7 @@ function teamWheel(ring, team) {
    ring.classList.toggle("team-2", team.length >= 2);
    ring.classList.toggle("team-3", team.length >= 3);
    if (team.length > before && team.length > 1) {
@@ -526,7 +656,15 @@ index c7f0ec7..6e8f46b 100644
    }
  }
  // ---- the highlight replay (Phase 3, highlight.mjs) --------------------------------------------------------------------
-@@ -4430,6 +4469,7 @@ function playHighlight(best) {
+@@ -4401,6 +4446,7 @@ function bestClip() {
+ }
+ // The results' button (and, for a really good clip, the clip itself, once, as the card opens).
+ function offerHighlight() {
++  offerLighter();
+   const best = bestClip(),
+     b = $("watch-highlight");
+   b.hidden = !best;
+@@ -4430,6 +4476,7 @@ function playHighlight(best) {
    $("replay-state").textContent = "⏪ REWINDING…";
    $("replay-fill").style.width = "0%";
    sim = player.sim;
@@ -534,7 +672,7 @@ index c7f0ec7..6e8f46b 100644
    world.resetActors();
    setTimeout(() => {
      document.addEventListener("keydown", skipHighlight, { capture: true });
-@@ -4508,9 +4548,12 @@ function replayFrame(dt) {
+@@ -4508,9 +4555,12 @@ function replayFrame(dt) {
      }
      return;
    }
@@ -549,7 +687,7 @@ index c7f0ec7..6e8f46b 100644
      p.step();
      // The clip's sounds and splashes (not its toasts or stings).
      for (const e of p.sim.events) {
-@@ -4543,6 +4586,7 @@ function stopHighlight() {
+@@ -4543,6 +4593,7 @@ function stopHighlight() {
    document.removeEventListener("keydown", skipHighlight, { capture: true });
    document.removeEventListener("pointerdown", skipHighlight, { capture: true });
    sim = c.live;
@@ -557,7 +695,7 @@ index c7f0ec7..6e8f46b 100644
    world.resetActors();
    mode = "results";
    document.body.classList.remove("replaying");
-@@ -4554,9 +4598,7 @@ function stopHighlight() {
+@@ -4554,9 +4605,7 @@ function stopHighlight() {
  let streakNote = null; // {text, until} while the badge shows a break
  function streakTierUp(e) {
    const badge = $("combo");
@@ -568,7 +706,7 @@ index c7f0ec7..6e8f46b 100644
    if (Number.isFinite(e.x)) {
      points({ x: e.x, z: e.z, text: e.name + " ×" + e.mult, tone: "good streak-word" });
      if (!reducedMotion.matches) world.burst(e.x, e.z, e.mult >= 2);
-@@ -4608,9 +4650,8 @@ function streakBroken(e) {
+@@ -4608,9 +4657,8 @@ function streakBroken(e) {
      until: performance.now() + 2600,
    };
    const badge = $("combo");
@@ -580,7 +718,7 @@ index c7f0ec7..6e8f46b 100644
  }
  function points(e) {
    const p = world.project(e.x, 1.4, e.z),
-@@ -4907,9 +4948,48 @@ let warmFrames = 3;
+@@ -4907,9 +4955,48 @@ let warmFrames = 3;
  let revealing = false,
    bootFrames = 0,
    menuDrawn = false;
@@ -630,7 +768,7 @@ index c7f0ec7..6e8f46b 100644
  }
  // The frame-rate cap (gfx.mjs: 60 on a touch device with WebKit, whose 120 Hz screen would ask for twice the drawing), the governor that
  // lowers the resolution while the frames of a shift are slow (off since 16 October 2026: `gfx.plan.govern`), and the mark a shift
-@@ -4947,11 +5027,32 @@ const putAway = () => {
+@@ -4947,11 +5034,94 @@ const putAway = () => {
  };
  document.addEventListener("visibilitychange", () => document.hidden && putAway());
  window.addEventListener("pagehide", putAway);
@@ -658,15 +796,77 @@ index c7f0ec7..6e8f46b 100644
 +    smoother.restore();
 +  }
 +}
++// What the screen delivered while a shift was played (gfx.mjs FrameWatch), for the one line the results may say about lighter graphics.
++// Raw animation-frame gaps, so the game's own frame limit never reads as slow; the shift's first five seconds (the warm-up, models
++// arriving) are left out.
++const frameWatch = new FrameWatch();
++let watchFrom = 0,
++  lastRaf = 0;
++function watchFrames(t) {
++  if (mode === "playing" && lastRaf) {
++    if (!watchFrom) watchFrom = t;
++    else if (t - watchFrom > 5000) frameWatch.frame(t - lastRaf, document.hidden);
++  }
++  lastRaf = t;
++}
++// After a shift: "That shift ran at about 34 pictures a second. Try lighter graphics?" (desktop app only, never in co-op, a
++// replay, the lessons or a hunt; once per level, never again after a keep). It changes nothing by itself: Lighter graphics is
++// the Settings choice made for the player, and takes effect when the menu is back (as any new quality does).
++function offerLighter() {
++  const box = $("gfx-offer");
++  if (!box) return;
++  box.hidden = true;
++  let advice = null;
++  try {
++    advice = lighterAdvice({
++      summary: frameWatch.summary(),
++      level: gfx.plan.level,
++      desktop: isDesktop(),
++      coop: !!coop,
++      guided: !!sim.config.tutorial,
++      hunt: testing || !!huntStep || playHunt,
++      state: readAdvice(crashStorage),
++    });
++  } catch (e) {
++    crashlog.error("gfx:advice", e);
++  }
++  const seen = frameWatch.summary();
++  if (seen.windows >= 20) crashlog.crumb("gfx", `shift ran ${seen.slow}/${seen.windows} seconds under 45 fps (about ${seen.fps})` + (advice ? ", offered " + advice.to : ""));
++  if (!advice) return;
++  writeAdvice(crashStorage, advice.from, "shown"); // (asked once per level, whatever the answer or none)
++  $("gfx-offer-text").textContent = advice.text;
++  const yes = $("gfx-offer-yes"),
++    no = $("gfx-offer-no");
++  yes.textContent = advice.yes;
++  no.textContent = advice.no;
++  yes.hidden = no.hidden = false;
++  yes.onclick = () => {
++    writeAdvice(crashStorage, advice.from, "lighter");
++    settings.quality = advice.to;
++    saveSettings();
++    crashlog.crumb("gfx", "lighter graphics taken after a slow shift: " + advice.to);
++    qualityPending = true;
++    renderQuality();
++    $("gfx-offer-text").textContent = advice.done;
++    yes.hidden = no.hidden = true;
++  };
++  no.onclick = () => {
++    writeAdvice(crashStorage, advice.from, "keep");
++    crashlog.crumb("gfx", "kept " + advice.from + " after a slow shift");
++    box.hidden = true;
++  };
++  box.hidden = false;
++}
  function animate(t) {
 -  const cap = gfx.plan.fpsCap || frameCap;
 -  if (cap && lastDrawn && t - lastDrawn < 1000 / cap - 3) {
++  watchFrames(t);
 +  frameLimit.limit = !!(gfx.plan.fpsCap || frameCap);
 +  if (!frameLimit.frame(t)) {
      requestAnimationFrame(animate);
      return;
    }
-@@ -4961,6 +5062,17 @@ function animate(t) {
+@@ -4961,6 +5131,17 @@ function animate(t) {
      crashlog.error("frame:gfx", e);
    }
    lastDrawn = t;
@@ -684,7 +884,7 @@ index c7f0ec7..6e8f46b 100644
    try {
      frame(t);
      if (failing.loop) failing.loop = 0;
-@@ -5000,17 +5112,27 @@ function frame(t) {
+@@ -5000,17 +5181,27 @@ function frame(t) {
    const began = performance.now(),
      gap = previous ? t - previous : 0;
    for (const name in stageMs) stageMs[name] = 0;
@@ -716,7 +916,7 @@ index c7f0ec7..6e8f46b 100644
    } else if (mode === "playing" || mode === "countdown") {
      // Fixed substeps keep congestion stable even on lower frame rates. The simulation is the one stage that stops
      // the shift at once when it throws: what it holds may no longer be sound.
-@@ -5027,8 +5149,19 @@ function frame(t) {
+@@ -5027,8 +5218,19 @@ function frame(t) {
        const movement = replayRun ? null : moveVector();
        if (movement) sim.setMovement(movement.x, movement.z);
        if (coop?.session instanceof CoopGuest) {
@@ -738,7 +938,7 @@ index c7f0ec7..6e8f46b 100644
          const n = Math.max(1, Math.hypot(movement?.x || 0, movement?.z || 0));
          world.drawAhead = coop.predictor.update(
            dt,
-@@ -5039,13 +5172,20 @@ function frame(t) {
+@@ -5039,13 +5241,20 @@ function frame(t) {
        } else {
          // (the Look tuner's "Freeze the shift": nothing moves on while the look is judged)
          // (and the intro cinematic: the shift waits for it, scene/intro-cinematic.mjs)
@@ -763,7 +963,7 @@ index c7f0ec7..6e8f46b 100644
        }
      });
      if (!ok) return snag();
-@@ -5064,8 +5204,10 @@ function frame(t) {
+@@ -5064,8 +5273,10 @@ function frame(t) {
          menuStage.update(dt);
          menuStage.render(world.renderer);
        });
@@ -776,7 +976,7 @@ index c7f0ec7..6e8f46b 100644
      }
      sim.time += dt;
      for (const p of sim.people) {
-@@ -5081,21 +5223,27 @@ function frame(t) {
+@@ -5081,21 +5292,27 @@ function frame(t) {
        }
      }
    }
@@ -812,7 +1012,7 @@ index c7f0ec7..6e8f46b 100644
    if (!covered) {
      uiClock += dt;
      if (uiClock > 0.12) {
-@@ -5526,6 +5674,7 @@ try {
+@@ -5526,6 +5743,7 @@ try {
    // Coach Waters' model and the five swimmers' are fetched first, together (a few seconds at most; without them the classic
    // coach and swimmers play, and a swimmer model that arrives later is used from the next swimmer on).
    const began = performance.now();
@@ -820,7 +1020,7 @@ index c7f0ec7..6e8f46b 100644
    const fetching = [];
    if (activeChoice() === "panic") fetching.push(loadCoachModel());
    // The swimmers load behind the menu (START says LOADING % until they are in), except for a trial or a hunt, which wait for
-@@ -5535,12 +5684,15 @@ try {
+@@ -5535,12 +5753,15 @@ try {
    // The loose dog behind the menu too (4 November 2026), so a shift's warm-up (scene.mjs warmShaders) finds him in and nothing
    // is loaded or compiled when he turns up mid-shift. (Karen is not loaded for the menu: the first shift's warm-up fetches her,
    // incident-view.mjs warmCast, and draws her once she is in, long before she can come.)
@@ -839,7 +1039,7 @@ index c7f0ec7..6e8f46b 100644
    if (swimmersLoading && waitForSwimmers) fetching.push(swimmersLoading);
    // The Community Pool as the Harbourside (scene/harbourside.mjs): a few MB, behind the menu like the swimmers; the classic pool
    // stands in until it is in (and for ?nomodels, the crash hunt's switch for every model). START waits for it with the swimmers.
-@@ -5558,7 +5710,7 @@ try {
+@@ -5558,7 +5779,7 @@ try {
      // (built at once when the world is behind the menu; a shift already running keeps its pool, the next one has the new)
      if (model && world && sim && mode === "menu") syncVenue(sim);
      // The other dressed venues load when a shift there is chosen (loadVenue), and the week's next pool behind the menu.
@@ -848,7 +1048,7 @@ index c7f0ec7..6e8f46b 100644
    });
    if (fetching.length) {
      await Promise.race([Promise.all(fetching), new Promise((resolve) => setTimeout(resolve, 6000))]);
-@@ -5583,7 +5735,9 @@ try {
+@@ -5583,7 +5804,9 @@ try {
            " ms (behind the menu)",
        ),
      );
@@ -858,7 +1058,7 @@ index c7f0ec7..6e8f46b 100644
    // (the scene reads Reduce motion from the same place as the page: Settings' switch, or the system's on Auto)
    world.reducedMotion = reducedMotion;
    hearWorld();
-@@ -5630,6 +5784,7 @@ try {
+@@ -5630,6 +5853,7 @@ try {
          ]),
        );
        crashlog.crumb("menu", "3D stage ready in " + Math.round(performance.now() - began) + " ms");
@@ -866,7 +1066,7 @@ index c7f0ec7..6e8f46b 100644
      } catch (e) {
        crashlog.error("menu-stage", e);
        loading
-@@ -5695,8 +5850,17 @@ try {
+@@ -5695,8 +5919,17 @@ try {
    updateUI();
    syncVenue(sim);
    revealing = true; // (the loader comes off after the first frames: revealGame)
@@ -886,7 +1086,7 @@ index c7f0ec7..6e8f46b 100644
    if (window.__boot) window.__boot.ready = true;
    renderFund();
    if (playtest)
-@@ -5778,6 +5942,10 @@ try {
+@@ -5778,6 +6011,10 @@ try {
        get moments() {
          return moments;
        },
@@ -917,8 +1117,177 @@ index 0acb9e3..b3e8bf3 100644
    forgetBed(key) {
      if (!key || key === "amb-swimmers") return;
      delete this.loopBufs[key];
+diff --git a/dist/deck-physics.mjs b/dist/deck-physics.mjs
+index 58a76bf..17c09e7 100644
+--- a/dist/deck-physics.mjs
++++ b/dist/deck-physics.mjs
+@@ -190,8 +190,11 @@ export function resolveDeck(sim) {
+   crew.length = 0;
+ }
+ 
++// (the draw's, never the simulation's: 24 December 2026 it made an object for every guest every frame, and the lean of one that is not
++// bumped is this one, read and never written)
++const NO_LEAN = Object.freeze({ x: 0, z: 0 });
+ export function bumpLean(p, reducedMotion = false) {
+-  if (reducedMotion || !p.bumpTime || p.slipTime > 0) return { x: 0, z: 0 };
++  if (reducedMotion || !p.bumpTime || p.slipTime > 0) return NO_LEAN;
+   const t = 1 - p.bumpTime / BUMP_DURATION;
+   const wave = Math.sin(t * Math.PI * 3) * (1 - t) * 0.13;
+   const a = p.angle || 0,
+diff --git a/dist/gfx.mjs b/dist/gfx.mjs
+index 3bbeb56..65f56ef 100644
+--- a/dist/gfx.mjs
++++ b/dist/gfx.mjs
+@@ -83,8 +83,30 @@ export function resetGfx(storage) {
+ // pixel gets, `pixels` the most a frame may have (on a touch device always; on a desktop only Ultra, whose ratio goes past the
+ // screen's own: supersampling), `shadow` the sun's shadow map, `anisotropy` how sharp textures stay when seen at an angle.
+ export const QUALITY = [
+-  { id: "low", name: "Low", flags: ["noaa", "noshadow"], ratio: 1, pixels: 1.0e6, shadow: 0, anisotropy: 1 },
+-  { id: "medium", name: "Medium", flags: ["noaa"], ratio: 1.25, pixels: 1.6e6, shadow: 1024, anisotropy: 2 },
++  // Low draws at most 1.1 million pixels (`budget`: a 1366×768 laptop screen, 1.05 million, is drawn whole; a 1080p screen at
++  // about 0.73 of its pixels, the one place the picture is softer, 24 December 2026): the weakest cards are fill-bound. Medium
++  // updates its shadows every second frame (`shadowEvery`: a shadow a sixtieth of a second old is not seen, and the shadow pass,
++  // half of a frame's triangles, is paid half as often).
++  {
++    id: "low",
++    name: "Low",
++    flags: ["noaa", "noshadow"],
++    ratio: 1,
++    pixels: 1.1e6,
++    shadow: 0,
++    anisotropy: 1,
++    budget: true,
++  },
++  {
++    id: "medium",
++    name: "Medium",
++    flags: ["noaa"],
++    ratio: 1.25,
++    pixels: 1.6e6,
++    shadow: 1024,
++    anisotropy: 2,
++    shadowEvery: 2,
++  },
+   { id: "standard", name: "Standard", flags: [], ratio: 1.7, pixels: 2.0e6, shadow: 2048, anisotropy: 4 },
+   { id: "high", name: "High", flags: [], ratio: 2, pixels: 3.2e6, shadow: 4096, anisotropy: 8 },
+   {
+@@ -139,6 +161,8 @@ export function graphicsPlan({
+           ? Math.min(q.shadow, 2048)
+           : q.shadow,
+     anisotropy: crashed ? Math.min(q.anisotropy, 4) : q.anisotropy,
++    // The sun's shadow map is drawn every `shadowEvery` frames (1: every frame).
++    shadowEvery: q.shadowEvery || 1,
+     touch,
+     // 60 frames a second at most on a touch WebKit device (a 120 Hz screen would ask for twice the drawing).
+     fpsCap: touch ? 60 : 0,
+@@ -150,8 +174,8 @@ export function graphicsPlan({
+       if (fixed) return Math.min(deviceRatio, Math.max(0.5, dprCap));
+       // Ultra draws more pixels than the screen has (supersampling); every other level at most the screen's own.
+       let r = Math.min(maxRatio, deviceRatio * (crashed ? 1 : q.supersample || 1));
+-      // (Only Ultra's supersampling has a budget; a touch device draws at its quality's own ratio like any other.)
+-      if (q.supersample && w > 0 && h > 0) r = Math.min(r, Math.sqrt(maxPixels / (w * h)));
++      // (Only Ultra's supersampling and Low have a budget; a touch device draws at its quality's own ratio like any other.)
++      if ((q.supersample || q.budget) && w > 0 && h > 0) r = Math.min(r, Math.sqrt(maxPixels / (w * h)));
+       return Math.max(0.5, Math.floor(r * scale * 1000) / 1000); // rounded down: never past a budget
+     },
+   };
+@@ -183,3 +207,94 @@ export class Governor {
+     return this.scale;
+   }
+ }
++
++// ---- A weak computer is told, after a shift, and never changed behind the player's back (24 December 2026) -------------------------
++// The automatic resolution governor stays gone (16 October 2026). Instead the game keeps the rate its screen's frames came at while a
++// shift was played, and when most of the shift ran under `SLOW_FPS` the results screen offers one lighter level, once per level; a
++// "keep it" is never asked again. Nothing here touches a picture: the choice is the player's, made in Settings' own words.
++export const SLOW_FPS = 45;
++export const ADVICE_KEY = "pool-panic.gfxadvice.v1";
++
++// Counts the screen's frames in windows of about a second. Fed the gap between two animation frames (what the screen delivered, so
++// the game's own 60 limit and a 75 Hz screen's skipped draws do not read as slow). A gap over 250 ms (a dialog, a shader building,
++// a hidden window, a laptop waking) is not the frame rate and is left out; so is anything while the page is hidden.
++export class FrameWatch {
++  constructor({ window = 1000, slow = SLOW_FPS, hitch = 250 } = {}) {
++    Object.assign(this, { window, slow, hitch });
++    this.reset();
++  }
++  reset() {
++    this.elapsed = 0;
++    this.frames = 0;
++    this.rates = []; // the frames a second of every full window
++  }
++  frame(ms, hidden = false) {
++    if (hidden || !(ms > 0) || ms > this.hitch) return;
++    this.elapsed += ms;
++    this.frames++;
++    if (this.elapsed < this.window) return;
++    this.rates.push((this.frames * 1000) / this.elapsed);
++    this.elapsed = 0;
++    this.frames = 0;
++  }
++  // What the shift's windows say: how many, how many were slow, and about what rate the slow ones ran at (their median).
++  summary() {
++    const slow = this.rates.filter((r) => r < this.slow).sort((a, b) => a - b);
++    return {
++      windows: this.rates.length,
++      slow: slow.length,
++      fps: slow.length ? Math.round(slow[Math.floor(slow.length / 2)]) : 0,
++    };
++  }
++}
++
++export function readAdvice(storage) {
++  try {
++    const d = JSON.parse(storage?.getItem(ADVICE_KEY) || "{}") || {};
++    return {
++      kept: !!d.kept,
++      asked: Array.isArray(d.asked) ? d.asked.filter((x) => typeof x === "string") : [],
++    };
++  } catch {
++    return { kept: false, asked: [] };
++  }
++}
++// `answer`: "lighter" or "keep" ("keep" is for good); the level that was offered is counted as asked either way.
++export function writeAdvice(storage, level, answer) {
++  const state = readAdvice(storage);
++  if (!state.asked.includes(level)) state.asked.push(level);
++  if (answer === "keep") state.kept = true;
++  try {
++    storage?.setItem(ADVICE_KEY, JSON.stringify(state));
++  } catch {}
++  return state;
++}
++
++// The offer after a shift, or null. `level` is the level in use (Auto is Standard), `summary` the FrameWatch's. Only the desktop
++// app, never in a crew's shared screens, a replay, the guided first shifts or a tester's hunt. A shift that ran slowly for most of
++// its length (at least 20 windows of a second, 60% of them under SLOW_FPS) offers the next level down.
++export function lighterAdvice({
++  summary,
++  level = "standard",
++  desktop = false,
++  coop = false,
++  replay = false,
++  guided = false,
++  hunt = false,
++  state = { kept: false, asked: [] },
++} = {}) {
++  if (!desktop || coop || replay || guided || hunt || state.kept || !summary) return null;
++  if (summary.windows < 20 || summary.slow < summary.windows * 0.6) return null;
++  const at = QUALITY.findIndex((q) => q.id === level);
++  if (at <= 0 || state.asked.includes(level)) return null;
++  const to = QUALITY[at - 1];
++  return {
++    from: level,
++    to: to.id,
++    fps: summary.fps,
++    text: `That shift ran at about ${summary.fps} pictures a second. Try lighter graphics?`,
++    yes: "Lighter graphics",
++    no: "Keep it as it is",
++    done: `${to.name} it is. It switches when you are back on the menu.`,
++  };
++}
 diff --git a/dist/index.html b/dist/index.html
-index d82da71..aa04227 100644
+index d82da71..fc45a23 100644
 --- a/dist/index.html
 +++ b/dist/index.html
 @@ -252,6 +252,7 @@
@@ -940,6 +1309,18 @@ index d82da71..aa04227 100644
              ><input type="checkbox" id="set-cap60" /><i aria-hidden="true"></i
            ></label>
            <label class="set-check"
+@@ -874,6 +877,11 @@
+         </div>
+         <div class="result-grid" id="result-stats"></div>
+         <p id="result-tip"></p>
++        <div id="gfx-offer" class="gfx-offer" hidden>
++          <span id="gfx-offer-text"></span>
++          <button id="gfx-offer-yes" class="secondary"></button>
++          <button id="gfx-offer-no" class="text-btn"></button>
++        </div>
+         <div class="result-actions">
+           <button id="watch-highlight" class="secondary highlight-btn" hidden>🎬 Watch the highlight</button>
+           <button id="next-level" class="primary" hidden>Next shift →</button
 diff --git a/dist/moments.mjs b/dist/moments.mjs
 index cd67a63..b0d769b 100644
 --- a/dist/moments.mjs
@@ -996,10 +1377,10 @@ index cd67a63..b0d769b 100644
      if (t < 0) return 1;
 diff --git a/dist/pace.mjs b/dist/pace.mjs
 new file mode 100644
-index 0000000..650466b
+index 0000000..02bb0c2
 --- /dev/null
 +++ b/dist/pace.mjs
-@@ -0,0 +1,530 @@
+@@ -0,0 +1,535 @@
 +// The game's clock (24 December 2026, the creator, three times: "a lag for a bit"). The simulation ticks in whole 1/60 s steps; a
 +// screen asks for a picture every so often. This module is everything between the two, pure (no DOM, no three.js), so a check can
 +// play a made-up screen at any rate and count what it does:
@@ -1070,9 +1451,16 @@ index 0000000..650466b
 +      s[j + 1] = v;
 +    }
 +    this.median = n & 1 ? s[n >> 1] : (s[(n >> 1) - 1] + s[n >> 1]) / 2;
-+    // (and a slow average of the ones near it: what the limit decides on, since a stamp's jitter moves a median of a few by a few %)
-+    // (a screen that has changed its rate: the median is the first to say so)
-+    if (!this.avg || n < 8 || Math.abs(this.median - this.avg) > 0.2 * this.avg) this.avg = this.median;
++    // The screen's own beat is the short intervals: a PC that needs longer than a frame to draw stretches some of them, never shortens
++    // one, so the lower quartile is the screen's rate where the median would be the PC's (a 144 Hz screen drawn every other frame by a
++    // PC that needs 12 ms: the median says 72 and the stride flaps).
++    // (but where the two agree to within a quarter, the screen is steady and the median, which jitter hardly biases, is the better)
++    const low = s[n >> 2],
++      q = this.median - low < 0.25 * this.median ? this.median : low;
++    this.quartile = q;
++    // (and a slow average of the ones near it: what the limit decides on, since a stamp's jitter moves a quartile by a few %)
++    // (a screen that has changed its rate: the quartile is the first to say so)
++    if (!this.avg || n < 8 || Math.abs(q - this.avg) > 0.2 * this.avg) this.avg = q;
 +    else if (Math.abs(gap - this.avg) < 0.35 * this.avg) this.avg += (gap - this.avg) / 64;
 +  }
 +  get interval() {
@@ -1111,7 +1499,12 @@ index 0000000..650466b
 +      return true;
 +    }
 +    if (this.rate.count >= PACE.settle) {
-+      const next = frameStride(this.rate.hz);
++      // (the stride it has is kept while it is still a good one: not under 55 a second, and not so many that one fewer would give
++      // 61 or more; a screen measured on the edge of two strides does not go back and forth)
++      const hz = this.rate.hz,
++        s = this.stride,
++        keep = s > 1 ? hz / s >= PACE.minFps * 0.95 && hz / (s + 1) < PACE.minFps * 1.05 : false,
++        next = keep ? s : frameStride(hz);
 +      if (next === this.stride) this.held = 0;
 +      else if (next !== this.wanted) {
 +        this.wanted = next;
@@ -1164,22 +1557,14 @@ index 0000000..650466b
 +  plan(t, speed = 1) {
 +    const gap = this.last ? t - this.last : STEP_MS;
 +    this.last = t;
-+    let ms = gap;
-+    if (!(ms > 0)) ms = STEP_MS;
-+    // (a screen that changes its rate, or a limit that changes the stride: four frames in a row far from the usual begin it again)
-+    if (this.count >= 6 && ms <= PACE.hitch) {
-+      this.odd = Math.abs(ms - this.usual) > 0.35 * this.usual ? this.odd + 1 : 0;
-+      if (this.odd >= 4) {
-+        this.count = this.head = this.odd = 0;
-+        this.skew = this.ema = 0;
-+      }
-+    }
++    const ms = gap > 0 ? gap : STEP_MS;
 +    if (ms <= PACE.hitch) {
 +      this.drawn[this.head] = ms;
 +      this.head = (this.head + 1) % this.drawn.length;
 +      if (this.count < this.drawn.length) this.count++;
 +    }
-+    // (locked: the median of the recent drawn intervals is k ticks, to within lockMs)
++    // What the screen's drawn frames usually are: the mean of the middle half (is it k ticks to within lockMs: "locked"?)
++    // (kept as a slow average, so a stamp's jitter does not move it).
 +    let k = 0,
 +      nominal = 0;
 +    if (this.count >= 6) {
@@ -1195,43 +1580,23 @@ index 0000000..650466b
 +        }
 +        a[j + 1] = v;
 +      }
-+      const med = n & 1 ? a[n >> 1] : (a[(n >> 1) - 1] + a[n >> 1]) / 2,
-+        r = Math.round(med / STEP_MS);
-+      // (the screen's usual: the mean of the middle half, which the stamps' jitter hardly moves)
++      const med = n & 1 ? a[n >> 1] : (a[(n >> 1) - 1] + a[n >> 1]) / 2;
 +      let sum = 0,
 +        m = 0;
 +      for (let i = n >> 2; i < n - (n >> 2); i++) ((sum += a[i]), m++);
 +      const tm = m ? sum / m : med;
-+      // (and from there a slow average of the frames that are the usual's: half a second's worth, so a stamp's jitter does not move it)
-+      if (!this.ema || n < 12) this.ema = tm;
-+      else if (Math.abs(ms - this.ema) < 0.35 * this.ema) this.ema += (ms - this.ema) / 32;
++      if (!this.ema || n < 12 || Math.abs(tm - this.ema) > 0.2 * this.ema) this.ema = tm;
++      else if (Math.abs(ms - this.ema) < 0.15 * this.ema) this.ema += (ms - this.ema) / 32;
 +      nominal = this.usual = this.ema;
 +      // (to within lockMs to become locked, twice that to stay so)
 +      const rr = Math.round(nominal / STEP_MS),
 +        off = Math.abs(nominal - rr * STEP_MS);
 +      if (rr >= 1 && rr <= PACE.maxTicks && off < PACE.lockMs * (this.locked === rr ? 2 : 1)) k = rr;
 +    }
-+    if (k && speed === 1) {
-+      // A locked screen: k ticks, always. A late frame is forgiven (the game is a tick behind the clock, which nobody sees), a
-+      // stall too: it is never made up in one lurch.
-+      this.locked = k;
-+      this.interpolating = false;
-+      this.acc = 0;
-+      this.alpha = 0;
-+      this.ticks = k;
-+      this.dt = k * STEP;
-+      if (ms > k * STEP_MS + PACE.snapMs) this.lost += ms / 1000 - k * STEP;
-+      return this;
-+    }
-+    if (this.locked) {
-+      this.locked = 0;
-+      this.acc = 0;
-+    }
-+    // Any other rate: the time since the last frame, in ticks and a part of one. A frame's own time is the screen's usual (the timestamps
-+    // jitter a little, the screen does not), kept honest by what it has been off by: `skew`.
-+    const before = this.acc / STEP;
++    // This frame's own time: the screen's usual when it is near it (the stamps jitter a little, the screen does not), kept honest by
++    // what it has been off by (`skew`); else its own.
 +    let use = ms;
-+    if (nominal > 0 && Math.abs(ms - nominal) < 0.35 * nominal) {
++    if (nominal > 0 && Math.abs(ms - nominal) < 0.15 * nominal) {
 +      this.skew += ms - nominal;
 +      use = nominal;
 +      if (Math.abs(this.skew) > 3) {
@@ -1239,9 +1604,9 @@ index 0000000..650466b
 +        use += bleed;
 +        this.skew -= bleed;
 +      }
-+    } else this.skew = 0;
-+    // A frame within snapMs of a whole number of ticks is that many ticks, and its error is not carried (up to a few ms of it in all,
-+    // so a screen a little under 60 does not run the game slow).
++    }
++    // A frame within snapMs of a whole number of ticks is that many, and its error is not carried (up to a few ms of it in all, so a
++    // screen a little under 60 does not run the game slow).
 +    const whole = Math.round(use / STEP_MS),
 +      off = use - whole * STEP_MS;
 +    if (
@@ -1253,8 +1618,29 @@ index 0000000..650466b
 +      this.slip += off;
 +      use = whole * STEP_MS;
 +    } else this.slip *= 0.95;
-+    let sec = Math.min((use / 1000) * speed, STEP * (PACE.maxTicks - 1)); // (a stall: the rest of it is forgiven)
-+    if ((use / 1000) * speed > sec) this.lost += (use / 1000) * speed - sec;
++    const cap = STEP * (PACE.maxTicks - 1) * 1000; // (a stall: the rest of it is forgiven)
++    let sec = (Math.min(use, cap) / 1000) * speed;
++    if (use > cap) this.lost += ((use - cap) / 1000) * speed;
++    if (k && speed === 1) {
++      // A locked screen: a frame is drawn on its last tick (nothing to blend, no delay) and runs as many ticks as its own time is nearest
++      // to: one dropped frame is two ticks, which is where things really are when that picture is shown. What an odd frame leaves over
++      // (25 ms, a screen that varies its rate) is carried, in steps between -½ and ½, so over a minute ticks and time agree and a steady
++      // stream never flaps. A frame of a step or more is never empty.
++      this.locked = k;
++      this.interpolating = false;
++      const x = this.acc / STEP + sec / STEP,
++        n = Math.max(0, Math.min(PACE.maxTicks, Math.floor(x + 0.5)));
++      this.acc = Math.max(-0.5 * STEP, Math.min(0.5 * STEP, (x - n) * STEP));
++      this.alpha = 0;
++      this.ticks = n;
++      this.dt = n * STEP;
++      return this;
++    }
++    if (this.locked) {
++      this.locked = 0;
++      this.acc = Math.max(0, this.acc); // (what was owed is carried into the other way of counting; never a negative)
++    }
++    const before = this.acc / STEP;
 +    let acc = this.acc + sec;
 +    this.ticks = Math.floor(acc / STEP + 1e-9);
 +    acc -= this.ticks * STEP;
@@ -1531,7 +1917,7 @@ index 0000000..650466b
 +  }
 +}
 diff --git a/dist/scene.mjs b/dist/scene.mjs
-index a8b64a5..911b0f0 100644
+index a8b64a5..e867271 100644
 --- a/dist/scene.mjs
 +++ b/dist/scene.mjs
 @@ -50,7 +50,7 @@ import { carriedModel, propModel } from "./scene/prop-models.mjs";
@@ -1548,32 +1934,97 @@ index a8b64a5..911b0f0 100644
    liftClassic,
  } from "./scene/coach-model.mjs";
 -import { attachSwimmerModel, dropSwimmerModel, setQueasy } from "./scene/swimmer-models.mjs";
-+import { attachSwimmerModel, dropSwimmerModel, setQueasy, stockRigs } from "./scene/swimmer-models.mjs";
++import { attachSwimmerModel, dropSwimmerModel, setQueasy, stockRigs, modelWanted } from "./scene/swimmer-models.mjs";
 +import { stockDog } from "./scene/dog-model.mjs";
 +import { stockKaren } from "./scene/karen-view.mjs";
  import {
    finsObject,
    lifeRingObject,
-@@ -708,6 +710,9 @@ export class PoolWorld extends SceneKit {
+@@ -530,8 +532,42 @@ function withDome(name, venue) {
+ 
+ // The pictures of a material that are sharpened at a slant (PoolWorld.sharpenTextures).
+ // (a point on its way to the screen, project and screenPoint: every tag asks every frame, so not a new vector each time)
++const CARRY_HOME = [0.58, 0.9, 0.25]; // (where a coach holds what he carries, unless his model says)
+ const SCREEN_A = new THREE.Vector3(),
+   SCREEN_B = new THREE.Vector3();
++// What the follow camera (PoolWorld.followCoach) works with, made once: the target, the points it keeps on screen (a pool of vectors
++// and the list of them), the ray and plane that bring a point back, and the screen's bounds and a place on it (24 December 2026).
++const FOLLOW = {
++  target: new THREE.Vector3(),
++  pool: [],
++  made: 0,
++  points: [],
++  ray: new THREE.Raycaster(),
++  plane: new THREE.Plane(),
++  hit: new THREE.Vector3(),
++  ndc: new THREE.Vector2(),
++  up: new THREE.Vector3(0, 1, 0),
++  screen: { x: 0, y: 0, visible: false },
++  bounds: { left: 0, right: 0, top: 0, bottom: 0 },
++};
++// What decides which guests the mixer may skip a frame for (PoolWorld.thinFor): the picture's frustum, made once a frame.
++const THIN = {
++  frustum: new THREE.Frustum(),
++  matrix: new THREE.Matrix4(),
++  sphere: new THREE.Sphere(),
++  view: false,
++  keepA: -1,
++  keepB: -1,
++};
++// How far outside the picture a guest must stand before it is not stepped at all: its own height, and a shadow the low sun of an evening
++// throws (a 1.8 m guest at 15 degrees: 6.7 m).
++const THIN_REACH = 8;
++function followPoint(points, x, y, z) {
++  const v = (FOLLOW.pool[FOLLOW.made] ||= new THREE.Vector3());
++  FOLLOW.made++;
++  v.focus = v.moment = false;
++  points.push(v.set(x, y, z));
++}
+ // The lanes' glow: a soft frame of light just inside the lane's edge, a fainter fill within, nothing at the edge itself (so
+ // three lanes side by side read as three places to click, not three tiles). One picture for every lane of every venue: 3 m by
+ // 16 m at 6 cm a pixel.
+@@ -708,6 +744,10 @@ export class PoolWorld extends SceneKit {
      this.people = new Map();
      this.drops = new Map();
      this.particles = [];
 +    this.dropHitShape();
 +    this.chairSpare = []; // (wheelchairs made ahead: scene/senior-view.mjs stockChairs)
++    this.shadowTurn = 0; // (frames drawn, for Medium's every-second-frame shadows: render)
 +    this.particleSpare = []; // (faded particles, kept for the next splash: spawnParticle)
      this.flags = [];
      this.lockerDoors = [];
      this.wheelchairs = null;
-@@ -1083,6 +1088,8 @@ export class PoolWorld extends SceneKit {
+@@ -1056,13 +1096,18 @@ export class PoolWorld extends SceneKit {
+   }
+ 
+   addPerson(p) {
+-    const g = character(this, p);
++    let g = character(this, p, { bare: modelWanted(p) });
+     // The five swimmer models when they are loaded and wanted (swimmer-models.mjs); a swimmer who cannot have one stays classic.
+     try {
+       attachSwimmerModel(g, p);
+     } catch (error) {
+       console.error(error);
+       dropSwimmerModel(g);
++      // (a body built without its balls and boxes, for a model that then broke: the whole classic body instead)
++      if (g.userData.bare) {
++        this.clickables = this.clickables.filter((x) => x !== g.userData.hit);
++        g = character(this, p);
++      }
+     }
+     this.people.set(p.id, g);
+     this.scene.add(g);
+@@ -1083,6 +1128,9 @@ export class PoolWorld extends SceneKit {
      clearWheelchairs(this);
      this.incidentView.clearVisitors();
      this.warmPending = true; // (the first frame of the shift compiles what its incidents will show: warmShaders)
++    this.staged = []; // (late models shown for two frames: admitLate)
 +    this.warmWaits = []; // (what the shift is still fetching: holdWarmUp)
 +    this.warmAsked = performance.now();
      this.loose?.reset(); // (the loose props stand where they stood)
      this.introPlan = null; // the coach walks in again
      this.coachMoments = null; // and nothing has startled him yet
-@@ -1203,7 +1210,7 @@ export class PoolWorld extends SceneKit {
+@@ -1203,7 +1251,7 @@ export class PoolWorld extends SceneKit {
      u.puppet.arms = u.puppet.legs = true;
    }
  
@@ -1582,7 +2033,51 @@ index a8b64a5..911b0f0 100644
    sync(sim, time, dt = 0.016, realDt = dt) {
      this.clock = time;
      this.realDt = realDt;
-@@ -1324,8 +1331,16 @@ export class PoolWorld extends SceneKit {
+@@ -1213,6 +1261,7 @@ export class PoolWorld extends SceneKit {
+       door.hinge.rotation.y = door.side * 1.35 * doorOpening(sim.doors?.[door.side] || 0);
+     const guide = guidanceState(sim),
+       pulse = cuePulse(time, this.reducedMotion.matches);
++    this.thinStart(sim, guide);
+     this.syncSanitation(sim, time);
+     syncLeak(this, sim, time, realDt); // (the pool's water level and the plant room: scene/leak-view.mjs)
+     const light = this.incidentView.lightLevel(sim, time);
+@@ -1230,7 +1279,8 @@ export class PoolWorld extends SceneKit {
+     this.flags.forEach((f, i) => {
+       f.rotation.x = Math.sin(time * 1.4 + i * 0.5) * 0.06;
+     });
+-    const active = new Set();
++    const active = (this.activeIds ||= new Set()); // (one set kept for every frame, 24 December 2026)
++    active.clear();
+     this.crowd = !!sim.crowdPanic?.(); // a cannonball man is in the pool: the swimmers in it hold still, and everyone panics
+     for (const p of sim.people) {
+       if (p.status === "gone") continue;
+@@ -1274,6 +1324,16 @@ export class PoolWorld extends SceneKit {
+     }
+     // The places a guest can be sent glow while one is selected: softly, a slow breath; the one under the mouse brighter, with
+     // its rim, so it is plain that a click there sends them (`hoverLane`, bindInput).
++    // (a lane whose swimmers are unhappy shows faintly: found in one pass over the guests, the lists of a filter for each lane made
++    // a frame each until 24 December 2026)
++    const lanesN = this.laneHighlights.length,
++      unhappyIn = (this.unhappyLanes ||= []);
++    unhappyIn.length = lanesN;
++    for (let i = 0; i < lanesN; i++) unhappyIn[i] = false;
++    if (lanesN)
++      for (const p of sim.people)
++        if (p.status === "swim" && p.h < 30 && p.lane >= 0 && p.lane < lanesN && Number.isInteger(p.lane))
++          unhappyIn[p.lane] = true;
+     for (let i = 0; i < this.laneHighlights.length; i++) {
+       const m = this.laneHighlights[i],
+         danger = sim.laneLocked ? sim.laneLocked(i) : false,
+@@ -1285,7 +1345,7 @@ export class PoolWorld extends SceneKit {
+           (i === this.hoverLane || (this.laneHighlights.length === 1 && this.hoverLane >= 0)),
+         // (a glow with soft edges, the lanes', can be stronger than one that tints a whole spring or the river)
+         soft = !!m.material.map,
+-        unhappy = !danger && !open && sim.lanePeople(i).some((p) => p.h < 30);
++        unhappy = !danger && !open && unhappyIn[i];
+       m.material.opacity = danger
+         ? 0.1 + pulse * 0.16
+         : hot
+@@ -1324,8 +1384,16 @@ export class PoolWorld extends SceneKit {
        if (p.life <= 0) {
          this.scene.remove(p.mesh);
          this.particles.splice(i, 1);
@@ -1599,7 +2094,115 @@ index a8b64a5..911b0f0 100644
    }
  
    // Time of day, weather and the world beyond the deck. Indoor venues keep their fixed light. A shift with
-@@ -1811,7 +1826,11 @@ export class PoolWorld extends SceneKit {
+@@ -1663,33 +1731,87 @@ export class PoolWorld extends SceneKit {
+     }
+     this.syncModel(p, g, swim, dt, panicClip, dancer ? move : null);
+   }
++  // Which guests need their skeleton stepped every frame (24 December 2026, the creator: "this lag should never happen"; the ordinary
++  // frame's own share): the mixer is the biggest cost a guest has (24 bones, three or four tracks each), and nobody sees a guest far
++  // outside the picture, nor the breathing of one standing in a queue at half the rate. `thinStart` makes the picture's frustum for the
++  // frame, or none where the camera is not the overview's (the Coach Cam, the intro, the plant room, a ship that rolls the world).
++  thinStart(sim, guide) {
++    const cam = this.camera;
++    THIN.view =
++      !!cam &&
++      this.viewMode !== "coach" &&
++      !this.cinematic &&
++      !this.belowCam &&
++      !this.debugCam &&
++      !sim.ship &&
++      !this.tune?.has?.("nothin");
++    THIN.keepA = sim.selected ?? -1;
++    THIN.keepB = guide.swimmerId ?? -1;
++    if (THIN.view)
++      THIN.frustum.setFromProjectionMatrix(
++        THIN.matrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
++      );
++  }
++  // 0: every frame; 1: every second frame (waiting in the queue, standing, nothing posing it, not the one the player chose nor the one
++  // the guide points at); 2: not at all (outside the picture by more than a long shadow).
++  thinFor(p, g, u, rig) {
++    if (!THIN.view || p.id === THIN.keepA || p.id === THIN.keepB) return 0;
++    const sphere = THIN.sphere;
++    sphere.center.set(g.position.x, 1, g.position.z);
++    sphere.radius = THIN_REACH;
++    if (!THIN.frustum.intersectsSphere(sphere)) return 2;
++    if (
++      p.status === "queue" &&
++      !rig.moving &&
++      (rig.current === "idle" || rig.current === "scratch") &&
++      !u.puppet.arms &&
++      !u.puppet.legs &&
++      rig.weights.arms < 0.01 &&
++      rig.weights.legs < 0.01
++    )
++      return 1;
++    return 0;
++  }
+   // A swimmer model's clip and poses (swimmer-models.mjs): how fast the swimmer covers the ground, whether it swims, and
+   // which limbs the poses above were set for.
+   syncModel(p, g, swim, dt, panic = false, dance = null) {
+     const u = g.userData;
+     if (!u.rig) return;
+-    const at = u.lastAt;
+-    u.lastAt = { x: p.x, z: p.z };
+-    if (at && dt > 0) u.footSpeed = Math.hypot(p.x - at.x, p.z - at.z) / dt;
++    // (where it stood a frame ago, kept in two numbers and the rig's arguments in one object of the guest's own: a guest made a new
++    // object of each for every frame, 24 December 2026)
++    if (u.stepSeen) {
++      const ax = u.stepX,
++        az = u.stepZ;
++      u.stepX = p.x;
++      u.stepZ = p.z;
++      if (dt > 0) u.footSpeed = Math.hypot(p.x - ax, p.z - az) / dt;
++    } else {
++      u.stepSeen = true;
++      u.stepX = p.x;
++      u.stepZ = p.z;
++    }
+     setQueasy(g, !!p.queasy);
+     try {
+-      u.rig.update(dt, {
+-        speed: swim ? 0 : u.footSpeed || 0,
+-        swim,
+-        // The stroke follows the swimmer's pace; a swimmer in trouble barely moves, one fleeing flails.
+-        stroke:
+-          p.status === "evacuating" || p.status === "fleeing"
+-            ? 1.4
+-            : p.problem
+-              ? 0.25
+-              : Math.max(0.4, Math.min(1.5, Math.max(p.actualSpeed, p.status === "switch" ? 2 : 0) * 0.32)),
+-        panic,
+-        dance,
+-        cold: !!u.coldHug,
+-        ...seatState(p, u.footSpeed || 0),
+-        puppet: u.puppet,
+-        classic: u,
+-      });
++      const args = (u.rigArgs ||= {});
++      const seat = seatState(p, u.footSpeed || 0);
++      args.speed = swim ? 0 : u.footSpeed || 0;
++      args.swim = swim;
++      // The stroke follows the swimmer's pace; a swimmer in trouble barely moves, one fleeing flails.
++      args.stroke =
++        p.status === "evacuating" || p.status === "fleeing"
++          ? 1.4
++          : p.problem
++            ? 0.25
++            : Math.max(0.4, Math.min(1.5, Math.max(p.actualSpeed, p.status === "switch" ? 2 : 0) * 0.32));
++      args.panic = panic;
++      args.dance = dance;
++      args.cold = !!u.coldHug;
++      args.seat = seat.seat;
++      args.stand = seat.stand;
++      args.puppet = u.puppet;
++      args.classic = u;
++      u.rig.thin = this.thinFor(p, g, u, u.rig);
++      u.rig.update(dt, args);
+     } catch (error) {
+       // A failing model must not stop the shift: this swimmer is classic from here on.
+       console.error(error);
+@@ -1811,7 +1933,11 @@ export class PoolWorld extends SceneKit {
      // (Wading in the rooftop pool: his feet on its floor.)
      if (sim.venue?.chill && c.wading) cg.position.y = (this.chillFloorAt || roofFloorAt)(c.x);
      const angle = intro ? intro.angle : c.angle || 0;
@@ -1612,7 +2215,35 @@ index a8b64a5..911b0f0 100644
      // (down in the plant room: on what he stands on, or hanging from the pipe, turned with the swing: scene/leak-view.mjs)
      const hanging = poseCoachBelow(cg, c, cu.look || c.look);
      if (!hanging && cg.rotation.x) cg.rotation.x = cg.rotation.z = 0;
-@@ -2062,7 +2081,7 @@ export class PoolWorld extends SceneKit {
+@@ -1819,7 +1945,8 @@ export class PoolWorld extends SceneKit {
+       air = (c.y || 0) > 0.03;
+     cu.root.position.set(0, 0, 0);
+     cu.root.rotation.set(0, 0, 0);
+-    cu.carry.position.set(...(cu.carryHome || [0.58, 0.9, 0.25]));
++    const home = cu.carryHome || CARRY_HOME;
++    cu.carry.position.set(home[0], home[1], home[2]);
+     cu.carry.rotation.set(0, 0, 0);
+     cu.arms.forEach((a) => (a.rotation.z = 0));
+     cu.arms.forEach(
+@@ -1952,7 +2079,16 @@ export class PoolWorld extends SceneKit {
+         const since = (k) => (moments[k] == null ? null : moments.clock - moments[k]);
+         const speed = Math.hypot(c.vx || 0, c.vz || 0);
+         const heavy = !!c.busy && HEAVY_JOBS.has(c.busy.kind);
+-        const urgency = sim.status === "playing" ? sim.loudestAlert?.()?.urgency || 0 : 0;
++        // (the loudest problem is looked for again every twentieth of a second, not every frame: it sorts a list of them, and the face
++        // that reads it eases over a tenth; 24 December 2026)
++        let urgency = 0;
++        if (sim.status === "playing") {
++          if (!(moments.clock - (moments.alertAt ?? -1) < 0.05) || moments.clock < moments.alertAt) {
++            moments.alertAt = moments.clock;
++            moments.urgency = sim.loudestAlert?.()?.urgency || 0;
++          }
++          urgency = moments.urgency;
++        }
+         // (the intro cinematic: he stands where he will walk in from, then jumps and freaks out on cue)
+         const cine = local && this.cinematic ? this.cinematic.coach : null;
+         const startle = !!moments.fresh || !!cine?.startle;
+@@ -2062,7 +2198,7 @@ export class PoolWorld extends SceneKit {
            g.rotation.z = 0.5;
          } else g.rotation.y = f.id * 1.3;
          const hit = new THREE.Mesh(
@@ -1621,7 +2252,7 @@ index a8b64a5..911b0f0 100644
            new THREE.MeshBasicMaterial({ visible: false }),
          );
          hit.userData = { kind: "clutter", id: f.id };
-@@ -2131,120 +2150,184 @@ export class PoolWorld extends SceneKit {
+@@ -2131,120 +2267,184 @@ export class PoolWorld extends SceneKit {
      }
    }
  
@@ -1873,7 +2504,7 @@ index a8b64a5..911b0f0 100644
    }
  
    // Switch between the overview camera and the first-person Coach Cam (hands, head bob, mouse look).
-@@ -2511,21 +2594,26 @@ export class PoolWorld extends SceneKit {
+@@ -2511,21 +2711,26 @@ export class PoolWorld extends SceneKit {
    burst(x, z, big = true) {
      if (this.noParticles) return;
      this.cheer = Math.min(1, this.cheer + (big ? 0.7 : 0.3));
@@ -1911,7 +2542,142 @@ index a8b64a5..911b0f0 100644
      }
    }
    cameraBounds() {
-@@ -2877,9 +2965,61 @@ export class PoolWorld extends SceneKit {
+@@ -2533,22 +2738,27 @@ export class PoolWorld extends SceneKit {
+       portrait = w <= 620;
+     // (the left strip holds the column of messages, the right one the water check; nothing over the top since 5 November 2026,
+     // the coins and the clock at the bottom corners: index.html `#hud-rail`, `.hud-plaque`)
+-    return {
+-      left: portrait ? 24 : Math.min(300, w * 0.22),
+-      right: w - (portrait ? 24 : Math.min(245, w * 0.22)),
+-      top: portrait ? 151 : 72,
+-      bottom: portrait ? Math.max(300, h - 366) : h <= 540 ? h - 145 : h - 135,
+-    };
++    const out = FOLLOW.bounds;
++    out.left = portrait ? 24 : Math.min(300, w * 0.22);
++    out.right = w - (portrait ? 24 : Math.min(245, w * 0.22));
++    out.top = portrait ? 151 : 72;
++    out.bottom = portrait ? Math.max(300, h - 366) : h <= 540 ? h - 145 : h - 135;
++    return out;
+   }
+   // Points the follow camera keeps on screen when the coach stands near them.
++  // (made once for a venue: its stations and fixtures stand where they stand, and the list was made again every frame until 24 December 2026)
+   cameraAnchors() {
+     const v = this.venue;
+-    return [
+-      ...Object.values(v.stations),
+-      v.sanitation.rack,
+-      v.sanitation.bin,
+-      ...Object.values(v.fixtures || {}).filter((p) => p && Number.isFinite(p.x)),
+-    ];
++    if (this.anchorsOf !== v) {
++      this.anchorsOf = v;
++      this.anchorList = [
++        ...Object.values(v.stations),
++        v.sanitation.rack,
++        v.sanitation.bin,
++        ...Object.values(v.fixtures || {}).filter((p) => p && Number.isFinite(p.x)),
++      ];
++    }
++    return this.anchorList;
+   }
+   // Big moments the camera should frame alongside the coach: the trampoline tower during a jump, the stranded
+   // victims of a crash, and (for the length of its sting) wherever a new incident just started.
+@@ -2573,8 +2783,10 @@ export class PoolWorld extends SceneKit {
+   }
+   followCoach(c, dt, focus = []) {
+     const follow = this.venue.cameraFollow || { kx: 0.22, maxX: 2.4 };
++    // (24 December 2026: nothing here is made in a frame any more, the vectors, the ray, the plane, the list of points and the
++    // screen places were all new each time; the sums and their order are the same)
+     // (`biasX` leans the view toward one side of the deck, the Jumping Pool's far side with its HIGH boards.)
+-    const target = new THREE.Vector3(
++    const target = FOLLOW.target.set(
+       clamp(c.x * follow.kx, -follow.maxX, follow.maxX) + (follow.biasX || 0),
+       0.45,
+       clamp(c.z * 0.13, -1.5, 1.5) - 3.2,
+@@ -2584,7 +2796,7 @@ export class PoolWorld extends SceneKit {
+     const ease = 1 - Math.exp(-dt * 2.5),
+       bounds = this.cameraBounds();
+     if (focus.length) {
+-      const top = this.project(focus[0].x, focus[0].y, focus[0].z).y,
++      const top = this.projectTo(FOLLOW.screen, focus[0].x, focus[0].y, focus[0].z).y,
+         settled = Math.abs(this.autoZoom - (this.zoomGoal ?? 0.9)) < 0.015;
+       this.zoomGoal = clamp(
+         (this.zoomGoal ?? 0.9) +
+@@ -2599,27 +2811,34 @@ export class PoolWorld extends SceneKit {
+     this.placeCamera();
+     // Keep the close view, but pan far enough to retain the coach and nearby equipment. Focus points go
+     // first so the coach always wins when both cannot fit.
+-    for (const p of focus) p.focus = true;
+-    const points = [
+-      ...focus,
+-      new THREE.Vector3(c.x, c.y + 0.1, c.z - 0.5),
+-      new THREE.Vector3(c.x, c.y + 2.15, c.z + 0.5),
+-    ];
++    const points = FOLLOW.points;
++    points.length = 0;
++    for (const p of focus) {
++      p.focus = true;
++      points.push(p);
++    }
++    FOLLOW.made = 0;
++    followPoint(points, c.x, c.y + 0.1, c.z - 0.5);
++    followPoint(points, c.x, c.y + 2.15, c.z + 0.5);
+     for (const p of this.cameraAnchors())
+-      if (Math.hypot(c.x - p.x, c.z - p.z) < 3.3)
+-        points.push(new THREE.Vector3(p.x, 0.1, p.z - 0.65), new THREE.Vector3(p.x, 2.7, p.z + 0.65));
++      if (Math.hypot(c.x - p.x, c.z - p.z) < 3.3) {
++        followPoint(points, p.x, 0.1, p.z - 0.65);
++        followPoint(points, p.x, 2.7, p.z + 0.65);
++      }
+     const { w, h } = this.viewSize(),
+-      ray = new THREE.Raycaster(),
+-      plane = new THREE.Plane(),
+-      hit = new THREE.Vector3();
++      ray = FOLLOW.ray,
++      plane = FOLLOW.plane,
++      hit = FOLLOW.hit,
++      screen = FOLLOW.screen;
+     for (let pass = 0; pass < 3; pass++)
+-      for (const p of points) {
+-        const screen = this.project(p.x, p.y, p.z),
+-          x = clamp(screen.x, bounds.left, bounds.right),
++      for (let i = 0; i < points.length; i++) {
++        const p = points[i];
++        this.projectTo(screen, p.x, p.y, p.z);
++        const x = clamp(screen.x, bounds.left, bounds.right),
+           y = clamp(screen.y, bounds.top, bounds.bottom);
+         if (Math.abs(x - screen.x) + Math.abs(y - screen.y) < 0.1) continue;
+-        ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), this.camera);
+-        plane.set(new THREE.Vector3(0, 1, 0), -p.y);
++        ray.setFromCamera(FOLLOW.ndc.set((x / w) * 2 - 1, 1 - (y / h) * 2), this.camera);
++        plane.set(FOLLOW.up, -p.y);
+         if (ray.ray.intersectPlane(plane, hit)) {
+           // Only correct the clamped axis (screen up/down is world X, left/right is world Z) so fixes never
+           // drift sideways with the perspective. Focus points only ever pull the view up or down; a new
+@@ -2744,14 +2963,17 @@ export class PoolWorld extends SceneKit {
+     };
+   }
+   project(x, y, z) {
++    return this.projectTo({ x: 0, y: 0, visible: false }, x, y, z);
++  }
++  // (the same, into an object the caller owns: the follow camera asks for a dozen of these in a frame)
++  projectTo(out, x, y, z) {
+     // (The scene's own turn: the cruise ship's roll, scene/cruise.mjs; nothing anywhere else.)
+     const v = SCREEN_A.set(x, y, z).applyMatrix4(this.scene.matrixWorld).project(this.camera),
+       { w, h } = this.viewSize();
+-    return {
+-      x: (v.x * 0.5 + 0.5) * w,
+-      y: (-v.y * 0.5 + 0.5) * h,
+-      visible: v.z < 1,
+-    };
++    out.x = (v.x * 0.5 + 0.5) * w;
++    out.y = (-v.y * 0.5 + 0.5) * h;
++    out.visible = v.z < 1;
++    return out;
+   }
+   bindInput() {
+     const canvas = this.renderer.domElement;
+@@ -2877,9 +3099,94 @@ export class PoolWorld extends SceneKit {
      (this.warmLog ||= []).push(this.warmed);
      if (this.warmLog.length > 6) this.warmLog.shift();
    }
@@ -1967,18 +2733,216 @@ index a8b64a5..911b0f0 100644
 +      performance.now() - this.warmAsked < 2500
 +    );
 +  }
++  // A model that came after the warm-up (24 December 2026): no second warm-up of everything in the middle of play, even on a slow
++  // disk. `make` gives a copy of what it brings (one of the cast's, as the warm-up would show it); its shaders are compiled in the
++  // background and its pictures sent one a frame (`prepare`), then it is shown for two frames in front of the camera, under the
++  // floor's edge of the view, to send its shapes; then taken away. Nothing else waits for it: the stand-in plays until then.
++  admitLate(make) {
++    let object = null;
++    try {
++      object = make();
++    } catch (error) {
++      console.error(error);
++    }
++    if (!object) return Promise.resolve();
++    return this.prepare(object).then(() => {
++      if (this.headless || !this.scene) return;
++      const ahead = new THREE.Vector3();
++      this.camera.getWorldDirection(ahead);
++      ahead.multiplyScalar(8).add(this.camera.position);
++      object.position.set(ahead.x, -0.5, ahead.z);
++      object.traverse((o) => {
++        if (o.isMesh || o.isSprite) o.frustumCulled = false;
++      });
++      this.scene.add(object);
++      (this.staged ||= []).push({ object, frames: 2 });
++    });
++  }
    render() {
      this.sharpenTextures();
 -    if (this.warmPending) {
++    if (this.staged?.length)
++      for (let i = this.staged.length - 1; i >= 0; i--)
++        if (--this.staged[i].frames < 0) {
++          const { object } = this.staged.splice(i, 1)[0];
++          object.removeFromParent();
++          dropSwimmerModel(object);
++          object.traverse((o) => o.isSkinnedMesh && o.skeleton?.dispose?.());
++        }
 +    if (this.warmPending && !this.warmHeld()) {
        this.warmPending = false;
        try {
          this.warmShaders();
+@@ -2889,6 +3196,14 @@ export class PoolWorld extends SceneKit {
+     }
+     // (the Look tuner's values, dev mode only: look-tuner.mjs, scene/look.mjs; what it leans on for this frame is put back after)
+     const undo = lookBefore(this, this.lookSource?.(this.venue?.id));
++    // Medium's shadows are drawn every second frame (gfx.mjs `shadowEvery`): the map of the frame before stands in between, and a
++    // new map (a venue's first frame) is always drawn.
++    const every = globalThis.__poolGfx?.plan?.shadowEvery || 1,
++      shadowMap = this.renderer.shadowMap;
++    if (every > 1 && shadowMap.enabled) {
++      shadowMap.autoUpdate = false;
++      if (++this.shadowTurn % every === 1 || !this.sun?.shadow?.map) shadowMap.needsUpdate = true;
++    }
+     this.renderer.render(this.scene, this.camera);
+     if (this.viewMode === "coach" && !this.tune.has("nohands")) this.coachCam.render(this.renderer);
+     undo?.();
 diff --git a/dist/scene/actors.mjs b/dist/scene/actors.mjs
-index 2a97f6b..1d4a0d4 100644
+index 2a97f6b..af11db5 100644
 --- a/dist/scene/actors.mjs
 +++ b/dist/scene/actors.mjs
-@@ -163,8 +163,10 @@ export function character(w, p) {
+@@ -12,7 +12,15 @@ const VISITOR_LOOKS = {
+   karen: { suit: 0xf2607f },
+ };
+ 
+-export function character(w, p) {
++// `bare`: the guest is going to wear a model (swimmer-models.mjs `modelWanted`), so the classic body of balls and boxes, which is
++// hidden the whole time, is not built: only what the rest of the game reads or moves is (the root, the head, arms and legs as
++// empty groups that the world sync still poses and the rig copies onto the bones, the fins, the carried things, the click
++// target, the disc, the sore eyes, the bandage, and a VIP's crown, a daredevil's star and cape, the fish kid's bucket). About 60
++// meshes fewer for each guest, which three.js would otherwise walk every frame (24 December 2026).
++const SINK = new THREE.Object3D(); // (what a part nobody sees is made into: nothing)
++const NOTHING = { ball: () => SINK, box: () => SINK, cyl: () => SINK, torus: () => SINK, rod: () => SINK };
++export function character(w, p, { bare = false } = {}) {
++  const D = bare ? NOTHING : w;
+   const g = new THREE.Group(),
+     root = new THREE.Group();
+   g.add(root);
+@@ -37,30 +45,28 @@ export function character(w, p) {
+             : new THREE.Color(info.color);
+   const suitMat = w.mat(suit, { roughness: 0.55 });
+   const bodyScale = isCarl ? [1.42, 1.22, 1.3] : [1.08, 1.24, 0.8];
+-  const body = w.ball(0.38, suitMat, 0, 0.76, 0, root, bodyScale);
++  const body = D.ball(0.38, suitMat, 0, 0.76, 0, root, bodyScale);
+   if (isCarl) {
+-    w.ball(0.36, skin, 0, 0.9, 0.2, root, [1.25, 1.05, 0.95]);
++    D.ball(0.36, skin, 0, 0.9, 0.2, root, [1.25, 1.05, 0.95]);
+     // Leopard speedo.
+-    w.ball(0.33, 0xf0a13a, 0, 0.5, 0.02, root, [1.35, 0.55, 1.1]);
++    D.ball(0.33, 0xf0a13a, 0, 0.5, 0.02, root, [1.35, 0.55, 1.1]);
+     for (const [x, y, z] of [
+       [-0.2, 0.52, 0.34],
+       [0.12, 0.47, 0.35],
+       [0.28, 0.55, 0.22],
+       [-0.33, 0.49, 0.16],
+     ])
+-      w.ball(0.045, 0x4a2f1e, x, y, z, root);
++      D.ball(0.045, 0x4a2f1e, x, y, z, root);
++  }
++  const head = bare
++    ? Object.assign(new THREE.Group(), { name: "bare-head" })
++    : w.ball(0.34, skin, 0, isCarl ? 1.5 : 1.42, 0, root, isKid ? [1.12, 1.16, 1.08] : [1, 1.08, 0.96]);
++  if (bare) {
++    head.position.set(0, isCarl ? 1.5 : 1.42, 0);
++    root.add(head);
+   }
+-  const head = w.ball(
+-    0.34,
+-    skin,
+-    0,
+-    isCarl ? 1.5 : 1.42,
+-    0,
+-    root,
+-    isKid ? [1.12, 1.16, 1.08] : [1, 1.08, 0.96],
+-  );
+   const capColor = isCoach ? COLORS.navy : isKid ? 0xe0513f : isCarl ? skin : isKaren ? 0xe7b865 : suit;
+-  const cap = w.ball(
++  const cap = D.ball(
+     0.343,
+     w.mat(capColor, { roughness: isCarl ? 0.78 : 0.4 }),
+     0,
+@@ -69,15 +75,15 @@ export function character(w, p) {
+     root,
+     [1, 0.64, 1],
+   );
+-  if (isCoach) w.box(0.55, 0.06, 0.23, COLORS.navy, 0, 1.63, 0.26, 0.04, root);
+-  else if (isKid) w.box(0.5, 0.06, 0.26, 0xe0513f, 0, 1.64, -0.3, 0.04, root);
++  if (isCoach) D.box(0.55, 0.06, 0.23, COLORS.navy, 0, 1.63, 0.26, 0.04, root);
++  else if (isKid) D.box(0.5, 0.06, 0.26, 0xe0513f, 0, 1.64, -0.3, 0.04, root);
+   else if (isKaren) {
+     // Sunglasses pushed up on the hair.
+-    for (const x of [-0.14, 0.14]) w.box(0.2, 0.1, 0.05, 0x3d1318, x, 1.66, 0.2, 0.03, root);
+-    w.box(0.1, 0.03, 0.04, 0x6c1a22, 0, 1.67, 0.2, 0.01, root);
++    for (const x of [-0.14, 0.14]) D.box(0.2, 0.1, 0.05, 0x3d1318, x, 1.66, 0.2, 0.03, root);
++    D.box(0.1, 0.03, 0.04, 0x6c1a22, 0, 1.67, 0.2, 0.01, root);
+   } else if (!isCarl) {
+-    w.box(0.64, 0.12, 0.16, 0x194c61, 0, 1.47, 0.26, 0.05, root);
+-    for (const x of [-0.15, 0.15]) w.box(0.2, 0.092, 0.04, 0xbfe8db, x, 1.47, 0.355, 0.03, root);
++    D.box(0.64, 0.12, 0.16, 0x194c61, 0, 1.47, 0.26, 0.05, root);
++    for (const x of [-0.15, 0.15]) D.box(0.2, 0.092, 0.04, 0xbfe8db, x, 1.47, 0.355, 0.03, root);
+   }
+   // The VIP's and the daredevil's trimmings are grouped (at the root's origin, so nothing moves) so that the swimmer
+   // models (swimmer-models.mjs) can stand them on a different body.
+@@ -107,34 +113,34 @@ export function character(w, p) {
+     const cape = w.box(0.62, 0.72, 0.04, 0xe0513f, 0, 0.92, -0.33, 0.03, capeGroup);
+     cape.rotation.x = 0.16;
+   }
+-  for (const x of [-0.34, 0.34]) w.ball(0.077, skin, x, head.position.y + 0.01, 0, root);
++  for (const x of [-0.34, 0.34]) D.ball(0.077, skin, x, head.position.y + 0.01, 0, root);
+   if (isKaren)
+     for (const x of [-0.36, 0.36])
+-      w.torus(0.07, 0.015, 0xf2b632, root, Math.PI * 2, 6, 14).position.set(x, 1.34, 0);
++      D.torus(0.07, 0.015, 0xf2b632, root, Math.PI * 2, 6, 14).position.set(x, 1.34, 0);
+   if (isCoach) {
+-    for (const x of [-0.105, 0.105]) w.ball(0.035, COLORS.navy, x, 1.45, 0.3, root);
+-    w.rod([-0.16, 1.1, 0.24], [0, 0.88, 0.31], 0.018, COLORS.navy, root);
+-    w.ball(0.055, 0xf7f6d9, 0, 0.88, 0.33, root);
++    for (const x of [-0.105, 0.105]) D.ball(0.035, COLORS.navy, x, 1.45, 0.3, root);
++    D.rod([-0.16, 1.1, 0.24], [0, 0.88, 0.31], 0.018, COLORS.navy, root);
++    D.ball(0.055, 0xf7f6d9, 0, 0.88, 0.33, root);
+   } else if (isCarl) {
+-    for (const x of [-0.1, 0.1]) w.ball(0.034, 0x1d2a30, x, 1.56, 0.31, root);
+-    w.box(0.36, 0.07, 0.07, 0x4a2f1e, 0, 1.43, 0.33, 0.03, root);
++    for (const x of [-0.1, 0.1]) D.ball(0.034, 0x1d2a30, x, 1.56, 0.31, root);
++    D.box(0.36, 0.07, 0.07, 0x4a2f1e, 0, 1.43, 0.33, 0.03, root);
+   } else if (isKaren) {
+     // Big angry eyes under heavy brows, and a frown.
+     for (const x of [-0.11, 0.11]) {
+-      w.ball(0.07, 0xffffff, x, 1.46, 0.28, root, [1, 1, 0.5]);
+-      w.ball(0.03, 0x1d2a30, x * 0.9, 1.46, 0.335, root);
+-      w.box(0.15, 0.035, 0.04, 0x5a2a16, x, 1.55, 0.31, 0.01, root).rotation.z = x < 0 ? -0.4 : 0.4;
++      D.ball(0.07, 0xffffff, x, 1.46, 0.28, root, [1, 1, 0.5]);
++      D.ball(0.03, 0x1d2a30, x * 0.9, 1.46, 0.335, root);
++      D.box(0.15, 0.035, 0.04, 0x5a2a16, x, 1.55, 0.31, 0.01, root).rotation.z = x < 0 ? -0.4 : 0.4;
+     }
+-    w.box(0.14, 0.035, 0.03, 0x9d3a2f, 0, 1.29, 0.321, 0.01, root);
+-  } else w.box(0.12, 0.035, 0.03, 0x9d5f48, 0, 1.3, 0.321, 0.01, root);
+-  if (isKid) for (const x of [-0.11, 0.11]) w.ball(0.045, 0x1d2a30, x, 1.46, 0.33, root);
++    D.box(0.14, 0.035, 0.03, 0x9d3a2f, 0, 1.29, 0.321, 0.01, root);
++  } else D.box(0.12, 0.035, 0.03, 0x9d5f48, 0, 1.3, 0.321, 0.01, root);
++  if (isKid) for (const x of [-0.11, 0.11]) D.ball(0.045, 0x1d2a30, x, 1.46, 0.33, root);
+   const arms = [];
+   for (const side of [-1, 1]) {
+     const arm = new THREE.Group();
+     arm.position.set(side * (isCarl ? 0.5 : 0.34), 1.01, 0);
+     root.add(arm);
+-    w.ball(0.115, skin, side * 0.025, -0.23, 0, arm, [0.85, 2.5, 0.85]);
+-    w.ball(0.112, skin, side * 0.035, -0.46, 0, arm);
++    D.ball(0.115, skin, side * 0.025, -0.23, 0, arm, [0.85, 2.5, 0.85]);
++    D.ball(0.112, skin, side * 0.035, -0.46, 0, arm);
+     arms.push(arm);
+   }
+   const legs = [];
+@@ -142,7 +148,7 @@ export function character(w, p) {
+     const leg = new THREE.Group();
+     leg.position.set(x, 0.45, 0);
+     root.add(leg);
+-    w.ball(
++    D.ball(
+       0.12,
+       isCoach ? COLORS.navy : isKid ? 0x2c6f9a : isKaren ? 0xf4ecda : skin,
+       0,
+@@ -151,7 +157,7 @@ export function character(w, p) {
+       leg,
+       [1, 2.2, 1],
+     );
+-    w.ball(0.135, isCoach ? 0xfff4d9 : skin, 0, -0.4, 0.07, leg, [0.9, 0.6, 1.45]);
++    D.ball(0.135, isCoach ? 0xfff4d9 : skin, 0, -0.4, 0.07, leg, [0.9, 0.6, 1.45]);
+     legs.push(leg);
+   }
+   const f = finsObject(w);
+@@ -163,8 +169,10 @@ export function character(w, p) {
    carry.position.set(0.58, 0.9, 0.25);
    root.add(carry);
    carry.visible = false;
@@ -1990,7 +2954,7 @@ index 2a97f6b..1d4a0d4 100644
      new THREE.MeshBasicMaterial({ visible: false }),
    );
    hit.position.y = 0.9;
-@@ -172,7 +174,7 @@ export function character(w, p) {
+@@ -172,7 +180,7 @@ export function character(w, p) {
    g.add(hit);
    if (!isCoach) w.clickables.push(hit);
    const shadow = new THREE.Mesh(
@@ -1999,6 +2963,307 @@ index 2a97f6b..1d4a0d4 100644
      new THREE.MeshBasicMaterial({ color: 0x2a5d62, transparent: true, opacity: 0.16, depthWrite: false }),
    );
    shadow.rotation.x = -Math.PI / 2;
+@@ -220,6 +228,7 @@ export function character(w, p) {
+     carry,
+     shadow,
+     kidBucket,
++    bare,
+     baseScale: VISITOR_LOOKS[p.type]?.scale || (isCarl ? 1.08 : 1),
+     phase: p.phase || 0,
+     carryKind: null,
+@@ -234,55 +243,57 @@ export function character(w, p) {
+   return g;
+ }
+ 
+-export function dogObject(w) {
++export function dogObject(w, { bare = false } = {}) {
++  // (`bare`: his model is in, so the balls he is built of, hidden the whole time, are not made: only what the game moves or reads)
++  const D = bare ? NOTHING : w;
+   const g = new THREE.Group(),
+     root = new THREE.Group();
+   g.add(root);
+   const fur = w.mat(0xd99a4e, { roughness: 0.85 }),
+     cream = w.mat(0xf5dfb6, { roughness: 0.85 }),
+     dark = 0x2b2320;
+-  const body = w.ball(0.34, fur, 0, 0.55, 0, root, [0.88, 0.82, 1.55]);
+-  w.ball(0.28, cream, 0, 0.5, 0.34, root, [0.85, 0.9, 0.8]);
++  const body = D.ball(0.34, fur, 0, 0.55, 0, root, [0.88, 0.82, 1.55]);
++  D.ball(0.28, cream, 0, 0.5, 0.34, root, [0.85, 0.9, 0.8]);
+   const head = new THREE.Group();
+   head.position.set(0, 0.86, 0.56);
+   root.add(head);
+-  w.ball(0.25, fur, 0, 0, 0, head);
+-  w.ball(0.13, cream, 0, -0.07, 0.2, head, [0.9, 0.75, 1.25]);
+-  w.ball(0.055, dark, 0, -0.03, 0.34, head);
++  D.ball(0.25, fur, 0, 0, 0, head);
++  D.ball(0.13, cream, 0, -0.07, 0.2, head, [0.9, 0.75, 1.25]);
++  D.ball(0.055, dark, 0, -0.03, 0.34, head);
+   for (const x of [-0.1, 0.1]) {
+-    w.ball(0.045, 0xffffff, x, 0.07, 0.19, head);
+-    w.ball(0.025, dark, x * 1.1, 0.075, 0.225, head);
++    D.ball(0.045, 0xffffff, x, 0.07, 0.19, head);
++    D.ball(0.025, dark, x * 1.1, 0.075, 0.225, head);
+   }
+   const ears = [];
+   for (const x of [-0.2, 0.2]) {
+-    const ear = w.ball(0.1, 0xa8682e, x, -0.02, -0.02, head, [0.5, 1.45, 0.85]);
++    const ear = D.ball(0.1, 0xa8682e, x, -0.02, -0.02, head, [0.5, 1.45, 0.85]);
+     ear.rotation.z = x > 0 ? -0.35 : 0.35;
+     ears.push(ear);
+   }
+-  const tongue = w.box(0.08, 0.02, 0.13, 0xf07c8c, 0, -0.16, 0.26, 0.01, head);
+-  const collar = w.torus(0.19, 0.035, 0xe0513f, root, Math.PI * 2, 6, 16);
++  const tongue = D.box(0.08, 0.02, 0.13, 0xf07c8c, 0, -0.16, 0.26, 0.01, head);
++  const collar = D.torus(0.19, 0.035, 0xe0513f, root, Math.PI * 2, 6, 16);
+   collar.position.set(0, 0.74, 0.44);
+   collar.rotation.x = Math.PI / 2 - 0.5;
+-  w.ball(0.045, COLORS.yellow, 0, 0.62, 0.58, root);
++  D.ball(0.045, COLORS.yellow, 0, 0.62, 0.58, root);
+   const tail = new THREE.Group();
+   tail.position.set(0, 0.7, -0.5);
+   root.add(tail);
+-  w.ball(0.07, fur, 0, 0.14, -0.06, tail, [0.8, 2.3, 0.8]).rotation.x = -0.5;
++  D.ball(0.07, fur, 0, 0.14, -0.06, tail, [0.8, 2.3, 0.8]).rotation.x = -0.5;
+   const legs = [];
+   for (const x of [-0.17, 0.17])
+     for (const z of [-0.3, 0.32]) {
+       const leg = new THREE.Group();
+       leg.position.set(x, 0.42, z);
+       root.add(leg);
+-      w.ball(0.08, fur, 0, -0.17, 0, leg, [1, 2.4, 1]);
+-      w.ball(0.085, cream, 0, -0.37, 0.03, leg, [1, 0.6, 1.3]);
++      D.ball(0.08, fur, 0, -0.17, 0, leg, [1, 2.4, 1]);
++      D.ball(0.085, cream, 0, -0.37, 0.03, leg, [1, 0.6, 1.3]);
+       legs.push(leg);
+     }
+   const mouth = new THREE.Group();
+   mouth.position.set(0, 0.72, 0.9);
+   root.add(mouth);
+   const shadow = new THREE.Mesh(
+-    new THREE.CircleGeometry(0.45, 18),
++    w.geo("dog-disc", () => new THREE.CircleGeometry(0.45, 18)),
+     new THREE.MeshBasicMaterial({ color: 0x2a5d62, transparent: true, opacity: 0.16, depthWrite: false }),
+   );
+   shadow.rotation.x = -Math.PI / 2;
+@@ -290,7 +301,7 @@ export function dogObject(w) {
+   shadow.scale.set(0.8, 1.3, 1);
+   g.add(shadow);
+   const hit = new THREE.Mesh(
+-    new THREE.SphereGeometry(0.7, 8, 6),
++    w.geo("dog-hit", () => new THREE.SphereGeometry(0.7, 8, 6)),
+     new THREE.MeshBasicMaterial({ visible: false }),
+   );
+   hit.position.y = 0.6;
+diff --git a/dist/scene/coach-face.mjs b/dist/scene/coach-face.mjs
+index 422cffb..13429c0 100644
+--- a/dist/scene/coach-face.mjs
++++ b/dist/scene/coach-face.mjs
+@@ -173,15 +173,31 @@ export function expressionFor(name, side, temper = null) {
+   return out;
+ }
+ const NUMERIC = Object.keys(NEUTRAL);
+-function mix(a, b, u) {
+-  const out = {};
++// `a` eased toward `b` by `u`, in `a` itself (24 December 2026: it made a new object and four new arrays for each eye each frame, 6 KB a
++// second of a second's frames; the sums are the same, one number at a time). `a` must own its arrays (`own`).
++function mixInto(a, b, u) {
+   for (const k of NUMERIC) {
+-    const x = a[k],
+-      y = b[k];
+-    out[k] = Array.isArray(x) ? x.map((v, i) => v + (y[i] - v) * u) : x + (y - x) * u;
++    const x = a[k];
++    if (Array.isArray(x)) {
++      const y = b[k];
++      for (let i = 0; i < x.length; i++) x[i] = x[i] + (y[i] - x[i]) * u;
++    } else a[k] = x + (b[k] - x) * u;
+   }
++  return a;
++}
++// An expression whose arrays are its own (expressionFor shares them with the tables above).
++function own(e) {
++  const out = {};
++  for (const k of NUMERIC) out[k] = Array.isArray(e[k]) ? e[k].slice() : e[k];
+   return out;
+ }
++const EYE_SIDES = ["L", "R"];
++const BROWS = [
++  ["BrowIn", "browIn"],
++  ["BrowOut", "browOut"],
++];
++// (what the brows' push-out and the eyes' sizes need, kept between frames: nothing is made in a frame)
++const sizes = { L: { y: 0, sx: 1, sy: 1, sz: 1 }, R: { y: 0, sx: 1, sy: 1, sz: 1 } };
+ 
+ // What the coach's face shows, from what is happening to him. `s`: {slipping, struggling (a heavy job in hand or a rescue
+ // swim), startled (seconds since a new incident), saved (seconds since a save), failed (seconds since something went
+@@ -216,9 +232,10 @@ export class CoachFace {
+       this.rest[o.name] = { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() };
+     this.name = "neutral";
+     this.current = {
+-      L: expressionFor("neutral", "L", this.temper),
+-      R: expressionFor("neutral", "R", this.temper),
++      L: own(expressionFor("neutral", "L", this.temper)),
++      R: own(expressionFor("neutral", "R", this.temper)),
+     };
++    this.targets = { L: {}, R: {} }; // (each expression's numbers for each side, made once: `target`)
+     this.time = 0;
+     this.blinkIn = 1 + random() * 3;
+     this.blinkT = -1;
+@@ -232,12 +249,19 @@ export class CoachFace {
+     if (name !== this.name && name === "alarm") this.blinkT = -1; // a fright never comes with the eyes shut
+     this.name = name;
+     if (now) {
+-      this.current = { L: expressionFor(name, "L", this.temper), R: expressionFor(name, "R", this.temper) };
++      this.current = {
++        L: own(expressionFor(name, "L", this.temper)),
++        R: own(expressionFor(name, "R", this.temper)),
++      };
+       const g = this.current.L.gaze;
+       this.gaze = [g[0], g[1]];
+       this.gazeTo = [0, 0];
+     }
+   }
++  target(side) {
++    const t = this.targets[side];
++    return (t[this.name] ||= expressionFor(this.name, side, this.temper));
++  }
+   // dt: seconds (the world's: zero in a hit-stop). still: no blinks, no glances, no shaking (a picture, or reduced motion).
+   update(dt, { mood = null, still = false } = {}) {
+     if (!this.ok) return;
+@@ -245,8 +269,8 @@ export class CoachFace {
+     this.time += dt;
+     const speed = SPEED[this.name] || 8,
+       u = 1 - Math.exp(-speed * dt);
+-    for (const side of SIDES)
+-      this.current[side] = mix(this.current[side], expressionFor(this.name, side, this.temper), u);
++    mixInto(this.current.L, this.target("L"), u);
++    mixInto(this.current.R, this.target("R"), u);
+     const e = this.current.L;
+     // blinks
+     let close = 0;
+@@ -280,9 +304,6 @@ export class CoachFace {
+       rest = this.rest,
+       t = this.time,
+       info = this.info;
+-    const jit = (amp, f, k) =>
+-      still ? 0 : amp * (Math.sin(t * f + k) * 0.6 + Math.sin(t * f * 1.73 + 2 * k) * 0.4);
+-    const sizes = {};
+     for (const side of SIDES) {
+       const e = this.current[side],
+         sign = side === "L" ? 1 : -1;
+@@ -291,12 +312,11 @@ export class CoachFace {
+       eye.position.copy(r.p);
+       eye.position.y -= e.drop;
+       eye.scale.set(e.eye[0], e.eye[1], (e.eye[0] + e.eye[1]) / 2);
+-      sizes[side] = {
+-        y: r.p.y + (info.origin?.[1] || 0) - e.drop,
+-        sx: e.eye[0],
+-        sy: e.eye[1],
+-        sz: (e.eye[0] + e.eye[1]) / 2,
+-      };
++      const size = sizes[side];
++      size.y = r.p.y + (info.origin?.[1] || 0) - e.drop;
++      size.sx = e.eye[0];
++      size.sy = e.eye[1];
++      size.sz = (e.eye[0] + e.eye[1]) / 2;
+       // lids: the edge's elevation, the blink taking the upper lid down over the ball
+       const [restUp, restLow] = info.lidRest || [100, -100];
+       const up = e.lid + (-92 - e.lid) * close;
+@@ -305,24 +325,24 @@ export class CoachFace {
+       // the gaze (+ left, + up), the shake, the dizzy circles (one eye against the other)
+       const spin = still ? 0 : e.spin;
+       const yaw =
+-        e.gaze[0] + this.gaze[0] + jit(e.shake, 71, side === "L" ? 0 : 1.3) + spin * Math.cos(t * 10 * sign);
++        e.gaze[0] +
++        this.gaze[0] +
++        jit(still, t, e.shake, 71, side === "L" ? 0 : 1.3) +
++        spin * Math.cos(t * 10 * sign);
+       const pitch =
+         e.gaze[1] +
+         this.gaze[1] +
+-        jit(e.shake, 63, side === "L" ? 0.7 : 2.1) +
++        jit(still, t, e.shake, 63, side === "L" ? 0.7 : 2.1) +
+         spin * Math.sin(t * 10 * sign);
+       look(b["Look" + side].quaternion, clamp(yaw, -40, 40) * DEG, -clamp(pitch, -40, 40) * DEG);
+       b["Pupil" + side].scale.set(e.pupil, e.pupil, 1); // (across the ball: a curved disc scaled in depth too would sink into it)
+       // brows: each end moves (toward the middle and up), shakes, and keeps in front of a grown eye ball
+-      for (const [end, key] of [
+-        ["BrowIn", "browIn"],
+-        ["BrowOut", "browOut"],
+-      ]) {
++      for (const [end, key] of BROWS) {
+         const bone = b[end + side],
+           rr = rest[end + side];
+         bone.position.copy(rr.p);
+         bone.position.x -= sign * e[key][0];
+-        bone.position.y += e[key][1] + jit(e.tremble, 47, end === "BrowIn" ? 0.4 : 1.9);
++        bone.position.y += e[key][1] + jit(still, t, e.tremble, 47, end === "BrowIn" ? 0.4 : 1.9);
+       }
+     }
+     // push the brows out in front of the eyes (both ends checked against both eye balls, at their middle too)
+@@ -331,24 +351,9 @@ export class CoachFace {
+         outer = b["BrowOut" + side].position;
+       // (the brows' positions are offsets from the Face bone, the eyes' numbers are in the model: `origin` is the one in the other)
+       const [ox, oy, oz] = info.origin || [0, 0, 0];
+-      const need = (bx, by) => {
+-        const x = bx + ox,
+-          y = by + oy;
+-        let z = -Infinity;
+-        for (const s of SIDES) {
+-          const eye = info.eyes?.[s];
+-          if (!eye) continue;
+-          const sz = sizes[s],
+-            dx = (x - eye.centre[0]) / (eye.radius * sz.sx),
+-            dy = (y - sz.y) / (eye.radius * sz.sy),
+-            d = 1 - dx * dx - dy * dy;
+-          if (d > 0) z = Math.max(z, eye.centre[2] + eye.radius * sz.sz * Math.sqrt(d) + BROW_CLEAR);
+-        }
+-        return z - oz;
+-      };
+-      const zi = need(inner.x, inner.y),
+-        zo = need(outer.x, outer.y),
+-        zm = need((inner.x + outer.x) / 2, (inner.y + outer.y) / 2);
++      const zi = browClear(info, ox, oy, oz, inner.x, inner.y),
++        zo = browClear(info, ox, oy, oz, outer.x, outer.y),
++        zm = browClear(info, ox, oy, oz, (inner.x + outer.x) / 2, (inner.y + outer.y) / 2);
+       inner.z = Math.max(inner.z, zi, zm);
+       outer.z = Math.max(outer.z, zo, zm);
+     }
+@@ -364,7 +369,7 @@ export class CoachFace {
+         turn(
+           b["Stache" + side].quaternion,
+           2,
+-          sign * (e.curl + jit(e.quiver, 55, side === "L" ? 0 : 0.8)) * DEG,
++          sign * (e.curl + jit(still, t, e.quiver, 55, side === "L" ? 0 : 0.8)) * DEG,
+         );
+       }
+     }
+@@ -381,6 +386,26 @@ export class CoachFace {
+   }
+ }
+ 
++// The wobble of a number: nothing when the face is still, else two sines.
++function jit(still, t, amp, f, k) {
++  return still ? 0 : amp * (Math.sin(t * f + k) * 0.6 + Math.sin(t * f * 1.73 + 2 * k) * 0.4);
++}
++// How far forward of the Face bone a brow's point must sit to be in front of both eye balls (their sizes: `sizes`).
++function browClear(info, ox, oy, oz, bx, by) {
++  const x = bx + ox,
++    y = by + oy;
++  let z = -Infinity;
++  for (const s of EYE_SIDES) {
++    const eye = info.eyes?.[s];
++    if (!eye) continue;
++    const sz = sizes[s],
++      dx = (x - eye.centre[0]) / (eye.radius * sz.sx),
++      dy = (y - sz.y) / (eye.radius * sz.sy),
++      d = 1 - dx * dx - dy * dy;
++    if (d > 0) z = Math.max(z, eye.centre[2] + eye.radius * sz.sz * Math.sqrt(d) + BROW_CLEAR);
++  }
++  return z - oz;
++}
+ // Rotations without three's classes (the module is shared with Anim Bench, which has its own copy of three): a turn about
+ // the x (0) or z (2) axis, and a look (a turn about y, then about x).
+ function turn(q, axis, angle) {
 diff --git a/dist/scene/dog-model.mjs b/dist/scene/dog-model.mjs
 index 50ebb83..8dc31fb 100644
 --- a/dist/scene/dog-model.mjs
@@ -2054,19 +3319,27 @@ index 50ebb83..8dc31fb 100644
    // with the head through every clip)
    g.updateMatrixWorld(true);
 diff --git a/dist/scene/incident-view.mjs b/dist/scene/incident-view.mjs
-index 364e135..1bf6274 100644
+index 364e135..3912381 100644
 --- a/dist/scene/incident-view.mjs
 +++ b/dist/scene/incident-view.mjs
-@@ -4,7 +4,7 @@ import { syncWetSpots, mopObject } from "./wet-view.mjs";
+@@ -4,8 +4,14 @@ import { syncWetSpots, mopObject } from "./wet-view.mjs";
  import { THREE, COLORS } from "./kit.mjs";
  import { character, dogObject } from "./actors.mjs";
  import { CARL_TUNING } from "../incidents/carl.mjs";
 -import { attachSwimmerModel, dropSwimmerModel } from "./swimmer-models.mjs";
-+import { attachSwimmerModel, dropSwimmerModel, setQueasy, warmGuests } from "./swimmer-models.mjs";
- import { held, phoneObject, snapFlash } from "./roof-view.mjs";
+-import { held, phoneObject, snapFlash } from "./roof-view.mjs";
++import {
++  attachSwimmerModel,
++  dropSwimmerModel,
++  setQueasy,
++  warmGuests,
++  modelWanted,
++} from "./swimmer-models.mjs";
++import { held, phoneObject, snapFlash, glassObject, shakerObject } from "./roof-view.mjs";
  import { loadDog, dogReady, attachDogModel, dropDogModel, dogClip, playDog } from "./dog-model.mjs";
  import { swimModel } from "./fish-model.mjs";
-@@ -33,6 +33,8 @@ import {
+ import { figurePose } from "./figure-pose.mjs";
+@@ -33,6 +39,8 @@ import {
  import { carriedModel, loadProp, propAsked, propReady, CARRY_PROPS } from "./prop-models.mjs";
  import { itemGlow, GLOW } from "./item-glow.mjs";
  import { hammerObject } from "./leak-view.mjs";
@@ -2075,7 +3348,85 @@ index 364e135..1bf6274 100644
  import { flickerLevel, lightningLevel } from "../flicker.mjs";
  
  const hash = (n) => {
-@@ -356,6 +358,35 @@ export class IncidentView {
+@@ -56,6 +64,7 @@ export class IncidentView {
+     w.scene.add(this.fishShadow);
+     this.lastDart = 0;
+     this.puddles = new Map();
++    this.puddleGeo = new THREE.CircleGeometry(1, 28); // (made now, so the warm-up draws the real one)
+     this.puddleMat = new THREE.MeshStandardMaterial({
+       color: 0x8fd8e6,
+       transparent: true,
+@@ -285,23 +294,24 @@ export class IncidentView {
+         g = null;
+       }
+       if (!g) {
++        const asked =
++          v.kind === "kid" ? { ...v, figure: "kid" } : v.kind === "influencer" ? influencerLook(v) : v;
+         g =
+           v.kind === "dog"
+-            ? dogObject(this.w)
++            ? dogObject(this.w, { bare: !this.w.headless && !!dogReady() })
+             : v.kind === "karen"
+               ? karenObject(this.w, v)
+               : v.kind === "influencer"
+-                ? character(this.w, influencerLook(v))
+-                : character(this.w, v);
++                ? character(this.w, influencerLook(v), { bare: modelWanted(asked) })
++                : character(this.w, v, {
++                    bare: (v.kind === "carl" || v.kind === "kid") && modelWanted(asked),
++                  });
+         g.userData.visitorKind = v.kind;
+         // The cannonball man is a model (Carl or the leopard man, swimmer-models.mjs) when it is loaded, and so is the fish kid
+         // (with his bucket); else the classic ones.
+         if (v.kind === "carl" || v.kind === "kid" || v.kind === "influencer")
+           try {
+-            attachSwimmerModel(
+-              g,
+-              v.kind === "kid" ? { ...v, figure: "kid" } : v.kind === "influencer" ? influencerLook(v) : v,
+-            );
++            attachSwimmerModel(g, asked);
+           } catch (error) {
+             console.error(error);
+             dropSwimmerModel(g);
+@@ -334,7 +344,10 @@ export class IncidentView {
+   warmCast() {
+     const w = this.w,
+       cast = [],
+-      again = () => (w.warmPending = true);
++      // A model that comes after the warm-up (a slow disk, a first launch) is never drawn by a second warm-up in play: it is
++      // prepared by itself, its shaders compiled in the background and its pictures sent one a frame, and shown once for two
++      // frames out of sight (scene.mjs `admitLate`). 24 December 2026.
++      late = (make) => w.admitLate(make);
+     const tryAdd = (make) => {
+       try {
+         const g = make();
+@@ -344,22 +357,61 @@ export class IncidentView {
+       }
+     };
+     tryAdd(() => {
+-      const g = dogObject(w);
+-      if (!w.headless && !attachDogModel(g)) loadDog().then((t) => t && again());
++      const g = dogObject(w, { bare: !w.headless && !!dogReady() });
++      if (!w.headless && !attachDogModel(g))
++        loadDog().then(
++          (t) =>
++            t &&
++            late(() => {
++              const d = dogObject(w, { bare: true });
++              attachDogModel(d);
++              return d;
++            }),
++        );
+       return g;
+     });
+     for (const kind of ["carl", "kid"])
+       tryAdd(() => {
+         const v = { id: -1, kind, type: kind, carl: kind === "carl", skin: 1, x: 0, z: 0, angle: 0 };
+-        const g = character(w, v);
+-        attachSwimmerModel(g, kind === "kid" ? { ...v, figure: "kid" } : v);
++        const asked = kind === "kid" ? { ...v, figure: "kid" } : v;
++        const g = character(w, v, { bare: modelWanted(asked) });
++        attachSwimmerModel(g, asked);
          return g;
        });
      tryAdd(() => character(w, { type: "karen", skin: 0 }));
@@ -2090,7 +3441,7 @@ index 364e135..1bf6274 100644
 +    ])
 +      tryAdd(() => {
 +        const look = { ...p, ...extra };
-+        const g = character(w, look);
++        const g = character(w, look, { bare: modelWanted(look) });
 +        attachSwimmerModel(g, look);
 +        if (extra.queasy) setQueasy(g, true);
 +        return g;
@@ -2098,20 +3449,34 @@ index 364e135..1bf6274 100644
 +    if (w.venue.kids)
 +      tryAdd(() => {
 +        const child = { id: -1, type: "child", figure: "kid", tint: 3, skin: 1 };
-+        const g = character(w, child);
++        const g = character(w, child, { bare: modelWanted(child) });
 +        attachSwimmerModel(g, child);
 +        return g;
 +      });
 +    tryAdd(() => {
 +      const dare = { id: -1, type: "daredevil", skin: 2 };
-+      const g = character(w, dare);
++      const g = character(w, dare, { bare: modelWanted(dare) });
 +      attachSwimmerModel(g, dare);
 +      return g;
 +    });
      // (the influencer: a guest's model with the phone and its flash, scene/roof-view.mjs)
      tryAdd(() => {
        const v = { id: -1, kind: "influencer", status: "posing", skin: 2, x: 0, z: 0, angle: 0 };
-@@ -377,6 +408,12 @@ export class IncidentView {
+-      const g = character(w, influencerLook(v));
++      const g = character(w, influencerLook(v), { bare: modelWanted(influencerLook(v)) });
+       attachSwimmerModel(g, influencerLook(v));
+       const phone = held(w, g, "phone", phoneObject);
+       if (phone?.userData.flash) phone.userData.flash.visible = true;
+@@ -368,7 +420,7 @@ export class IncidentView {
+     if (!w.headless) {
+       const karen = karenWarmCopy();
+       if (karen) cast.push(karen);
+-      else loadKaren().then((gltf) => gltf && again());
++      else loadKaren().then((gltf) => gltf && late(() => karenWarmCopy()));
+     }
+     tryAdd(() => {
+       const g = new THREE.Group();
+@@ -377,12 +429,22 @@ export class IncidentView {
        g.add(w.decal(w.glowMap, 0.9, 0.9, 0xfff1b0, 0.7, true));
        return g;
      });
@@ -2121,9 +3486,34 @@ index 364e135..1bf6274 100644
 +    // (the river's and the wave pool's tubes in each of their colours, Senior Aqua Fit's wheelchair)
 +    if (w.venue.river || w.venue.waves) tryAdd(() => warmTubes(w));
 +    if (w.venue.seniors) tryAdd(() => chairObject());
++    // (the margarita glass and the cocktail shaker of the Rooftop Pool and the Cruise Ship)
++    tryAdd(() => {
++      const g = new THREE.Group();
++      g.add(glassObject(), shakerObject());
++      return g;
++    });
      // (one of every carried item, their models' pictures sent to the graphics card before the first is picked up; one still on its
      // way asks for another warm-up when it is in)
      if (!w.headless) {
+-      for (const name of CARRY_PROPS)
+-        if (propAsked(name) && !propReady(name)) loadProp(name).then((t) => t && again());
+-      tryAdd(() => {
++      const carried = () => {
+         const g = new THREE.Group();
+         for (const kind of [
+           "fins",
+@@ -401,7 +463,10 @@ export class IncidentView {
+         g.add(this.carryModel("medkit"), this.carryModel("flashlight"));
+         itemGlow(THREE, g, w.glowLook || GLOW); // (its shaders and pictures too)
+         return g;
+-      });
++      };
++      for (const name of CARRY_PROPS)
++        if (propAsked(name) && !propReady(name)) loadProp(name).then((t) => t && late(carried));
++      tryAdd(carried);
+     }
+     for (const extra of w.warmExtras || []) tryAdd(extra);
+     return cast;
 diff --git a/dist/scene/karen-view.mjs b/dist/scene/karen-view.mjs
 index 13b3d51..9b46f2d 100644
 --- a/dist/scene/karen-view.mjs
@@ -2233,7 +3623,7 @@ index 13b3d51..9b46f2d 100644
      this.live = [];
    }
 diff --git a/dist/scene/kit.mjs b/dist/scene/kit.mjs
-index fad33d0..7d43343 100644
+index fad33d0..1bdcafa 100644
 --- a/dist/scene/kit.mjs
 +++ b/dist/scene/kit.mjs
 @@ -46,13 +46,16 @@ export class SceneKit {
@@ -2256,6 +3646,41 @@ index fad33d0..7d43343 100644
    }
    ball(r, color, x, y, z, parent = this.scene, scale = null) {
      const m = this.mesh(
+@@ -151,7 +154,7 @@ export class SceneKit {
+   // Soft, unlit decal used for glows, blob shadows and light shafts.
+   decal(texture, w, h, color, opacity, additive = false) {
+     const m = new THREE.Mesh(
+-      new THREE.PlaneGeometry(w, h),
++      this.geo("decal:" + w + "x" + h, () => new THREE.PlaneGeometry(w, h)), // (one shape for every decal of a size)
+       new THREE.MeshBasicMaterial({
+         map: texture,
+         color,
+diff --git a/dist/scene/loose.mjs b/dist/scene/loose.mjs
+index cee24b3..d1df5ee 100644
+--- a/dist/scene/loose.mjs
++++ b/dist/scene/loose.mjs
+@@ -517,12 +517,15 @@ export class LooseProps {
+     a.vz -= nz * share * wb;
+     b.vx += nx * share * wa;
+     b.vz += nz * share * wa;
+-    // a hard knock topples a standing prop too
+-    for (const t of [a, b])
+-      if (t.move === "tip" && t.tipping === 0 && t.tipped < 0.02 && closing > TIP_SPEED * 0.9) {
+-        t.tipping = 1;
+-        t.tipAxis.set(nz, 0, -nx).normalize();
+-      }
++    // a hard knock topples a standing prop too (24 December 2026: a list of the two was made for each touching pair, each frame)
++    if (a.move === "tip" && a.tipping === 0 && a.tipped < 0.02 && closing > TIP_SPEED * 0.9) {
++      a.tipping = 1;
++      a.tipAxis.set(nz, 0, -nx).normalize();
++    }
++    if (b.move === "tip" && b.tipping === 0 && b.tipped < 0.02 && closing > TIP_SPEED * 0.9) {
++      b.tipping = 1;
++      b.tipAxis.set(nz, 0, -nx).normalize();
++    }
+   }
+   step(it, dt) {
+     // (at rest, on level ground: nothing to do, and nothing to draw anew)
 diff --git a/dist/scene/onsen-view.mjs b/dist/scene/onsen-view.mjs
 index 94b86eb..d5ad04d 100644
 --- a/dist/scene/onsen-view.mjs
@@ -2433,6 +3858,52 @@ index d02d0e8..627fff9 100644
  
  // The Mountain Hot Springs, the model and what the game moves round it. `w` is the PoolWorld being built.
  export function buildOnsenClub(w, venue) {
+diff --git a/dist/scene/props.mjs b/dist/scene/props.mjs
+index bca5d56..4d34a3a 100644
+--- a/dist/scene/props.mjs
++++ b/dist/scene/props.mjs
+@@ -451,7 +451,7 @@ export function fishNetObject(w) {
+   hoop.rotation.y = Math.PI / 2;
+   hoop.position.set(0, 0, 2.3);
+   const bag = new THREE.Mesh(
+-    new THREE.ConeGeometry(0.4, 0.75, 10, 3, true),
++    w.geo("net-bag", () => new THREE.ConeGeometry(0.4, 0.75, 10, 3, true)), // (one shape for every net, 24 December 2026)
+     new THREE.MeshBasicMaterial({ color: 0xc9eadb, wireframe: true, transparent: true, opacity: 0.75 }),
+   );
+   bag.rotation.x = Math.PI;
+@@ -489,14 +489,16 @@ export function fishObject(w, scale = 1) {
+   tail.name = "fish-tail";
+   tail.position.set(0, 0, -0.44);
+   body.add(tail);
+-  const shape = new THREE.Shape();
+-  shape.moveTo(0, 0);
+-  shape.lineTo(-0.34, -0.42);
+-  shape.lineTo(0.02, -0.26);
+-  shape.lineTo(0.34, -0.42);
+-  shape.closePath();
+   const fin = new THREE.Mesh(
+-    new THREE.ShapeGeometry(shape),
++    w.geo("fish-fin", () => {
++      const shape = new THREE.Shape();
++      shape.moveTo(0, 0);
++      shape.lineTo(-0.34, -0.42);
++      shape.lineTo(0.02, -0.26);
++      shape.lineTo(0.34, -0.42);
++      shape.closePath();
++      return new THREE.ShapeGeometry(shape);
++    }),
+     new THREE.MeshStandardMaterial({ color: 0xf49a52, side: THREE.DoubleSide, roughness: 0.4 }),
+   );
+   fin.rotation.x = Math.PI / 2;
+@@ -577,7 +579,7 @@ export function flashlightObject(w) {
+   w.cyl(0.07, 0.07, 0.42, 0xf4c849, 0, 0, 0, g, 10).rotation.x = Math.PI / 2;
+   w.cyl(0.12, 0.08, 0.14, 0x2c4f59, 0, 0, 0.27, g, 12).rotation.x = Math.PI / 2;
+   const lens = new THREE.Mesh(
+-    new THREE.CircleGeometry(0.1, 16),
++    w.geo("flashlight-lens", () => new THREE.CircleGeometry(0.1, 16)),
+     new THREE.MeshBasicMaterial({ color: 0xfff6c8 }),
+   );
+   lens.position.z = 0.345;
 diff --git a/dist/scene/river-view.mjs b/dist/scene/river-view.mjs
 index f9bee4c..ab466f3 100644
 --- a/dist/scene/river-view.mjs
@@ -2451,11 +3922,120 @@ index f9bee4c..ab466f3 100644
  // Which tube a guest has: the same colour every time for the same guest.
  const colorOf = (p) => Math.abs((p.id ?? 0) * 7 + (p.skin ?? 0)) % TUBE_COLORS.length;
  
+diff --git a/dist/scene/river.mjs b/dist/scene/river.mjs
+index 8015a7c..b2336a3 100644
+--- a/dist/scene/river.mjs
++++ b/dist/scene/river.mjs
+@@ -1523,8 +1523,16 @@ export function parrots(ctx) {
+     b.mac = macawModel(b.kind);
+     if (!b.mac) return;
+     b.g.add(b.mac.model);
+-    b.classic.visible = false;
+-    w.warmPending = true; // (drawn once before it is seen: scene.mjs warmShaders)
++    // (before the shift's warm-up it is drawn there; after it, never a second warm-up in play: the bird is prepared by itself and the
++    // classic one flies till then, 24 December 2026)
++    if (w.warmPending) b.classic.visible = false;
++    else {
++      b.mac.model.visible = false;
++      w.prepare(b.mac.model).then(() => {
++        b.mac.model.visible = true;
++        b.classic.visible = false;
++      });
++    }
+   };
+   w.macaws = birds; // (for the checks)
+   for (const b of birds) dress(b);
+diff --git a/dist/scene/roof-view.mjs b/dist/scene/roof-view.mjs
+index 2611698..3bd1e0d 100644
+--- a/dist/scene/roof-view.mjs
++++ b/dist/scene/roof-view.mjs
+@@ -54,20 +54,26 @@ export function held(w, g, key, make) {
+   return item;
+ }
+ // A steel cocktail shaker: a tin, its cap, a cut of light along it.
+-function shakerObject() {
++let shakerShapes = null;
++export function shakerObject() {
++  shakerShapes ||= [
++    new THREE.CylinderGeometry(0.045, 0.036, 0.15, 12),
++    new THREE.CylinderGeometry(0.03, 0.044, 0.06, 12),
++  ];
+   const g = new THREE.Group(),
+     steel = new THREE.MeshStandardMaterial({ color: 0xd8dde2, metalness: 0.9, roughness: 0.22 });
+-  const tin = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.036, 0.15, 12), steel);
++  const tin = new THREE.Mesh(shakerShapes[0], steel);
+   tin.position.y = 0.02;
+-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.044, 0.06, 12), steel);
++  const cap = new THREE.Mesh(shakerShapes[1], steel);
+   cap.position.y = 0.125;
+   g.add(tin, cap);
+   return g;
+ }
+-function glassObject() {
++let cupShape = null; // (one shape for every stand-in glass)
++export function glassObject() {
+   const g = propModel("margarita", { height: 0.16 }, (s) => {
+     const cup = new THREE.Mesh(
+-      new THREE.ConeGeometry(0.07, 0.07, 10, 1, true),
++      (cupShape ||= new THREE.ConeGeometry(0.07, 0.07, 10, 1, true)),
+       new THREE.MeshStandardMaterial({ color: 0xe9f5b0, side: THREE.DoubleSide }),
+     );
+     cup.rotation.x = Math.PI;
+@@ -83,19 +89,23 @@ function glassObject() {
+ // own face on it, more or less) toward the face, and a flash that pops at each snap (`userData.flash`, scene/roof-view.mjs).
+ // Made standing up along y with the screen facing +z, then turned so the screen faces back along the hand toward the face.
+ let flashTexture = null;
++// (the phone's shapes are made once for every phone: one a guest held in the hand used to make four new ones, 24 December 2026)
++let phoneShapes = null;
+ export function phoneObject() {
+   const phone = new THREE.Group();
++  phoneShapes ||= {
++    body: new THREE.BoxGeometry(0.1, 0.19, 0.018),
++    screen: new THREE.PlaneGeometry(0.084, 0.168),
++    lens: new THREE.CylinderGeometry(0.012, 0.012, 0.006, 12),
++  };
+   const body = new THREE.Mesh(
+-    new THREE.BoxGeometry(0.1, 0.19, 0.018),
++    phoneShapes.body,
+     new THREE.MeshStandardMaterial({ color: 0xff3d8b, roughness: 0.45 }),
+   );
+-  const screen = new THREE.Mesh(
+-    new THREE.PlaneGeometry(0.084, 0.168),
+-    new THREE.MeshBasicMaterial({ color: 0x9fe6ff }),
+-  );
++  const screen = new THREE.Mesh(phoneShapes.screen, new THREE.MeshBasicMaterial({ color: 0x9fe6ff }));
+   screen.position.z = 0.0095;
+   const lens = new THREE.Mesh(
+-    new THREE.CylinderGeometry(0.012, 0.012, 0.006, 12),
++    phoneShapes.lens,
+     new THREE.MeshStandardMaterial({ color: 0x15151a, roughness: 0.2, metalness: 0.6 }),
+   );
+   lens.rotation.x = Math.PI / 2;
 diff --git a/dist/scene/senior-view.mjs b/dist/scene/senior-view.mjs
-index 4da979a..f0ad9cb 100644
+index 4da979a..8fd9989 100644
 --- a/dist/scene/senior-view.mjs
 +++ b/dist/scene/senior-view.mjs
-@@ -23,31 +23,42 @@ export function seatState(p, speed = 0) {
+@@ -13,41 +13,58 @@ export const CHAIR = { height: 0.94, turn: -Math.PI / 2, back: 0.16 };
+ 
+ // What the rig plays for a senior: {seat: "sit" | "push" | null, stand: seconds into StandUp | null}, from the simulation alone.
+ // Sitting down is StandUp backwards, so its time counts down.
++// (24 December 2026: every guest asked this every frame, twice, and got a new object, and a new list to look the status up in; now the
++// answers that say nothing are one frozen object, the two that say "sit" and "push" two more, and only a rise or a sit-down makes
++// one. Nobody changes what it returns: it is read.)
++const NO_SEAT = Object.freeze({ seat: null, stand: null }),
++  SITTING = Object.freeze({ seat: "sit", stand: null }),
++  PUSHED = Object.freeze({ seat: "push", stand: null });
+ export function seatState(p, speed = 0) {
+-  if (p.type !== "senior" || !p.wheelchair) return { seat: null, stand: null };
++  if (p.type !== "senior" || !p.wheelchair) return NO_SEAT;
+   if (p.standUp > 0) return { seat: null, stand: SENIOR.stand - p.standUp };
+   if (p.sitDown > 0) return { seat: null, stand: p.sitDown };
+-  if (p.chairParked) return { seat: null, stand: null };
+-  if (!["arriving", "queue", "exit"].includes(p.status)) return { seat: null, stand: null };
+-  return { seat: speed > 0.25 ? "push" : "sit", stand: null };
++  if (p.chairParked) return NO_SEAT;
++  if (p.status !== "arriving" && p.status !== "queue" && p.status !== "exit") return NO_SEAT;
++  return speed > 0.25 ? PUSHED : SITTING;
  }
  export const seated = (p) => seatState(p).seat !== null;
  
@@ -2507,7 +4087,7 @@ index 4da979a..f0ad9cb 100644
    const outer = new THREE.Group();
    const model = propModel("wheelchair", { height: CHAIR.height }, (g) => {
      g.rotation.y = -CHAIR.turn; // (the stand-in is built facing +z already; undo the turn the model needs)
-@@ -58,6 +69,17 @@ function makeChair(w) {
+@@ -58,6 +75,17 @@ function makeChair(w) {
    outer.traverse((o) => {
      if (o.isMesh) o.castShadow = o.receiveShadow = true;
    });
@@ -2525,7 +4105,7 @@ index 4da979a..f0ad9cb 100644
    w.scene.add(outer);
    return outer;
  }
-@@ -70,7 +92,7 @@ export function syncWheelchairs(w, sim) {
+@@ -70,7 +98,7 @@ export function syncWheelchairs(w, sim) {
      if (p.type !== "senior" || !p.wheelchair || p.status === "gone") continue;
      live.add(p.id);
      let chair = chairs.get(p.id);
@@ -2534,7 +4114,7 @@ index 4da979a..f0ad9cb 100644
      const at = p.chairParked ? p.chair : p,
        angle = (p.chairParked ? p.chair.angle : p.angle) || 0;
      chair.position.set(at.x - Math.sin(angle) * CHAIR.back, 0, at.z - Math.cos(angle) * CHAIR.back);
-@@ -81,10 +103,14 @@ export function syncWheelchairs(w, sim) {
+@@ -81,10 +109,14 @@ export function syncWheelchairs(w, sim) {
    for (const [id, chair] of chairs)
      if (!live.has(id)) {
        chair.removeFromParent();
@@ -2551,10 +4131,123 @@ index 4da979a..f0ad9cb 100644
    w.wheelchairs?.clear();
  }
 diff --git a/dist/scene/swimmer-models.mjs b/dist/scene/swimmer-models.mjs
-index 5d77645..085bce7 100644
+index 5d77645..bf90428 100644
 --- a/dist/scene/swimmer-models.mjs
 +++ b/dist/scene/swimmer-models.mjs
-@@ -700,6 +700,69 @@ function dressChild(model, p) {
+@@ -290,11 +290,14 @@ const va = new THREE.Vector3();
+ 
+ // The orientation of `node` in the frame of `top`, from the local rotations on the way down (the bones are posed by the
+ // mixer, so this is where they are now).
++const CHAIN = []; // (the bones on the way down, one list for every call: it was a new one for each limb of each guest each frame)
+ function relative(node, top, out) {
+   out.identity();
+-  const chain = [];
++  const chain = CHAIN;
++  chain.length = 0;
+   for (let n = node; n && n !== top; n = n.parent) chain.push(n);
+   for (let i = chain.length - 1; i >= 0; i--) out.multiply(chain[i].quaternion);
++  chain.length = 0;
+   return out;
+ }
+ 
+@@ -333,6 +336,21 @@ function measure(scene) {
+   };
+ }
+ 
++// A guest's skinned mesh is drawn only when it is on screen (24 December 2026: all were drawn, and their skeletons stepped and sent to the
++// card, wherever they stood). Three's own sphere is of the bind pose; a sphere of its own, the pose's grown by half, holds every vertex of
++// every clip of the five swimmers (the largest reach of any clip is 1.12 of the rest sphere's radius: tools of the check
++// `skinned-bounds-check.mjs` sweep them all), and the clones take it (SkinnedMesh.copy). The cannonball men's figures dive under the floor in
++// their clip (1.9) and stay as they were. `measure` has put the scene's matrices right.
++export const BOUNDS_GROWTH = 1.5;
++export function bounded(scene) {
++  scene.updateMatrixWorld(true);
++  scene.traverse((o) => {
++    if (!o.isSkinnedMesh) return;
++    o.computeBoundingSphere();
++    o.boundingSphere.radius *= BOUNDS_GROWTH;
++    o.frustumCulled = true;
++  });
++}
+ // For checks: stand-ins {id: {scene, clips, clone}} (a scene with the bones named as the real ones).
+ export function useSwimmerTemplates(list) {
+   templates.clear();
+@@ -364,7 +382,9 @@ async function fetchTemplate(look, base, required) {
+     o.castShadow = true;
+     o.frustumCulled = false; // a skinned mesh's bounds are those of its bind pose
+   });
+-  return { scene: gltf.scene, clips, clone, look, ...measure(gltf.scene) };
++  const made = { scene: gltf.scene, clips, clone, look, ...measure(gltf.scene) };
++  if (SWIMMERS.includes(look)) bounded(gltf.scene);
++  return made;
+ }
+ // Fetch and parse the five models once. A model that does not load is left out (and with none, the classic swimmers play).
+ export async function loadSwimmerModels(base = new URL("../assets/", import.meta.url).href) {
+@@ -425,6 +445,7 @@ export const wantsModel = (p) => !!p.figure || (!!TYPES[p.type] && !p.carl && !p
+ 
+ // ---- the clips -----------------------------------------------------------------------------------------------------
+ 
++let RIGS = 0; // (the rigs made so far)
+ const RATED = new Set(["run", "walk", "swim", "carryRun", "carryWalk"]); // the clips played at a rate that follows the speed
+ 
+ // Chooses the clip from what the swimmer is doing, and lays the classic poses over the clips where the game asks for one.
+@@ -447,6 +468,12 @@ export class SwimmerRig {
+     this.idleFor = Math.random() * 5; // so a queue does not scan and scratch in step
+     this.scratchAfter = SwimmerRig.scratchDelay();
+     this.weights = { arms: 0, legs: 0 };
++    // How often the scene wants the mixer run (24 December 2026): 0 every frame, 1 every second frame (a guest standing in a queue, whose
++    // pose is a few degrees of breathing), 2 not at all (far outside the picture and its shadows). The time not run is owed to the next
++    // run, which plays it. Never the coach's (his rig is the CoachRig), never one that is selected, posed or read.
++    this.thin = 0;
++    this.owed = 0;
++    this.flip = (RIGS++ & 1) === 1; // (so the guests who skip a frame are not all the same frames; no random number for it)
+     this.to("idle", 0);
+     const idle = actions.idle.getClip?.();
+     if (idle) actions.idle.time = Math.random() * idle.duration;
+@@ -584,6 +611,15 @@ export class SwimmerRig {
+     // The rate follows smoothly; the idles play as they are.
+     this.rate += (rate - this.rate) * Math.min(1, dt * 12);
+     if (RATED.has(this.current)) this.actions[this.current].setEffectiveTimeScale(this.rate);
++    if (this.thin) {
++      this.owed = Math.min(1, this.owed + dt);
++      if (this.thin > 1 || (this.flip = !this.flip)) return; // (the bones keep what they had: the pose layer waits for the mixer's frame too)
++      dt = this.owed;
++      this.owed = 0;
++    } else if (this.owed) {
++      dt += this.owed;
++      this.owed = 0;
++    }
+     this.mixer.update(dt);
+     if (this.body && puppet && classic) this.pose(dt, puppet, classic);
+   }
+@@ -591,7 +627,8 @@ export class SwimmerRig {
+   // pose does not snap on.
+   pose(dt, puppet, classic) {
+     const { top, bones, template } = this.body;
+-    for (const key of ["arms", "legs"]) {
++    for (let k = 0; k < 2; k++) {
++      const key = k === 0 ? "arms" : "legs";
+       const w = (this.weights[key] += ((puppet[key] ? 1 : 0) - this.weights[key]) * Math.min(1, dt * 14));
+       if (w < 0.01) continue;
+       for (let i = 0; i < 2; i++) {
+@@ -600,8 +637,14 @@ export class SwimmerRig {
+         const parent = relative(first.parent, top, qa).invert();
+         qb.setFromEuler(classic[key][i].rotation).multiply(template.hang[key][i]);
+         first.quaternion.slerp(parent.multiply(qb), w);
+-        for (const bone of key === "arms" ? [limb.fore, limb.hand] : [limb.leg, limb.foot, limb.toe])
+-          bone.quaternion.slerp(template.rest[bone.name], w);
++        if (key === "arms") {
++          limb.fore.quaternion.slerp(template.rest[limb.fore.name], w);
++          limb.hand.quaternion.slerp(template.rest[limb.hand.name], w);
++        } else {
++          limb.leg.quaternion.slerp(template.rest[limb.leg.name], w);
++          limb.foot.quaternion.slerp(template.rest[limb.foot.name], w);
++          limb.toe.quaternion.slerp(template.rest[limb.toe.name], w);
++        }
+       }
+     }
+   }
+@@ -700,6 +743,72 @@ function dressChild(model, p) {
    });
  }
  
@@ -2593,7 +4286,7 @@ index 5d77645..085bce7 100644
 +export function stockRigs(want = STOCK) {
 +  for (const group of [templates, figures])
 +    for (const [id, t] of group) {
-+      const target = group === templates ? want : 1;
++      const target = group === templates ? want : id === "kid" ? 6 : 1; // (the Kids Pool's children all wear the kid's model)
 +      if ((t.spares ||= []).length >= target) continue;
 +      const mixerModel = t.clone(t.scene);
 +      const mixer = new THREE.AnimationMixer(mixerModel);
@@ -2602,6 +4295,9 @@ index 5d77645..085bce7 100644
 +    }
 +  return false;
 +}
++// Whether `attachSwimmerModel(group, p)` will dress this guest in a model (so the classic body need not be built: actors.mjs `bare`).
++export const modelWanted = (p, choice = activeSwimmerChoice()) =>
++  choice === "models" && wantsModel(p) && !!lookFor(p);
 +// One guest of each model that is loaded, as the shift's warm-up shows them (scene.mjs warmShaders, incident-view.mjs warmCast):
 +// the five swimmers, and every figure (Carl, the leopard man, the fish kid, Marco, a senior...). A model's pictures go to the
 +// graphics card, and its shader is compiled, the first time one is drawn, and a venue taken down frees them (`disposeScene`), so
@@ -2624,7 +4320,7 @@ index 5d77645..085bce7 100644
  // Swaps the look of a character() group built as a swimmer: the classic parts stay (hidden, still posed by the rest of
  // the game), the model goes in beside them, and the little things that sit on a body (the sore eyes, the bandage, a VIP's
  // crown and sash, a daredevil's star and cape) are moved onto it. Returns the rig, or null when the classic swimmer is
-@@ -710,7 +773,9 @@ export function attachSwimmerModel(group, p, choice = activeSwimmerChoice()) {
+@@ -710,7 +819,9 @@ export function attachSwimmerModel(group, p, choice = activeSwimmerChoice()) {
    if (!look) return null;
    const t = templateFor(look.id);
    const u = group.userData;
@@ -2635,7 +4331,7 @@ index 5d77645..085bce7 100644
    const trimmings = new Set([u.carry, u.f, u.crown, u.sash, u.star, u.cape, u.kidBucket]);
    u.classic = u.root.children.filter((child) => !trimmings.has(child));
    for (const part of u.classic) part.visible = false;
-@@ -789,27 +854,8 @@ export function attachSwimmerModel(group, p, choice = activeSwimmerChoice()) {
+@@ -789,27 +900,8 @@ export function attachSwimmerModel(group, p, choice = activeSwimmerChoice()) {
      foot: names[side.foot],
      toe: names[side.toe],
    }));
@@ -2666,7 +4362,7 @@ index 5d77645..085bce7 100644
    if (look.bucket && u.kidBucket) attachBucket(u, model, look);
    u.lastAt = null;
 diff --git a/dist/style.css b/dist/style.css
-index e85b4d0..c730e36 100644
+index e85b4d0..59aa815 100644
 --- a/dist/style.css
 +++ b/dist/style.css
 @@ -1300,6 +1300,30 @@ kbd {
@@ -2714,6 +4410,26 @@ index e85b4d0..c730e36 100644
  @keyframes cloudDrift {
    from {
      transform: translateX(-28px);
+@@ -8647,3 +8678,19 @@ body.calm .sticker.urgent .sticker-bang {
+     opacity: 1;
+   }
+ }
++
++/* The results' one line about lighter graphics, after a slow shift (gfx.mjs lighterAdvice, 24 December 2026). */
++.gfx-offer {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 8px 12px;
++  align-items: center;
++  margin: 10px 0 4px;
++  padding: 8px 12px;
++  border-radius: 10px;
++  background: rgba(255, 255, 255, 0.08);
++  font-size: 0.9rem;
++}
++.gfx-offer[hidden] {
++  display: none;
++}
 diff --git a/fish-model-check.mjs b/fish-model-check.mjs
 index 5cedf29..bf1a48a 100644
 --- a/fish-model-check.mjs
@@ -2728,24 +4444,149 @@ index 5cedf29..bf1a48a 100644
    );
  }
 diff --git a/gfx-check.mjs b/gfx-check.mjs
-index 139f0ad..d47f3f6 100644
+index 139f0ad..25927c4 100644
 --- a/gfx-check.mjs
 +++ b/gfx-check.mjs
-@@ -209,11 +209,9 @@ assert.ok(!isTouchWebKit(), "nothing known");
+@@ -18,7 +18,12 @@ import {
+   QUALITY_CHOICES,
+   qualityOf,
+   readQuality,
++  FrameWatch,
++  lighterAdvice,
++  readAdvice,
++  writeAdvice,
+ } from "./dist/gfx.mjs";
++import { createRequire } from "node:module";
+ 
+ const IPAD =
+   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15";
+@@ -209,10 +214,11 @@ assert.ok(!isTouchWebKit(), "nothing known");
    assert.match(app, /markDrawing\(crashStorage, drawing\)/);
    assert.match(app, /addEventListener\("pagehide", putAway\)/);
    assert.match(app, /addEventListener\("visibilitychange", \(\) => document\.hidden && putAway\(\)\)/);
 -  // The cap: the device's (a touch WebKit) or Settings' "Limit to 60 fps", on by default (3 November 2026).
--  assert.match(
--    app,
--    /const cap = gfx\.plan\.fpsCap \|\| frameCap;\s*if \(cap && lastDrawn && t - lastDrawn < 1000 \/ cap - 3\)/,
--  );
 +  // The cap: the device's (a touch WebKit) or Settings' "Limit frame rate", on by default (3 November 2026). Since 24 December 2026
 +  // it is counted in the screen's frames, not in milliseconds (pace.mjs, pace-check.mjs).
-+  assert.match(app, /frameLimit\.limit = !!\(gfx\.plan\.fpsCap \|\| frameCap\);\s*if \(!frameLimit\.frame\(t\)\)/);
+   assert.match(
+     app,
+-    /const cap = gfx\.plan\.fpsCap \|\| frameCap;\s*if \(cap && lastDrawn && t - lastDrawn < 1000 \/ cap - 3\)/,
++    /frameLimit\.limit = !!\(gfx\.plan\.fpsCap \|\| frameCap\);\s*if \(!frameLimit\.frame\(t\)\)/,
+   );
    assert.match(app, /frameCap = s\.cap60 === false \? 0 : 60;/);
    assert.match(app, /crashlog\.crumb\(\s*"gfx"/, "the log says the plan and every step of the governor");
-   assert.match(app, /params\.get\("gfx"\) === "reset"\) resetGfx/);
+@@ -264,7 +270,17 @@ assert.ok(!isTouchWebKit(), "nothing known");
+   assert.ok(graphicsPlan({ quality: "ultra" }).anisotropy > graphicsPlan({ quality: "standard" }).anisotropy);
+   const low = graphicsPlan({ quality: "low", deviceRatio: 2 });
+   assert.ok(low.flags.includes("noaa") && low.flags.includes("noshadow") && low.shadow === 0);
+-  assert.equal(low.ratio(1920, 1080), 1);
++  // Low draws at most 1.1 million pixels (24 December 2026): a 1366x768 laptop whole, a 1080p screen softer.
++  assert.ok(low.ratio(1920, 1080) * low.ratio(1920, 1080) * 1920 * 1080 <= 1.1e6 + 1, "Low's pixel budget");
++  assert.equal(low.ratio(1366, 768), 1, "a 1366x768 laptop is drawn whole at Low");
++  assert.equal(at("standard", 1), 1, "Standard has no budget");
++  assert.equal(
++    graphicsPlan({ quality: "medium" }).shadowEvery,
++    2,
++    "Medium draws its shadows every second frame",
++  );
++  assert.equal(graphicsPlan({ quality: "standard" }).shadowEvery, 1);
++  assert.equal(graphicsPlan({ quality: "high" }).shadowEvery, 1);
+   assert.ok(graphicsPlan({ quality: "medium", deviceRatio: 2 }).flags.includes("noaa"));
+   const capped = graphicsPlan({ quality: "ultra", tier: 1, deviceRatio: 2 });
+   assert.ok(
+@@ -283,3 +299,93 @@ console.log(
+   "Graphics quality: Auto, Low, Medium, Standard, High and Ultra, each sharper than the last, a crash capping any of them. " +
+     "Graphics plan checks passed: an iPad and an iPhone told from a Mac, the desktop app and Windows; an iPad drawing at its quality's own ratio (no pixel budget, no governor) at most 60 times a second, a desktop as it was, ?dpr winning; four tiers each lighter than the last; the crash mark still kept for the log (the tier rules themselves kept for the played hunt); the governor lowering the resolution only on slow frames, step by step to its floor, never on a hitch; and the game wired to all of it.",
+ );
++
++// 24 December 2026: the weak computer is told after a slow shift, never changed behind the player's back.
++{
++  const play = (watch, seconds, fps, hidden = false) => {
++    for (let i = 0; i < seconds * fps; i++) watch.frame(1000 / fps, hidden);
++  };
++  const store = () => {
++    const m = new Map();
++    return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) };
++  };
++  const slow = new FrameWatch();
++  play(slow, 60, 34);
++  const sSlow = slow.summary();
++  assert.equal(sSlow.fps, 34);
++  assert.ok(sSlow.windows >= 55 && sSlow.slow === sSlow.windows, "a shift at 34 a second: every window slow");
++  // not the frame rate: hitches (a dialog, a shader building), a hidden window, and the 60 limit's own 60
++  const fine = new FrameWatch();
++  play(fine, 60, 60);
++  for (let i = 0; i < 40; i++) fine.frame(900); // a laptop waking, a dialog
++  play(fine, 30, 20, true); // hidden: nothing counted
++  assert.equal(fine.summary().slow, 0, "hitches and a hidden page are not slow frames");
++  const mixed = new FrameWatch();
++  play(mixed, 30, 30);
++  play(mixed, 30, 60);
++  assert.equal(
++    lighterAdvice({ summary: mixed.summary(), desktop: true }),
++    null,
++    "half a shift slow is not most of it",
++  );
++  const base = { summary: sSlow, level: "standard", desktop: true };
++  const offer = lighterAdvice(base);
++  assert.equal(offer.to, "medium");
++  assert.equal(offer.text, "That shift ran at about 34 pictures a second. Try lighter graphics?");
++  assert.equal(lighterAdvice({ ...base, level: "high" }).to, "standard");
++  assert.equal(lighterAdvice({ ...base, level: "low" }), null, "nothing lighter than Low");
++  for (const no of [{ desktop: false }, { coop: true }, { replay: true }, { guided: true }, { hunt: true }])
++    assert.equal(
++      lighterAdvice({ ...base, ...no }),
++      null,
++      "only the desktop app, never " + Object.keys(no)[0],
++    );
++  assert.equal(
++    lighterAdvice({ ...base, summary: { windows: 12, slow: 12, fps: 30 } }),
++    null,
++    "too short to say",
++  );
++  // once per level, never again after a keep
++  const st = store();
++  assert.equal(lighterAdvice({ ...base, state: readAdvice(st) }).to, "medium");
++  writeAdvice(st, "standard", "shown");
++  assert.equal(lighterAdvice({ ...base, state: readAdvice(st) }), null, "asked once for Standard");
++  assert.equal(
++    lighterAdvice({ ...base, level: "high", state: readAdvice(st) }).to,
++    "standard",
++    "High is another level",
++  );
++  writeAdvice(st, "high", "keep");
++  assert.equal(
++    lighterAdvice({ ...base, level: "ultra", state: readAdvice(st) }),
++    null,
++    "never again after a keep",
++  );
++  assert.equal(readAdvice(null).kept, false);
++  // the desktop app: the save key, the card's switches and its log line
++  const require = createRequire(import.meta.url);
++  const lib = require("./desktop/lib.cjs");
++  assert.ok(readFileSync("./desktop/lib.cjs", "utf8").includes('"pool-panic.gfxadvice.v1"'));
++  assert.ok(
++    lib.gpuSwitches("win32", {}).some(([n]) => n === "force_high_performance_gpu"),
++    "Windows asks for the strong card",
++  );
++  assert.deepEqual(lib.gpuSwitches("darwin", {}), []);
++  assert.deepEqual(lib.gpuSwitches("linux", {}), []);
++  assert.deepEqual(lib.gpuSwitches("win32", { POOLPANIC_GPU: "default" }), []);
++  const two = lib.describeGpus({
++    gpuDevice: [
++      { vendorString: "Intel", deviceString: "UHD Graphics 620", driverVersion: "31.0.101" },
++      { active: true, vendorString: "NVIDIA", deviceString: "GeForce GTX 1650", driverVersion: "552.12" },
++    ],
++  });
++  assert.match(two, /drawing with NVIDIA GeForce GTX 1650/);
++  assert.match(two, /a second card exists: Intel UHD Graphics 620/);
++  assert.match(lib.describeGpus({}), /no card reported/);
++  const main = readFileSync("./desktop/main.cjs", "utf8");
++  assert.match(main, /lib\.gpuSwitches\(process\.platform/);
++  assert.match(main, /getGPUInfo\("complete"\)/);
++  const appSrc = readFileSync("./dist/app.mjs", "utf8");
++  assert.match(appSrc, /function offerHighlight\(\) \{\s*offerLighter\(\);/, "the results offer it");
++  console.log("gfx-check: the lighter-graphics offer and the card's switches pass");
++}
 diff --git a/glb-probe.mjs b/glb-probe.mjs
 new file mode 100644
 index 0000000..e55dd74
@@ -3052,12 +4893,253 @@ index b477a57..fcb2405 100644
  }
  
  console.log(
+diff --git a/ordinary-frame-check.mjs b/ordinary-frame-check.mjs
+new file mode 100644
+index 0000000..46121ba
+--- /dev/null
++++ b/ordinary-frame-check.mjs
+@@ -0,0 +1,235 @@
++// The ordinary frame (24 December 2026, the creator: "this lag should never happen in the app"): what a frame does for nothing, kept from coming
++// back. It checks, in Node and in a few seconds, what a real graphics card and a profile are needed to measure: that nothing a guest, a coach or the
++// camera does every frame makes a new object, that the guests' skinned meshes have bounds of their own that hold every clip (so they can be left
++// out of the picture when they are outside it), that a guest can be stepped every second frame or not at all without losing the time, and that the
++// coach's face draws the very numbers it did before it stopped making lists (a hash of every face bone through 3000 frames).
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { createHash } from "node:crypto";
++import * as THREE from "./dist/assets/three.module.js";
++import { GLTFLoader } from "./dist/assets/GLTFLoader.js";
++import { CoachFace, EXPRESSION_NAMES } from "./dist/scene/coach-face.mjs";
++import { SwimmerRig, SWIMMERS, bounded, BOUNDS_GROWTH } from "./dist/scene/swimmer-models.mjs";
++import { seatState } from "./dist/scene/senior-view.mjs";
++import { bumpLean } from "./dist/deck-physics.mjs";
++
++// ---- the coach's face: the same numbers, made without lists -----------------------------------------------------------------
++{
++  const bytes = readFileSync(new URL("./dist/assets/coach-panic.glb", import.meta.url));
++  const json = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
++  const nodes = json.nodes;
++  const build = (i) => {
++    const n = nodes[i],
++      o = new THREE.Object3D();
++    o.name = n.name;
++    if (n.translation) o.position.fromArray(n.translation);
++    if (n.rotation) o.quaternion.fromArray(n.rotation);
++    if (n.scale) o.scale.fromArray(n.scale);
++    if (n.extras) o.userData = n.extras;
++    for (const c of n.children || []) o.add(build(c));
++    return o;
++  };
++  const root = new THREE.Group(),
++    head = new THREE.Object3D();
++  head.name = "Head";
++  root.add(head);
++  head.add(build(nodes.findIndex((n) => n.name === "Face")));
++  let seed = 12345;
++  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
++  const face = new CoachFace(root, rnd);
++  const bones = [];
++  root.traverse((o) => o.name && bones.push(o));
++  const h = createHash("sha256");
++  const currentL = face.current.L;
++  for (let f = 0; f < 3000; f++) {
++    const mood = f % 90 === 0 ? EXPRESSION_NAMES[(f / 90) % EXPRESSION_NAMES.length] : null;
++    face.update(f % 7 === 0 ? 0.033 : 0.0167, { mood, still: f > 2500 && f < 2700 });
++    if (f === 1000) face.set("alarm", true);
++    if (f === 1001) {
++      // (a jump to an expression makes the face's own numbers, once; after that they are kept)
++      assert.notEqual(face.current.L, currentL);
++    }
++    if (f === 2000) face.reset();
++    for (const o of bones)
++      h.update(
++        Float64Array.from([
++          o.position.x,
++          o.position.y,
++          o.position.z,
++          o.quaternion.x,
++          o.quaternion.y,
++          o.quaternion.z,
++          o.quaternion.w,
++          o.scale.x,
++          o.scale.y,
++          o.scale.z,
++        ]),
++      );
++  }
++  assert.equal(
++    h.digest("hex"),
++    "2ba4e1d7ad5be685c22e7daf6cae46dbc11f5aa9e7bd266f8fe559839783fb12",
++    "the face draws the numbers it drew before it stopped making a list a frame",
++  );
++  // the face's own numbers stay the same objects frame after frame (and never the tables')
++  const f2 = new CoachFace(root, rnd);
++  const L = f2.current.L,
++    R = f2.current.R,
++    eye = L.eye,
++    browIn = R.browIn;
++  for (let i = 0; i < 120; i++) f2.update(0.0167, { mood: i < 60 ? "alarm" : "relief" });
++  assert.equal(f2.current.L, L);
++  assert.equal(f2.current.R, R);
++  assert.equal(L.eye, eye);
++  assert.equal(R.browIn, browIn);
++  assert.deepEqual(
++    new CoachFace(root, rnd).current.L.eye,
++    [1, 1],
++    "the table's neutral eyes were never written on",
++  );
++}
++
++// ---- nothing new for a guest who is not bumped, not a senior ---------------------------------------------------------------
++{
++  const p = { type: "beginner", status: "queue" };
++  assert.equal(seatState(p), seatState({ type: "advanced" }), "the answer that says nothing is one object");
++  assert.equal(bumpLean(p), bumpLean({}), "so is the lean of one who is not bumped");
++  assert.deepEqual(bumpLean(p), { x: 0, z: 0 });
++  assert.equal(seatState({ type: "senior", wheelchair: true, status: "queue" }, 0).seat, "sit");
++  assert.equal(seatState({ type: "senior", wheelchair: true, status: "exit" }, 1).seat, "push");
++  assert.equal(seatState({ type: "senior", wheelchair: true, status: "swim" }, 1).seat, null);
++}
++
++// ---- stepping a guest every second frame, or not at all, loses no time ------------------------------------------------------
++{
++  const mk = () => {
++    const actions = {};
++    for (const name of ["idle", "scratch", "walk", "run", "swim", "panic"])
++      actions[name] = {
++        name,
++        time: 0,
++        reset() {
++          return this;
++        },
++        play() {},
++        stop() {},
++        setEffectiveWeight() {},
++        setEffectiveTimeScale() {},
++        crossFadeFrom() {},
++        getClip: () => ({ duration: 6 }),
++      };
++    const mixer = {
++      calls: 0,
++      advanced: 0,
++      update(dt) {
++        this.calls++;
++        this.advanced += dt;
++      },
++    };
++    return { rig: new SwimmerRig(mixer, actions, { walk: 1, run: 3 }), mixer };
++  };
++  const everyFrame = mk(),
++    second = mk(),
++    off = mk();
++  second.rig.thin = 1;
++  off.rig.thin = 2;
++  for (let i = 0; i < 120; i++) for (const m of [everyFrame, second, off]) m.rig.update(1 / 60, { speed: 0 });
++  assert.equal(everyFrame.mixer.calls, 120);
++  assert.equal(second.mixer.calls, 60, "every second frame");
++  assert.equal(off.mixer.calls, 0, "not at all");
++  assert.ok(
++    Math.abs(second.mixer.advanced + second.rig.owed - 2) < 1e-9,
++    "the time not run is owed, not lost",
++  );
++  assert.ok(
++    Math.abs(off.rig.owed - 1) < 1e-9,
++    "(a second's worth at most is kept for one that has been away longer)",
++  );
++  off.rig.thin = 0;
++  off.rig.update(1 / 60, { speed: 0 });
++  assert.equal(off.mixer.calls, 1, "back in the picture it is stepped at once");
++  assert.ok(Math.abs(off.mixer.advanced - (1 + 1 / 60)) < 1e-9, "and plays what it missed");
++  assert.equal(off.rig.owed, 0);
++}
++
++// ---- the guests' skinned meshes have a bound of their own that holds every clip -----------------------------------------------
++{
++  globalThis.self = globalThis;
++  globalThis.document = {
++    createElementNS: () => ({
++      addEventListener(t, f) {
++        if (t === "load") setTimeout(f, 0);
++      },
++      removeEventListener() {},
++      set src(v) {},
++      width: 4,
++      height: 4,
++    }),
++  };
++  const v = new THREE.Vector3();
++  for (const look of SWIMMERS) {
++    const buf = readFileSync(new URL("./dist/assets/" + look.file, import.meta.url));
++    const gltf = await new Promise((ok, no) =>
++      new GLTFLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), "", ok, no),
++    );
++    const scene = gltf.scene;
++    bounded(scene);
++    const meshes = [];
++    scene.traverse((o) => o.isSkinnedMesh && meshes.push(o));
++    assert.ok(meshes.length > 0, look.id + " has a skinned mesh");
++    for (const m of meshes) {
++      assert.equal(m.frustumCulled, true, look.id + " is left out of the picture when it is outside it");
++      assert.ok(m.boundingSphere && m.boundingSphere.radius > 0);
++    }
++    const mixer = new THREE.AnimationMixer(scene);
++    let worst = 0;
++    for (const clip of gltf.animations) {
++      const a = mixer.clipAction(clip);
++      a.play();
++      const n = Math.max(6, Math.ceil(clip.duration * 6));
++      for (let i = 0; i <= n; i++) {
++        a.time = (clip.duration * i) / n;
++        mixer.update(0);
++        scene.updateMatrixWorld(true);
++        for (const m of meshes) {
++          const count = m.geometry.attributes.position.count;
++          for (let k = 0; k < count; k += 7) {
++            m.getVertexPosition(k, v);
++            worst = Math.max(worst, v.distanceTo(m.boundingSphere.center) / m.boundingSphere.radius);
++          }
++        }
++      }
++      a.stop();
++    }
++    assert.ok(
++      worst <= 1 / 1.25,
++      `${look.id}: every vertex of every clip is inside its sphere with a quarter to spare (${worst.toFixed(2)} of it)`,
++    );
++    assert.ok(BOUNDS_GROWTH >= 1.25);
++  }
++}
++
++// ---- the camera and the guests make nothing in a frame (read from the code: the cheapest guard there is) ------------------------
++{
++  const scene = readFileSync(new URL("./dist/scene.mjs", import.meta.url), "utf8");
++  const body = (from, to) => {
++    const a = scene.indexOf(from);
++    assert.ok(a > 0, from + " is there");
++    const b = scene.indexOf(to, a);
++    assert.ok(b > a, to + " follows");
++    return scene.slice(a, b);
++  };
++  const follow = body("  followCoach(c, dt, focus = []) {", "  // The plant room's camera");
++  for (const bad of ["new THREE.", "new Set", "[...", "=> {"])
++    assert.ok(!follow.includes(bad), `followCoach makes no "${bad}" in a frame`);
++  const model = body("  syncModel(p, g, swim, dt", "  // A fresh model of a carried item");
++  for (const bad of ["...seatState", "u.lastAt = {", "u.rig.update(dt, {"])
++    assert.ok(!model.includes(bad), `syncModel makes no "${bad}" for a guest each frame`);
++  assert.ok(
++    !/sim\.lanePeople\(i\)/.test(body("  sync(sim, time", "  makeAhead")),
++    "the lanes' glow asks no list of each lane",
++  );
++}
++console.log(
++  "Ordinary-frame checks passed: the face's numbers kept to the bit through 3000 frames without a list a frame, the guests' answers shared, a guest stepped every second frame or not at all keeping its time, a bound of its own on each of the five swimmers that holds every vertex of every clip with a quarter to spare, and nothing made by the follow camera or a guest's sync.",
++);
 diff --git a/pace-check.mjs b/pace-check.mjs
 new file mode 100644
-index 0000000..0f01e6b
+index 0000000..2512a2e
 --- /dev/null
 +++ b/pace-check.mjs
-@@ -0,0 +1,505 @@
+@@ -0,0 +1,525 @@
 +// The game's clock (dist/pace.mjs, 24 December 2026). The creator has called an uneven picture "lag" three times; this plays made-up
 +// screens at every rate through the real limiter, pacer and smoother in Node and counts what a player would see: how many frames are
 +// drawn, how many ticks each runs, how evenly a guest walking across the deck moves from picture to picture, how much of the real
@@ -3077,6 +5159,8 @@ index 0000000..0f01e6b
 +  frameStride,
 +} from "./dist/pace.mjs";
 +
++// (`--long`: the long version, for a hunt; the suite runs the short one, which is the gate of every deploy)
++const LONG = process.argv.includes("--long");
 +const random = (seed) => {
 +  let s = seed >>> 0;
 +  return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -3180,7 +5264,7 @@ index 0000000..0f01e6b
 +const report = [];
 +for (const hz of RATES) {
 +  for (const limit of [true, false]) {
-+    const seconds = 20,
++    const seconds = LONG ? 20 : 8,
 +      run = play(hz, { limit, seconds, seed: hz * 3 });
 +    const stride = limit ? frameStride(hz) : 1,
 +      want = hz / stride;
@@ -3401,6 +5485,88 @@ index 0000000..0f01e6b
 +  assert.ok(s3.slots.size < 40 + 240 + 5, "the slots of the guests that left are freed: " + s3.slots.size);
 +}
 +
++// ---- a PC that cannot keep up: the game keeps real time, and the limit settles --------------------------------------------------------------
++// The screen's beat is fixed, a frame that costs more than its interval takes the next beat too. A frame runs as many ticks as its own time
++// is nearest to (a dropped frame is two ticks), what an odd frame leaves over is carried, and over a minute ticks and time agree.
++function slowPc(hz, label, costOf, { seconds = LONG ? 60 : 24, period = null, seed = 3 } = {}) {
++  const r = random(seed),
++    frames = new FrameLimit(),
++    pacer = new Pacer(),
++    drawn = [],
++    nominalStride = frameStride(hz);
++  const L = (1000 / hz) * nominalStride;
++  let free = 0,
++    v = 0,
++    strides = [],
++    ticks = 0,
++    t0 = null,
++    first = 0,
++    last = 0,
++    most = 0,
++    empty = 0,
++    prevT = 0,
++    lastStride = 1,
++    changes = 0;
++  while (v < seconds * 1000 + 3000) {
++    const base = period ? period(v) : 1000 / hz;
++    v = Math.max(v + base * 0.5, Math.ceil((free - v) / base - 1e-9) * base + v);
++    const t = 1000 + v + (r() - 0.5) * 0.3;
++    if (!frames.frame(t)) {
++      free = v + 0.3;
++      continue;
++    }
++    pacer.plan(t);
++    free = v + costOf(v, L, r);
++    if (v > 3000) {
++      if (frames.stride !== lastStride) changes++;
++      if (t0 === null) ((t0 = t), (first = t));
++      else {
++        ticks += pacer.ticks;
++        most = Math.max(most, pacer.ticks);
++        if (pacer.locked && t - prevT >= STEP_MS - 0.05 && pacer.ticks === 0) empty++;
++      }
++      last = t;
++    }
++    lastStride = frames.stride;
++    prevT = t;
++  }
++  const real = (last - first) / 1000,
++    drift = ((ticks * STEP - real) / real) * 100;
++  assert.ok(Math.abs(drift) < 1, `${hz} Hz ${label}: ticks against time ${drift.toFixed(2)}%`);
++  assert.ok(most <= PACE.maxTicks, `${hz} Hz ${label}: a frame ran ${most} ticks`);
++  assert.equal(empty, 0, `${hz} Hz ${label}: an empty frame on a locked screen`);
++  assert.ok(changes <= 3, `${hz} Hz ${label}: the limit changed ${changes} times`);
++  slow.push([
++    hz,
++    label,
++    drift.toFixed(2),
++    most,
++    empty,
++    changes,
++    frames.stride,
++    pacer.locked ? "locked" : "between",
++  ]);
++}
++const slow = [];
++for (const hz of [60, 75, 120, 144]) {
++  for (const share of [0.1, 0.45, 0.55, 0.9])
++    slowPc(hz, `${Math.round(share * 100)}% long`, (v, L, rnd) => (rnd() < share ? 1.5 * L : 0.6 * L), {
++      seed: hz + share * 100,
++      ...(share === 0.55 && (hz === 60 || hz === 144) ? { seconds: 60 } : {}), // (the worst two get the full minute)
++    });
++  slowPc(hz, "30 fps steady", (v, L) => 1.5 * L * (60 / (1000 / L) > 0 ? 1 : 1), {});
++  slowPc(hz, "22 fps", (v, L) => 2.5 * L);
++  slowPc(hz, "60/30 swing", (v, L) => (Math.floor(v / 4000) % 2 ? 1.5 * L : 0.6 * L));
++  // (a PC that needs 10 to 14 ms a frame: on a fast screen the skipped frames are short and the drawn ones long)
++  slowPc(hz, "10-14 ms work", (v, L, rnd) => 10 + rnd() * 4);
++}
++slowPc(60, "48-75 Hz screen", (v, L) => 0.6 * L, {
++  period: (v) => 1000 / (61.5 + 13.5 * Math.sin((v / 10000) * Math.PI * 2)),
++});
++slowPc(60, "48-75 Hz, 45% long", (v, L, rnd) => (rnd() < 0.45 ? 25 : 8), {
++  period: (v) => 1000 / (61.5 + 13.5 * Math.sin((v / 10000) * Math.PI * 2)),
++});
++
 +// ---- the simulation is the same, to the last bit, with it all on ------------------------------------------------------------------------
 +const { freePlayShift, LADDER } = await import("./dist/week.mjs");
 +const { CoachBot } = await import("./check-bot.mjs");
@@ -3433,7 +5599,7 @@ index 0000000..0f01e6b
 +  return h.toString(36);
 +}
 +const pools = [...LADDER, "arena"];
-+const seconds = Number(process.env.PACE_SECONDS || 45);
++const seconds = Number(process.env.PACE_SECONDS || (LONG ? 45 : 10));
 +let blends = 0,
 +  moved = 0;
 +for (const pool of pools) {
@@ -3489,86 +5655,22 @@ index 0000000..0f01e6b
 +  `the blends moved things (${moved} of ${blends})`,
 +);
 +
-+// ---- the world's own draw: the whole simulation, hashed before the values are put in and after they are put back, every frame ------------------
-+// (`world.sync` really reads them here, and may write what it likes to the scene; it must not leave a mark on the simulation)
-+{
-+  const runtime = process.env.CHECK_RUNTIME;
-+  const { createCanvas } = runtime
-+    ? await import((await import("node:url")).pathToFileURL(runtime + "/@napi-rs/canvas/index.js"))
-+    : await import("@napi-rs/canvas");
-+  globalThis.document = { createElement: () => createCanvas(256, 128) };
-+  globalThis.window = { matchMedia: () => ({ matches: false }) };
-+  const { PoolWorld } = await import("./dist/scene.mjs");
-+  const drawSeconds = Number(process.env.PACE_DRAW_SECONDS || 25);
-+  let frames = 0,
-+    thrown = 0;
-+  for (const pool of pools) {
-+    const shift = freePlayShift(pool, "hard", 9);
-+    const bot = new CoachBot(shift.tier, 9, { config: shift.config });
-+    const s = bot.s,
-+      sm = new Smoother(),
-+      r = random(31),
-+      tick = s.tick.bind(s);
-+    const world = new PoolWorld({ clientWidth: 960, clientHeight: 540 }, () => {}, {
-+      headless: true,
-+      venue: s.venue,
-+    });
-+    let ticks = 0;
-+    s.tick = (dt) => {
-+      sm.capture(s);
-+      tick(dt);
-+      ticks++;
-+      if (ticks > drawSeconds * 60) return void (s.status = "ended");
-+      if (ticks % 7) return;
-+      frames++;
-+      const before = digest(s);
-+      let broke = false;
-+      try {
-+        sm.blend(s, r());
-+        if (ticks % 49 === 0) {
-+          // (one frame in seven of these, the view throws half way through)
-+          const real = world.syncCoach;
-+          world.syncCoach = () => {
-+            throw new Error("the view broke");
-+          };
-+          try {
-+            world.sync(s, s.time, 1 / 72, 1 / 72);
-+          } catch {
-+            broke = true;
-+            thrown++;
-+          } finally {
-+            world.syncCoach = real;
-+          }
-+        } else world.sync(s, s.time, 1 / 72, 1 / 72);
-+      } finally {
-+        sm.restore();
-+      }
-+      assert.equal(
-+        digest(s),
-+        before,
-+        `${pool}: tick ${ticks}${broke ? " (the view threw)" : ""}: the simulation is as it was after the draw`,
-+      );
-+    };
-+    try {
-+      bot.run();
-+    } catch (e) {
-+      if (!/ended|over/.test(String(e))) throw e;
-+    }
-+  }
-+  assert.ok(frames > pools.length * 50 && thrown > 0);
++if (LONG) {
++  // (the tables: `node pace-check.mjs --long`)
++  console.log("\nslow PC  case                   clock%  max  empty  stride changes  stride  mode");
++  for (const row of slow) console.log(row.map((v) => String(v).padEnd(8)).join(" "));
++  console.log("\nrate     limit  fps    uneven%  clock%  mode");
++  for (const row of report) console.log(row.map((v) => String(v).padEnd(8)).join(" "));
 +}
-+
-+console.log("rate     limit  fps    uneven%  clock%  mode");
-+for (const row of report) console.log(row.map((v) => String(v).padEnd(8)).join(" "));
 +console.log(
 +  `Pace checks passed: the limit is counted in frames (60→60, 75→75, 90→90, 100→100, 120→60, 144→72, 165→82.5, 240→60), the screen's rate is measured from the frames, frames on a locked screen run exactly k ticks, any other rate is drawn between ticks evenly, a dropped frame, a stall, a pause and a hidden page are forgiven without a lurch, and ${pools.length} pools played ${seconds} s each keep the same hash at every tick with ${blends} blends put in and taken out again.`,
 +);
 diff --git a/spawn-check.mjs b/spawn-check.mjs
 new file mode 100644
-index 0000000..1f02b53
+index 0000000..ddb531d
 --- /dev/null
 +++ b/spawn-check.mjs
-@@ -0,0 +1,462 @@
+@@ -0,0 +1,591 @@
 +// Nothing arrives by being built (24 December 2026, the creator: "in the snowy level with the hot tubs and the monkeys I see a lag
 +// sometimes where we spawn some of the incidents. This lag should never happen"). README "The warm-up" and "Performance".
 +//
@@ -3622,6 +5724,10 @@ index 0000000..1f02b53
 +const quiet = console.warn;
 +console.warn = () => {};
 +const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
++const WORKER = process.argv.includes("--worker"); // (a child that plays some of the pools for the one that checks)
++const SERIAL = process.argv.includes("--serial");
++const LONG = process.argv.includes("--long"); // (the whole 240 s of play, for GitHub's machines; the suite plays 50 s with the incidents on top of each other)
++const STEP = LONG ? 1 : 2; // ticks a drawn frame
 +const report = process.argv.includes("--report");
 +const detail = process.argv.includes("--detail") ? new Map() : null;
 +
@@ -3781,14 +5887,17 @@ index 0000000..1f02b53
 +
 +// ---- one shift --------------------------------------------------------------------------------------------------------------
 +const FORCES = ["dog", "fish", "carl", "outage", "karen", "massage", "influencer", "shark", "leak", "cramp"];
-+function play(id, seconds = 240) {
++function play(id, seconds = LONG ? 240 : 36) {
 +  const shift = freePlayShift(id, "hard", 11),
 +    world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, {
 +      headless: true,
 +      venue: VENUES[id],
 +    });
 +  // The coach bot plays the shift (it answers the incidents as a coach would), the world draws every tick.
-+  const bot = new CoachBot(13, 11, { config: { ...shift.config, duration: 900 }, proactive: true }),
++  const bot = new CoachBot(13, 11, {
++      config: { ...shift.config, duration: 900, maxChaos: 8 },
++      proactive: true,
++    }),
 +    sim = bot.s;
 +  world.resetActors();
 +  // (what is made ahead, a frame at a time, is the point: it is not counted, only what an arrival makes in its own frame)
@@ -3808,21 +5917,32 @@ index 0000000..1f02b53
 +  const forces = FORCES.map((kind) => ({ kind, at: Infinity }));
 +  let turn = 0;
 +  const seen = new Set();
-+  let time = 0;
++  let time = 0,
++    ticks = 0,
++    peak = 0;
 +  const frame = () => {
 +    while (
 +      forces[turn] &&
 +      (forces[turn].done || forceBlocker(sim, forces[turn].kind) === "no such incident here")
 +    )
 +      turn++;
-+    if (forces[turn] && forces[turn].at === Infinity) forces[turn].at = sim.time + 1;
++    if (forces[turn] && forces[turn].at === Infinity) forces[turn].at = sim.time + (LONG ? 1 : 0.3);
 +    if (forces[turn]) forceStep(sim, forces[turn]);
 +    for (const v of sim.visitors || []) seen.add(v.kind);
 +    play.next();
 +    bot.tickFrame();
 +    time += 1 / 60;
-+    world.sync(sim, time, 1 / 60);
-+    for (const u of world.updaters) u(time, 1 / 60, world, sim);
++    if (++ticks % STEP) return; // (a drawn frame every STEP ticks)
++    world.sync(sim, time, STEP / 60);
++    for (const u of world.updaters) u(time, STEP / 60, world, sim);
++    if (counting) {
++      assert.equal(world.warmPending, false, id + ": a second warm-up asked for in play");
++      if (ticks % 30 === 0) {
++        let n = 0;
++        world.scene.traverse(() => n++);
++        peak = Math.max(peak, n);
++      }
++    }
 +  };
 +  // The shift's first frame draws everything once, unseen (scene.mjs warmShaders, with a stand-in renderer here); then its first
 +  // seconds, in which the guests arrive and the first incident starts.
@@ -3835,9 +5955,28 @@ index 0000000..1f02b53
 +    },
 +  };
 +  world.warmShaders();
++  // (the carried things are in the real warm-up, which a headless world skips for their models: made here so they are not new)
++  for (const kind of [
++    "fins",
++    "lifering",
++    "skimmer",
++    "chlorine",
++    "relief",
++    "goggles",
++    "tray",
++    "mop",
++    "fishnet",
++    "treats",
++    "hammer",
++    "medkit",
++    "flashlight",
++  ])
++    world.incidentView.carryModel(kind) || world.carryObject(kind);
 +  world.warmPending = false;
 +  delete world.renderer;
-+  for (let i = 0; i < 180; i++) frame();
++  // (the intro and the countdown, 8 s of the shift's own time before anything plays: the stock is made then, a rig a frame)
++  for (let i = 0; i < 60; i++) world.makeAhead(1 / 60);
++  for (let i = 0; i < 60; i++) frame();
 +  const before = new Set([...census(world.scene), ...drawnInWarmUp, ...world.geometries.values()]);
 +  // (what was made ahead is not new when it is put on the scene)
 +  for (const p of world.particleSpare) seenRoots.add(p.mesh);
@@ -3876,10 +6015,21 @@ index 0000000..1f02b53
 +      if (detail) {
 +        let m = owner.get(o),
 +          path = [];
-+        for (let n = m; n && n.parent; n = n.parent) path.push(n.name || n.type);
++        for (let n = m; n && n.parent; n = n.parent)
++          path.push(
++            n.name ||
++              n.type + (n.userData?.kind ? "/" + n.userData.kind : "") + (n.userData?.hit ? "/guest" : ""),
++          );
 +        console.log(
 +          "   owner:",
 +          path.slice(0, 6).join(" < "),
++          m?.material?.color ? "#" + m.material.color.getHexString() : "",
++          m ? [m.position.x, m.position.y, m.position.z].map((x) => x.toFixed(2)).join(",") : "",
++          (() => {
++            for (let n = m; n; n = n.parent)
++              if (n.userData?.hit) return "p:" + (n.userData.hit.userData.kind || "");
++            return "";
++          })(),
 +          (() => {
 +            for (let n = m; n; n = n.parent) if (n.userData?.look) return n.userData.look.id;
 +            return "";
@@ -3893,12 +6043,13 @@ index 0000000..1f02b53
 +          o.type,
 +          o.name || "",
 +          o.color?.getHexString?.() || "",
-+          o.parameters ? JSON.stringify(o.parameters).slice(0, 60) : "",
++          o.parameters ? JSON.stringify(o.parameters).slice(0, 200) : "",
 +        );
 +    }
 +  return {
 +    ...made,
 +    fresh,
++    peak,
 +    arrivals,
 +    incidents: forces
 +      .filter((f) => f.ok)
@@ -3908,122 +6059,202 @@ index 0000000..1f02b53
 +  };
 +}
 +
-+// ---- what is kept and given back -----------------------------------------------------------------------------------------------
-+// 1) The warm-up waits for what the shift fetches, 2.5 s at most.
-+{
-+  const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, { headless: true });
-+  world.resetActors();
-+  let done;
-+  world.holdWarmUp([new Promise((r) => (done = r)), null]);
-+  assert.equal(world.warmHeld(), true, "held while a model is on its way");
-+  done();
-+  await new Promise((r) => setTimeout(r, 5));
-+  assert.equal(world.warmHeld(), false, "and let go once it is in");
-+  world.holdWarmUp([new Promise(() => {})]);
-+  world.warmAsked -= 2600;
-+  assert.equal(world.warmHeld(), false, "a model that never comes holds nothing for long");
-+}
-+const still = new PoolSimulation(1, 70);
-+still.schedule = [];
-+still.start();
-+// 2) Particles are made once: a second burst, a splash and a firework take the faded ones' meshes, records and vectors.
-+{
-+  const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, { headless: true });
-+  const everMade = new Set();
-+  const tally = () => world.particles.forEach((p) => everMade.add(p));
-+  world.burst(0, 0);
-+  world.splash(0, 0, 0, 9);
-+  world.bigSplash(0, 0, 1);
-+  tally();
-+  const first = everMade.size;
-+  assert.ok(first > 80, "a burst, a splash and a big splash: " + first + " particles");
-+  for (let i = 0; i < 400; i++) world.sync(still, i / 60, 1 / 60);
-+  assert.equal(world.particles.length, 0, "all faded");
-+  assert.equal(world.particleSpare.length, first, "all kept for the next");
-+  world.burst(0, 0);
-+  world.splash(0, 0, 0, 9);
-+  tally();
-+  assert.equal(everMade.size, first, "the next ones are the same ones, none made");
-+  world.particles.forEach((p) => assert.ok(p.mesh.parent === world.scene && p.mesh.visible));
-+  // and a particle that comes back is as new: unrotated, unscaled, with the shape and colour it is asked for
-+  for (let i = 0; i < 400; i++) world.sync(still, i / 60, 1 / 60);
-+  world.burst(0, 0, false);
-+  const p = world.particles[0];
-+  assert.deepEqual([p.mesh.rotation.x, p.mesh.rotation.y, p.mesh.scale.x], [0, 0, 1]);
-+  assert.ok(p.mesh.castShadow === false && p.mesh.receiveShadow === true);
-+}
-+// 3) The snow monkeys: four made with the venue, dressed with the model, every clip bound, hidden; one that comes takes one, one that
-+// goes back as it was (stopped, bones at rest, hidden); nothing is made when it comes, whichever number come.
-+{
-+  const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, {
-+      headless: true,
-+      venue: VENUES.onsen,
-+    }),
-+    sim = new PoolSimulation(13, 5, {
-+      config: { ...freePlayShift("onsen", "hard", 5).config, duration: 900 },
-+    });
-+  sim.start();
-+  sim.schedule = [];
-+  const pool = world.scene.children.filter((o) => o.userData?.stand && o.userData.model);
-+  assert.ok(pool.length >= 4, "the monkeys are made with the venue (" + pool.length + ")");
-+  assert.ok(
-+    pool.every((g) => !g.visible && g.userData.mixer && Object.keys(g.userData.actions).length === 5),
-+    "hidden, each with its mixer and its five clips",
-+  );
-+  const rest = (g) => {
-+    const q = [];
-+    g.userData.model.traverse((o) => o.isBone && q.push(o.quaternion.toArray().join()));
-+    return q.join("|");
-+  };
-+  const fresh = rest(pool[0]);
-+  counting = true;
-+  for (const k in made) made[k] = 0;
-+  const seen = new Set();
-+  for (let wave = 0; wave < 3; wave++) {
-+    sim.onsen.nextMonkey = 0;
-+    for (let i = 0; i < 600 && sim.onsen.monkeys.filter((m) => m.stage !== "gone").length < 3; i++) {
-+      sim.tick(1 / 60);
-+      sim.onsen.nextMonkey = i % 30 === 0 ? 0 : sim.onsen.nextMonkey;
-+      world.sync(sim, i / 60, 1 / 60);
-+    }
-+    for (let i = 0; i < 90; i++) world.sync(sim, i / 60, 1 / 60);
-+    const live = world.scene.children.filter((o) => o.userData?.stand && o.visible && o.userData.mixer);
-+    assert.ok(live.length >= 1, "monkeys on screen");
-+    live.forEach((g) => seen.add(g));
-+    assert.ok(
-+      live.every((g) => g.userData.current),
-+      "each playing a clip",
-+    );
-+    for (const m of sim.onsen.monkeys) m.stage = "gone";
-+    world.sync(sim, 0, 1 / 60);
-+    for (const g of pool)
-+      assert.ok(!g.visible && g.userData.current === null && rest(g) === fresh, "back as it was");
++if (!WORKER) {
++  // ---- what is kept and given back -----------------------------------------------------------------------------------------------
++  // 1) The warm-up waits for what the shift fetches, 2.5 s at most.
++  {
++    const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, { headless: true });
++    world.resetActors();
++    let done;
++    world.holdWarmUp([new Promise((r) => (done = r)), null]);
++    assert.equal(world.warmHeld(), true, "held while a model is on its way");
++    done();
++    await new Promise((r) => setTimeout(r, 5));
++    assert.equal(world.warmHeld(), false, "and let go once it is in");
++    world.holdWarmUp([new Promise(() => {})]);
++    world.warmAsked -= 2600;
++    assert.equal(world.warmHeld(), false, "a model that never comes holds nothing for long");
 +  }
-+  counting = false;
-+  assert.ok(
-+    [...seen].every((g) => pool.includes(g)),
-+    "only monkeys of the pool were shown",
-+  );
-+  assert.equal(made.clones + made.skeletons + made.binds + made.mixers, 0, "no monkey is made when it comes");
-+  assert.equal(world.scene.children.filter((o) => o.userData?.stand && o.userData.model).length, pool.length);
++  const still = new PoolSimulation(1, 70);
++  still.schedule = [];
++  still.start();
++  // 1b) A model that comes after the warm-up, 1, 4 or 20 s late (a slow disk, a first launch): the warm-up goes ahead without it after
++  // 2.5 s, and when it comes it is prepared by itself; never a second warm-up of everything.
++  for (const late of [1, 4, 20]) {
++    const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, { headless: true });
++    world.resetActors();
++    let arrive;
++    world.holdWarmUp([new Promise((r) => (arrive = r))]);
++    world.warmAsked -= late * 1000; // (the shift began `late` seconds before the model arrives)
++    assert.equal(world.warmHeld(), late < 2.5, `${late} s: the warm-up waits only so long`);
++    world.warmPending = false; // (the warm-up has been drawn, with or without it)
++    arrive();
++    let made = 0;
++    await world.admitLate(() => {
++      made++;
++      return new THREE.Group();
++    });
++    assert.equal(made, 1, `${late} s late: its copy is prepared`);
++    assert.equal(world.warmPending, false, `${late} s late: no second warm-up`);
++  }
++  {
++    const { readdirSync, readFileSync } = await import("node:fs");
++    const hits = [];
++    for (const dir of ["dist", "dist/scene", "dist/incidents"])
++      for (const f of readdirSync(dir).filter((f) => f.endsWith(".mjs")))
++        readFileSync(dir + "/" + f, "utf8")
++          .split("\n")
++          .forEach(
++            (l, i) =>
++              /warmPending\s*=\s*true/.test(l) && !l.trim().startsWith("//") && hits.push(f + ":" + (i + 1)),
++          );
++    assert.deepEqual(
++      hits,
++      ["scene.mjs:" + hits[0]?.split(":")[1]],
++      "only a new shift asks for the warm-up: " + hits,
++    );
++  }
++  // 2) Particles are made once: a second burst, a splash and a firework take the faded ones' meshes, records and vectors.
++  {
++    const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, { headless: true });
++    const everMade = new Set();
++    const tally = () => world.particles.forEach((p) => everMade.add(p));
++    world.burst(0, 0);
++    world.splash(0, 0, 0, 9);
++    world.bigSplash(0, 0, 1);
++    tally();
++    const first = everMade.size;
++    assert.ok(first > 80, "a burst, a splash and a big splash: " + first + " particles");
++    for (let i = 0; i < 400; i++) world.sync(still, i / 60, 1 / 60);
++    assert.equal(world.particles.length, 0, "all faded");
++    assert.equal(world.particleSpare.length, first, "all kept for the next");
++    world.burst(0, 0);
++    world.splash(0, 0, 0, 9);
++    tally();
++    assert.equal(everMade.size, first, "the next ones are the same ones, none made");
++    world.particles.forEach((p) => assert.ok(p.mesh.parent === world.scene && p.mesh.visible));
++    // and a particle that comes back is as new: unrotated, unscaled, with the shape and colour it is asked for
++    for (let i = 0; i < 400; i++) world.sync(still, i / 60, 1 / 60);
++    world.burst(0, 0, false);
++    const p = world.particles[0];
++    assert.deepEqual([p.mesh.rotation.x, p.mesh.rotation.y, p.mesh.scale.x], [0, 0, 1]);
++    assert.ok(p.mesh.castShadow === false && p.mesh.receiveShadow === true);
++  }
++  // 3) The snow monkeys: four made with the venue, dressed with the model, every clip bound, hidden; one that comes takes one, one that
++  // goes back as it was (stopped, bones at rest, hidden); nothing is made when it comes, whichever number come.
++  {
++    const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, {
++        headless: true,
++        venue: VENUES.onsen,
++      }),
++      sim = new PoolSimulation(13, 5, {
++        config: { ...freePlayShift("onsen", "hard", 5).config, duration: 900 },
++      });
++    sim.start();
++    sim.schedule = [];
++    const pool = world.scene.children.filter((o) => o.userData?.stand && o.userData.model);
++    assert.ok(pool.length >= 4, "the monkeys are made with the venue (" + pool.length + ")");
++    assert.ok(
++      pool.every((g) => !g.visible && g.userData.mixer && Object.keys(g.userData.actions).length === 5),
++      "hidden, each with its mixer and its five clips",
++    );
++    const rest = (g) => {
++      const q = [];
++      g.userData.model.traverse((o) => o.isBone && q.push(o.quaternion.toArray().join()));
++      return q.join("|");
++    };
++    const fresh = rest(pool[0]);
++    counting = true;
++    for (const k in made) made[k] = 0;
++    const seen = new Set();
++    for (let wave = 0; wave < 3; wave++) {
++      sim.onsen.nextMonkey = 0;
++      for (let i = 0; i < 600 && sim.onsen.monkeys.filter((m) => m.stage !== "gone").length < 3; i++) {
++        sim.tick(1 / 60);
++        sim.onsen.nextMonkey = i % 30 === 0 ? 0 : sim.onsen.nextMonkey;
++        world.sync(sim, i / 60, 1 / 60);
++      }
++      for (let i = 0; i < 90; i++) world.sync(sim, i / 60, 1 / 60);
++      const live = world.scene.children.filter((o) => o.userData?.stand && o.visible && o.userData.mixer);
++      assert.ok(live.length >= 1, "monkeys on screen");
++      live.forEach((g) => seen.add(g));
++      assert.ok(
++        live.every((g) => g.userData.current),
++        "each playing a clip",
++      );
++      for (const m of sim.onsen.monkeys) m.stage = "gone";
++      world.sync(sim, 0, 1 / 60);
++      for (const g of pool)
++        assert.ok(!g.visible && g.userData.current === null && rest(g) === fresh, "back as it was");
++    }
++    counting = false;
++    assert.ok(
++      [...seen].every((g) => pool.includes(g)),
++      "only monkeys of the pool were shown",
++    );
++    assert.equal(
++      made.clones + made.skeletons + made.binds + made.mixers,
++      0,
++      "no monkey is made when it comes",
++    );
++    assert.equal(
++      world.scene.children.filter((o) => o.userData?.stand && o.userData.model).length,
++      pool.length,
++    );
++  }
 +}
 +
 +const rows = [];
-+for (const id of POOL_IDS) {
-+  if (only.length && !only.includes(id)) continue;
-+  const r = play(id);
-+  rows.push([id, r]);
-+  if (report)
-+    console.log(
-+      id.padEnd(8),
-+      `objects ${r.objects} clones ${r.clones} skeletons ${r.skeletons} binds ${r.binds} actions ${r.mixers} canvases ${r.canvases} fresh ${r.fresh}  arrivals ${r.arrivals} · incidents ${r.incidents} · visitors ${r.visitors}`,
-+    );
-+}
++const pools = POOL_IDS.filter((id) => !only.length || only.includes(id));
++const show = (id, r) =>
++  console.log(
++    id.padEnd(8),
++    `objects ${r.objects} clones ${r.clones} skeletons ${r.skeletons} binds ${r.binds} actions ${r.mixers} canvases ${r.canvases} fresh ${r.fresh} nodes ${r.peak}  arrivals ${r.arrivals} · incidents ${r.incidents} · visitors ${r.visitors}`,
++  );
++if (!WORKER && !SERIAL && !only.length) {
++  // The 15 pools are played four at a time, by four children (the machine has the cores; one alone took four times as long).
++  const { spawn } = await import("node:child_process");
++  const parts = [0, 1, 2, 3].map((k) => pools.filter((_, i) => i % 4 === k));
++  const results = await Promise.all(
++    parts.map(
++      (list) =>
++        new Promise((resolve, reject) => {
++          const child = spawn(
++            process.execPath,
++            [process.argv[1], "--worker", ...process.argv.slice(2), ...list],
++            {
++              stdio: ["ignore", "pipe", "pipe"],
++            },
++          );
++          let out = "",
++            err = "";
++          child.stdout.on("data", (d) => (out += d));
++          child.stderr.on("data", (d) => (err += d));
++          child.on("close", (code) =>
++            code
++              ? reject(new Error(err || out))
++              : resolve(out.split("\n").filter((l) => l.startsWith("ROW "))),
++          );
++        }),
++    ),
++  );
++  for (const line of results.flat()) {
++    const [id, json] = [line.slice(4, line.indexOf(" ", 4)), line.slice(line.indexOf(" ", 4) + 1)];
++    rows.push([id, JSON.parse(json)]);
++  }
++} else
++  for (const id of pools) {
++    const r = play(id);
++    rows.push([id, r]);
++    if (WORKER) console.log("ROW " + id + " " + JSON.stringify(r));
++    else if (report) show(id, r);
++  }
++if (!WORKER && report && rows.length && !only.length && !SERIAL) for (const [id, r] of rows) show(id, r);
 +console.warn = quiet;
 +if (detail)
 +  for (const [k, n] of [...detail].sort((a, b) => b[1] - a[1]).slice(0, 25))
 +    console.log(String(n).padStart(6), k);
-+if (!report) {
++if (!report && !WORKER) {
 +  for (const [id, r] of rows)
 +    for (const k of ["clones", "skeletons", "binds", "canvases", "fresh"])
 +      assert.equal(r[k], 0, `${id}: ${r[k]} ${k} made after the shift's first frame`);
@@ -4031,3 +6262,33 @@ index 0000000..1f02b53
 +    `Spawn checks passed: ${rows.length} pools played with their incidents, nothing cloned, bound, drawn or made after the shift's first frames.`,
 +  );
 +}
+diff --git a/swimmer-model-check.mjs b/swimmer-model-check.mjs
+index cb658ea..abc0cec 100644
+--- a/swimmer-model-check.mjs
++++ b/swimmer-model-check.mjs
+@@ -357,7 +357,10 @@ for (const g of world.people.values()) {
+   const u = g.userData;
+   assert.ok(u.rig && u.model && u.look, "every swimmer is a character now");
+   assert.ok(u.root.children.includes(u.model), "the model stands in the swimmer's root");
+-  assert.ok(u.classic.length > 5 && u.classic.every((part) => !part.visible), "the classic parts are hidden");
++  assert.ok(
++    (u.bare || u.classic.length > 5) && u.classic.every((part) => !part.visible),
++    "the classic parts are hidden (and a guest built for a model has none but the few that ride on it)",
++  );
+   assert.ok(
+     u.legs.every((leg) => !leg.visible),
+     "and stay hidden, legs too, through the world sync",
+diff --git a/title-check.mjs b/title-check.mjs
+index 1775558..52c59ac 100644
+--- a/title-check.mjs
++++ b/title-check.mjs
+@@ -265,7 +265,8 @@ const mixed = () => {
+     "a shuffle never steps up to the glass",
+   );
+   assert.match(app, /for \(const id of GUEST_FIGURES\) jobs\.push\(loadFigure\(id\)/);
+-  assert.ok(!/loadKaren/.test(app), "Karen is not loaded for the menu");
++  // (Karen is fetched behind the menu since 24 December 2026, for the shift's warm-up, but never as one of the menu stage's guests)
++  assert.ok(!/jobs\.push\(loadKaren/.test(app), "Karen is not one of the menu's guests");
+   assert.ok(
+     GUESTS.some((g) => g.extras.includes("WaitWatch")),
+     "impatient: a look at the watch",

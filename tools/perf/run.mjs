@@ -32,8 +32,10 @@ export function serve(dir, port, extra = {}) {
     try {
       let u = decodeURIComponent(req.url.split("?")[0]);
       if (u.endsWith("/")) u += "index.html";
-      const f = extra[u] || join(dir, u);
-      if (!resolve(f).startsWith(resolve(dir)) && !Object.values(extra).includes(f)) throw new Error("outside");
+      // (/__root/ is the whole tree: the recorder runs in the browser and imports the bot and the simulation from there)
+      const root = u.startsWith("/__root/");
+      const f = root ? join(ROOT, u.slice(7)) : join(dir, u);
+      if (!resolve(f).startsWith(resolve(root ? ROOT : dir))) throw new Error("outside");
       if (!existsSync(f) || statSync(f).isDirectory()) {
         res.writeHead(404);
         return res.end("not found");
@@ -62,26 +64,32 @@ export async function runCase(opt) {
   const log = (...a) => !opt.quiet && console.error("[perf]", ...a);
   const port = Number(opt.port || 8200 + Math.floor(Math.random() * 700));
   const isGame = !opt.page;
-  // the record (game cases)
   let run = null;
-  if (isGame) {
-    const { playShift, EDITS } = await import(pathToFileURL(join(HERE, "record.mjs")).href);
-    const f = opt.force || null;
-    const force = f ? { kind: f.split("@")[0], at: Number(f.split("@")[1] ?? 3) } : null;
-    const hand = force && EDITS[force.kind];
-    const r = playShift({
-      pool: opt.pool || "club", levelId: opt.level || "hard", seed: Number(opt.seed || 7), idle: !!opt.idle, force: hand ? null : force,
-      edits: hand ? [[force.at, EDITS[force.kind]]] : [], stop: Number(opt.stop || Infinity),
-    });
-    run = r.record;
-    run.meta.force = f;
-    log(`recorded ${run.ticks} ticks, forced ${JSON.stringify(run.meta.forced || null)}`);
-  }
   const server = await serve(opt.page ? dirname(resolve(opt.page)) : join(ROOT, "dist"), port);
   const b = await chromium.launch({
     headless: true,
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--hide-scrollbars", "--enable-precise-memory-info", "--js-flags=--expose-gc"],
   });
+  // the shift is recorded INSIDE this browser (record-core.mjs): the same engine's floating point as the playback (Node's differs in the last digit)
+  if (isGame) {
+    const rp = await b.newPage();
+    await rp.goto(`http://127.0.0.1:${port}/__root/tools/perf/record.html`);
+    const f = opt.force || null;
+    const json = await rp.evaluate(
+      async (o) => {
+        const m = await import("/__root/tools/perf/record-core.mjs");
+        const force = o.force ? { kind: o.force.split("@")[0], at: Number(o.force.split("@")[1] ?? 3) } : null;
+        const hand = force && m.EDITS[force.kind];
+        const r = m.playShift({ pool: o.pool, levelId: o.level, seed: o.seed, idle: o.idle, force: hand ? null : force, edits: hand ? [[force.at, m.EDITS[force.kind]]] : [], stop: o.stop, dump: o.dump });
+        r.record.meta.force = o.force;
+        return JSON.stringify(r.record);
+      },
+      { pool: opt.pool || "club", level: opt.level || "hard", seed: Number(opt.seed || 7), idle: !!opt.idle, force: f, stop: Number(opt.stop || 1e9), dump: opt.dump ? opt.dump.split("-").map(Number) : null },
+    );
+    await rp.close();
+    run = JSON.parse(json);
+    log(`recorded ${run.ticks} ticks, forced ${JSON.stringify(run.meta.forced || null)}`);
+  }
   const result = { meta: { ...(run?.meta || {}), hz, size: [W, H], light: !!opt.light, from: opt.from ?? null, to: opt.to ?? null, ff: !!opt.ff, first: !!opt.first, probe: opt.light ? "light" : "full", node: process.version, started: new Date().toISOString() } };
   try {
     const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
@@ -155,12 +163,15 @@ export async function runCase(opt) {
             }
             while (rig.edits.length && rig.edits[0][0] <= rig.ticks) new Function("s", rig.edits.shift()[1])(s);
             orig.tick(1 / 60);
+            if (rig.dump && rig.ticks >= rig.dump[0] && rig.ticks <= rig.dump[1]) rig.snaps[rig.ticks] = JSON.stringify({ co: s.coach, sc: s.score, c: [s.coach.x, s.coach.z], p: s.people.map((q) => [q.id, q.x, q.z, q.status]), v: (s.visitors || []).map((q) => [q.id, q.x, q.z]) });
             rig.ticks++;
             X.ticks = (X.ticks | 0) + 1;
-            if (rig.dump && rig.ticks >= rig.dump[0] && rig.ticks <= rig.dump[1]) rig.snaps[rig.ticks] = JSON.stringify({ co: s.coach, sc: s.score, c: [s.coach.x, s.coach.z], p: s.people.map((q) => [q.id, q.x, q.z, q.status]), v: (s.visitors || []).map((q) => [q.id, q.x, q.z]) });
             const want = rig.checks.get(rig.ticks);
             if (want !== undefined && !rig.drift && stateHash(s) !== want) rig.drift = { tick: rig.ticks, want, got: stateHash(s) };
           };
+          // (the page's own frame sets the keyboard's vector, (0, 0), before every tick, which would cancel a movement the record holds for
+          // several ticks without logging it again: the page's setMovement does nothing, the record's goes through `orig`)
+          s.setMovement = () => {};
           s.tick = () => rig.doTick();
           X.world = P.world;
           X.tickAbs = () => rig.ticks;
@@ -189,6 +200,13 @@ export async function runCase(opt) {
       await cdp.send("Profiler.setSamplingInterval", { interval: Number(opt.profile) });
       await cdp.send("Profiler.start");
       profiling = true;
+    }
+    // the sampling heap profile (--heap): every allocation, collected or not, by the function that made it
+    let heaping = false;
+    if (opt.heap) {
+      await cdp.send("HeapProfiler.enable");
+      await cdp.send("HeapProfiler.startSampling", { samplingInterval: 4096, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+      heaping = true;
     }
     // clock alignment between the page's performance.now() and the browser's monotonic clock (the profile's)
     let best = { gap: 1e9 };
@@ -261,7 +279,23 @@ export async function runCase(opt) {
       profile = (await cdp.send("Profiler.stop")).profile;
       writeFileSync(out + ".cpuprofile", JSON.stringify(profile));
     }
+    if (heaping) {
+      const hp = (await cdp.send("HeapProfiler.stopSampling")).profile;
+      const owners = new Map();
+      let total = 0;
+      const walk = (n, game) => {
+        const cf = n.callFrame;
+        const isG = cf.url && /^https?:\/\/127\.0\.0\.1/.test(cf.url) && !/\/assets\/(three|GLTF|Skeleton|BufferGeo|Rounded)|probe\.js/.test(cf.url);
+        const g = isG ? `${cf.functionName || "(anonymous)"} ${cf.url.replace(/^https?:\/\/[^/]+\//, "")}:${cf.lineNumber + 1}` : game;
+        total += n.selfSize;
+        if (n.selfSize) owners.set(g || "(browser)", (owners.get(g || "(browser)") || 0) + n.selfSize);
+        for (const c of n.children) walk(c, g);
+      };
+      walk(hp.head, null);
+      result.heapAlloc = { totalMB: total / 1048576, top: [...owners.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([fn, b]) => ({ fn, kb: Math.round(b / 1024) })) };
+    }
     const drift = isGame ? await p.evaluate(() => window.__rig.drift) : null;
+    if (opt.dump) result.refSnaps = run.snaps;
     if (opt.dump) result.snaps = await p.evaluate(() => window.__rig.snaps);
     const gl = await p.evaluate(() => {
       const c = document.querySelector("canvas");
@@ -282,10 +316,24 @@ export async function runCase(opt) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const names = ["pool", "level", "seed", "force", "from", "to", "settle", "hz", "size", "profile", "port", "page", "query", "out", "stop", "quality", "frames", "loadwait", "maxFrames", "dump"];
   const opt = Object.fromEntries(names.filter((n) => val(n) !== undefined).map((n) => [n, val(n)]));
-  for (const n of ["idle", "ff", "light", "first", "pace", "keepopen", "quiet"]) if (flag(n)) opt[n] = true;
+  for (const n of ["idle", "ff", "heap", "light", "first", "pace", "keepopen", "quiet"]) if (flag(n)) opt[n] = true;
+  // (a first differing tick and field, from --dump A-B)
   opt.out ||= join(HERE, "out", `${opt.pool || "club"}-${(opt.force || "none").replace("@", "-")}`);
   const r = await runCase(opt);
   const { summarize, printSummary } = await import("./analyze.mjs");
+  if (r.snaps && r.refSnaps) {
+    const ks = Object.keys(r.snaps).map(Number).sort((a, b) => a - b);
+    for (const k of ks)
+      if (r.snaps[k] !== r.refSnaps[k]) {
+        const a = JSON.parse(r.refSnaps[k]),
+          b = JSON.parse(r.snaps[k]);
+        const f = [];
+        for (const key of Object.keys(a.co)) if (JSON.stringify(a.co[key]) !== JSON.stringify(b.co[key])) f.push(`coach.${key}: ${JSON.stringify(a.co[key])} vs ${JSON.stringify(b.co[key])}`);
+        a.p.forEach((q, i) => JSON.stringify(q) !== JSON.stringify(b.p[i]) && f.push(`person ${JSON.stringify(q)} vs ${JSON.stringify(b.p[i])}`));
+        console.error(`FIRST DIFFERENCE at tick ${k} (record vs page):\n  ` + f.slice(0, 8).join("\n  "));
+        break;
+      }
+  }
   const sum = summarize(r, opt.out);
   writeFileSync(opt.out + ".summary.json", JSON.stringify(sum, null, 1));
   printSummary(sum);

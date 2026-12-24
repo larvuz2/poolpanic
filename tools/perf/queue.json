@@ -1,7 +1,7 @@
 {
   "note": "what perf.yml measures: a push that changes this file starts it (tools/perf/perf-remote.sh sets base and requested, and sends tools/perf/patch.diff)",
   "base": "c7f18bc157c2f9834736d7e6c5d285248d1daa04",
-  "requested": "2026-12-24T04:31:01.264Z",
+  "requested": "2026-12-24T05:12:08.350Z",
   "defaults": {
     "level": "hard",
     "seed": 7,

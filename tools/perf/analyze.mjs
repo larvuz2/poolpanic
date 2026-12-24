@@ -302,6 +302,7 @@ export function summarize(res, outPrefix) {
     }
   }
   const spanS = heapRows.length ? (heapRows[heapRows.length - 1].t - heapRows[0].t) / 1000 : 0;
+  S.heapAlloc = res.heapAlloc || null;
   S.memory = { startMB: r1((heapRows[0]?.heap || 0) / 1048576), endMB: r1((heapRows[heapRows.length - 1]?.heap || 0) / 1048576), upMBperS: r2(up / 1048576 / Math.max(1, spanS)), collections: drops, collectedMB: r1(dropBytes / 1048576), spanS: r1(spanS), note: "up = the heap's rise between frames, a lower bound of what was made (a collection hides some); the sampling heap profile (--heap) counts it all" };
   // profiles
   const profFile = res.profileFile && outPrefix ? join(dirname(outPrefix), res.profileFile) : null;
