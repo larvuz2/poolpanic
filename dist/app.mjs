@@ -2157,6 +2157,7 @@ function startNow(bookingId = null, week = null) {
   const dev = coop || replayRun ? null : devStart;
   devStart = null;
   devForce = coop || replayRun ? null : devForceFor(sim, dev);
+  achievements.muted = !!devForce || !!replayRun; // (a forced incident or a played-back recording earns nothing)
   syncVenue(sim);
   world.resetActors();
   tracer.reset();
@@ -2788,12 +2789,7 @@ function finishFree() {
   const r = sim.summary(),
     f = sim.config.free;
   const newBest = freeUi ? freeUi.record(f.pool, f.level, r.score, r.stars) : false;
-  achievements.shift({
-    stars: r.stars,
-    drill: false,
-    levelStars: (n) => starsFor(n, records.bests[n - 1] || 0),
-    levels: SHIFTS.length,
-  });
+  achievements.shift({ stars: r.stars, lesson: !!sim.config.tutorial, summary: r });
   richPresence("Looking at the results");
   if (coverage)
     try {
@@ -2868,12 +2864,7 @@ function finishCoop() {
 function finishWeek() {
   const r = sim.summary(),
     ws = weekShift;
-  achievements.shift({
-    stars: r.stars,
-    drill: false,
-    levelStars: (n) => starsFor(n, records.bests[n - 1] || 0),
-    levels: SHIFTS.length,
-  });
+  achievements.shift({ stars: r.stars, lesson: !!sim.config.tutorial, summary: r });
   richPresence("Looking at the results");
   if (coverage)
     try {
@@ -2885,7 +2876,7 @@ function finishWeek() {
     }
   const res = weekUi.finish(r, sim.stats);
   if (!res) return returnMenu();
-  if (res.won && res.chapter.date.id === "ocean" && !res.chapter.heat) achievements.fund();
+  achievements.week(res, weekUi.save);
   $("result-eyebrow").textContent =
     `WEEK ${ws.chapter.id} · ${ws.day.toUpperCase()} · ${ws.place.toUpperCase()}` +
     (ws.finale ? " · SEASON FINALE" : "") +
@@ -2956,12 +2947,7 @@ function finish() {
     } catch (e) {
       crashlog.error("playtest", e);
     }
-  achievements.shift({
-    stars: r.stars,
-    drill: !!drill,
-    levelStars: (n) => starsFor(n, records.bests[n - 1] || 0),
-    levels: SHIFTS.length,
-  });
+  achievements.shift({ stars: r.stars, drill: !!drill, lesson: !!sim.config.tutorial, summary: r });
   richPresence("Looking at the results");
   // A chunk just cleared wakes the next area: the map plays its reveal, and this dialog's main button goes there.
   const chunkDone = !!zone && !before.complete && after.complete,
@@ -3000,7 +2986,6 @@ function finish() {
   );
   if (pay.reached) {
     story.ending = true;
-    achievements.fund();
   }
   if (pay.gained || pay.reached) saveStory();
   $("result-fund").hidden = true; // (the Ocean Fund still counts in free play; the week's Date Fund is the one on screen)
@@ -4616,7 +4601,7 @@ function events() {
       if (recorder && highlights) highlights.note(e, recorder.ticks);
       if (e.type === "save") crashlog.crumb("save", describeEvent(e));
       else if (!isNoisy(e)) crashlog.crumb("event", describeEvent(e));
-      if (e.type === "save") achievements.save(e.kind);
+      if (e.type === "save" && mode !== "replay") achievements.save(e.kind); // (not the highlight's replay of a shift)
       world.coachMoment?.(e.type); // (his face and his jolt: scene.mjs)
       if (e.type === "countdown") {
         $("countdown-number").textContent = e.value;

@@ -9,17 +9,45 @@ export const ACHIEVEMENTS = [
   { id: "FIRST_STAR", icon: "⭐", name: "Rising star", text: "Earn a star on a shift." },
   { id: "THREE_STARS", icon: "🌟", name: "Pool legend", text: "Earn all three stars on one shift." },
   {
-    id: "CLUB_CLEARED",
-    icon: "🏊",
-    name: "Community hero",
-    text: "Earn a star on all ten levels of the Community Pools.",
+    id: "STREAK_TOP",
+    icon: "🔥",
+    name: "Unstoppable, mostly",
+    text: "Reach the UNSTOPPABLE streak in a shift: twelve good things in a row.",
   },
-  { id: "ALL_LEVELS", icon: "🏆", name: "Season ticket", text: "Earn a star on every level." },
+  {
+    id: "FLAWLESS_SHIFT",
+    icon: "✨",
+    name: "Nothing to report",
+    text: "Earn three stars in a shift with no accident in the water and nobody lost.",
+  },
+  // The run: weeks, dates and the season
+  {
+    id: "FIRST_DATE",
+    icon: "🍦",
+    name: "Pier pressure",
+    text: "Fill the Date Fund in week one and take Marina for ice cream on the pier.",
+  },
   {
     id: "OCEAN_FUND",
     icon: "🌊",
     name: "Beach bound",
-    text: "Fill the Ocean Fund and take Marina to the sea.",
+    text: "Win the season finale at the Grand Gala Arena and take Marina on the ocean trip.",
+    hidden: true,
+  },
+  {
+    id: "DELUXE_DATE",
+    icon: "💎",
+    name: "Money to burn",
+    text: "Fill the Date Fund to one and a half times its goal for a deluxe date.",
+  },
+  // What lasts across runs
+  { id: "STAR_COLLECTOR", icon: "🌠", name: "Constellation", text: "Earn thirty stars in all." },
+  { id: "POOL_CRAWL", icon: "🗺️", name: "Pool crawl", text: "Earn a star at ten different pools." },
+  {
+    id: "GOLD_STANDARD",
+    icon: "🥇",
+    name: "Gold standard",
+    text: "Earn three stars at five different pools.",
   },
   // Incidents (the save the simulation reports when one is stopped or solved)
   { id: "RESCUE", icon: "🛟", name: "Lifeguard", text: "Rescue a swimmer with a cramp." },
@@ -40,10 +68,22 @@ export const ACHIEVEMENTS = [
   },
   { id: "KAREN_CALMED", icon: "😌", name: "Customer service", text: "Calm Karen down." },
   { id: "BREAKER", icon: "⚡", name: "Lights on", text: "Reset the breaker before the lights go out." },
-  { id: "HEALED", icon: "🩹", name: "Patched up", text: "Patch up a swimmer hurt in a trampoline crash." },
+  {
+    id: "LOCAL_KNOWLEDGE",
+    icon: "🦈",
+    name: "Local knowledge",
+    text: "Solve a trouble only some pools have: a shark, a leak, a massage, a snow monkey, a selfie.",
+  },
 ];
 
-// The simulation's `save` kinds that earn one.
+// The numbers behind the run's achievements (what the game's own rules call them).
+export const STREAK_GOAL = 12; // the UNSTOPPABLE tier (sim.mjs STREAK_TIERS)
+export const STARS_GOAL = 30;
+export const POOLS_STARRED = 10;
+export const POOLS_GOLD = 5;
+
+// The simulation's `save` kinds that earn one. (A pool's own trouble: the shark, the leak, the massage, the influencer's and the
+// rooftop's selfies, the snow monkey, the trampoline's patched swimmer, a swimmer helped out of the waves or off the ship's slope.)
 const SAVES = {
   rescue: "RESCUE",
   cleanup: "CLEANUP",
@@ -53,7 +93,14 @@ const SAVES = {
   "red-card": "RED_CARD",
   karen: "KAREN_CALMED",
   breaker: "BREAKER",
-  healed: "HEALED",
+  shark: "LOCAL_KNOWLEDGE",
+  leak: "LOCAL_KNOWLEDGE",
+  massage: "LOCAL_KNOWLEDGE",
+  influencer: "LOCAL_KNOWLEDGE",
+  "selfie-stopped": "LOCAL_KNOWLEDGE",
+  "monkey-out": "LOCAL_KNOWLEDGE",
+  healed: "LOCAL_KNOWLEDGE",
+  hauled: "LOCAL_KNOWLEDGE",
 };
 
 const KNOWN = new Set(ACHIEVEMENTS.map((a) => a.id));
@@ -65,13 +112,15 @@ export class Achievements {
     this.done = new Set((Array.isArray(unlocked) ? unlocked : []).filter((id) => KNOWN.has(id)));
     this.remember = remember;
     this.announce = announce;
+    // A shift that must earn nothing (the DEV menu's forced incident, a recorded shift played back): the app sets it per shift.
+    this.muted = false;
   }
   has(id) {
     return this.done.has(id);
   }
   // Returns whether it is new.
   unlock(id) {
-    if (!KNOWN.has(id) || this.done.has(id)) return false;
+    if (this.muted || !KNOWN.has(id) || this.done.has(id)) return false;
     this.done.add(id);
     this.remember([...this.done]);
     this.announce(ACHIEVEMENTS.find((a) => a.id === id));
@@ -81,20 +130,29 @@ export class Achievements {
   save(kind) {
     return SAVES[kind] ? this.unlock(SAVES[kind]) : false;
   }
-  // A shift (or a drill) just ended with `stars` stars. `levelStars(n)` is the stars the records now hold for level n; `levels` how many
-  // levels there are; `clubLevels` how many of them are the Community Pools.
-  shift({ stars = 0, drill = false, levelStars = () => 0, levels = 20, clubLevels = 10 } = {}) {
+  // A shift (or a drill) just ended with `stars` stars; `summary` is the simulation's summary of it (the best streak, the accidents,
+  // the guests lost). A guided lesson (`lesson`) counts as a shift and as a first star, but not as a feat.
+  shift({ stars = 0, drill = false, lesson = false, summary = {} } = {}) {
     this.unlock("FIRST_SHIFT");
     if (drill) return;
     if (stars >= 1) this.unlock("FIRST_STAR");
+    if (lesson) return;
     if (stars >= 3) this.unlock("THREE_STARS");
-    const cleared = (from, to) =>
-      Array.from({ length: to - from + 1 }, (_, i) => from + i).every((n) => levelStars(n) >= 1);
-    if (cleared(1, clubLevels)) this.unlock("CLUB_CLEARED");
-    if (cleared(1, levels)) this.unlock("ALL_LEVELS");
+    if ((summary.bestStreak || 0) >= STREAK_GOAL) this.unlock("STREAK_TOP");
+    if (stars >= 3 && !summary.catastrophes && !summary.lost) this.unlock("FLAWLESS_SHIFT");
   }
-  fund() {
-    this.unlock("OCEAN_FUND");
+  // A shift of the week just ended: `res` is what finishShift (week.mjs) returned, `save` the week's save after it.
+  week(res, save = {}) {
+    if (!res) return;
+    if (res.won) {
+      if (res.chapter?.id === 1) this.unlock("FIRST_DATE");
+      if (res.chapter?.date?.id === "ocean" && !res.chapter.heat) this.unlock("OCEAN_FUND");
+      if (res.deluxeDate) this.unlock("DELUXE_DATE");
+    }
+    if ((save.stars || 0) >= STARS_GOAL) this.unlock("STAR_COLLECTOR");
+    const best = Object.values(save.best || {}).map((n) => Number(n) || 0);
+    if (best.filter((n) => n >= 1).length >= POOLS_STARRED) this.unlock("POOL_CRAWL");
+    if (best.filter((n) => n >= 3).length >= POOLS_GOLD) this.unlock("GOLD_STANDARD");
   }
   // Every achievement with whether it is done, for a list in the game.
   list() {
