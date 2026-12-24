@@ -7,6 +7,7 @@
 // under it, and moves on when it ends. A scene with no video, or one whose video cannot play, shows its drawn panels (the
 // emoji placeholders below), so the game never waits on a missing file.
 
+import { GAME_NAME } from "./name.mjs";
 import { ART } from "./story.mjs";
 
 export const VIDEOS = {
@@ -180,7 +181,7 @@ function ending() {
     {
       bg: "night",
       hold: 9000,
-      text: "Pool Panic",
+      text: GAME_NAME,
       credits: CAST,
       layers: [],
     },

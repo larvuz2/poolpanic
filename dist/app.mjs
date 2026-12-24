@@ -1,3 +1,4 @@
+import { GAME_NAME, GAME_NAME_UPPER } from "./name.mjs";
 import { LOCKED, supportLine } from "./channel.mjs"; // (first: a Steam build's address is scrubbed before any other module reads it)
 import { loadProp, CARRY_PROPS } from "./scene/prop-models.mjs";
 import { loadLeakModels, leakDoorTransit } from "./scene/leak-view.mjs";
@@ -1694,7 +1695,7 @@ function stage(name, fn) {
   } catch (e) {
     stageMs[name] = performance.now() - began;
     failing[name] = (failing[name] || 0) + 1;
-    if (failing[name] === 1 || failing[name] % 300 === 0) console.error("Pool Panic frame error", name, e);
+    if (failing[name] === 1 || failing[name] % 300 === 0) console.error(GAME_NAME + " frame error", name, e);
     crashlog.error("frame:" + name, e);
     return false;
   }
@@ -2680,7 +2681,7 @@ function closeSettings() {
 let restartLabel = null;
 function menuLook(paused) {
   restartLabel ??= $("restart").textContent;
-  $("pause-eyebrow").textContent = paused ? "TAKE A BREATHER" : "POOL PANIC";
+  $("pause-eyebrow").textContent = paused ? "TAKE A BREATHER" : GAME_NAME_UPPER;
   $("pause-title").textContent = paused ? "TAKE FIVE." : "SETTINGS";
   $("resume").innerHTML = paused ? "BACK IN ▶" : "Close";
   $("restart").hidden = !paused && !coop;
@@ -4849,7 +4850,7 @@ function events() {
       if (world.viewMode === "coach") world.coachCam.react(e.type, e);
       audio.effect(e.type, e);
     } catch (err) {
-      console.error("Pool Panic event error", e.type, err);
+      console.error(GAME_NAME + " event error", e.type, err);
       crashlog.error("event:" + e.type, err);
     }
   }
@@ -4956,7 +4957,7 @@ function animate(t) {
     if (failing.loop) failing.loop = 0;
   } catch (e) {
     failing.loop = (failing.loop || 0) + 1;
-    if (failing.loop === 1) console.error("Pool Panic frame error", e);
+    if (failing.loop === 1) console.error(GAME_NAME + " frame error", e);
     crashlog.error("frame:loop", e);
   }
   // A stage that has failed for a second and a half straight is not a passing glitch.
@@ -5872,7 +5873,9 @@ try {
   console.error(e);
   crashlog.error("boot", e);
   $("loading").innerHTML =
-    '<p>We couldn’t open the 3D pool.</p><p style="font-size:14px;font-weight:500;max-width:320px;text-align:center">Enable hardware acceleration in your browser and reload. Pool Panic needs WebGL to play.</p><button class="primary" style="width:200px" onclick="location.reload()">Try again ↻</button><button id="boot-report" class="secondary" style="width:200px;margin-top:10px">Copy crash report</button>';
+    '<p>We couldn’t open the 3D pool.</p><p style="font-size:14px;font-weight:500;max-width:320px;text-align:center">Enable hardware acceleration in your browser and reload. ' +
+    GAME_NAME +
+    ' needs WebGL to play.</p><button class="primary" style="width:200px" onclick="location.reload()">Try again ↻</button><button id="boot-report" class="secondary" style="width:200px;margin-top:10px">Copy crash report</button>';
   $("boot-report").onclick = async () => {
     $("boot-report").textContent = (await copyText(crashlog.report())) ? "Copied ✓" : "Copy failed";
   };

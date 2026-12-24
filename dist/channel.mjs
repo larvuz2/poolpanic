@@ -7,6 +7,7 @@
 //                 challenge or incident in one click. Still no playtest, no reports, no tuner, no address switches.
 //   desktop-test  the creator's tester builds (playtest mode, reports, dev mode): as they always were.
 //   anything else the web and a local checkout: as they always were.
+import { GAME_NAME } from "./name.mjs";
 import { BUILD } from "./version.mjs";
 
 export const channelOf = (context) =>
@@ -20,7 +21,7 @@ export const LOCKED = RELEASE || REVIEW;
 
 // What the crash dialog says where a developer's build would offer a GitHub issue. Never an address. The desktop app may put its own words in
 // steam.config.json ("support"), which the preload hands to `window.desktop.support`.
-export const SUPPORT_LINE = "To get help, open the Pool Panic page on Steam and use its Discussions.";
+export const SUPPORT_LINE = `To get help, open the ${GAME_NAME} page on Steam and use its Discussions.`;
 export const supportLine = () => {
   const own = globalThis.desktop?.support;
   return typeof own === "string" && own.trim() ? own.trim().slice(0, 200) : SUPPORT_LINE;

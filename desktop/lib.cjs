@@ -115,17 +115,60 @@ function sameValues(a, b) {
 // ---- links and windows ---------------------------------------------------------------------------------------------------
 // Only https links leave the game, and only to a host the game links to (the crash dialog opens a GitHub issue; a store page
 // or a support page can be added here).
-const LINK_HOSTS = ["github.com", "store.steampowered.com", "steamcommunity.com"];
-function isSafeExternalUrl(address) {
+const STEAM_HOSTS = ["store.steampowered.com", "steamcommunity.com"];
+const LINK_HOSTS = ["github.com", ...STEAM_HOSTS];
+// (a Steam build passes STEAM_HOSTS: it has no link to GitHub anywhere, dist/channel.mjs)
+function isSafeExternalUrl(address, hosts = LINK_HOSTS) {
   try {
     const url = new URL(address);
     return (
-      url.protocol === "https:" &&
-      LINK_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith("." + h))
+      url.protocol === "https:" && hosts.some((h) => url.hostname === h || url.hostname.endsWith("." + h))
     );
   } catch {
     return false;
   }
+}
+
+// ---- the build's channel and the game's name ---------------------------------------------------------------------------------------
+// What `desktop/scripts/prepare-game.mjs` stamped into game/version.mjs (`export const BUILD = {...};`), or null.
+function parseBuild(text) {
+  const match = /export const BUILD = (\{[^\n]*\});/.exec(String(text || ""));
+  if (!match) return null;
+  try {
+    const build = JSON.parse(match[1]);
+    return build && typeof build === "object" ? build : null;
+  } catch {
+    return null;
+  }
+}
+// The same words dist/channel.mjs uses: steam = the release, steam-review = the reviewers' variant, desktop-test = a tester build.
+function channelOf(context) {
+  return { steam: "release", "steam-review": "review", "desktop-test": "tester" }[String(context)] || "web";
+}
+// A Steam build (release or reviewers'): nothing for the developer (no developer tools, no address switches, no reports, no environment overrides).
+const isLocked = (build) => ["release", "review"].includes(channelOf(build?.context));
+// One that may go to Valve: a locked build that is not marked "not for upload" (such a build keeps the test hooks, and never leaves this machine).
+const isShipping = (build) => isLocked(build) && !build?.notForUpload;
+
+// The game's name, from game/name.mjs (dist/name.mjs, which `node tools/set-name.mjs` rewrites): what the window, the data folder, the app's
+// id and the error boxes use. The slug has no spaces or punctuation.
+const DEFAULT_NAME = { name: "Pool Panic", slug: "PoolPanic", legacy: [] };
+function parseName(text) {
+  const t = String(text || "");
+  const str = (key) => new RegExp("export const " + key + ' = "((?:[^"\\\\]|\\\\.)*)"').exec(t);
+  const name = str("GAME_NAME"),
+    slug = str("GAME_SLUG");
+  const legacy = /export const LEGACY_SLUGS = (\[[^\]]*\])/.exec(t);
+  let old = [];
+  try {
+    old = legacy ? JSON.parse(legacy[1]) : [];
+  } catch {}
+  const ok = (v) => typeof v === "string" && /^[A-Za-z0-9]{1,40}$/.test(v);
+  return {
+    name: name ? JSON.parse('"' + name[1] + '"') : DEFAULT_NAME.name,
+    slug: slug && ok(slug[1]) ? slug[1] : DEFAULT_NAME.slug,
+    legacy: Array.isArray(old) ? old.filter(ok) : [],
+  };
 }
 
 // A saved window put back on a screen that exists now (a monitor may have been unplugged since): `displays` are the work areas
@@ -192,6 +235,13 @@ function readTester(text, { allowLocal = false } = {}) {
 }
 
 module.exports = {
+  DEFAULT_NAME,
+  STEAM_HOSTS,
+  channelOf,
+  isLocked,
+  isShipping,
+  parseBuild,
+  parseName,
   DEFAULT_REPORTS,
   MAX_REPORT_BODY,
   isReportUrl,

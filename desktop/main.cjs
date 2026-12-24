@@ -9,6 +9,7 @@ const {
   dialog,
   ipcMain,
   net,
+  powerMonitor,
   protocol,
   screen,
   session,
@@ -20,19 +21,37 @@ const { pathToFileURL } = require("node:url");
 const lib = require("./lib.cjs");
 const { createSteam, readConfig, launchLobby } = require("./steam.cjs");
 
-const log = (...args) => console.log("[pool-panic]", ...args);
+const readText = (file) => {
+  try {
+    return fs.readFileSync(file, "utf8");
+  } catch {
+    return "";
+  }
+};
 const bundled = path.join(__dirname, "game");
 const GAME_ROOT = fs.existsSync(path.join(bundled, "index.html"))
   ? bundled
   : path.join(__dirname, "..", "dist");
 
-// Settings from the environment, for trying things on a development machine (none of them is needed to play).
+// Which build this is (lib.cjs): what prepare-game.mjs stamped into the game's version.mjs. A Steam build (the release, or the reviewers' variant)
+// is LOCKED: no developer tools, no address switches, no tester mode, no environment overrides. A locked build marked "not for upload" (our own
+// tests: CI's smoke test) is the same game with the test hooks left in, and is never sent to Valve. SHIPPING is a locked build that may be.
+const BUILD = lib.parseBuild(readText(path.join(GAME_ROOT, "version.mjs"))) || { context: "local" };
+const LOCKED = lib.isLocked(BUILD);
+const SHIPPING = lib.isShipping(BUILD);
+// The game's name, as one setting (dist/name.mjs; `node tools/set-name.mjs "New Name"`).
+const GAME = lib.parseName(readText(path.join(GAME_ROOT, "name.mjs")));
+
+// Settings from the environment, for trying things on a development machine (none of them is needed to play). A shipping build reads none of
+// them (it cannot be made to open developer tools or to add an address query), except where a player may need one: the data folder, full screen,
+// software drawing.
 const env = process.env;
-const DEV = env.POOLPANIC_DEV === "1" || !app.isPackaged;
+const DEV = !LOCKED && (env.POOLPANIC_DEV === "1" || !app.isPackaged);
 // A tester build (lib.cjs, desktop/README.md): playtest mode is on and the game's log is posted to the report service for the page. It is one
 // when a tester.json lies beside the game (the downloads CI makes write it), or when it is run from the source with `--tester` (or the
 // environment variable POOLPANIC_TESTER=1, or POOLPANIC_REPORTS=<address> to post to a service of your own). A Steam build is none of these.
 const TESTER = (() => {
+  if (LOCKED) return null;
   try {
     const file = path.join(GAME_ROOT, "tester.json");
     if (fs.existsSync(file)) return lib.readTester(fs.readFileSync(file, "utf8"), { allowLocal: DEV });
@@ -41,27 +60,93 @@ const TESTER = (() => {
     return lib.readTester(JSON.stringify({ reports: env.POOLPANIC_REPORTS }), { allowLocal: true });
   return null;
 })();
-const QUERY = env.POOLPANIC_QUERY
-  ? "?" + env.POOLPANIC_QUERY.replace(/^\?/, "") // e.g. "debug&dpr=1"
-  : TESTER
-    ? "?" + TESTER.query
-    : "";
+// The hosts a link may open (a Steam build has no link to GitHub).
+const HOSTS = LOCKED ? lib.STEAM_HOSTS : undefined;
+const QUERY = LOCKED
+  ? ""
+  : env.POOLPANIC_QUERY
+    ? "?" + env.POOLPANIC_QUERY.replace(/^\?/, "") // e.g. "debug&dpr=1"
+    : TESTER
+      ? "?" + TESTER.query
+      : "";
+// (CI's smoke test, and only in a build that does not go to Valve.)
+const SMOKE = !SHIPPING && env.POOLPANIC_SMOKE ? path.resolve(env.POOLPANIC_SMOKE) : "";
+const FORCE_OVERLAY = !SHIPPING && env.POOLPANIC_FORCE_OVERLAY === "1";
 
-// The player's data (settings, the progress mirror, the window's place) lives in one folder with a name that has no spaces,
-// which is what Steam's Auto-Cloud paths are written against: %APPDATA%/PoolPanic, ~/Library/Application Support/PoolPanic,
-// ~/.config/PoolPanic.
-app.setPath("userData", env.POOLPANIC_DATA || path.join(app.getPath("appData"), "PoolPanic"));
-const SAVES = path.join(app.getPath("userData"), "saves", "progress.json");
-const WINDOW_FILE = path.join(app.getPath("userData"), "window.json");
-app.setAppUserModelId("com.poolpanic.game");
+// The player's data (settings, the progress mirror, the window's place, the log) lives in one folder with a name that has no spaces, which is what
+// Steam's Auto-Cloud paths are written against: %APPDATA%/<slug>, ~/Library/Application Support/<slug>, ~/.config/<slug>. The slug is the game's name
+// without spaces or punctuation (dist/name.mjs). After a rename, the first start copies the saves of the old folder across, once.
+const DATA = env.POOLPANIC_DATA || path.join(app.getPath("appData"), GAME.slug);
+let migrated = "";
+if (!env.POOLPANIC_DATA && !fs.existsSync(DATA)) {
+  for (const old of GAME.legacy) {
+    const from = path.join(app.getPath("appData"), old);
+    try {
+      if (old !== GAME.slug && fs.existsSync(path.join(from, "saves"))) {
+        fs.mkdirSync(DATA, { recursive: true });
+        fs.cpSync(path.join(from, "saves"), path.join(DATA, "saves"), { recursive: true });
+        if (fs.existsSync(path.join(from, "window.json")))
+          fs.copyFileSync(path.join(from, "window.json"), path.join(DATA, "window.json"));
+        migrated = old;
+        break;
+      }
+    } catch {}
+  }
+}
+app.setPath("userData", DATA);
+const SAVES = path.join(DATA, "saves", "progress.json");
+const SAVES_PREVIOUS = SAVES.replace(/\.json$/, ".previous.json");
+const WINDOW_FILE = path.join(DATA, "window.json");
+app.setAppUserModelId("com." + GAME.slug.toLowerCase() + ".game");
+
+// The app's own log (logs/main.log in the data folder): what the app did, in a few lines a launch, kept small. It is how a build that misbehaves on a
+// machine nobody has is read afterwards (the game's own crash log is the page's).
+const LOG_DIR = path.join(DATA, "logs");
+const LOG_FILE = path.join(LOG_DIR, "main.log");
+try {
+  fs.mkdirSync(LOG_DIR, { recursive: true });
+  if (fs.existsSync(LOG_FILE) && fs.statSync(LOG_FILE).size > 256 * 1024)
+    fs.renameSync(LOG_FILE, path.join(LOG_DIR, "main.previous.log"));
+} catch {}
+const log = (...args) => {
+  const text = args.map((a) => (typeof a === "string" ? a : a?.stack || String(a))).join(" ");
+  console.log("[pool-panic]", text);
+  try {
+    fs.appendFileSync(LOG_FILE, new Date().toISOString() + " " + text + "\n");
+  } catch {}
+};
+process.on("uncaughtException", (error) => log("UNCAUGHT EXCEPTION", error));
+process.on("unhandledRejection", (reason) => log("UNHANDLED REJECTION", reason));
+log(
+  `Starting ${GAME.name} ${app.getVersion()} (${BUILD.context}${BUILD.commit ? " " + BUILD.commit : ""}${BUILD.notForUpload ? ", NOT FOR UPLOAD" : ""}) on ${process.platform} ${process.arch}`,
+);
+if (migrated) log("First start under this name: copied the saves of the old folder " + migrated);
 
 // ---- Steam: before the app is ready, because the overlay's switches must be on the command line by then ----------------
-const steam = createSteam({ config: readConfig(path.join(__dirname, "steam.config.json")), log });
+const config = readConfig(path.join(__dirname, "steam.config.json"), SHIPPING ? {} : env);
+const steam = createSteam({ config, log });
 const started = steam.start();
 if (TESTER) log("Tester build: playtest mode on, the log goes to " + TESTER.reports);
-if (started.available) {
-  steam.enableOverlay();
-  log("Steam is running: " + (started.name || "?") + (started.deck ? " (a Steam Deck)" : ""));
+// What Steam said, in one line the player's data folder keeps (logs/steam.txt: the page's Settings shows the same in words).
+const byLauncher = !!(env.SteamAppId || env.SteamGameId); // Steam sets these when it starts a game
+const steamLine = (() => {
+  if (started.restart)
+    return "Steam: the game was not started by Steam, so Steam is starting it (app " + config.appId + ")";
+  if (started.available)
+    return "Steam: connected as " + (started.name || "?") + (started.deck ? " (a Steam Deck)" : "");
+  return "Steam: not connected (" + (started.reason || "unknown") + ")";
+})();
+log(steamLine);
+try {
+  fs.writeFileSync(path.join(LOG_DIR, "steam.txt"), new Date().toISOString() + " " + steamLine + "\n");
+} catch {}
+if (!started.available && !started.restart && byLauncher)
+  log(
+    "WARNING: Steam started this game but its API did not start: achievements, the overlay and Cloud will not work. On a clean Windows machine the usual cause is the missing Visual C++ redistributable (tick it in Steamworks, Installation, Redistributables).",
+  );
+if (started.available || FORCE_OVERLAY) {
+  const ok = steam.enableOverlay({ force: FORCE_OVERLAY });
+  if (FORCE_OVERLAY) log("The overlay's command-line switches were forced on (test): " + ok);
 }
 
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required"); // the music starts with the first click, as in a browser, but never waits for one
@@ -81,12 +166,22 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 // ---- the progress mirror -----------------------------------------------------------------------------------------------------
+// The file, or the one before it when the file is damaged (a crash or a full disk in the middle of a write leaves one or the other whole).
 function readSaves() {
-  try {
-    return lib.readSaveFile(fs.readFileSync(SAVES, "utf8"))?.keys || null;
-  } catch {
-    return null;
+  for (const file of [SAVES, SAVES_PREVIOUS]) {
+    try {
+      const saved = lib.readSaveFile(fs.readFileSync(file, "utf8"));
+      if (saved) {
+        if (file !== SAVES) log("The progress file could not be read: using the one before it");
+        return saved.keys;
+      }
+    } catch {}
   }
+  if (fs.existsSync(SAVES))
+    log(
+      "The progress file could not be read and there is no earlier one: starting from the browser's own storage",
+    );
+  return null;
 }
 // Written whole to a temporary file and renamed over the old one, with the one before kept beside it, so a crash or a power
 // cut in the middle leaves a good file.
@@ -96,7 +191,9 @@ function writeSaves(values) {
     fs.mkdirSync(path.dirname(SAVES), { recursive: true });
     const temporary = SAVES + ".tmp";
     fs.writeFileSync(temporary, text);
-    if (fs.existsSync(SAVES)) fs.copyFileSync(SAVES, SAVES.replace(/\.json$/, ".previous.json"));
+    // The file before is kept only when it is a good one: a damaged file never replaces the copy that can still be read.
+    if (lib.readSaveFile(readText(SAVES))) fs.copyFileSync(SAVES, SAVES_PREVIOUS);
+    else if (fs.existsSync(SAVES)) fs.copyFileSync(SAVES, SAVES.replace(/\.json$/, ".damaged.json"));
     fs.renameSync(temporary, SAVES);
   } catch (error) {
     log("The progress file could not be written:", error.message);
@@ -111,10 +208,13 @@ function windowState() {
   try {
     saved = JSON.parse(fs.readFileSync(WINDOW_FILE, "utf8"));
   } catch {}
-  return lib.fitWindow(
+  const state = lib.fitWindow(
     saved,
     screen.getAllDisplays().map((d) => d.workArea),
   );
+  // A first start (no saved window) opens full screen, as a game does; F11, Alt+Enter and Settings leave it, and the choice is remembered.
+  if (!saved || typeof saved !== "object") state.fullscreen = true;
+  return state;
 }
 function rememberWindow() {
   if (!win || win.isDestroyed()) return;
@@ -133,11 +233,12 @@ function createWindow() {
     ...(state.x === undefined ? {} : { x: state.x, y: state.y }),
     width: state.width,
     height: state.height,
-    minWidth: 960,
-    minHeight: 540,
+    // (a small screen, or a big scale factor: the least a window may be never exceeds the screen's work area)
+    minWidth: Math.min(960, state.width),
+    minHeight: Math.min(540, state.height),
     fullscreen: env.POOLPANIC_FULLSCREEN === "1" || state.fullscreen,
     show: false,
-    title: "Pool Panic",
+    title: GAME.name,
     backgroundColor: "#103b48",
     autoHideMenuBar: true,
     webPreferences: {
@@ -156,14 +257,14 @@ function createWindow() {
   win.on("move", debounce(rememberWindow, 400));
   win.on("close", rememberWindow);
   win.on("closed", () => (win = null));
-  win.on("page-title-updated", (event) => event.preventDefault()); // the window is called Pool Panic, whatever the page says
+  win.on("page-title-updated", (event) => event.preventDefault()); // the window is called by the game's name, whatever the page says
 
   // The game's own address only; links that leave it go to the browser, if they are ones the game uses.
   win.webContents.on("will-navigate", (event, url) => {
     if (!url.startsWith(lib.GAME_ORIGIN + "/")) event.preventDefault();
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (lib.isSafeExternalUrl(url)) shell.openExternal(url);
+    if (lib.isSafeExternalUrl(url, HOSTS)) shell.openExternal(url);
     return { action: "deny" };
   });
   win.webContents.on("before-input-event", (event, input) => {
@@ -188,18 +289,27 @@ function createWindow() {
     else {
       log("It keeps stopping: not reloading it again.");
       dialog.showErrorBox(
-        "Pool Panic",
+        GAME.name,
         `The game's window keeps stopping (${details.reason}). Please start the game again; if it repeats, send the game's log (Help, then Open the game log).`,
       );
     }
   });
-  if (DEV)
-    win.webContents.on("console-message", (event, ...legacy) => {
-      // (Electron passes the details on the event now; older ones passed them as arguments.)
-      const level = event.level ?? legacy[0];
-      const message = event.message ?? legacy[1];
-      if (["warning", "error", 2, 3].includes(level)) log("console:", message);
-    });
+  let consoleLines = 0;
+  win.webContents.on("console-message", (event, ...legacy) => {
+    // (Electron passes the details on the event now; older ones passed them as arguments.)
+    const level = event.level ?? legacy[0];
+    const message = event.message ?? legacy[1];
+    // Errors always (a few hundred at most: the app's log says what the page complained of); warnings only in a developer's build.
+    if (["error", 3].includes(level) || (DEV && ["warning", 2].includes(level)))
+      if (++consoleLines <= 300) log("console:", String(message).slice(0, 400));
+  });
+  win.webContents.on("did-finish-load", () => log("The game's page has loaded"));
+  win.webContents.on("did-fail-load", (_event, code, text, url, isMainFrame) =>
+    log("The game's page failed to load:", code, text, url, isMainFrame ? "(main frame)" : ""),
+  );
+  win.webContents.on("unresponsive", () => log("The game's window is not responding"));
+  win.webContents.on("responsive", () => log("The game's window responds again"));
+  win.once("ready-to-show", () => log("The window is shown" + (win.isFullScreen() ? " (full screen)" : "")));
 
   win.loadURL(lib.GAME_ORIGIN + "/index.html" + QUERY);
 }
@@ -242,7 +352,7 @@ on("desktop:save-now", (event, values) => {
 });
 on("desktop:fullscreen", () => win?.setFullScreen(!win.isFullScreen()));
 on("desktop:quit", () => app.quit());
-on("desktop:open", (_event, url) => lib.isSafeExternalUrl(url) && shell.openExternal(url));
+on("desktop:open", (_event, url) => lib.isSafeExternalUrl(url, HOSTS) && shell.openExternal(url));
 // A tester build posts the page's log to the report service (the window may only talk to its own files). The address is fixed here, not
 // the page's to choose, and only the game's own window may ask; the answer is the service's own: {ok, status, body, retryAfter}.
 ipcMain.handle("desktop:report", async (event, text) => {
@@ -328,6 +438,57 @@ async function serve(request) {
   }
 }
 
+// ---- the test hook: CI's smoke test, in a build that does not go to Valve (never SHIPPING) --------------------------------------------
+// POOLPANIC_SMOKE=<folder>: wait for the main menu, draw it, look at the window's settings, write smoke.json and the pictures, and quit. It reads
+// the page and never changes it.
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function smoke(dir) {
+  const out = { ok: false, build: BUILD, steam: steamLine, overlayForced: FORCE_OVERLAY };
+  const run = (code) => win.webContents.executeJavaScript(code, true);
+  const picture = async (name) => {
+    const image = await win.webContents.capturePage();
+    const size = image.getSize();
+    const raw = image.toBitmap();
+    const seen = new Set();
+    for (let i = 0; i + 3 < raw.length; i += 4 * 211)
+      seen.add((raw[i] >> 4) | ((raw[i + 1] >> 4) << 4) | ((raw[i + 2] >> 4) << 8));
+    fs.writeFileSync(path.join(dir, name), image.toPNG());
+    return { file: name, width: size.width, height: size.height, colours: seen.size };
+  };
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const visible = (id) =>
+      `(()=>{const e=document.getElementById(${JSON.stringify(id)});if(!e||e.hidden)return false;const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.visibility!=="hidden"&&c.display!=="none"})()`;
+    const deadline = Date.now() + 100000;
+    while (Date.now() < deadline && !out.menu) {
+      await sleep(1000);
+      try {
+        out.menu = await run(visible("ts-settings"));
+      } catch {}
+    }
+    if (!out.menu) throw new Error("the main menu never came");
+    await sleep(4000);
+    out.fullscreen = win.isFullScreen();
+    out.menuPicture = await picture("menu.png");
+    out.devItem = await run(visible("ts-dev"));
+    out.playtestButton = await run(visible("playtest"));
+    await run('document.getElementById("ts-settings").click()');
+    await sleep(1500);
+    out.developerSettings = await run(visible("set-developer"));
+    out.steamLine = await run('document.getElementById("set-steam")?.textContent||""');
+    out.settingsPicture = await picture("settings.png");
+    out.crashErrors =
+      await run(`(()=>{try{const ids=JSON.parse(localStorage.getItem("pool-panic.crashlog.v1")||"[]");let n=0;
+      for(const id of ids){const s=JSON.parse(localStorage.getItem("pool-panic.crashlog.v1."+id)||"{}");n+=(s.errors||[]).length}return n}catch(e){return -1}})()`);
+    out.ok = true;
+  } catch (error) {
+    out.error = String(error?.message || error);
+  }
+  fs.writeFileSync(path.join(dir, "smoke.json"), JSON.stringify(out, null, 2));
+  log("Smoke test: " + (out.ok ? "ok" : "FAILED: " + out.error));
+  setTimeout(() => app.exit(out.ok ? 0 : 3), 300);
+}
+
 if (started.restart || !app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -353,6 +514,13 @@ if (started.restart || !app.requestSingleInstanceLock()) {
       );
     } else Menu.setApplicationMenu(null);
     createWindow();
+    if (SMOKE) win.webContents.once("did-finish-load", () => smoke(SMOKE));
+    // Sleep and wake, and the graphics process: only the log (the page's own crash dialog says the rest).
+    powerMonitor.on("suspend", () => log("The computer is going to sleep"));
+    powerMonitor.on("resume", () => log("The computer woke up"));
+    app.on("child-process-gone", (_event, details) =>
+      log("A process of the app is gone:", details.type, details.reason),
+    );
     app.on("activate", () => BrowserWindow.getAllWindows().length === 0 && createWindow());
   });
   app.on("window-all-closed", () => app.quit());

@@ -73,8 +73,10 @@ function createSteam({ load = () => require("steamworks.js"), config, log = () =
 
   // The overlay in an Electron window needs two command-line switches and a repaint nudge, and the switches must be set before
   // the app is ready: call this right after a successful start().
-  function enableOverlay() {
-    if (!client) return false;
+  // `force` (a test, dist build "not for upload" only): put the switches on with no Steam client running, to see the app start with them as every
+  // Steam player's does.
+  function enableOverlay({ force = false } = {}) {
+    if ((!client && !force) || !lib) return false;
     try {
       lib.electronEnableSteamOverlay();
       return true;

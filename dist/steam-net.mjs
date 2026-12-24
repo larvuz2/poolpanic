@@ -3,6 +3,7 @@
 // "Join Game" in the friends list, or by starting the game from the invite (+connect_lobby). Once in, the lobby's owner is
 // the host and every message goes over Steam's relayed P2P (no address is ever shown, no port opened). In a browser, or with
 // no Steam, none of this is there and `steamNet()` is null.
+import { GAME_NAME } from "./name.mjs";
 import { PROTOCOL } from "./net.mjs";
 import { BUILD } from "./version.mjs";
 
@@ -67,7 +68,7 @@ export async function joinSteam(lobby) {
   const r = await api.join(lobby);
   if (!r.ok) return r;
   if (r.data?.game && r.data.game !== "pool-panic")
-    return (api.leave(), { ok: false, error: "not a Pool Panic lobby" });
+    return (api.leave(), { ok: false, error: "not a " + GAME_NAME + " lobby" });
   if (r.data?.protocol && Number(r.data.protocol) !== PROTOCOL)
     return (api.leave(), { ok: false, error: "version", build: r.data.build });
   if (!r.owner || r.owner === r.self) return (api.leave(), { ok: false, error: "no host in that lobby" });
