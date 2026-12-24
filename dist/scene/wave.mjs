@@ -502,10 +502,19 @@ void main() {
   color += uGlint * (glint + sparkle) * (1.0 - uBrown) * uLight;
   color = mix(color, uSky * uLight, fres * 0.28);
   // Foam: the crests' and the white water's, broken up by noise and drifting, and the lacy line on the sand.
-  float n1 = vnoise(p * vec2(1.7, 2.6) + vec2(t * 0.35, t * 0.12));
-  float n2 = vnoise(p * vec2(4.3, 5.9) - vec2(t * 0.6, 0.0));
+  #ifdef OPEN_SEA
+    // (the same scale both ways and a softer edge: the old noise, stretched along the crest's trail, cut the white water behind a
+    // far crest into upright blocks that read as letters, Sharkfin Beach, 24 December 2026)
+    float n1 = vnoise(p * 2.7 + vec2(t * 0.35, t * 0.12));
+    float n2 = vnoise(p * 6.4 - vec2(t * 0.6, 0.0));
+    float edge0 = 0.22, edge1 = 0.92;
+  #else
+    float n1 = vnoise(p * vec2(1.7, 2.6) + vec2(t * 0.35, t * 0.12));
+    float n2 = vnoise(p * vec2(4.3, 5.9) - vec2(t * 0.6, 0.0));
+    float edge0 = 0.32, edge1 = 0.78;
+  #endif
   float lace = 1.0 - smoothstep(0.0, 0.07 + 0.05 * n1, depth);
-  float foamMask = smoothstep(0.32, 0.78, vFoam * (0.55 + 0.75 * n1) + n2 * 0.18) + lace * smoothstep(0.35, 0.7, n2 + 0.25);
+  float foamMask = smoothstep(edge0, edge1, vFoam * (0.55 + 0.75 * n1) + n2 * 0.18) + lace * smoothstep(0.35, 0.7, n2 + 0.25);
   foamMask = clamp(foamMask, 0.0, 1.0);
   color = mix(color, vec3(0.97, 1.0, 0.99), foamMask * 0.9 * clean);
   color += vec3(0.3, 0.85, 1.0) * uGlow * 0.15 * deep;

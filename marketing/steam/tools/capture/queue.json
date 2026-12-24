@@ -266,6 +266,22 @@
           "to": 55
         }
       ]
+    },
+    {
+      "id": "t-benchB",
+      "pool": "cruise",
+      "seed": 6,
+      "ranges": [
+        {
+          "name": "p",
+          "from": 13,
+          "to": 20
+        }
+      ],
+      "env": {
+        "FILM_ARGS": "--disable-gpu-compositing",
+        "FILM_CDP": "1"
+      }
     }
   ],
   "requested": "2026-12-24T03:34:27.468Z"

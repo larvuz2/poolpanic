@@ -14,8 +14,8 @@ const q = JSON.parse(readFileSync(queueFile, "utf8"));
 const job = { ...q.defaults, ...q.jobs.find((j) => j.id === id) };
 if (!job.pool) throw new Error("no such job " + id);
 mkdirSync(out, { recursive: true });
-const sh = (cmd, args, ok = [0]) => {
-  const r = spawnSync(cmd, args, { stdio: "inherit", env: process.env });
+const sh = (cmd, args, ok = [0], env = process.env) => {
+  const r = spawnSync(cmd, args, { stdio: "inherit", env });
   if (!ok.includes(r.status)) throw new Error(cmd + " " + args.slice(0, 4).join(" ") + " … exit " + r.status);
   return r.status;
 };
@@ -23,12 +23,14 @@ const t0 = Date.now();
 const runFile = join(out, "run.json");
 sh("node", [join(CAP, "bot-run.mjs"), "--pool", job.pool, "--level", job.level || "hard", "--seed", String(job.seed), ...(job.force ? ["--force", job.force] : []), "--out", runFile]);
 const frames = join(out, "frames");
+const envx = { ...process.env, ...(job.env || {}) };
 const ranges = job.ranges.map((r) => `${r.name}:${r.from}-${r.to}`).join(",");
 const extra = job.args ? String(job.args).split(" ").filter(Boolean) : [];
 const code = sh(
   "node",
   [join(HERE, "film-multi.cjs"), runFile, "--png", "--fps", String(job.fps || 60), "--size", job.size || "1920x1080", ...(job.quality ? ["--quality", job.quality] : []), ...(job.warm !== undefined ? ["--warm", String(job.warm)] : []), "--out", frames, "--ranges", ranges, ...extra],
   [0, 3],
+  envx,
 );
 const report = { id, drift: code === 3, ranges: [], secondsTotal: 0 };
 for (const r of job.ranges) {

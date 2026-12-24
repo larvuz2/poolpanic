@@ -51,6 +51,7 @@ async function enterShift(g, r) {
 }
 
 const seen = new Map();
+let lastState = "";
 async function snapshot(g, r, tag, { force = false, max = 90 } = {}) {
   const t = await g.texts().catch(() => null);
   if (!t) return null;
@@ -100,22 +101,39 @@ async function s01() {
     r.data.pageTitle = await g.eval("document.title");
     if (WIN) r.check("the window is called No Running!", r.data.title === "No Running!", r.data.title);
     r.check("START is on the menu", !!(await g.visible("#wk-go")));
-    const log0 = g.readLog();
-    r.data.firstLog = log0.split("\n").slice(0, 12);
+    r.data.firstLog = g.readLog().split("\n").slice(0, 12);
     await g.click("#wk-go");
     r.check("START clicked with the real mouse", true);
     let lastTutor = "",
-      shiftsSeen = 0,
       resultsAt = null,
       swimmersSent = 0,
-      spot = 0;
+      spot = 0,
+      lastStart = now();
+    let origin = await g.eval("performance.timeOrigin");
+    const states = [],
+      tips = [];
     const end = now() + (Number(opt("--minutes")) || 9) * 60000;
-    const tips = [];
     while (now() < end && g.alive()) {
       const t = await snapshot(g, r, "play");
       if (!t) {
         await sleep(1000);
         continue;
+      }
+      const o2 = await g.eval("performance.timeOrigin").catch(() => origin);
+      if (o2 !== origin) {
+        origin = o2;
+        g.note("THE PAGE RELOADED");
+        r.find("reject", "the page reloaded by itself during play", g.cdp.events.slice(-5).join(" | "));
+      }
+      const st = await g
+        .eval(
+          `["#hud-clock","#intro-cine","#countdown","#loading","#week-card","#tutor","#welcome","#settings-dialog[open]","#pause-dialog[open]"].filter(s=>{const e=document.querySelector(s);return e&&!e.hidden&&e.getBoundingClientRect().width>0}).join(" ")`,
+        )
+        .catch(() => "?");
+      if (st !== lastState) {
+        lastState = st;
+        states.push(`${Math.round((now() - r.t0) / 1000)}s ${st}`);
+        await g.shot("state-" + String(states.length).padStart(2, "0"));
       }
       if (await g.visible("#intro-cine")) {
         await sleep(1200);
@@ -139,8 +157,6 @@ async function s01() {
         .catch(() => null);
       if (sw) {
         await g.clickAt(sw.x, sw.y, { after: 500 });
-        const W = t.w,
-          H = t.h;
         const grid = [
           [0.5, 0.55],
           [0.4, 0.5],
@@ -153,7 +169,7 @@ async function s01() {
         ];
         for (let k = 0; k < 3; k++) {
           const p = grid[spot++ % grid.length];
-          await g.clickAt(W * p[0], H * p[1], { after: 600 });
+          await g.clickAt(t.w * p[0], t.h * p[1], { after: 600 });
           if (!(await g.visible("#queue-panel"))) {
             swimmersSent++;
             break;
@@ -162,6 +178,7 @@ async function s01() {
         continue;
       }
       // day screens, results, picks: the first big primary button that is no way out
+      const inShift = await g.visible("#hud-clock");
       const pick = t.buttons.find(
         (b) =>
           b.id !== "settings" &&
@@ -171,11 +188,7 @@ async function s01() {
           ) &&
           PRIMARY.test(b.label),
       );
-      if (
-        pick &&
-        !(await g.visible("#hud-clock")) &&
-        (!/^START/i.test(pick.label) || now() - lastStart > 30000)
-      ) {
+      if (pick && !inShift && (!/^START/i.test(pick.label) || now() - lastStart > 30000)) {
         if (/^START/i.test(pick.label)) lastStart = now();
         r.data.clicked = (r.data.clicked || []).concat(pick.label);
         await g.clickAt(pick.x + pick.w / 2, pick.y + pick.h / 2, { after: 800 });
@@ -183,7 +196,7 @@ async function s01() {
       }
       if (
         /\bstars?\b|results?|shift (over|complete)|passed|score/i.test(t.text) &&
-        !(await g.visible("#hud-clock")) &&
+        !inShift &&
         resultsAt === null
       )
         resultsAt = Math.round((now() - r.t0) / 1000);
@@ -199,10 +212,10 @@ async function s01() {
     const log = g.readLog();
     const bad = badLines(log);
     r.check("the app's log has no error", bad.length === 0, bad.slice(0, 5).join(" || "));
-    r.data.saves = g.readSaves() ? Object.keys(g.readSaves().keys || g.readSaves()).slice(0, 40) : null;
-    r.check("a save file was written", !!g.readSaves(), g.dataDir);
+    const sv = g.readSaves();
+    r.data.saves = sv ? Object.keys(sv.keys || sv).slice(0, 40) : null;
+    r.check("a save file was written", !!sv, g.dataDir);
     writeFileSync(join(OUT, "texts.json"), JSON.stringify(r.data.texts, null, 1));
-    writeFileSync(join(OUT, "main.log"), log);
   } catch (e) {
     r.check("the scenario ran to its end", false, e.stack || e.message);
   }
@@ -467,10 +480,35 @@ async function waitExit(g, timeout) {
 // ---- 03: Free Play, every pool, started, played a while, ended, returned from ---------------------------------------------------------
 // 03-<slice>-<variant>: the reviewers' variant starts each pool from its DEV menu; the release twin from FREE PLAY, with a save that opened them all.
 const ALL_UNLOCKED = {
-  "pool-panic.week.v1": JSON.stringify({ seen: ["club","resort","lagoon","aquatic","disco","kids","senior","river","wave","beach","roof","cruise","onsen","dive","arena"], unlocked: 20, bestWeek: 5, finale: true, stars: 60 }),
+  "pool-panic.week.v1": JSON.stringify({
+    seen: [
+      "club",
+      "resort",
+      "lagoon",
+      "aquatic",
+      "disco",
+      "kids",
+      "senior",
+      "river",
+      "wave",
+      "beach",
+      "roof",
+      "cruise",
+      "onsen",
+      "dive",
+      "arena",
+    ],
+    unlocked: 20,
+    bestWeek: 5,
+    finale: true,
+    stars: 60,
+  }),
 };
 async function s03(slice, variant) {
-  const r = new Report(`03${{ "0_5": "a", "5_10": "b", "10_15": "c" }[slice]}-${variant}`, `Free Play: pools ${slice} in the ${variant === "review" ? "reviewers' variant (DEV menu)" : "release twin (FREE PLAY, a save that opened every pool)"}`);
+  const r = new Report(
+    `03${{ "0_5": "a", "5_10": "b", "10_15": "c" }[slice]}-${variant}`,
+    `Free Play: pools ${slice} in the ${variant === "review" ? "reviewers' variant (DEV menu)" : "release twin (FREE PLAY, a save that opened every pool)"}`,
+  );
   const dir = variant === "review" ? REVIEW : TWIN;
   const data = newDataDir("free");
   if (variant !== "review") {
@@ -481,167 +519,392 @@ async function s03(slice, variant) {
   }
   const g = new Game({ dir, out: OUT, data });
   try {
-    await g.start(); await waitMenu(g); await sleep(3000);
+    await g.start();
+    await waitMenu(g);
+    await sleep(3000);
     const hasDev = await g.visible("#ts-dev");
-    r.check(variant === "review" ? "the reviewers' variant shows the DEV item" : "the release twin shows no DEV item", variant === "review" ? hasDev : !hasDev);
-    const ids = ["club","resort","lagoon","aquatic","disco","kids","senior","river","wave","beach","roof","cruise","onsen","dive","arena"];
+    r.check(
+      variant === "review"
+        ? "the reviewers' variant shows the DEV item"
+        : "the release twin shows no DEV item",
+      variant === "review" ? hasDev : !hasDev,
+    );
+    const ids = [
+      "club",
+      "resort",
+      "lagoon",
+      "aquatic",
+      "disco",
+      "kids",
+      "senior",
+      "river",
+      "wave",
+      "beach",
+      "roof",
+      "cruise",
+      "onsen",
+      "dive",
+      "arena",
+    ];
     const [from, to] = slice.split("_").map(Number);
     for (const id of ids.slice(from, to)) {
       const t0 = now();
       try {
-        if (variant === "review") { await g.click("#ts-dev"); await g.waitFor(`#dev-dialog [data-pool="${id}"]`, 20000); await g.click(`#dev-dialog [data-pool="${id}"]`); }
-        else {
-          await g.click("#wk-free"); await sleep(1200);
+        if (variant === "review") {
+          await g.click("#ts-dev");
+          await g.waitFor(`#dev-dialog [data-pool="${id}"]`, 20000);
+          await g.click(`#dev-dialog [data-pool="${id}"]`);
+        } else {
+          await g.click("#wk-free");
+          await sleep(1200);
           const open = await g.visible(`[data-pool="${id}"]:not([disabled])`);
           r.check(`${id}: open in FREE PLAY`, open);
-          if (!open) { await g.shot(`${id}-locked`); await g.key("ESC"); continue; }
-          await g.click(`[data-pool="${id}"]:not([disabled])`); await sleep(500);
-          const go = (await g.texts()).buttons.find((b) => /^(start|play|go)/i.test(b.label) && b.id !== "wk-go");
+          if (!open) {
+            await g.shot(`${id}-locked`);
+            await g.key("ESC");
+            continue;
+          }
+          await g.click(`[data-pool="${id}"]:not([disabled])`);
+          await sleep(500);
+          const go = (await g.texts()).buttons.find(
+            (b) => /^(start|play|go)/i.test(b.label) && b.id !== "wk-go",
+          );
           if (go) await g.clickAt(go.x + go.w / 2, go.y + go.h / 2);
         }
-        const started = await (async () => { const end = now() + 240000; while (now() < end) { if (!g.alive()) return false; if (await g.visible("#hud-clock")) return true; if (await g.visible("#intro-cine")) await g.key("SPACE"); await sleep(700); } return false; })();
+        const started = await (async () => {
+          const end = now() + 240000;
+          while (now() < end) {
+            if (!g.alive()) return false;
+            if (await g.visible("#hud-clock")) return true;
+            if (await g.visible("#intro-cine")) await g.key("SPACE");
+            await sleep(700);
+          }
+          return false;
+        })();
         r.check(`${id}: the shift started`, started, `${Math.round((now() - t0) / 1000)} s`);
-        if (!started) { await g.shot(`${id}-notstarted`); break; }
-        await sleep(8000); await g.shot(`${id}-a`);
+        if (!started) {
+          await g.shot(`${id}-notstarted`);
+          break;
+        }
+        await sleep(8000);
+        await g.shot(`${id}-a`);
         const keys = ["W", "A", "S", "D"];
-        for (let i = 0; i < 12; i++) { await g.key(keys[i % 4], 500); await sleep(1500); }
+        for (let i = 0; i < 12; i++) {
+          await g.key(keys[i % 4], 500);
+          await sleep(1500);
+        }
         await g.shot(`${id}-b`);
-        const t = await g.texts(); const clock = await g.eval(`document.getElementById("clock")?.textContent`).catch(() => "");
-        if (t.outside.length) r.find("fix", `${id}: a button is outside the window in the shift`, JSON.stringify(t.outside).slice(0, 200));
+        const t = await g.texts();
+        const clock = await g.eval(`document.getElementById("clock")?.textContent`).catch(() => "");
+        if (t.outside.length)
+          r.find(
+            "fix",
+            `${id}: a button is outside the window in the shift`,
+            JSON.stringify(t.outside).slice(0, 200),
+          );
         // end the shift: wait for the results (up to 4 minutes), then back to the menu
-        const end = now() + 270000; let back = false;
-        while (now() < end && g.alive()) { if (await g.visible("#back-menu")) { back = true; break; } await sleep(2000); }
+        const end = now() + 270000;
+        let back = false;
+        while (now() < end && g.alive()) {
+          if (await g.visible("#back-menu")) {
+            back = true;
+            break;
+          }
+          await sleep(2000);
+        }
         r.check(`${id}: the shift ended with a results card`, back, `clock at 20 s ${clock}`);
-        if (back) { await sleep(1500); await g.shot(`${id}-results`); await g.click("#back-menu"); await waitMenu(g, 60000).catch(() => {}); }
-        else { await g.shot(`${id}-no-end`); break; }
+        if (back) {
+          await sleep(1500);
+          await g.shot(`${id}-results`);
+          await g.click("#back-menu");
+          await waitMenu(g, 60000).catch(() => {});
+        } else {
+          await g.shot(`${id}-no-end`);
+          break;
+        }
         r.check(`${id}: back on the menu`, await g.visible(MENU));
-      } catch (e) { r.check(`${id} ran`, false, e.message); await g.shot(`${id}-error`).catch(() => {}); if (!g.alive()) break; }
+      } catch (e) {
+        r.check(`${id} ran`, false, e.message);
+        await g.shot(`${id}-error`).catch(() => {});
+        if (!g.alive()) break;
+      }
       const bad = g.cdp?.events?.filter((x) => /EXCEPTION|CRASHED|console\.error|log\.error/.test(x)) || [];
       if (bad.length) r.find("fix", `${id}: errors in the page`, bad.slice(-3).join(" | "));
       g.cdp.events.length = 0;
     }
     const bad = badLines(g.readLog());
     r.check("the app's log has no error", bad.length === 0, bad.slice(0, 5).join(" || "));
-  } catch (e) { r.check("the scenario ran to its end", false, e.stack || e.message); }
-  r.done(g); await g.finish(); return r;
+  } catch (e) {
+    r.check("the scenario ran to its end", false, e.stack || e.message);
+  }
+  r.done(g);
+  await g.finish();
+  return r;
 }
 
 // ---- 08: hostile machines ---------------------------------------------------------------------------------------------------------------
 import { spawnSync } from "node:child_process";
 import { cpSync, writeFileSync as wf, mkdirSync as mk } from "node:fs";
-const ps = (cmd) => (WIN ? spawnSync("powershell.exe", ["-NoProfile", "-Command", cmd], { encoding: "utf8" }).stdout || "" : "");
-const procs = (slug) => ps(`Get-CimInstance Win32_Process -Filter "Name='${slug}.exe'" | ForEach-Object { "$($_.ProcessId)|$($_.CommandLine)" }`).split("\n").map((l) => l.trim()).filter(Boolean);
+const ps = (cmd) =>
+  WIN ? spawnSync("powershell.exe", ["-NoProfile", "-Command", cmd], { encoding: "utf8" }).stdout || "" : "";
+const procs = (slug) =>
+  ps(
+    `Get-CimInstance Win32_Process -Filter "Name='${slug}.exe'" | ForEach-Object { "$($_.ProcessId)|$($_.CommandLine)" }`,
+  )
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
 
 async function s08a() {
-  const r = new Report("08a-hostile", "Hostile machines: no network, odd names, read-only folders, damaged saves");
+  const r = new Report(
+    "08a-hostile",
+    "Hostile machines: no network, odd names, read-only folders, damaged saves",
+  );
   const slug = "NoRunning";
   const run = async (name, o, body) => {
-    const sub = join(OUT, name); mkdirSync(sub, { recursive: true });
+    const sub = join(OUT, name);
+    mkdirSync(sub, { recursive: true });
     const g = new Game({ dir: o.dir || TWIN, out: sub, data: o.data, env: o.env || {}, args: o.args || [] });
     try {
       await g.start();
-      await waitMenu(g, 300000); await sleep(3000);
+      await waitMenu(g, 300000);
+      await sleep(3000);
       await g.shot("menu");
       r.check(`${name}: the menu comes up`, true);
       if (body) await body(g, sub);
       const bad = badLines(g.readLog());
       r.check(`${name}: the app's log has no error`, bad.length === 0, bad.slice(0, 4).join(" || "));
-    } catch (e) { r.check(`${name} ran`, false, e.stack || e.message); await g.shot("error").catch(() => {}); }
+    } catch (e) {
+      r.check(`${name} ran`, false, e.stack || e.message);
+      await g.shot("error").catch(() => {});
+    }
     await g.finish();
     await sleep(1500);
   };
   // 1. no network: the program blocked in Windows Firewall, blocked connections logged; and what the game tried (DNS names, endpoints)
   if (WIN) {
     const exe = join(TWIN, slug + ".exe");
-    ps(`New-NetFirewallRule -DisplayName qa-block-out -Direction Outbound -Program '${exe}' -Action Block | Out-Null; New-NetFirewallRule -DisplayName qa-block-in -Direction Inbound -Program '${exe}' -Action Block | Out-Null; Set-NetFirewallProfile -All -LogBlocked True -LogAllowed False -LogFileName 'C:\\qa-fw.log' -LogMaxSizeKilobytes 8192; Clear-DnsClientCache`);
+    ps(
+      `New-NetFirewallRule -DisplayName qa-block-out -Direction Outbound -Program '${exe}' -Action Block | Out-Null; New-NetFirewallRule -DisplayName qa-block-in -Direction Inbound -Program '${exe}' -Action Block | Out-Null; Set-NetFirewallProfile -All -LogBlocked True -LogAllowed False -LogFileName 'C:\\qa-fw.log' -LogMaxSizeKilobytes 8192; Clear-DnsClientCache`,
+    );
     const conns = new Set();
-    const sampler = setInterval(() => { const out = ps(`$p=(Get-Process ${slug} -ErrorAction SilentlyContinue).Id; if($p){Get-NetTCPConnection -OwningProcess $p -ErrorAction SilentlyContinue | ForEach-Object {"tcp $($_.RemoteAddress):$($_.RemotePort) $($_.State)"}; Get-NetUDPEndpoint -OwningProcess $p -ErrorAction SilentlyContinue | ForEach-Object {"udp $($_.LocalAddress):$($_.LocalPort)"}}`); for (const l of out.split("\n")) if (l.trim()) conns.add(l.trim()); }, 4000);
+    const sampler = setInterval(() => {
+      const out = ps(
+        `$p=(Get-Process ${slug} -ErrorAction SilentlyContinue).Id; if($p){Get-NetTCPConnection -OwningProcess $p -ErrorAction SilentlyContinue | ForEach-Object {"tcp $($_.RemoteAddress):$($_.RemotePort) $($_.State)"}; Get-NetUDPEndpoint -OwningProcess $p -ErrorAction SilentlyContinue | ForEach-Object {"udp $($_.LocalAddress):$($_.LocalPort)"}}`,
+      );
+      for (const l of out.split("\n")) if (l.trim()) conns.add(l.trim());
+    }, 4000);
     await run("offline", { data: newDataDir("off") }, async (g) => {
       await enterShift(g, r);
-      await sleep(20000); await g.shot("in-shift");
-      await g.key("ESC"); await sleep(800); await g.shot("pause");
+      await sleep(20000);
+      await g.shot("in-shift");
+      await g.key("ESC");
+      await sleep(800);
+      await g.shot("pause");
       await g.key("ESC");
     });
     clearInterval(sampler);
-    const fw = ps("if (Test-Path C:\\qa-fw.log) { Get-Content C:\\qa-fw.log | Select-String 'DROP' | Select-Object -First 60 | ForEach-Object { $_.Line } }");
+    const fw = ps(
+      "if (Test-Path C:\\qa-fw.log) { Get-Content C:\\qa-fw.log | Select-String 'DROP' | Select-Object -First 60 | ForEach-Object { $_.Line } }",
+    );
     const dns = ps("Get-DnsClientCache | Select-Object -ExpandProperty Entry | Sort-Object -Unique");
-    r.data.firewallDrops = fw.split("\n").filter((l) => l.trim()).slice(0, 60);
-    r.data.dnsNamesAfter = dns.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 60);
+    r.data.firewallDrops = fw
+      .split("\n")
+      .filter((l) => l.trim())
+      .slice(0, 60);
+    r.data.dnsNamesAfter = dns
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 60);
     r.data.endpointsSeen = [...conns].slice(0, 80);
-    wf(join(OUT, "network.txt"), "FIREWALL DROPS (our program blocked)\n" + fw + "\nDNS CACHE AFTER\n" + dns + "\nENDPOINTS SEEN (sampled every 4 s)\n" + [...conns].join("\n"));
-    const drops = r.data.firewallDrops.filter((l) => !/ff02|224\.0\.0|239\.255|255\.255\.255\.255|127\.0\.0\.1|::1/.test(l));
-    r.check("with the program blocked in the firewall, no blocked connection to a public address was logged", drops.length === 0, drops.slice(0, 3).join(" | "));
+    wf(
+      join(OUT, "network.txt"),
+      "FIREWALL DROPS (our program blocked)\n" +
+        fw +
+        "\nDNS CACHE AFTER\n" +
+        dns +
+        "\nENDPOINTS SEEN (sampled every 4 s)\n" +
+        [...conns].join("\n"),
+    );
+    const drops = r.data.firewallDrops.filter(
+      (l) => !/ff02|224\.0\.0|239\.255|255\.255\.255\.255|127\.0\.0\.1|::1/.test(l),
+    );
+    r.check(
+      "with the program blocked in the firewall, no blocked connection to a public address was logged",
+      drops.length === 0,
+      drops.slice(0, 3).join(" | "),
+    );
     ps("Remove-NetFirewallRule -DisplayName qa-block-out, qa-block-in -ErrorAction SilentlyContinue");
   }
   // 2. a user name with a space and accents, an install folder with them too
   const odd = WIN ? "C:\\Zoë Müller" : join(newDataDir("odd"), "Zoë Müller");
-  const oddRoaming = join(odd, "AppData", "Roaming"); mk(oddRoaming, { recursive: true });
-  const oddInstall = join(odd, "Spiel Ünïcode", "No Running Games"); mk(oddInstall, { recursive: true });
+  const oddRoaming = join(odd, "AppData", "Roaming");
+  mk(oddRoaming, { recursive: true });
+  const oddInstall = join(odd, "Spiel Ünïcode", "No Running Games");
+  mk(oddInstall, { recursive: true });
   cpSync(TWIN, oddInstall, { recursive: true });
-  await run("odd-names", { dir: oddInstall, data: null, env: { APPDATA: oddRoaming, USERPROFILE: odd, LOCALAPPDATA: join(odd, "AppData", "Local"), TEMP: join(odd, "Temp") } }, async (g) => {
-    mk(join(odd, "Temp"), { recursive: true });
-    await g.click("#wk-go"); await sleep(8000); await g.shot("after-start");
-    r.check("odd-names: the data folder is under the odd user name", existsSync(join(oddRoaming, slug, "logs", "main.log")), join(oddRoaming, slug));
-  });
+  await run(
+    "odd-names",
+    {
+      dir: oddInstall,
+      data: null,
+      env: {
+        APPDATA: oddRoaming,
+        USERPROFILE: odd,
+        LOCALAPPDATA: join(odd, "AppData", "Local"),
+        TEMP: join(odd, "Temp"),
+      },
+    },
+    async (g) => {
+      mk(join(odd, "Temp"), { recursive: true });
+      await g.click("#wk-go");
+      await sleep(8000);
+      await g.shot("after-start");
+      r.check(
+        "odd-names: the data folder is under the odd user name",
+        existsSync(join(oddRoaming, slug, "logs", "main.log")),
+        join(oddRoaming, slug),
+      );
+    },
+  );
   // 3. a read-only install folder
   if (WIN) {
-    const ro = "C:\\ReadOnly Install"; mk(ro, { recursive: true }); cpSync(TWIN, ro, { recursive: true });
+    const ro = "C:\\ReadOnly Install";
+    mk(ro, { recursive: true });
+    cpSync(TWIN, ro, { recursive: true });
     ps(`icacls '${ro}' /inheritance:r /grant:r '*S-1-1-0:(OI)(CI)(RX)' /T /C | Out-Null`);
-    await run("readonly-install", { dir: ro, data: newDataDir("ro") }, async (g) => { await g.click("#wk-go"); await sleep(6000); await g.shot("after-start"); });
+    await run("readonly-install", { dir: ro, data: newDataDir("ro") }, async (g) => {
+      await g.click("#wk-go");
+      await sleep(6000);
+      await g.shot("after-start");
+    });
     // 4. a read-only data folder
-    const roData = "C:\\ReadOnly Data"; mk(roData, { recursive: true }); ps(`icacls '${roData}' /inheritance:r /grant:r '*S-1-1-0:(OI)(CI)(RX)' | Out-Null`);
-    await run("readonly-data", { data: roData }, async (g) => { await g.click("#wk-go"); await sleep(6000); await g.shot("after-start"); r.check("readonly-data: the game still draws after START", await g.visible("#week-card")); });
+    const roData = "C:\\ReadOnly Data";
+    mk(roData, { recursive: true });
+    ps(`icacls '${roData}' /inheritance:r /grant:r '*S-1-1-0:(OI)(CI)(RX)' | Out-Null`);
+    await run("readonly-data", { data: roData }, async (g) => {
+      await g.click("#wk-go");
+      await sleep(6000);
+      await g.shot("after-start");
+      r.check("readonly-data: the game still draws after START", await g.visible("#week-card"));
+    });
   }
   // 5. damaged saves: garbage, truncated, empty, a huge value, the wrong shape
-  for (const [name, content] of [["garbage", "\u0000\u0001 not json {{{"], ["truncated", '{"version":1,"savedAt":1,"keys":{"pool-panic.week.v1":"{\\"seen\\":[\\"club\\"'], ["empty", ""], ["wrong-shape", '{"keys":[1,2,3],"version":"x"}'], ["bad-week", '{"version":1,"savedAt":1,"keys":{"pool-panic.week.v1":"{\\"bestWeek\\":-5,\\"seen\\":\\"club\\",\\"stars\\":\\"lots\\"}"}}']]) {
-    const d = newDataDir("bad"); mk(join(d, "saves"), { recursive: true }); wf(join(d, "saves", "progress.json"), content);
+  for (const [name, content] of [
+    ["garbage", "\u0000\u0001 not json {{{"],
+    ["truncated", '{"version":1,"savedAt":1,"keys":{"pool-panic.week.v1":"{\\"seen\\":[\\"club\\"'],
+    ["empty", ""],
+    ["wrong-shape", '{"keys":[1,2,3],"version":"x"}'],
+    [
+      "bad-week",
+      '{"version":1,"savedAt":1,"keys":{"pool-panic.week.v1":"{\\"bestWeek\\":-5,\\"seen\\":\\"club\\",\\"stars\\":\\"lots\\"}"}}',
+    ],
+  ]) {
+    const d = newDataDir("bad");
+    mk(join(d, "saves"), { recursive: true });
+    wf(join(d, "saves", "progress.json"), content);
     await run("save-" + name, { data: d }, async (g) => {
-      await g.click("#wk-go"); await sleep(5000);
+      await g.click("#wk-go");
+      await sleep(5000);
       const ok = await enterShift(g, r).catch(() => false);
       r.check(`save-${name}: a damaged save does not stop a new player starting a shift`, ok);
       await g.shot("in-shift");
     });
   }
-  r.done({ out: OUT, pics: [], notes: [] }); return r;
+  r.done({ out: OUT, pics: [], notes: [] });
+  return r;
 }
 
 async function s08b() {
-  const r = new Report("08b-processes", "Graphics process killed, minimised and restored, focus lost for a minute");
+  const r = new Report(
+    "08b-processes",
+    "Graphics process killed, minimised and restored, focus lost for a minute",
+  );
   const data = newDataDir("proc");
   const g = new Game({ dir: TWIN, out: OUT, data });
   try {
-    await g.start(); await waitMenu(g); await sleep(2000);
+    await g.start();
+    await waitMenu(g);
+    await sleep(2000);
     const ok = await enterShift(g, r);
-    r.check("a shift started", ok); await sleep(4000); await g.shot("before");
+    r.check("a shift started", ok);
+    await sleep(4000);
+    await g.shot("before");
     // focus lost for a minute: another window takes the foreground (the helper's own PowerShell window), then back
     if (WIN) {
       const c0 = await g.eval(`document.getElementById("clock")?.textContent`);
-      await g.hands.cmd(`minimize ${g.child.pid}`); await sleep(60000);
+      await g.hands.cmd(`minimize ${g.child.pid}`);
+      await sleep(60000);
       const c1 = await g.eval(`document.getElementById("clock")?.textContent`).catch(() => "no answer");
-      await g.hands.cmd(`restore ${g.child.pid}`); await sleep(3000); await g.shot("after-restore");
+      await g.hands.cmd(`restore ${g.child.pid}`);
+      await sleep(3000);
+      await g.shot("after-restore");
       const paused = await g.visible("#pause-dialog[open]");
       r.data.minimise = { clockBefore: c0, clockAfter: c1, pausedAfter: paused };
-      r.check("after a minute minimised the game is alive and answers", g.alive() && c1 !== "no answer", JSON.stringify(r.data.minimise));
-      r.check("a minute minimised: the shift paused itself or its clock moved on sanely", true, `clock ${c0} -> ${c1}, pause dialog ${paused}`);
+      r.check(
+        "after a minute minimised the game is alive and answers",
+        g.alive() && c1 !== "no answer",
+        JSON.stringify(r.data.minimise),
+      );
+      r.check(
+        "a minute minimised: the shift paused itself or its clock moved on sanely",
+        true,
+        `clock ${c0} -> ${c1}, pause dialog ${paused}`,
+      );
       // the graphics process killed in the middle of the shift
-      const gpu = procs("NoRunning").filter((l) => /--type=gpu-process/.test(l)).map((l) => l.split("|")[0]);
+      const gpu = procs("NoRunning")
+        .filter((l) => /--type=gpu-process/.test(l))
+        .map((l) => l.split("|")[0]);
       r.data.gpuPids = gpu;
-      if (gpu.length) { ps(`Stop-Process -Id ${gpu[0]} -Force`); await sleep(8000); await g.shot("after-gpu-kill"); }
-      else r.find("note", "no separate graphics process was found to kill (software drawing may keep it in the main process)", procs("NoRunning").map((l) => l.slice(0, 120)).join(" | "));
+      if (gpu.length) {
+        ps(`Stop-Process -Id ${gpu[0]} -Force`);
+        await sleep(8000);
+        await g.shot("after-gpu-kill");
+      } else
+        r.find(
+          "note",
+          "no separate graphics process was found to kill (software drawing may keep it in the main process)",
+          procs("NoRunning")
+            .map((l) => l.slice(0, 120))
+            .join(" | "),
+        );
       r.check("after the graphics process was killed the app is alive", g.alive(), JSON.stringify(g.exited));
-      const stillAnswers = await g.eval("1+1").then((v) => v === 2).catch(() => false);
+      const stillAnswers = await g
+        .eval("1+1")
+        .then((v) => v === 2)
+        .catch(() => false);
       r.data.afterGpuKill = { alive: g.alive(), answers: stillAnswers, events: g.cdp?.events?.slice(-6) };
       // the renderer killed: the app should reload the page and show the crash dialog or the menu
-      const rend = procs("NoRunning").filter((l) => /--type=renderer/.test(l)).map((l) => l.split("|")[0]);
-      if (rend.length) { ps(`Stop-Process -Id ${rend[0]} -Force`); await sleep(15000); try { await g.attach(30000); } catch {} await g.shot("after-renderer-kill"); r.data.afterRendererKill = { alive: g.alive(), log: g.readLog().split("\n").slice(-6) }; r.check("after the page's process was killed the app is alive and shows something", g.alive()); }
+      const rend = procs("NoRunning")
+        .filter((l) => /--type=renderer/.test(l))
+        .map((l) => l.split("|")[0]);
+      if (rend.length) {
+        ps(`Stop-Process -Id ${rend[0]} -Force`);
+        await sleep(15000);
+        try {
+          await g.attach(30000);
+        } catch {}
+        await g.shot("after-renderer-kill");
+        r.data.afterRendererKill = { alive: g.alive(), log: g.readLog().split("\n").slice(-6) };
+        r.check("after the page's process was killed the app is alive and shows something", g.alive());
+      }
     }
-    r.check("the app's log has no uncaught error", badLines(g.readLog()).filter((l) => !/process is gone|window process/.test(l)).length === 0);
-  } catch (e) { r.check("the scenario ran to its end", false, e.stack || e.message); }
-  r.done(g); await g.finish(); return r;
+    r.check(
+      "the app's log has no uncaught error",
+      badLines(g.readLog()).filter((l) => !/process is gone|window process/.test(l)).length === 0,
+    );
+  } catch (e) {
+    r.check("the scenario ran to its end", false, e.stack || e.message);
+  }
+  r.done(g);
+  await g.finish();
+  return r;
 }
 
 const SCENARIOS = { "01": s01, "05": s05, "06": s06 };
-SCENARIOS["08a"] = s08a; SCENARIOS["08b"] = s08b;
+SCENARIOS["08a"] = s08a;
+SCENARIOS["08b"] = s08b;
 const m03 = /^03([abc])-(review|twin)$/.exec(scenario || "");
 if (m03) SCENARIOS[scenario] = () => s03({ a: "0_5", b: "5_10", c: "10_15" }[m03[1]], m03[2]);
 if (!SCENARIOS[scenario]) {

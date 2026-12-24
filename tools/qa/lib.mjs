@@ -356,7 +356,17 @@ export class Game {
   }
   async windowState() {
     try {
-      const w = await this.cdp.send("Browser.getWindowForTarget");
+      const v = await (await fetch(`http://127.0.0.1:${this.o.port}/json/version`)).json();
+      const list = await (await fetch(`http://127.0.0.1:${this.o.port}/json`)).json();
+      const page = list.find((t) => t.type === "page" && /^app:/.test(t.url));
+      const ws = new WebSocket(v.webSocketDebuggerUrl);
+      await new Promise((res, rej) => {
+        ws.onopen = res;
+        ws.onerror = () => rej(new Error("ws"));
+      });
+      const c = new Cdp(ws);
+      const w = await c.send("Browser.getWindowForTarget", { targetId: page.id });
+      ws.close();
       return w.bounds;
     } catch (e) {
       return { error: e.message };
