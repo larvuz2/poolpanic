@@ -1,8 +1,8 @@
 #!/usr/bin/python3 -I
 """build.py [--animatic] : puts the film together from marketing/steam/trailer/edit.json.
   chunks:   CHUNKS (env, default scratch/chunks) holds <job>-<range>.mkv from the film runs (film-job.mjs); cards from cards.cjs; logo from marketing/steam/trailer/logo/.
-  timeline: edit.json "timeline": {type: shot|card|still|end, beat, beats, ...}; a frame is 1/60 s (25 frames a beat at 144 BPM), chunks of another frame rate are
-            repeated to fit (the animatic's 12 fps), so the real film (60 fps chunks) never repeats a frame.
+  timeline: edit.json "timeline": {type: shot|card|still|end, beat, beats, ...}; the film's frame rate is edit.json fps; a chunk of another rate is repeated to fit
+            (the animatic's 12 fps), so a final chunk made at the film's rate never repeats a frame.
   output:   WORK/seq/%05d.jpg (png for the film) then ffmpeg: video + the sound from mix.py → the MP4s. --animatic: 640x360, JPEG, quick.
 """
 import json, os, subprocess, sys, shutil, glob
@@ -14,7 +14,7 @@ animatic = "--animatic" in sys.argv
 WORK = os.environ.get("WORK", "/tmp/trailer-work")
 CH = os.environ.get("CHUNKS", os.path.join(WORK, "chunks"))
 W, H = (640, 360) if animatic else (1920, 1080)
-FPS = 60
+FPS = E["fps"]
 BEAT = 60.0 / E["bpm"]
 F = lambda beats: round(beats * BEAT * FPS)
 os.makedirs(WORK, exist_ok=True)
@@ -47,7 +47,7 @@ def emit(path_or_img, n=1):
 total = F(E["totalBeats"])
 tl = sorted(E["timeline"], key=lambda t: t["beat"])
 for t in tl:
-    start = F(t["beat"]); n = F(t["beats"])
+    start = F(t["beat"]); n = F(t["beat"] + t["beats"]) - start
     assert out == start, f"timeline gap/overlap before {t.get('id')}: at frame {out}, wanted {start}"
     if t["type"] == "shot":
         files, fps = frames_of(t["chunk"])
@@ -58,7 +58,7 @@ for t in tl:
     elif t["type"] == "card":
         d = os.path.join(WORK, "cards", t["id"]); files = sorted(glob.glob(d + "/*.png"))
         for k in range(n):
-            emit(files[min(k, len(files) - 1)])
+            emit(files[min(int(k * 60 / FPS), len(files) - 1)])
     elif t["type"] == "still":
         base = Image.open(os.path.join(ROOT, t["image"])).convert("RGB")
         z0, z1 = t.get("zoom", [1.0, 1.06])
@@ -81,7 +81,7 @@ for t in tl:
             bg = Image.open(files[min(len(files) - 1, int((t.get("in", 0) * fps) + k * fps / FPS))]).convert("RGBA").resize((W, H), Image.LANCZOS)
             shade = Image.new("RGBA", (W, H), (2, 20, 50, int(110 * min(1, k / 12))))
             bg = Image.alpha_composite(bg, shade)
-            lo = Image.open(lf[min(k, len(lf) - 1)]).convert("RGBA")
+            lo = Image.open(lf[min(int(k * 60 / FPS), len(lf) - 1)]).convert("RGBA")
             if lo.size != (W, H): lo = lo.resize((W, H), Image.LANCZOS)
             emit(Image.alpha_composite(bg, lo).convert("RGB"))
 assert out == total, f"{out} frames, wanted {total}"

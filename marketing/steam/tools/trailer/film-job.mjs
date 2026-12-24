@@ -21,11 +21,12 @@ const sh = (cmd, args, ok = [0], env = process.env) => {
 };
 const t0 = Date.now();
 const runFile = join(out, "run.json");
-sh("node", [join(CAP, "bot-run.mjs"), "--pool", job.pool, "--level", job.level || "hard", "--seed", String(job.seed), ...(job.force ? ["--force", job.force] : []), "--out", runFile]);
+sh("node", [join(CAP, "bot-run.mjs"), "--pool", job.pool, "--level", job.level || "hard", "--seed", String(job.seed), ...(job.force ? ["--force", job.force] : []), ...(job.man ? ["--man", job.man] : []), "--out", runFile]);
 const frames = join(out, "frames");
 const envx = { ...process.env, ...(job.env || {}) };
 const ranges = job.ranges.map((r) => `${r.name}:${r.from}-${r.to}`).join(",");
-const extra = job.args ? String(job.args).split(" ").filter(Boolean) : [];
+// (job.zoom: the player's zoom; job.edits: ["T:js"] run in the page at record time T; range.still: also keep its PNG frames)
+const extra = [...(job.args ? String(job.args).split(" ").filter(Boolean) : []), ...(job.zoom ? ["--zoom", String(job.zoom)] : []), ...(job.edits || []).flatMap((e) => ["--edit", e])];
 const code = sh(
   "node",
   [join(HERE, "film-multi.cjs"), runFile, "--png", "--fps", String(job.fps || 60), "--size", job.size || "1920x1080", ...(job.quality ? ["--quality", job.quality] : []), ...(job.warm !== undefined ? ["--warm", String(job.warm)] : []), "--out", frames, "--ranges", ranges, ...extra],
@@ -43,6 +44,7 @@ for (const r of job.ranges) {
   const vf = [...(r.crop ? [`crop=${r.crop}`] : []), "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int", "format=yuv444p"].join(",");
   sh("ffmpeg", ["-loglevel", "error", "-y", "-framerate", String(job.fps || 60), "-i", join(dir, "f%04d.png"), "-vf", vf, "-c:v", "libx264", "-crf", "4", "-preset", "medium", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", join(out, `${id}-${r.name}.mkv`)]);
   sh("cp", [join(dir, "events.json"), join(out, `${id}-${r.name}.events.json`)]);
+  if (r.still) for (const f of files) sh("cp", [join(dir, f), join(out, `${id}-${r.name}-${f}`)]);
   report.ranges.push(rep);
 }
 report.secondsTotal = Math.round((Date.now() - t0) / 1000);
