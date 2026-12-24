@@ -171,6 +171,32 @@ const of = (a, kind) => a.ctx.nodes.filter((n) => n.kind === kind);
   assert.ok(a.ctx.buffers.filter((b) => b === a.hiss).length === 1);
 }
 
+// 5) With `defer` on (the game), a sound asked for in a frame makes nothing in it: it is made in the gap after, one sound to a task, in the
+// order they were asked for (24 December 2026: an incident's sting was still made in the frame it came in).
+{
+  const a = audio();
+  a.duck = () => {}; // (the mix is sound-mix-check.mjs's)
+  a.defer = true;
+  a.sting("monkey", true);
+  a.effect("splash", {});
+  a.cheer(2);
+  assert.equal(a.ctx.nodes.length, 0, "nothing is made in the frame that asks");
+  assert.equal(a.pending.length, 3);
+  const gaps = [];
+  for (let i = 0; i < 12 && (a.pending.length || a.kicked); i++) {
+    await new Promise((r) => setTimeout(r, 0));
+    gaps.push(a.pending.length);
+  }
+  assert.ok(a.ctx.nodes.length > 10, "all of them are made after it");
+  assert.ok(gaps.includes(2) && gaps.includes(1), "one to a task");
+  assert.equal(a.draining, false);
+  const made = a.ctx.nodes.length;
+  a.enabled = false;
+  a.sting("dog");
+  assert.equal(a.pending.length, 0, "a muted game asks for nothing");
+  assert.equal(a.ctx.nodes.length, made);
+}
+
 console.log(
-  "Audio checks passed: every tone and noise chain is let go of when its source ends (and a refusing node breaks nothing), the noise comes from one shared buffer at a random place and fades through the gain, and the cheer and the music end the same way.",
+  "Audio checks passed: every tone and noise chain is let go of when its source ends (and a refusing node breaks nothing), the noise comes from one shared buffer at a random place and fades through the gain, the cheer and the music end the same way, and a sound asked for in a frame is made in the gap after it.",
 );

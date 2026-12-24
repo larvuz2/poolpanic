@@ -299,6 +299,7 @@ export class IncidentView {
         g = null;
       }
       if (!g) {
+        this.w.newcomer?.(); // (the next spare dog, Karen or guest is not made in this one's first frames)
         const asked =
           v.kind === "kid" ? { ...v, figure: "kid" } : v.kind === "influencer" ? influencerLook(v) : v;
         g =

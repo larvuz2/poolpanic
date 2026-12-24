@@ -607,6 +607,8 @@ function laneGlowTexture() {
 }
 // (an empty list to loop over: nothing made each frame)
 const NONE = Object.freeze([]);
+// How many frames nothing is made ahead after someone new has come (`makeAhead`): a third of a second.
+const AHEAD_REST = 20;
 const SHARP_SLOTS = ["map", "normalMap", "roughnessMap", "emissiveMap", "aoMap"];
 // The shadows' own materials (13 November 2026). three.js draws every shadow with one depth material, and works its shader out
 // again each time the thing it draws changes kind: a character on a skeleton, then a bench, then the crowd (one mesh drawn many
@@ -652,6 +654,16 @@ for (const kind of [THREE.SkinnedMesh, THREE.InstancedMesh])
       });
     },
   });
+// three.js asks every character on a skeleton for the sphere round it at its first draw, to sort what it draws by depth, and works it out
+// bone by bone for every corner of the body: 4 ms for the dog, 16 for Karen on a slow machine, in the very frame they walk in, and for
+// bodies that are never left out of the picture by it (`frustumCulled` false: the visitors, the coaches). Those take their shape's own
+// sphere, worked out once for all of them (24 December 2026). The guests' are set as their models load (swimmer-models.mjs `bounded`).
+const sphereByBones = THREE.SkinnedMesh.prototype.computeBoundingSphere;
+THREE.SkinnedMesh.prototype.computeBoundingSphere = function () {
+  if (this.frustumCulled || !this.geometry?.attributes?.position) return sphereByBones.call(this);
+  if (!this.geometry.boundingSphere) this.geometry.computeBoundingSphere();
+  this.boundingSphere = (this.boundingSphere || new THREE.Sphere()).copy(this.geometry.boundingSphere);
+};
 // A shape with no thickness, by how it was made and by its own measure (kept on it): a ring, a disc, a plane left flat.
 const FLAT_SHAPES = new Set(["RingGeometry", "CircleGeometry", "PlaneGeometry"]);
 function flatShape(g) {
@@ -775,6 +787,7 @@ export class PoolWorld extends SceneKit {
     this.chairSpare = []; // (wheelchairs made ahead: scene/senior-view.mjs stockChairs)
     this.shadowTurn = 0; // (frames drawn, for Medium's every-second-frame shadows: render)
     this.particleSpare = []; // (faded particles, kept for the next splash: spawnParticle)
+    this.aheadRest = 0; // (frames left in which nothing is made ahead: newcomer)
     this.flags = [];
     this.lockerDoors = [];
     this.wheelchairs = null;
@@ -1128,7 +1141,12 @@ export class PoolWorld extends SceneKit {
     return bucket(this, x, y, z, parent);
   }
 
+  // Someone new is in the scene (a guest, a visitor): nothing is made ahead for a moment (`makeAhead`).
+  newcomer() {
+    this.aheadRest = AHEAD_REST;
+  }
   addPerson(p) {
+    this.newcomer();
     let g = character(this, p, { bare: modelWanted(p) });
     // The five swimmer models when they are loaded and wanted (swimmer-models.mjs); a swimmer who cannot have one stays classic.
     try {
@@ -1434,6 +1452,8 @@ export class PoolWorld extends SceneKit {
   // guests' models with their mixers and actions (swimmer-models.mjs `stockRigs`). Only what an arrival would otherwise build
   // in its own frame goes here.
   makeAhead(realDt, began = null) {
+    // (and not in the frame of a newcomer, nor in the few after it: the next spare is made when the scene is quiet again)
+    if (this.aheadRest > 0) return void this.aheadRest--;
     // (the frame's own cost, not the world's time step: on a screen held at 30 pictures a second the step is two ticks and a machine
     // that slow is the one that needs this most. Only a frame that has already cost a good deal is left alone.)
     if (began === null || performance.now() - began < 9)

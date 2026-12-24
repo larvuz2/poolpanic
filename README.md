@@ -3527,7 +3527,12 @@ pools: frames with nothing moved 427 to 0, a guest's picture and shapes in their
 5. **The monkey's way** (`onsenRoute`): the walk round the springs asked a hundred corners twice whether a line was clear, sampling each with
    sines. It skips what cannot matter and remembers what each destination sees: 0.57 ms to 0.18, and the same path to the last digit over
    30,000 pairs (`onsen-route-check.mjs`, `--long` for all of them).
-6. **Sounds are put together between frames** (`audio.defer`): a sting's few dozen nodes are made one sound per task, under 30 ms late.
+6. **Sounds are put together between frames** (`audio.defer`, `later`): the sting, the cheer and every effect are made one sound per task,
+   under 30 ms late. So is the log's count of the scene, which walks all of it.
+   **A body's outline is not worked out as it walks in.** To sort what it draws, three.js asks a character on a skeleton for the sphere round it at
+   its first draw, and works it out bone by bone for every corner of the body: 4 ms for the dog, 16 for Karen. A visitor or a coach, who is never
+   left out of the picture by it, takes its shape's own (`computeBoundingSphere`, scene.mjs). And the next spare is not made in the third of a
+   second after someone came (`newcomer`).
 7. **Models are never joined with the furniture** (`batchStatic`). With the models in first, the Rooftop's twenty glasses were models when the
    venue was built, their shapes in packed numbers; joining them stopped the shift from starting. Models, characters and a prop's stand-in are
    left out now, which also ended an old fault: Sharkfin Beach drew its lifeguard's hut twice, the plain one inside the model.

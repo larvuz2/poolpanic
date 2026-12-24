@@ -674,11 +674,7 @@ export class PoolAudio {
     // that places it on the deck: ten to twenty nodes, 3 to 7 ms with a monkey's frame) were built in that frame. With `defer` on, they are
     // built in the next gap between two frames, one sound to a task: it starts a frame later (under 17 ms), the ear cannot tell, and the
     // frame that also draws the newcomer is not the one that pays. (24 December 2026; the checks leave it off and hear at once.)
-    if (this.defer && !this.draining) {
-      this.pending.push([type, e]);
-      this.kick();
-      return;
-    }
+    if (this.later(() => this.effect(type, e))) return;
     const t = this.ctx.currentTime;
     if (DUCKS[type]) this.duck(DUCKS[type]);
     if (VOCALS[type]) this.vocalFor(type, e);
@@ -689,17 +685,24 @@ export class PoolAudio {
       this.route = null;
     }
   }
+  // True when `make` waits for the gap between two frames (with `defer` on); false when the sound is to be made now.
+  later(make) {
+    if (!this.defer || this.draining) return false;
+    this.pending.push(make);
+    this.kick();
+    return true;
+  }
   // One waiting sound a task, until they are all made.
   kick() {
     if (this.kicked) return;
     this.kicked = true;
     setTimeout(() => {
       this.kicked = false;
-      const job = this.pending.shift();
-      if (job) {
+      const make = this.pending.shift();
+      if (make) {
         this.draining = true;
         try {
-          this.effect(job[0], job[1]);
+          make();
         } catch (error) {
           console.error(error);
         } finally {
@@ -1408,6 +1411,7 @@ export class PoolAudio {
   // The first sighting gets a longer tail while the lesson is on screen.
   sting(kind, first = false) {
     if (!this.ctx || !this.enabled) return;
+    if (this.later(() => this.sting(kind, first))) return;
     this.duck(DUCKS.sting);
     const t = this.ctx.currentTime,
       danger = [
@@ -1548,6 +1552,7 @@ export class PoolAudio {
   // A save: the crowd on the deck cheers (a swell of voices and a scatter of claps) over a rising fanfare.
   cheer(tier = 1) {
     if (!this.ctx || !this.enabled) return;
+    if (this.later(() => this.cheer(tier))) return;
     const t = this.ctx.currentTime,
       big = tier > 1,
       length = big ? 1.4 : 0.8;

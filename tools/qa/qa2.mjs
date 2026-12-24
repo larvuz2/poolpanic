@@ -88,8 +88,13 @@ async function screen(g, r, name, { force = false } = {}) {
 }
 const sim = (g) => g.state();
 // a way forward: the first dialog button or text button that is no way out
-async function forward(g) {
-  const said = await g.clickText(FORWARD, { after: 700 });
+async function forward(g, noStart = false) {
+  const said = await g.clickText(
+    noStart
+      ? /^(next day|next|let'?s go|continue|got it|done|collect|take|keep|ok\b|play again|new run)/i
+      : FORWARD,
+    { after: 700 },
+  );
   if (said) return said;
   const b = await g
     .eval(
@@ -244,6 +249,7 @@ async function s2a(lost) {
       if (over && f) {
         // the next run: START, then its first day
         for (let i = 0; i < 40; i++) {
+          await screen(g, r, "after-over");
           const d2 = await dayCard(g);
           if (d2) {
             r.data.nextRunFirstDay = d2;
@@ -506,10 +512,8 @@ async function s2c() {
       const before = await weekSave(g);
       let dismissed = "";
       for (let i = 0; i < 25 && !(await g.visible("#ts-quit")); i++) {
-        if (await dayCard(g))
-          dismissed +=
-            " > " + ((await g.clickText(/^back to the menu/i, { after: 600 })) || "(no back button)");
-        else dismissed += " > " + ((await forward(g)) || "?");
+        const back = await g.clickText(/^back to the menu/i, { after: 600 });
+        dismissed += " > " + (back || (await forward(g, true)) || "?");
         await sleep(500);
       }
       const hasQuit = await g.visible("#ts-quit");
@@ -694,7 +698,7 @@ async function s2d() {
       if (g.exited && !box.includes("TITLE")) break;
     }
     r.data.readonlyData = { box: box.split("\n").filter(Boolean).slice(0, 8), exitedBeforeOk: g.exited };
-    await g.screenshotFull("screens/readonly-box").catch(() => {});
+    await g.hands.cmd(`shot ${join(out, "screens", "readonly-box.png")}`).catch(() => {});
     if (box.includes("TITLE")) {
       ps(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')`);
       for (let i = 0; i < 20 && !g.exited; i++) await sleep(500);
@@ -1095,7 +1099,14 @@ if (!table[id]) {
   console.error("scenarios: " + Object.keys(table).join(" "));
   process.exit(2);
 }
-const res = await table[id]();
+let res;
+try {
+  res = await table[id]();
+} catch (e) {
+  const rr = new Report(id, "crashed");
+  rr.check("the scenario ran to its end", false, e.stack || e.message);
+  res = rr.done({ out: OUT, pics: [], notes: [] });
+}
 console.log(
   `\n${res.id}: ${res.checks.filter((c) => !c.ok).length} of ${res.checks.length} checks failed; ${res.findings.length} findings`,
 );

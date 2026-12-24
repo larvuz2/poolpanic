@@ -5096,14 +5096,15 @@ function events() {
     }
   }
   // The moments a crash is likeliest to follow reach the disk at once (the page may be about to die), and the numbers are taken
-  // as they happen and again a few seconds later, so a jump in what the scene holds shows up next to what caused it.
+  // right after (between two frames: counting the scene walks all of it, 24 December 2026) and again a few seconds later, so a jump
+  // in what the scene holds shows up next to what caused it.
   if (coverage && batch.some((e) => !isNoisy(e) && e.type !== "toast")) touchCoverage();
   if (batch.some((e) => MOMENTS.has(e.type))) {
     crashlog.flush(true);
     live?.dirty("urgent");
     try {
-      sampleLog();
-      setTimeout(() => ["playing", "paused"].includes(mode) && sampleLog(), 3000);
+      whenIdle(sampleLog, 250);
+      setTimeout(() => ["playing", "paused"].includes(mode) && whenIdle(sampleLog), 3000);
     } catch {}
   }
   if (tutor) renderTutor(tutor.update(sim, batch));

@@ -256,6 +256,82 @@ assert.match(bodyOf(app, "function cueFrame(t)"), /host\.el\.querySelector\(host
     THREE.RGBADepthPacking,
     "the same shader as three.js's own",
   );
+
+  // 8b2) At a character's first draw three.js asks for the sphere round it, to sort by depth, and works it out bone by bone for every corner of
+  // the body: 4 ms for the dog, 16 for Karen, in the frame they walk in. One that is never left out of the picture (`frustumCulled` false:
+  // every visitor and coach) takes its shape's own, worked out once for all its copies; the others keep three.js's.
+  {
+    const shape = new THREE.BoxGeometry(1, 3, 1),
+      corners = shape.attributes.position.count;
+    shape.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(corners * 4), 4));
+    shape.setAttribute(
+      "skinWeight",
+      new THREE.Float32BufferAttribute(
+        Array.from({ length: corners * 4 }, (_, i) => (i % 4 ? 0 : 1)),
+        4,
+      ),
+    );
+    let byBones = 0,
+      worked = 0;
+    const real = THREE.BufferGeometry.prototype.computeBoundingSphere;
+    shape.computeBoundingSphere = function () {
+      worked++;
+      return real.call(this);
+    };
+    const made = (culled) => {
+      const m = new THREE.SkinnedMesh(shape, new THREE.MeshStandardMaterial()),
+        b = new THREE.Bone();
+      m.add(b);
+      m.bind(new THREE.Skeleton([b]));
+      m.frustumCulled = culled;
+      const apply = m.applyBoneTransform;
+      m.applyBoneTransform = function (...a) {
+        byBones++;
+        return apply.apply(this, a);
+      };
+      m.computeBoundingSphere();
+      return m;
+    };
+    const first = made(false),
+      second = made(false);
+    assert.equal(byBones, 0, "no corner of a visitor is worked out by its bones");
+    assert.equal(worked, 1, "the shape's sphere once for all of them");
+    assert.ok(Math.abs(first.boundingSphere.radius - Math.hypot(0.5, 1.5, 0.5)) < 1e-6);
+    assert.notEqual(first.boundingSphere, second.boundingSphere, "each with its own copy");
+    assert.notEqual(first.boundingSphere, shape.boundingSphere);
+    made(true);
+    assert.equal(byBones, corners, "a body that may be left out keeps three.js's own sphere");
+  }
+
+  // 8b3) Nothing is made ahead in the frame of a newcomer nor in the third of a second after it: the next spare waits for a quiet moment.
+  {
+    const body = scene.match(/  makeAhead\(realDt, began = null\) \{[\s\S]*?\n  \}/)[0];
+    let made = 0;
+    const makeAhead = new Function(
+      "stockRigs",
+      "stockDog",
+      "stockKaren",
+      "stockChairs",
+      "return {" + body + "}.makeAhead;",
+    )(
+      () => (made++, true),
+      () => false,
+      () => false,
+      () => false,
+    );
+    const w = { aheadRest: 0, venue: {}, newcomer: PoolWorld.prototype.newcomer };
+    makeAhead.call(w, 1 / 60);
+    assert.equal(made, 1);
+    w.newcomer();
+    const rest = w.aheadRest;
+    assert.ok(rest >= 10 && rest <= 40);
+    for (let i = 0; i < rest; i++) makeAhead.call(w, 1 / 60);
+    assert.equal(made, 1, "it rests");
+    makeAhead.call(w, 1 / 60);
+    assert.equal(made, 2, "and goes on");
+    assert.match(scene, /  addPerson\(p\) \{\s*this\.newcomer\(\);/);
+    assert.match(read("dist/scene/incident-view.mjs"), /if \(!g\) \{\s*this\.w\.newcomer\?\.\(\);/);
+  }
 }
 
 // 8c) The furniture that shares a material is joined into one shape when a venue is built (`batchStatic`), models from files never: since a
