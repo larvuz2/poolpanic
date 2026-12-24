@@ -1005,6 +1005,18 @@ async function s06q() {
         at === null ? "never in 90 s" : at.toFixed(1) + " s",
       );
       await g.shot("esc-result");
+      if (at !== null) {
+        await sleep(1500);
+        const q = await g.eval(
+          `(()=>{const e=document.getElementById("quit-game");if(!e)return null;const r=e.getBoundingClientRect(),d=document.getElementById("pause-dialog"),dr=d.getBoundingClientRect();return{hidden:e.hidden,top:r.top,bottom:r.bottom,viewH:innerHeight,dialogBottom:dr.bottom,scrolls:d.scrollHeight>d.clientHeight}})()`,
+        );
+        r.data.quitButton = q;
+        r.check(
+          "the pause menu's Quit to desktop is inside the view without scrolling",
+          !!q && !q.hidden && q.bottom <= q.viewH,
+          JSON.stringify(q),
+        );
+      }
     }
   } catch (e) {
     r.check("esc part ran", false, e.message);
