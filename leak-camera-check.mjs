@@ -22,7 +22,7 @@ import {
 } from "./dist/leak-plan.mjs";
 
 const OLD = process.argv.includes("--before");
-// The room as it was drawn: the open side at x = -1 and the walls 6.4 m high, nothing above them.
+// The room as it was drawn: the open side at x = -1 and the walls 6.4 m high, nothing above them (now they rise to 12 m, the last 1.5 dark).
 const shell = OLD
   ? {
       nearX: -1,
@@ -33,7 +33,7 @@ const shell = OLD
       tall: ROOM.wall,
       open: true,
     }
-  : { ...SHELL, open: false };
+  : { ...SHELL, lit: SHELL.tall - 1.5, open: false };
 // The camera as it was: behind and above, never to his right (belowRig without the sidestep).
 function rigOld(h, cx, cz, ax, az, out) {
   const rz = cz + az - LEAK_BASE.z,
@@ -69,7 +69,7 @@ function march(px, py, pz, dx, dy, dz) {
     if (ny <= 0) return seenDark ? "floor" : "floor";
     if (!inside(nx, nz)) {
       if (shell.open && nx < shell.nearX) return "void";
-      return ny <= ROOM.wall ? "wall" : ny <= shell.tall ? "dark" : "void";
+      return ny <= shell.lit ? "wall" : ny <= shell.tall ? "dark" : "void";
     }
     if (ny > shell.tall) return "void";
     x = nx;

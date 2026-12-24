@@ -219,7 +219,9 @@ export function buildLeakRoom(w, venue) {
     roughness: 0.9,
   });
   const topMat = new THREE.MeshStandardMaterial({ color: 0x252b2f, roughness: 0.95 });
-  const H = ROOM.wall;
+  // (the walls rise to the shell's top, dark over their last 1.5 m: the camera on the landing stands above the plan's 6.4 m and
+  // looks along the wall, so what is over it is wall too, never the void; the picture keeps its scale)
+  const H = SHELL.tall - 1.5;
   const wall = (len, x, z, ry) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(len, H), wallMat);
     m.position.set(x, H / 2, z);
@@ -227,12 +229,12 @@ export function buildLeakRoom(w, venue) {
     m.receiveShadow = true;
     room.add(m);
     if (textures.wall)
-      m.geometry.attributes.uv.array.forEach((v, i, a) => i % 2 === 0 && (a[i] = v * (len / 3)));
+      m.geometry.attributes.uv.array.forEach(
+        (v, i, a) => (a[i] = i % 2 === 0 ? v * (len / 3) : (v * H) / ROOM.wall),
+      );
     // (the top of the wall in shadow, where a ceiling would be: the room's edge darker than its middle)
-    // (and on up to the shell's top, dark: the camera on the landing stands above the wall and looks over it)
-    const dark = SHELL.tall - (H - 1.5),
-      t = new THREE.Mesh(new THREE.PlaneGeometry(len, dark), topMat);
-    t.position.set(x + Math.sin(ry) * 0.01, H - 1.5 + dark / 2, z + Math.cos(ry) * 0.01);
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.5), topMat);
+    t.position.set(x + Math.sin(ry) * 0.01, H + 0.75, z + Math.cos(ry) * 0.01);
     t.rotation.y = ry;
     room.add(t);
     return m;

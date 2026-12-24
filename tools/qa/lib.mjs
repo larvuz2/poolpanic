@@ -109,8 +109,31 @@ class Cdp {
     this.ws = ws;
     this.id = 0;
     this.pending = new Map();
+    this.events = [];
     ws.onmessage = (m) => {
       const d = JSON.parse(m.data);
+      if (d.method) {
+        const a = d.params || {};
+        let line = null;
+        if (d.method === "Runtime.consoleAPICalled") {
+          if (["error", "warning", "assert"].includes(a.type))
+            line =
+              `console.${a.type}: ` +
+              (a.args || [])
+                .map((x) => x.value ?? x.description ?? "")
+                .join(" ")
+                .slice(0, 300);
+        } else if (d.method === "Runtime.exceptionThrown")
+          line =
+            "EXCEPTION: " +
+            (a.exceptionDetails?.exception?.description || a.exceptionDetails?.text || "").slice(0, 400);
+        else if (d.method === "Log.entryAdded")
+          line = `log.${a.entry.level}: ${a.entry.text} ${a.entry.url || ""}`.slice(0, 300);
+        else if (d.method === "Page.frameNavigated" && !a.frame.parentId) line = "NAVIGATED " + a.frame.url;
+        else if (d.method === "Inspector.targetCrashed") line = "TARGET CRASHED";
+        if (line && this.events.length < 800)
+          this.events.push(`[${new Date().toISOString().slice(11, 19)}] ` + line);
+      }
       if (d.id && this.pending.has(d.id)) {
         const p = this.pending.get(d.id);
         this.pending.delete(d.id);
@@ -413,7 +436,14 @@ export class Game {
     }
     return this.exited;
   }
+  saveEvents() {
+    try {
+      writeFileSync(join(this.out, "page-events.txt"), (this.cdp?.events || []).join("\n"));
+      writeFileSync(join(this.out, "main.log"), this.readLog());
+    } catch {}
+  }
   async finish() {
+    this.saveEvents();
     try {
       await this.quit("kill", 5000);
     } catch {}
