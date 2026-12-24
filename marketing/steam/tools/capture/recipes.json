@@ -14,20 +14,29 @@
    "id": "01-community-chaos",
    "out": "gameplay/01-community-pool-dog-and-fins.jpg",
    "pool": "club",
-   "seed": 28,
-   "at": 35.9,
+   "seed": 24,
+   "at": 26.2,
    "edit": [
-    "35.5:const q = s.people.find((p) => p.status === 'queue' && p.type !== 'daredevil'); if (q) s.select(q.id); return 1"
+    "25.9:const q = s.people.find((p) => p.status === 'queue' && p.type !== 'daredevil'); if (q) s.select(q.id); return 1"
    ]
   },
   {
    "id": "02-carl-splash",
    "out": "gameplay/02-cannonball-carl.jpg",
    "pool": "resort",
-   "seed": 4,
+   "seed": 7,
    "force": "carl@30",
    "man": "carl",
-   "at": 37.85
+   "at": 52.8
+  },
+  {
+   "id": "02b-carl-aquatic",
+   "out": "gameplay/spare-cannonball-aquatic.jpg",
+   "pool": "aquatic",
+   "seed": 1,
+   "force": "carl@30",
+   "man": "carl",
+   "at": 38.4
   },
   {
    "id": "03-cruise-lean",
@@ -54,10 +63,10 @@
   {
    "id": "06-karen",
    "out": "gameplay/06-karen-hold-wheel.jpg",
-   "pool": "club",
+   "pool": "lagoon",
    "seed": 2,
    "force": "karen@30",
-   "at": 36
+   "at": 35
   },
   {
    "id": "07-monkeys",

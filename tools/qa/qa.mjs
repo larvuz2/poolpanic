@@ -271,23 +271,15 @@ async function s05() {
         r.find("reject", "Ctrl+Shift+I opens developer tools in the packed twin", extra.join(","));
     }
     await g.shot("keys-after");
-    // full screen toggles
+    // full screen toggles (read from the window itself)
     for (const k of ["F11", "alt+ENTER"]) {
-      const before = await g.eval(
-        "!!document.fullscreenElement||(innerHeight>=screen.height-2&&innerWidth>=screen.width-2)",
-      );
-      await g.key(k);
-      await sleep(1500);
-      const during = await g.eval("innerHeight>=screen.height-2&&innerWidth>=screen.width-2");
-      await g.shot("fullscreen-" + k.replace("+", "-"));
-      await g.key(k);
-      await sleep(1500);
-      const after = await g.eval("innerHeight>=screen.height-2&&innerWidth>=screen.width-2");
-      r.check(
-        `${k} toggles full screen and back`,
-        during !== before && after === before,
-        `before ${before} during ${during} after ${after}`,
-      );
+      const before = (await g.windowState()).windowState;
+      await g.key(k); await sleep(1500);
+      const during = await g.windowState();
+      await g.shot("fullscreen-" + k.replace("+", "-"), { screen: true });
+      await g.key(k); await sleep(1500);
+      const after = (await g.windowState()).windowState;
+      r.check(`${k} toggles full screen and back`, during.windowState === "fullscreen" && after === before && before !== "fullscreen", `before ${before} during ${JSON.stringify(during)} after ${after}`);
       r.check(`after ${k} the menu still shows`, await g.visible(MENU));
     }
     // mouse: right click on the stage and on a button, middle, back and forward buttons, double click on the title

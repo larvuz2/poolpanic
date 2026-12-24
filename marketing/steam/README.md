@@ -73,6 +73,41 @@ picture and Coach Rivers' rest pose as references (`tools/poster/marina-design.p
 (`game_export.py --height 1.66`, `rig_from_template.py`, `retarget_clips.py`, `ground_clips.py`):
 `tools/poster/marina.glb`, served to the page by `photo.cjs`'s `routes`, kept out of `dist/`.
 
+## The store pictures made from the game's own models (24 December 2026, no paid generation)
+
+The name is **No Running!** (the game was renamed on 24 December; nothing here carries the old logo). The logo is one file,
+`brand/logo-master.png` (and `brand/logo-tight.png` for the small capsule); every finished picture is made from it by one command:
+
+    python3 marketing/steam/tools/build_store_assets.py [--logo PNG] [--tight PNG] [--sheet PATH]
+
+It writes, into `store-assets/`, at Valve's exact sizes: `capsule_header_920x430.png`, `capsule_small_462x174.png`,
+`capsule_main_1232x706.png`, `capsule_vertical_748x896.png`, `library_capsule_600x900.png`, `library_header_920x430.png`,
+`library_logo_1280.png` (transparent), `library_hero_3840x1240.png/.jpg` (no logo: Steam lays it), `page_background_1438x810.jpg`
+and `contact_sheet.jpg` (every picture, and the capsules at the sizes lists show them). It checks every size, file type and
+transparency and exits non-zero if one is wrong. The wide capsules are laid out by a search: the lettering is made as large as it can
+be (header 47%, main 48% of the width, vertical and library 80%) with the logo's whole rectangle clear of every face in `PROTECT`
+(key-art pixels); if Carl is in the way he is cut out of the art's sky and set under the name (header). The art layers are
+`caps/art/c1-panic.jpg` (wide), `c1-vertical-clean.png` and `c1-library-clean.png` (portrait, from the key art itself by
+`tools/portrait_art.py`: the frame recomposed, the street lamp painted out, the sky extended up for the logo; Carl cut out for the
+library capsule), the hero render and, for the page background, a blurred, navy-tinted copy of the hero.
+
+- **Achievement icons** (20, `store-assets/achievements/ach_<API>.jpg` and `_locked.jpg`, 256 px): `tools/poster/studio.cjs` runs the
+  game in a headless Chromium with a studio of its own (`tools/poster/icons-lib.js`: the game's carried props, characters and toy
+  shapes built in three.js, one three-point light, soft shadow), photographs each subject twice on white and on black (an exact
+  transparency), and `tools/build_achievements.py` lays it on a sunburst ground, one colour per kind (progress gold, rescues teal,
+  trouble red, pools blue), with a navy outline, and greys the locked one. Judged at 64 and 32 px on `reports/achievements-sheet.jpg`.
+- **The game's icon** (`desktop/build/icon.png`, `store-assets/shortcut_icon_512.png`, `shortcut_icon.ico`, `app_icon_184.jpg`):
+  Coach Waters' panicked face (the studio's `WATERS_FACE`) on splash cyan with a navy edge, `tools/build_app_icon.py`.
+- **The library hero**: `tools/poster/hero-lib.js` (after icons-lib.js) builds a signless open-air pool from toys and the cast, renders
+  3840x1240 in one frame.
+
+To render again (the intermediate renders are not kept in the repository): serve `dist/` (`cd dist && python3 -m http.server 8231`),
+write a job file (`{size, matte, libs, items}`, see the header of `tools/poster/studio.cjs`), then
+`NODE_PATH=$(npm root -g) node tools/poster/studio.cjs job.json`; point `STORE_WORK` at the folder holding `ach/<API>.white.png`
+and `.black.png` (and `face.*`) for the build scripts. Software drawing: about 2.5 minutes to start and 6 to 40 s a picture.
+Pieces that would gain from a paid image pass: the hero (a studio set, not a painted scene), the achievement icons' fine detail
+(Karen, the dog, the shark fin), and the portrait capsules' extended sky.
+
 ## The brand book (short)
 
 - **Logo:** `brand/logo.webp` as it is (only 640 wide: a 2560-wide or vector master is needed for the library logo). Clear space of an "O" all

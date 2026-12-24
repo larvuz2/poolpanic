@@ -62,11 +62,18 @@ def make(api):
     kind = WHICH[api]
     g = ground(kind)
     im, ol = subject(os.path.join(SRC, api + ".png"), KIND[kind][2])
-    # a little smaller inside the edge ring: 80% of the frame
-    k = 0.92
+    # fill: the subject (solid pixels, not its shadow) is scaled to 80% of the frame's larger side and centred
+    a = np.asarray(im.getchannel("A"))
+    ys, xs = np.nonzero(a > 210)
+    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    k = min(0.80 * N / max(x1 - x0, y1 - y0), 1.7)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+
     def fit(x):
-        s = x.resize((int(N * k), int(N * k)), Image.LANCZOS)
-        out = Image.new("RGBA", x.size, (0, 0, 0, 0)); out.paste(s, (int(N * (1 - k) / 2), int(N * (1 - k) / 2))); return out
+        s2 = x.resize((round(N * k), round(N * k)), Image.LANCZOS)
+        out = Image.new("RGBA", x.size, (0, 0, 0, 0))
+        out.paste(s2, (round(N / 2 - cx * k), round(N / 2 - cy * k + 0.01 * N)))
+        return out
     g.alpha_composite(fit(ol)); g.alpha_composite(fit(im))
     return g.convert("RGB")
 

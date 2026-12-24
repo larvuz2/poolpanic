@@ -8421,6 +8421,10 @@ body.calm .sticker.urgent .sticker-bang {
 .ts-brand.idle-on .ts-logo {
   visibility: hidden;
 }
+/* (the old drip under the logo gives way: the layers have their own drops) */
+.ts-brand.idle-on .ts-drop {
+  display: none;
+}
 .no-motion .ts-brand .ts-idle {
   display: none !important;
 }

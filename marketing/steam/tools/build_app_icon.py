@@ -38,25 +38,33 @@ def ground(rounded):
 
 
 def face():
-    f = Image.open(os.path.join(WORK, "face.png")).convert("RGBA")
+    """The head and shoulders of the render (the raised arms cropped away), as a picture and its solid mask."""
+    f = Image.open(os.path.join(WORK, "face.png")).convert("RGBA").crop((262, 95, 690, 700))
     a = np.asarray(f.getchannel("A")).astype(np.float32) / 255
     solid = Image.fromarray(((a > 0.82) * 255).astype(np.uint8))
-    bb = solid.getbbox()
-    return f.crop(bb), solid.crop(bb)
+    return f, solid
 
 
 def make(rounded=True):
     g = ground(rounded)
     f, solid = face()
-    k = min(0.84 * N / f.width, 0.80 * N / f.height)
+    inner = N - 2 * 64
+    k = min(1.0 * inner / f.width, 0.97 * inner / f.height)
     sz = (round(f.width * k), round(f.height * k))
     f2, s2 = f.resize(sz, Image.LANCZOS), solid.resize(sz, Image.LANCZOS)
     ol = Image.new("RGBA", sz, NAVY + (255,))
     ol.putalpha(s2.filter(ImageFilter.MaxFilter(25)).filter(ImageFilter.GaussianBlur(2)))
-    px, py = (N - sz[0]) // 2, N - sz[1] - int(N * 0.075)
     f2.putalpha(s2.filter(ImageFilter.GaussianBlur(0.8)))  # the render's soft shadow stays out of the icon
-    g.alpha_composite(ol, (px, py))
-    g.alpha_composite(f2, (px, py))
+    layer = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    px, py = (N - sz[0]) // 2, N - 64 - sz[1] + 28  # shoulders run off the bottom edge
+    layer.alpha_composite(ol, (px, py)); layer.alpha_composite(f2, (px, py))
+    # the navy edge is drawn over whatever reaches it
+    m = Image.new("L", (N, N), 0)
+    rad = int(N * 0.2) if rounded else 0
+    ImageDraw.Draw(m).rounded_rectangle([64, 64, N - 65, N - 65], max(0, rad - 64), fill=255)
+    la = layer.getchannel("A"); la = Image.fromarray((np.minimum(np.asarray(la), np.asarray(m))).astype(np.uint8))
+    layer.putalpha(la)
+    g.alpha_composite(layer)
     return g
 
 

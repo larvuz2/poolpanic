@@ -1,0 +1,6 @@
+canvas: [1,[1024,1024]]
+ok WATERS_FACE 8.2s {"k":1.3,"meshes":2,"dbg":null}
+ok WATERS_FACE 7.1s {"k":1.3,"meshes":2,"dbg":null}
+ok WATERS_FACE 6.6s {"k":1.3,"meshes":2,"dbg":null}
+ok WATERS_FACE 8.1s {"k":1.3,"meshes":2,"dbg":null}
+errors []

@@ -508,7 +508,7 @@ async function smoke(dir) {
       await run(`(()=>{try{const ids=JSON.parse(localStorage.getItem("pool-panic.crashlog.v1")||"[]");let n=0;
       for(const id of ids){const s=JSON.parse(localStorage.getItem("pool-panic.crashlog.v1."+id)||"{}");n+=(s.errors||[]).length}return n}catch(e){return -1}})()`);
     // The progress mirror: a changed save key must reach the file in the data folder (whatever that folder's path is made of).
-    await run('localStorage.setItem("pool-panic.free.v1", JSON.stringify({ smokeProbe: 1 }))');
+    await run('localStorage.setItem("pool-panic.free.v1", JSON.stringify({ smokeProbe: Date.now() }))');
     await sleep(3500);
     out.saved = readText(SAVES).includes("smokeProbe");
     out.ok = true;

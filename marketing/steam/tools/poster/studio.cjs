@@ -26,11 +26,11 @@ const only = process.argv.slice(3);
   for (const [url, file] of Object.entries(job.routes || {}))
     await p.route("**" + url, (r) => r.fulfill({ path: file, contentType: "model/gltf-binary" }));
   await p.goto((process.env.POOL_URL || "http://localhost:8231") + "/?debug&dev=1&nocine" + (job.query || ""));
-  await p.waitForFunction(() => document.getElementById("loading")?.hidden, null, { timeout: 240000 });
+  await p.waitForFunction(() => document.getElementById("loading")?.hidden, null, { timeout: 900000 });
   await p.mouse.click(W / 2, H / 2);
   await p.waitForTimeout(1500);
   await p.evaluate(([v, l]) => window.__pool.startFree(v, l || "hard"), [job.venue || "club", job.level]);
-  await p.waitForFunction(() => window.__pool.mode === "playing", null, { timeout: 300000 });
+  await p.waitForFunction(() => window.__pool.mode === "playing", null, { timeout: 900000 });
   await p.waitForTimeout(job.settle ?? 3000);
   const run = (code, arg) =>
     p.evaluate(

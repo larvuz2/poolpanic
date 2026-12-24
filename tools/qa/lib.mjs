@@ -337,29 +337,23 @@ export class Game {
     if (WIN) await this.hands.cmd(`focus ${this.child.pid}`);
   }
 
-  // pictures: the window as the screen shows it (Windows), else the page's own picture
-  async shot(name, { page = false } = {}) {
+  // pictures: the page's own picture (always: the window's software-drawn surface is not seen by a screen grab on a machine with no graphics
+  // card), and with `screen: true` also a grab of the real screen where the window is, to see the window's frame and anything outside the page
+  async shot(name, { screen = false } = {}) {
     const file = join(this.out, `${name}.png`);
     try {
-      if (WIN && !page) {
-        const g = await this.geometry();
-        await this.hands.cmd(`shot ${file} ${g.x} ${g.y} ${g.cw} ${g.ch}`);
-      } else {
-        const r = await this.cdp.send("Page.captureScreenshot", { format: "png" }, 60000);
-        writeFileSync(file, Buffer.from(r.data, "base64"));
-      }
+      const r = await this.cdp.send("Page.captureScreenshot", { format: "png" }, 60000);
+      writeFileSync(file, Buffer.from(r.data, "base64"));
       this.pics.push(name);
-    } catch (e) {
-      this.note(`picture ${name} failed: ${e.message}`);
-    }
+      if (WIN && screen) await this.hands.cmd(`shot ${join(this.out, `${name}.screen.png`)}`);
+    } catch (e) { this.note(`picture ${name} failed: ${e.message}`); }
     return file;
   }
-  async screenshotFull(name) {
-    if (!WIN) return this.shot(name);
-    const f = join(this.out, `${name}.png`);
-    await this.hands.cmd(`shot ${f}`);
-    this.pics.push(name);
-    return f;
+  async windowState() {
+    try {
+      const w = await this.cdp.send("Browser.getWindowForTarget");
+      return w.bounds;
+    } catch (e) { return { error: e.message }; }
   }
 
   // what the page says right now: every visible text, per element, the visible buttons and whether any is outside the view or overlapped
