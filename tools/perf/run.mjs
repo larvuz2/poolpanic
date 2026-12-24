@@ -1,0 +1,296 @@
+// The driver: plays one shift of the game in a real Chromium with the probe (tools/perf/probe.js) and writes one report (JSON) of every frame.
+//
+//   node tools/perf/run.mjs --pool onsen --force monkey@5 --from 4 --to 24 --out tools/perf/out/onsen-monkey
+//
+// What it does: records the shift in Node with the coach bot (record.mjs; cached by its name), starts the same seed in the page (FREE PLAY's
+// own `startFree`), holds requestAnimationFrame and steps the page's OWN frame function with a clock of its own (`--hz`), so a frame
+// costs what it costs and the simulation's rhythm is the page's accumulator's. The record's inputs go into the simulation's own input methods
+// on their ticks; the state hash is checked every 60 ticks. Everything else (models loading, timers, decoding) runs on the real clock between
+// frames. Options: --pool --level --seed --force kind@sec --idle --from --to (seconds of the shift's clock, countdown included) --ff (skip
+// drawing up to `settle` s before --from) --settle 4 --hz 60 --size 640x360 --light (no WebGL hooks: honest script times and memory)
+// --profile 250 (CDP CPU profile at that many microseconds) --first (start at once, models still loading) --pace (wait out each
+// frame's real-time length) --keepopen --port --page URL --query "&x=1" --out PREFIX.
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, resolve, extname, join } from "node:path";
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, "../..");
+const require = createRequire(import.meta.url);
+function loadPlaywright() {
+  for (const p of ["playwright", "/opt/node22/lib/node_modules/playwright", "playwright-core"]) {
+    try {
+      return require(p);
+    } catch {}
+  }
+  throw new Error("playwright is not installed (npm i -g playwright, or set NODE_PATH)");
+}
+const MIME = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".glb": "model/gltf-binary", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".woff2": "font/woff2", ".woff": "font/woff", ".svg": "image/svg+xml", ".ktx2": "image/ktx2", ".bin": "application/octet-stream", ".txt": "text/plain", ".webm": "video/webm", ".mp4": "video/mp4" };
+export function serve(dir, port, extra = {}) {
+  const srv = createServer((req, res) => {
+    try {
+      let u = decodeURIComponent(req.url.split("?")[0]);
+      if (u.endsWith("/")) u += "index.html";
+      const f = extra[u] || join(dir, u);
+      if (!resolve(f).startsWith(resolve(dir)) && !Object.values(extra).includes(f)) throw new Error("outside");
+      if (!existsSync(f) || statSync(f).isDirectory()) {
+        res.writeHead(404);
+        return res.end("not found");
+      }
+      res.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream", "cache-control": "no-store" });
+      res.end(readFileSync(f));
+    } catch {
+      res.writeHead(404);
+      res.end("not found");
+    }
+  });
+  return new Promise((ok) => srv.listen(port, "127.0.0.1", () => ok(srv)));
+}
+
+const A = process.argv.slice(2);
+const flag = (n) => A.includes("--" + n);
+const val = (n, d) => (A.indexOf("--" + n) >= 0 ? A[A.indexOf("--" + n) + 1] : d);
+
+export async function runCase(opt) {
+  const { chromium } = loadPlaywright();
+  const [W, H] = (opt.size || "640x360").split("x").map(Number);
+  const hz = Number(opt.hz || 60),
+    dtMs = 1000 / hz;
+  const out = opt.out;
+  mkdirSync(dirname(out), { recursive: true });
+  const log = (...a) => !opt.quiet && console.error("[perf]", ...a);
+  const port = Number(opt.port || 8200 + Math.floor(Math.random() * 700));
+  const isGame = !opt.page;
+  // the record (game cases)
+  let run = null;
+  if (isGame) {
+    const { playShift, EDITS } = await import(pathToFileURL(join(HERE, "record.mjs")).href);
+    const f = opt.force || null;
+    const force = f ? { kind: f.split("@")[0], at: Number(f.split("@")[1] ?? 3) } : null;
+    const hand = force && EDITS[force.kind];
+    const r = playShift({
+      pool: opt.pool || "club", levelId: opt.level || "hard", seed: Number(opt.seed || 7), idle: !!opt.idle, force: hand ? null : force,
+      edits: hand ? [[force.at, EDITS[force.kind]]] : [], stop: Number(opt.stop || Infinity),
+    });
+    run = r.record;
+    run.meta.force = f;
+    log(`recorded ${run.ticks} ticks, forced ${JSON.stringify(run.meta.forced || null)}`);
+  }
+  const server = await serve(opt.page ? dirname(resolve(opt.page)) : join(ROOT, "dist"), port);
+  const b = await chromium.launch({
+    headless: true,
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--hide-scrollbars", "--enable-precise-memory-info", "--js-flags=--expose-gc"],
+  });
+  const result = { meta: { ...(run?.meta || {}), hz, size: [W, H], light: !!opt.light, from: opt.from ?? null, to: opt.to ?? null, ff: !!opt.ff, first: !!opt.first, probe: opt.light ? "light" : "full", node: process.version, started: new Date().toISOString() } };
+  try {
+    const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    const errs = [];
+    p.on("pageerror", (e) => errs.push(e.message));
+    const cdp = await p.context().newCDPSession(p);
+    await cdp.send("Performance.enable");
+    if (opt.light) await p.addInitScript(() => (window.__perfLight = true));
+    await p.addInitScript({ path: join(HERE, "probe.js") });
+    if (isGame) {
+      // the shift's seed goes in through the clock as film.cjs does (startFree draws it from Date.now and Math.random)
+      await p.addInitScript(() => {
+        const realNow = Date.now.bind(Date);
+        window.__fixedNow = null;
+        Date.now = () => (window.__fixedNow !== null ? window.__fixedNow : realNow());
+      });
+      if (opt.quality)
+        await p.addInitScript((q) => {
+          try {
+            localStorage.setItem("pool-panic.settings.v1", JSON.stringify({ quality: q }));
+          } catch {}
+        }, opt.quality);
+    }
+    await p.addInitScript(() => (window.__perf.hold = true));
+    const url = isGame ? `http://127.0.0.1:${port}/?debug&dev=1&nocine${opt.query || ""}` : `http://127.0.0.1:${port}/${opt.page ? opt.page.split("/").pop() : ""}`;
+    await p.goto(url);
+    if (isGame) {
+      // (the page boots on its own clock: frames are held, the loader is not)
+      await p.evaluate(() => (window.__perf.hold = false));
+      await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 240000 });
+      if (!opt.first) {
+        await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 180000, polling: 500 });
+        await p.waitForTimeout(1500);
+      }
+      await p.evaluate(
+        ([pool, level, seed]) => {
+          window.__perf.hold = true;
+          window.__fixedNow = seed;
+          const rnd = Math.random;
+          Math.random = () => 0;
+          try {
+            window.__pool.startFree(pool, level);
+          } finally {
+            Math.random = rnd;
+          }
+        },
+        [run.meta.pool, run.meta.levelId, run.meta.seed],
+      );
+      for (let i = 0; i < 60 && (await p.evaluate(() => window.__pool.mode)) !== "countdown"; i++) await p.waitForTimeout(1000);
+      log("mode", await p.evaluate(() => window.__pool.mode));
+      if (!opt.first) await p.waitForTimeout(Number(opt.loadwait ?? 4000));
+      // the rig: the record's inputs into the simulation, a state hash check, and the tick count of every frame
+      await p.evaluate(
+        async ([runJson, dump]) => {
+          const run = JSON.parse(runJson); // (a string: Playwright's own argument encoding loses the last digits of a double)
+          const P = window.__pool,
+            X = window.__perf,
+            s = P.sim;
+          window.__fixedNow = null;
+          const { stateHash } = await import("/replay.mjs");
+          const rig = (window.__rig = { ticks: 0, next: 0, drift: null, checks: new Map(run.checks), edits: (run.edits || []).slice(), snaps: {}, dump: dump || null });
+          const orig = { setMovement: s.setMovement.bind(s), tick: s.tick.bind(s) };
+          rig.doTick = () => {
+            if (run.hacks?.noCramps) for (const p of s.people) p.crampAt = Infinity;
+            while (rig.next < run.inputs.length && run.inputs[rig.next][0] <= rig.ticks) {
+              const [, name, ...args] = run.inputs[rig.next++];
+              if (name === "m") orig.setMovement(...run.vecs[args[0]]);
+              else if (name === "look") s.coach.lookAngle = args[0];
+              else if (name === "setMovement") orig.setMovement(...args);
+              else s[name](...args);
+            }
+            while (rig.edits.length && rig.edits[0][0] <= rig.ticks) new Function("s", rig.edits.shift()[1])(s);
+            orig.tick(1 / 60);
+            rig.ticks++;
+            X.ticks = (X.ticks | 0) + 1;
+            if (rig.dump && rig.ticks >= rig.dump[0] && rig.ticks <= rig.dump[1]) rig.snaps[rig.ticks] = JSON.stringify({ co: s.coach, sc: s.score, c: [s.coach.x, s.coach.z], p: s.people.map((q) => [q.id, q.x, q.z, q.status]), v: (s.visitors || []).map((q) => [q.id, q.x, q.z]) });
+            const want = rig.checks.get(rig.ticks);
+            if (want !== undefined && !rig.drift && stateHash(s) !== want) rig.drift = { tick: rig.ticks, want, got: stateHash(s) };
+          };
+          s.tick = () => rig.doTick();
+          X.world = P.world;
+          X.tickAbs = () => rig.ticks;
+          X.stageMs = P.stageMs;
+          X.sim = s;
+          // what is going on, for the arrival finder: guests, visitors, incidents, monkeys, VIPs, a rescue or a cleanup
+          X.signature = () => {
+            try {
+              const sy = s.activeSystems ? s.activeSystems().map((x) => x.key) : [];
+              const m = s.onsen ? s.onsen.monkeys.filter((q) => q.stage !== "gone").length : 0;
+              return [s.people.length, (s.visitors || []).length, sy.join("+"), m, s.people.filter((q) => q.vip).length, s.rescue ? 1 : 0, s.cleanup ? 1 : 0, s.big?.stage || "", s.status, s.people.filter((q) => q.golden).length, s.inLastCall?.() ? 1 : 0];
+            } catch {
+              return null;
+            }
+          };
+          return true;
+        },
+        [JSON.stringify(run), opt.dump ? opt.dump.split("-").map(Number) : null],
+      );
+    }
+    await cdp.send("Performance.getMetrics");
+    // the CPU profile
+    let profiling = false;
+    if (opt.profile) {
+      await cdp.send("Profiler.enable");
+      await cdp.send("Profiler.setSamplingInterval", { interval: Number(opt.profile) });
+      await cdp.send("Profiler.start");
+      profiling = true;
+    }
+    // clock alignment between the page's performance.now() and the browser's monotonic clock (the profile's)
+    let best = { gap: 1e9 };
+    for (let k = 0; k < 12; k++) {
+      const a = await cdp.send("Runtime.evaluate", { expression: "performance.now()" });
+      const m = await cdp.send("Performance.getMetrics");
+      const b2 = await cdp.send("Runtime.evaluate", { expression: "performance.now()" });
+      const ts = m.metrics.find((x) => x.name === "Timestamp").value * 1000;
+      const gap = b2.result.value - a.result.value;
+      if (gap < best.gap) best = { gap, offset: ts - (a.result.value + b2.result.value) / 2 };
+    }
+    result.clock = best;
+    const metricsOf = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
+    const cdpRows = [];
+    // ---- the frames
+    const from = opt.from !== undefined ? Number(opt.from) : 0;
+    const to = opt.to !== undefined ? Number(opt.to) : isGame ? run.ticks / 60 : Infinity;
+    const settle = Number(opt.settle ?? 4);
+    let clock = await p.evaluate(() => performance.now());
+    const startWall = Date.now();
+    let drawnFrames = 0,
+      frames = 0;
+    if (isGame && opt.ff && from - settle > 0) {
+      await p.evaluate(async (tick) => {
+        const r = window.__rig;
+        while (r.ticks < tick) {
+          window.__pool.step(Math.max(0.0001, (Math.min(120, tick - r.ticks) - 0.5) / 60));
+        }
+        window.__perf.ticks = 0;
+      }, Math.round((from - settle) * 60));
+      log("fast-forwarded to", from - settle, "s");
+    }
+    const maxFrames = Number(opt.maxFrames || 40000);
+    let lastPrint = Date.now();
+    for (;;) {
+      clock += dtMs;
+      const t0 = Date.now();
+      const st = await p.evaluate(
+        ([t, bootDone, from, to, planted]) => {
+          const X = window.__perf;
+          const tick = window.__rig ? window.__rig.ticks : 0;
+          X.phase = !bootDone ? "boot" : tick < from * 60 ? "pre" : "play";
+          if (planted && window.__plantStep) window.__plantStep(X.frame + 1, X);
+          X.step(t);
+          const last = X.frames[X.frames.length - 1];
+          return { drew: last.drew, tick: window.__rig ? window.__rig.ticks : 0, mode: window.__pool?.mode, status: window.__pool?.sim?.status };
+        },
+        [clock, drawnFrames >= 2, from, to, !isGame],
+      );
+      frames++;
+      if (st.drew > 0) drawnFrames++;
+      cdpRows.push(await metricsOf());
+      if (opt.pace) {
+        const wait = dtMs - (Date.now() - t0);
+        if (wait > 1) await p.waitForTimeout(wait);
+      }
+      if (Date.now() - lastPrint > 15000) {
+        lastPrint = Date.now();
+        log(`frame ${frames}, tick ${st.tick}/${Math.round(to * 60)}, ${((Date.now() - startWall) / 1000).toFixed(0)} s`);
+      }
+      if (isGame ? st.tick >= to * 60 || st.status === "ended" || st.mode === "results" : frames >= Number(opt.frames || 200)) break;
+      if (frames >= maxFrames) break;
+    }
+    // a frame after the last, for the last one's counters
+    await p.evaluate((t) => window.__perf.step(t), clock + dtMs);
+    cdpRows.push(await metricsOf());
+    const dump = await p.evaluate(() => window.__perf.close());
+    let profile = null;
+    if (profiling) {
+      profile = (await cdp.send("Profiler.stop")).profile;
+      writeFileSync(out + ".cpuprofile", JSON.stringify(profile));
+    }
+    const drift = isGame ? await p.evaluate(() => window.__rig.drift) : null;
+    if (opt.dump) result.snaps = await p.evaluate(() => window.__rig.snaps);
+    const gl = await p.evaluate(() => {
+      const c = document.querySelector("canvas");
+      const g = c && (c.getContext("webgl2") || c.getContext("webgl"));
+      const ext = g && g.getExtension("WEBGL_debug_renderer_info");
+      return { renderer: ext ? g.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "?", info: window.__pool ? { calls: window.__pool.world.renderer.info.render.calls, tris: window.__pool.world.renderer.info.render.triangles, programs: window.__pool.world.renderer.info.programs?.length, textures: window.__pool.world.renderer.info.memory.textures, geometries: window.__pool.world.renderer.info.memory.geometries } : null };
+    });
+    Object.assign(result, { dump, cdp: cdpRows, drift, gl, errors: errs.slice(0, 10), frames, wallS: (Date.now() - startWall) / 1000, profileFile: profile ? out.split("/").pop() + ".cpuprofile" : null, window: { from, to, settle } });
+    if (opt.keepopen) await new Promise(() => {});
+  } finally {
+    await b.close().catch(() => {});
+    server.close();
+  }
+  writeFileSync(out + ".json", JSON.stringify(result));
+  return result;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const names = ["pool", "level", "seed", "force", "from", "to", "settle", "hz", "size", "profile", "port", "page", "query", "out", "stop", "quality", "frames", "loadwait", "maxFrames", "dump"];
+  const opt = Object.fromEntries(names.filter((n) => val(n) !== undefined).map((n) => [n, val(n)]));
+  for (const n of ["idle", "ff", "light", "first", "pace", "keepopen", "quiet"]) if (flag(n)) opt[n] = true;
+  opt.out ||= join(HERE, "out", `${opt.pool || "club"}-${(opt.force || "none").replace("@", "-")}`);
+  const r = await runCase(opt);
+  const { summarize, printSummary } = await import("./analyze.mjs");
+  const sum = summarize(r, opt.out);
+  writeFileSync(opt.out + ".summary.json", JSON.stringify(sum, null, 1));
+  printSummary(sum);
+  if (r.drift) {
+    console.error("DRIFT at tick", r.drift.tick);
+    process.exitCode = 3;
+  }
+}
