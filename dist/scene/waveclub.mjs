@@ -87,6 +87,23 @@ export const NEAR_CROWNS = [
   [-8.6, 15.7],
 ];
 
+// Their trunks go with them (24 December 2026, the creator's: the bare trunks stood in the near corners as thick brown stumps): the
+// matte columns from 0.45 m up, one round area for each, found in the model's palm geometry; the planters at their feet and the
+// shadows on the sand stay.
+export const NEAR_TRUNKS = [
+  [-13.5, -14.2, 1.3],
+  [-15, -18.5, 1.3],
+  [-14.6, 16.3, 1.4],
+  [-10.8, 17, 1.1],
+  [-8, 16.2, 1.1],
+  [-17.7, 0, 1.3],
+  [-17.5, -4.5, 1.3],
+  [-17.5, -8, 1.2],
+  [-17.5, -11, 1.3],
+  [-17.5, 3, 1.3],
+  [-17.9, 16, 1.2],
+];
+
 // The model (dist/assets/wave-club/) and its horizon: a painted surf coast (palm groves on the dunes, a little town of pastel
 // bungalows, a chapel and a water tower, green volcanic peaks with a waterfall; tools/venues/wave/horizon.sh) on an arc 60 m out
 // round three sides: the near side is the game's own sea, lighthouse and boats (scene/sky.mjs `surf`).
@@ -119,6 +136,7 @@ export function buildWaveClub(w, venue) {
     caustics: box,
   });
   for (const [x, z] of NEAR_CROWNS) cutBaked(root, { x, z, r: 4.4 }, { minY: 2.5, classes: ["cut"] });
+  for (const [x, z, r] of NEAR_TRUNKS) cutBaked(root, { x, z, r }, { minY: 0.45, classes: ["matte"] });
   water(ctx);
   if (A.Surge) surges(ctx, A.Surge);
   if (A.LED)
