@@ -21,7 +21,7 @@ const sh = (cmd, args, ok = [0], env = process.env) => {
 };
 const t0 = Date.now();
 const runFile = join(out, "run.json");
-sh("node", [job.bot === "glow" ? join(HERE, "bot-run-glow.mjs") : join(CAP, "bot-run.mjs"), "--pool", job.pool, "--level", job.level || "hard", "--seed", String(job.seed), ...(job.force ? ["--force", job.force] : []), ...(job.man ? ["--man", job.man] : []), "--out", runFile]);
+sh("node", [job.bot === "glow" ? join(HERE, "bot-run-glow.mjs") : join(CAP, "bot-run.mjs"), "--pool", job.pool, "--level", job.level || "hard", "--seed", String(job.seed), ...(job.force ? ["--force", job.force] : []), ...(job.man ? ["--man", job.man] : []), ...(job.clear ? ["--clear", String(job.clear)] : []), "--out", runFile]);
 const frames = join(out, "frames");
 const envx = { ...process.env, ...(job.env || {}) };
 // the director's camera (cam-page.js): job.cam (one spec for the whole job), job.cams ({range name: spec}); job.stills [{name, t, cam}] → <id>-<name>.jpg
