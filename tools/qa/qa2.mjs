@@ -217,6 +217,13 @@ async function s2a(lost) {
         }
       }
       if (st?.mode === "playing" && st.status === "playing") {
+        const vn = await g
+          .eval(
+            `(()=>{const v=__qa.sim.venue;return (v.id||v.name||v.key||v.slug||"?")+"|"+__qa.sim.level})()`,
+          )
+          .catch(() => "?");
+        if (!(r.data.pools ||= []).length || r.data.pools.at(-1).split("@")[0] !== vn)
+          r.data.pools.push(vn + "@" + Math.round((now() - r.t0) / 60000) + "min");
         if (!rate) {
           rate = await g.rate(10);
           r.data.rate = rate;
@@ -261,6 +268,21 @@ async function s2a(lost) {
         break;
       }
       if (!f) await sleep(1500);
+      if (now() - (g._lastStuck || r.t0) > 90000) {
+        g._lastStuck = now();
+        const tt = await g.texts().catch(() => null);
+        (r.data.snapshots ||= []).push({
+          min: Math.round((now() - r.t0) / 60000),
+          state: await sim(g),
+          buttons: tt?.buttons.map((b) => b.label || b.id).slice(0, 10),
+          results: await resultsUp(g),
+          story: await storyCard(g),
+        });
+        if (r.data.snapshots.length <= 30)
+          await g.pic(
+            `screens/zz-${String(r.data.snapshots.length).padStart(2, "0")}-${Math.round((now() - r.t0) / 60000)}min`,
+          );
+      }
     }
     if (lost) {
       r.check(
@@ -811,7 +833,8 @@ async function closeTop(g) {
     if (!open && (await g.visible("#wk-go"))) return true;
     await g.key("ESC");
     await sleep(500);
-    if (await g.eval("!!document.querySelector('dialog[open]')").catch(() => false)) await g.clickText(/^(done|back to the menu|close|◀)/i, { after: 500 });
+    if (await g.eval("!!document.querySelector('dialog[open]')").catch(() => false))
+      await g.clickText(/^(done|back to the menu|close|◀)/i, { after: 500 });
     else if (!(await g.visible("#wk-go"))) await g.clickText(/^(back to the menu|◀)/i, { after: 500 });
   }
   return false;
