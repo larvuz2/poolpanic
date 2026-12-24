@@ -209,6 +209,9 @@ const log = (...a) => !quiet && console.error(...a);
       }
       return r.ticks;
     };
+    if (val("cam") || val("cams") || val("stills")) await p.evaluate(fs.readFileSync(path.join(__dirname, "cam-page.js"), "utf8"));
+    const CAMS = val("cams") ? JSON.parse(fs.readFileSync(val("cams"), "utf8")) : {};
+    if (val("cam")) await p.evaluate((c) => (window.__camSpec = c), JSON.parse(fs.readFileSync(val("cam"), "utf8")));
     const dtMs = 1000 / FPS;
     const ticksPerFrame = 60 / FPS;
     await p.waitForFunction(() => window.__held.length > 0, null, { timeout: 30000, polling: 500 });
@@ -266,10 +269,19 @@ const log = (...a) => !quiet && console.error(...a);
       // (film-multi: --ranges "name:from-to,name:from-to" ascending in the shift; a range whose folder is complete is skipped)
       const ranges = String(val("ranges", "")).split(",").filter(Boolean).map((r) => { const [name, ft] = r.split(":"); const [f, t] = ft.split("-").map(Number); return { name, f, t }; });
       nFrames = 0;
+      if (val("stills")) {
+        // --stills file.json: [{name, t, cam}] (record seconds, ascending t): one still each, with that camera, at the size of --size
+        fs.mkdirSync(out, { recursive: true });
+        for (const it of JSON.parse(fs.readFileSync(val("stills"), "utf8"))) {
+          await p.evaluate((c) => (window.__camSpec = c), it.cam || null);
+          await shoot(it.t, it.t, () => path.join(out, it.name + ".jpg"), 1);
+        }
+      }
       const EXT = flag("png") ? ".png" : ".jpg";
       for (const r of ranges) {
         const n = Math.round((r.t - r.f) * FPS);
         const dir = path.join(out, r.name);
+        if (CAMS[r.name] !== undefined) await p.evaluate((c) => (window.__camSpec = c), CAMS[r.name]);
         fs.mkdirSync(dir, { recursive: true });
         if (fs.readdirSync(dir).filter((x) => x.endsWith(EXT)).length >= n) { log("skip", r.name); continue; }
         await shoot(r.f, r.t, (k) => path.join(dir, "f" + String(k).padStart(4, "0") + EXT), n);

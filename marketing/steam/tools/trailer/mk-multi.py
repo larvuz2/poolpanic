@@ -33,4 +33,20 @@ s = s.replace("// film.cjs: films", '// film-multi.cjs (made by mk-multi.py from
 # (Playwright's evaluate arguments change the last digit of some numbers and turn undefined into null: the record goes in as a JSON string)
 s = s.replace("async ([run, hold]) => {", "async ([runJson, hold]) => {\n        const run = JSON.parse(runJson);", 1)
 s = s.replace("      [run, { edits, noSlowmo", "      [JSON.stringify(run), { edits, noSlowmo", 1)
+# --cam / --cams / --stills: the director's camera (cam-page.js) over the recorded shift
+s = s.replace("    const dtMs = 1000 / FPS;", """    if (val("cam") || val("cams") || val("stills")) await p.evaluate(fs.readFileSync(path.join(__dirname, "cam-page.js"), "utf8"));
+    const CAMS = val("cams") ? JSON.parse(fs.readFileSync(val("cams"), "utf8")) : {};
+    if (val("cam")) await p.evaluate((c) => (window.__camSpec = c), JSON.parse(fs.readFileSync(val("cam"), "utf8")));
+    const dtMs = 1000 / FPS;""", 1)
+s = s.replace("        const n = Math.round((r.t - r.f) * FPS);\n        const dir = path.join(out, r.name);", "        const n = Math.round((r.t - r.f) * FPS);\n        const dir = path.join(out, r.name);\n        if (CAMS[r.name] !== undefined) await p.evaluate((c) => (window.__camSpec = c), CAMS[r.name]);", 1)
+s = s.replace("      nFrames = 0;\n      const EXT", """      nFrames = 0;
+      if (val("stills")) {
+        // --stills file.json: [{name, t, cam}] (record seconds, ascending t): one still each, with that camera, at the size of --size
+        fs.mkdirSync(out, { recursive: true });
+        for (const it of JSON.parse(fs.readFileSync(val("stills"), "utf8"))) {
+          await p.evaluate((c) => (window.__camSpec = c), it.cam || null);
+          await shoot(it.t, it.t, () => path.join(out, it.name + ".jpg"), 1);
+        }
+      }
+      const EXT""", 1)
 open(os.path.join(here, "film-multi.cjs"), "w").write(s)
