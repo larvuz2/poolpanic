@@ -61,8 +61,15 @@ tmp = out + ".tmp.f32"; mix.astype(np.float32).tofile(tmp)
 r = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", tmp, "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
 lufs = float(r.split("Integrated loudness:")[1].split("I:")[1].split("LUFS")[0])
 gain = -14.0 - lufs
-mix = mix * db(gain)
-mix.astype(np.float32).tofile(tmp)
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", tmp, "-af", "alimiter=limit=0.85:attack=3:release=60:level=disabled,aresample=48000", out], check=True)
+raw = mix.copy()
+def measure(path):
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", path, "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
+    return float(r.split("Integrated loudness:")[1].split("I:")[1].split("LUFS")[0]), float(r.split("True peak:")[1].split("Peak:")[1].split("dBFS")[0])
+for it in range(4):
+    (raw * db(gain)).astype(np.float32).tofile(tmp)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", tmp, "-af", "alimiter=limit=0.84:attack=3:release=60:level=disabled,aresample=48000", out], check=True)
+    i, tp = measure(out)
+    if abs(i + 14.0) <= 0.3 and tp <= -1.2: break
+    gain += (-14.0 - i) * 0.9 if tp <= -1.2 else min(-14.0 - i, 0) - 0.3
 os.remove(tmp)
-print(f"{out}: measured {lufs:.1f} LUFS, gain {gain:+.1f} dB")
+print(f"{out}: pre-gain {gain:+.1f} dB -> {i:.1f} LUFS, true peak {tp:.1f} dBFS")

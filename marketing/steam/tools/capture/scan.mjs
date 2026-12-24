@@ -37,8 +37,8 @@ export const KINDS = {
   rescue: { w: 6, test: (e) => e.type === "rescue-start" || e.type === "cramp" },
 };
 const arg = (n, d) => (process.argv.includes("--" + n) ? process.argv[process.argv.indexOf("--" + n) + 1] : d);
-export function scanOne(pool, seed, levelId = "hard", force = null, man = null, clear = 0) {
-  const r = playShift({ pool, levelId, seed, force, man, clear });
+export function scanOne(pool, seed, levelId = "hard", force = null, man = null, clear = 0, line = 0) {
+  const r = playShift({ pool, levelId, seed, force, man, clear, line });
   const ev = r.events.filter(([, e]) => !e.n || e.type === "splash" || e.type === "select");
   const out = [];
   for (const [tick, e] of ev)
@@ -61,7 +61,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
   const [a, b] = arg("seeds", "1-20").split("-").map(Number);
   const force = arg("force", null);
   const all = [];
-  for (const pool of pools) for (let seed = a; seed <= (b || a); seed++) all.push(...scanOne(pool, seed, arg("level", "hard"), force, arg("man", null), Number(arg("clear", 0))));
+  for (const pool of pools) for (let seed = a; seed <= (b || a); seed++) all.push(...scanOne(pool, seed, arg("level", "hard"), force, arg("man", null), Number(arg("clear", 0)), Number(arg("line", 0))));
   // (weight first, then busy, then how near the coach stands to it: the camera follows the coach, so a near moment fills the picture)
   const score = (m) => (m.kind === "line" ? Math.min(m.queue, 8) * 10 - m.qnear * 2 + m.crowd * 3 : 0) + m.w * 10 + Math.min(m.busy, 12) + Math.min(m.crowd, 18) * 3 + (m.cluster || 0) * 8 - (m.near ?? 8) * 3;
   all.sort((x, y) => score(y) - score(x));

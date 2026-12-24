@@ -35,7 +35,7 @@ export function makeShift(pool, levelId, seed, known = []) {
   return shift;
 }
 
-export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {}, force = null, man = null, clear = 0 }) {
+export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {}, force = null, man = null, clear = 0, line = 0 }) {
   const shift = makeShift(pool, levelId, seed, known);
   // (man: "carl" or "leopard": which cannonball man comes; the page is given ?cannonball= the same, as the DEV tools do)
   if (man) shift.config = { ...shift.config, cannonball: man };
@@ -48,7 +48,7 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   // (the bot made its own simulation: use that one, built exactly as the page builds it)
   bot.s = s;
   bot.helper = false;
-  const meta = { pool, levelId, seed, known, ...(man && { man }), ...(clear && { clear }) };
+  const meta = { pool, levelId, seed, known, ...(man && { man }), ...(clear && { clear }), ...(line && { line }) };
   const rec = new Recorder(s, {
     level: shift.tier,
     seed,
@@ -104,6 +104,12 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
     // (the bot's manage() sets crampAt itself, before the tick: the hack is the same line, so only the inputs are recorded)
     return hacksTick(dt);
   };
+  // --line 14: guests are sent only in a burst of 5 s every 14 s (a player who has not got to them yet), so a line of four or five waits by the
+  // door; the calls the bot does not make are not in the record (this wraps the recorder's own wrapper).
+  if (line) {
+    const assign = s.assign;
+    s.assign = (...a) => (s.time % line > line - 5 ? assign(...a) : false);
+  }
   const gen = bot.run$();
   while (rec.ticks < stop * 60 && !(s.status === "ended")) {
     if (gen.next().done) break;
@@ -123,7 +129,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     seed = Number(arg("seed", 1)),
     out = arg("out", `run-${pool}-${levelId}-${seed}.json`);
   const t0 = Date.now();
-  const r = playShift({ pool, levelId, seed, force: arg("force", null), man: arg("man", null), clear: Number(arg("clear", 0)), stop: Number(arg("stop", Infinity)) });
+  const r = playShift({ pool, levelId, seed, force: arg("force", null), man: arg("man", null), clear: Number(arg("clear", 0)), line: Number(arg("line", 0)), stop: Number(arg("stop", Infinity)) });
   writeFileSync(out, JSON.stringify({ ...r.record, events: r.events, trace: r.trace }));
   console.log(
     `${out}: ${pool}/${levelId} seed ${seed}: ${r.record.ticks} ticks (${(r.record.ticks / 60).toFixed(1)} s), ${r.record.inputs.length} inputs, ${r.events.length} events, score ${Math.round(r.sim.score)}, ${((Date.now() - t0) / 1000).toFixed(1)} s to play`,

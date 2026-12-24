@@ -31,4 +31,13 @@ enc() { # enc AUDIO OUT
 }
 enc "$WORK/mix-main.wav" "$OUT/no-running-gameplay-trailer.mp4"
 enc "$WORK/mix-alt.wav" "$OUT/no-running-gameplay-trailer-alt-music.mp4"
-$PY -I "$HERE/verify.py" "$OUT/no-running-gameplay-trailer.mp4"
+M="$OUT/no-running-gameplay-trailer.mp4"
+DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$M")
+# the poster: a real frame of the film (no text), the dog with the fins (POSTER_T seconds in)
+ffmpeg -v error -y -ss ${POSTER_T:-15.1} -i "$M" -frames:v 1 -q:v 2 "$OUT/trailer-poster-1920x1080.jpg"
+# the logo end card on its own: the last ten beats (the closing shot under the logo's own animation, with its sound)
+ENDS=$(python3 -c "print(round(122*60/144,3))")
+ffmpeg -v error -y -ss $ENDS -i "$M" -c:v libx264 -preset slow -b:v $BR -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 320k -movflags +faststart "$OUT/no-running-end-card.mp4"
+# a silent cut for social: the teaser and the seven rules (the first 30 s), then the logo landing (the last 3 s)
+ffmpeg -v error -y -i "$M" -filter_complex "[0:v]trim=0:30,setpts=PTS-STARTPTS[a];[0:v]trim=$(python3 -c "print(round($DUR-3.2,3))"):$DUR,setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1:a=0[v]" -map "[v]" -c:v libx264 -preset slow -b:v $BR -pix_fmt yuv420p -an -movflags +faststart "$OUT/no-running-social-silent-33s.mp4" 2>/dev/null || ffmpeg -v error -y -i "$M" -filter_complex "[0:v]trim=0:30,setpts=PTS-STARTPTS[a];[0:v]trim=$(python3 -c "print(round($DUR-3.2,3))"):$DUR,setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1:a=0[v]" -map "[v]" -c:v libx264 -preset slow -b:v $BR -pix_fmt yuv420p -an -movflags +faststart "$OUT/no-running-social-silent-33s.mp4"
+$PY -I "$HERE/verify.py" "$M" | tee "$OUT/verify-report.txt"
