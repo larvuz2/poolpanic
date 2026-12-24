@@ -7,286 +7,234 @@
   },
   "jobs": [
     {
-      "id": "c-m-carl-club10",
-      "pool": "club",
-      "seed": 10,
-      "zoom": 1.7,
-      "clear": 8,
-      "ranges": [
-        {
-          "name": "a652",
-          "from": 65.2,
-          "to": 65.5,
-          "still": true
-        },
-        {
-          "name": "b655",
-          "from": 65.5,
-          "to": 65.8,
-          "still": true
-        }
-      ],
-      "force": "carl@55",
-      "man": "carl"
-    },
-    {
-      "id": "c-m-carl-lag10",
-      "pool": "lagoon",
-      "seed": 10,
-      "zoom": 1.7,
-      "clear": 8,
-      "ranges": [
-        {
-          "name": "a667",
-          "from": 66.7,
-          "to": 67,
-          "still": true
-        },
-        {
-          "name": "b670",
-          "from": 67,
-          "to": 67.3,
-          "still": true
-        }
-      ],
-      "force": "carl@55",
-      "man": "carl"
-    },
-    {
-      "id": "c-m-carl-lag4",
-      "pool": "lagoon",
-      "seed": 4,
-      "zoom": 1.7,
-      "clear": 8,
-      "ranges": [
-        {
-          "name": "a609",
-          "from": 60.9,
-          "to": 61.2,
-          "still": true
-        },
-        {
-          "name": "b612",
-          "from": 61.2,
-          "to": 61.5,
-          "still": true
-        }
-      ],
-      "force": "carl@55",
-      "man": "carl"
-    },
-    {
-      "id": "c-m-karen-sen5cc",
-      "pool": "senior",
-      "seed": 5,
-      "zoom": 1.5,
-      "clear": 8,
-      "ranges": [
-        {
-          "name": "a680",
-          "from": 68,
-          "to": 68.3,
-          "still": true
-        },
-        {
-          "name": "b695",
-          "from": 69.5,
-          "to": 69.8,
-          "still": true
-        }
-      ],
-      "force": "karen@65",
-      "args": "--coachcam --aim v:karen"
-    },
-    {
-      "id": "c-m-karen-club4",
-      "pool": "club",
-      "seed": 4,
-      "zoom": 1.7,
-      "clear": 8,
-      "ranges": [
-        {
-          "name": "a688",
-          "from": 68.8,
-          "to": 69.1,
-          "still": true
-        },
-        {
-          "name": "b705",
-          "from": 70.5,
-          "to": 70.8,
-          "still": true
-        }
-      ],
-      "force": "karen@65"
-    },
-    {
-      "id": "c-m-karen-resort4",
-      "pool": "resort",
-      "seed": 4,
-      "zoom": 1.7,
-      "clear": 8,
-      "ranges": [
-        {
-          "name": "a706",
-          "from": 70.6,
-          "to": 70.9,
-          "still": true
-        },
-        {
-          "name": "b720",
-          "from": 72,
-          "to": 72.3,
-          "still": true
-        }
-      ],
-      "force": "karen@65"
-    },
-    {
-      "id": "c-m-dog-club2",
-      "pool": "club",
+      "id": "c-m-kids2",
+      "pool": "kids",
       "seed": 2,
       "zoom": 1.7,
       "clear": 8,
       "ranges": [
         {
-          "name": "a572",
-          "from": 57.2,
-          "to": 57.5,
+          "name": "a1000",
+          "from": 100,
+          "to": 100.3,
           "still": true
         },
         {
-          "name": "b584",
-          "from": 58.4,
-          "to": 58.7,
+          "name": "b1167",
+          "from": 116.7,
+          "to": 117,
           "still": true
         }
-      ],
-      "force": "dog@50"
+      ]
     },
     {
-      "id": "c-m-dog-resort8",
-      "pool": "resort",
-      "seed": 8,
+      "id": "c-m-disco4",
+      "pool": "disco",
+      "seed": 4,
       "zoom": 1.7,
       "clear": 8,
       "ranges": [
         {
-          "name": "a614",
-          "from": 61.4,
-          "to": 61.7,
+          "name": "a1071",
+          "from": 107.1,
+          "to": 107.4,
           "still": true
         },
         {
-          "name": "b626",
-          "from": 62.6,
-          "to": 62.9,
+          "name": "b1110",
+          "from": 111,
+          "to": 111.3,
           "still": true
         }
-      ],
-      "force": "dog@50"
+      ]
     },
     {
-      "id": "c-m-dog-kids5",
-      "pool": "kids",
+      "id": "c-m-disco7",
+      "pool": "disco",
+      "seed": 7,
+      "zoom": 1.7,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "a1296",
+          "from": 129.6,
+          "to": 129.9,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-m-disco6",
+      "pool": "disco",
+      "seed": 6,
+      "zoom": 1.7,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "a1095",
+          "from": 109.5,
+          "to": 109.8,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-m-roof10",
+      "pool": "roof",
+      "seed": 10,
+      "zoom": 1.7,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "a1236",
+          "from": 123.6,
+          "to": 123.9,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-m-roof3",
+      "pool": "roof",
+      "seed": 3,
+      "zoom": 1.7,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "a684",
+          "from": 68.4,
+          "to": 68.7,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-m-roof5",
+      "pool": "roof",
       "seed": 5,
       "zoom": 1.7,
       "clear": 8,
       "ranges": [
         {
-          "name": "a543",
-          "from": 54.3,
-          "to": 54.6,
-          "still": true
-        },
-        {
-          "name": "b555",
-          "from": 55.5,
-          "to": 55.8,
-          "still": true
-        }
-      ],
-      "force": "dog@50"
-    },
-    {
-      "id": "c-m-onsen8",
-      "pool": "onsen",
-      "seed": 8,
-      "zoom": 1.7,
-      "clear": 8,
-      "ranges": [
-        {
-          "name": "a624",
-          "from": 62.4,
-          "to": 62.7,
-          "still": true
-        },
-        {
-          "name": "b640",
-          "from": 64,
-          "to": 64.3,
+          "name": "a774",
+          "from": 77.4,
+          "to": 77.7,
           "still": true
         }
       ]
     },
     {
-      "id": "c-m-onsen8cc",
-      "pool": "onsen",
+      "id": "c-m-dive6",
+      "pool": "dive",
+      "seed": 6,
+      "zoom": 1.7,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "a1106",
+          "from": 110.6,
+          "to": 110.9,
+          "still": true
+        },
+        {
+          "name": "b1111",
+          "from": 111.1,
+          "to": 111.4,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-m-dive8",
+      "pool": "dive",
       "seed": 8,
+      "zoom": 1.7,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "a1182",
+          "from": 118.2,
+          "to": 118.5,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-m-dive9",
+      "pool": "dive",
+      "seed": 9,
+      "zoom": 1.7,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "a629",
+          "from": 62.9,
+          "to": 63.2,
+          "still": true
+        }
+      ]
+    },
+    {
+      "id": "c-m-shark6",
+      "pool": "beach",
+      "seed": 3,
       "zoom": 1.5,
       "clear": 8,
       "ranges": [
         {
-          "name": "a624",
-          "from": 62.4,
-          "to": 62.7,
+          "name": "a556",
+          "from": 55.6,
+          "to": 55.9,
           "still": true
         },
         {
-          "name": "b640",
-          "from": 64,
-          "to": 64.3,
+          "name": "b570",
+          "from": 57,
+          "to": 57.3,
           "still": true
         }
       ],
-      "args": "--coachcam --aim monkey"
+      "force": "shark@55"
     },
     {
-      "id": "c-m-onsen1",
-      "pool": "onsen",
-      "seed": 1,
-      "zoom": 1.7,
+      "id": "c-m-shark6cc",
+      "pool": "beach",
+      "seed": 3,
+      "zoom": 1.5,
       "clear": 8,
       "ranges": [
         {
-          "name": "a992",
-          "from": 99.2,
-          "to": 99.5,
-          "still": true
-        }
-      ]
-    },
-    {
-      "id": "c-m-kids1",
-      "pool": "kids",
-      "seed": 1,
-      "zoom": 1.7,
-      "clear": 8,
-      "ranges": [
-        {
-          "name": "a1038",
-          "from": 103.8,
-          "to": 104.1,
+          "name": "a556",
+          "from": 55.6,
+          "to": 55.9,
           "still": true
         },
         {
-          "name": "b1020",
-          "from": 102,
-          "to": 102.3,
+          "name": "b570",
+          "from": 57,
+          "to": 57.3,
           "still": true
         }
-      ]
+      ],
+      "force": "shark@55",
+      "args": "--coachcam --aim shark"
+    },
+    {
+      "id": "c-m-shark2",
+      "pool": "beach",
+      "seed": 2,
+      "zoom": 1.5,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "a560",
+          "from": 56,
+          "to": 56.3,
+          "still": true
+        }
+      ],
+      "force": "shark@55"
     }
   ],
-  "requested": "2026-12-24T05:42:47.043Z"
+  "requested": "2026-12-24T05:43:08.379Z"
 }
