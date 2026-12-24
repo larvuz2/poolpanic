@@ -80,7 +80,310 @@
   }
  ],
  "shots": {},
- "timeline": [],
+ "timeline": [
+  {
+   "type": "shot",
+   "id": "calm",
+   "beat": 0,
+   "beats": 6,
+   "rec": 8.0,
+   "job": "t-club3",
+   "rng": "calm"
+  },
+  {
+   "type": "card",
+   "id": "rules",
+   "beat": 6,
+   "beats": 2
+  },
+  {
+   "type": "card",
+   "id": "r1",
+   "beat": 8,
+   "beats": 2
+  },
+  {
+   "type": "shot",
+   "id": "sprint",
+   "beat": 10,
+   "beats": 4,
+   "rec": 24.4,
+   "job": "t-resort",
+   "rng": "sprint"
+  },
+  {
+   "type": "shot",
+   "id": "slip",
+   "beat": 14,
+   "beats": 4,
+   "rec": 43.2,
+   "job": "t-club3",
+   "rng": "slip"
+  },
+  {
+   "type": "card",
+   "id": "r2",
+   "beat": 18,
+   "beats": 2
+  },
+  {
+   "type": "shot",
+   "id": "cannon",
+   "beat": 20,
+   "beats": 3,
+   "rec": 68.2,
+   "job": "t-dive",
+   "rng": "cannon"
+  },
+  {
+   "type": "shot",
+   "id": "wipeout",
+   "beat": 23,
+   "beats": 3,
+   "rec": 27.8,
+   "job": "t-dive",
+   "rng": "fail"
+  },
+  {
+   "type": "card",
+   "id": "r3",
+   "beat": 26,
+   "beats": 2
+  },
+  {
+   "type": "shot",
+   "id": "dogfins",
+   "beat": 28,
+   "beats": 6,
+   "rec": 24.4,
+   "job": "t-club3",
+   "rng": "dogfins"
+  },
+  {
+   "type": "card",
+   "id": "r4",
+   "beat": 34,
+   "beats": 2
+  },
+  {
+   "type": "shot",
+   "id": "fish",
+   "beat": 36,
+   "beats": 6,
+   "rec": 8.8,
+   "job": "t-fish",
+   "rng": "fish"
+  },
+  {
+   "type": "card",
+   "id": "r5",
+   "beat": 42,
+   "beats": 2
+  },
+  {
+   "type": "shot",
+   "id": "poo",
+   "beat": 44,
+   "beats": 6,
+   "rec": 48.6,
+   "job": "t-club3",
+   "rng": "poo"
+  },
+  {
+   "type": "card",
+   "id": "r6",
+   "beat": 50,
+   "beats": 2
+  },
+  {
+   "type": "shot",
+   "id": "karen",
+   "beat": 52,
+   "beats": 6,
+   "rec": 10.0,
+   "job": "t-karen",
+   "rng": "karen"
+  },
+  {
+   "type": "card",
+   "id": "r7",
+   "beat": 58,
+   "beats": 2
+  },
+  {
+   "type": "shot",
+   "id": "shark",
+   "beat": 60,
+   "beats": 6,
+   "rec": 8.0,
+   "job": "t-beach",
+   "rng": "shark"
+  },
+  {
+   "type": "card",
+   "id": "pools",
+   "beat": 66,
+   "beats": 2
+  },
+  {
+   "type": "shot",
+   "id": "p-cruise",
+   "beat": 68,
+   "beats": 2,
+   "rec": 15.6,
+   "job": "t-cruise",
+   "rng": "p"
+  },
+  {
+   "type": "shot",
+   "id": "p-roof",
+   "beat": 70,
+   "beats": 2,
+   "rec": 26.6,
+   "job": "t-roof",
+   "rng": "p"
+  },
+  {
+   "type": "shot",
+   "id": "p-onsen",
+   "beat": 72,
+   "beats": 2,
+   "rec": 20.6,
+   "job": "t-onsen",
+   "rng": "p"
+  },
+  {
+   "type": "shot",
+   "id": "p-wave",
+   "beat": 74,
+   "beats": 2,
+   "rec": 29.6,
+   "job": "t-wave",
+   "rng": "p"
+  },
+  {
+   "type": "shot",
+   "id": "p-river",
+   "beat": 76,
+   "beats": 2,
+   "rec": 30.6,
+   "job": "t-river",
+   "rng": "p"
+  },
+  {
+   "type": "shot",
+   "id": "p-disco",
+   "beat": 78,
+   "beats": 2,
+   "rec": 38.5,
+   "job": "t-disco",
+   "rng": "p"
+  },
+  {
+   "type": "shot",
+   "id": "p-kids",
+   "beat": 80,
+   "beats": 2,
+   "rec": 22.6,
+   "job": "t-kids",
+   "rng": "p"
+  },
+  {
+   "type": "shot",
+   "id": "p-senior",
+   "beat": 82,
+   "beats": 2,
+   "rec": 25.6,
+   "job": "t-senior",
+   "rng": "p"
+  },
+  {
+   "type": "shot",
+   "id": "p-arena",
+   "beat": 84,
+   "beats": 2,
+   "rec": 25.0,
+   "job": "t-arena",
+   "rng": "p"
+  },
+  {
+   "type": "shot",
+   "id": "p-lagoon",
+   "beat": 86,
+   "beats": 2,
+   "rec": 50.6,
+   "job": "t-lagoon",
+   "rng": "p"
+  },
+  {
+   "type": "shot",
+   "id": "p-resort",
+   "beat": 88,
+   "beats": 2,
+   "rec": 41.6,
+   "job": "t-resort",
+   "rng": "park"
+  },
+  {
+   "type": "shot",
+   "id": "swing",
+   "beat": 90,
+   "beats": 5,
+   "rec": 13.0,
+   "job": "t-aq",
+   "rng": "leak"
+  },
+  {
+   "type": "shot",
+   "id": "hammer",
+   "beat": 95,
+   "beats": 5,
+   "rec": 23.0,
+   "job": "t-aq",
+   "rng": "leak"
+  },
+  {
+   "type": "card",
+   "id": "guard",
+   "beat": 100,
+   "beats": 2
+  },
+  {
+   "type": "shot",
+   "id": "blackout",
+   "beat": 102,
+   "beats": 12,
+   "rec": 10.5,
+   "job": "t-outage",
+   "rng": "outage"
+  },
+  {
+   "type": "still",
+   "id": "marina",
+   "beat": 114,
+   "beats": 4,
+   "image": "dist/assets/story/marina-ready.webp",
+   "zoom": [
+    1.0,
+    1.07
+   ]
+  },
+  {
+   "type": "card",
+   "id": "date",
+   "beat": 118,
+   "beats": 4
+  },
+  {
+   "type": "end",
+   "id": "end",
+   "beat": 122,
+   "beats": 10,
+   "rec": 23.4,
+   "job": "t-resort",
+   "rng": "sprint"
+  }
+ ],
  "jobs": [
   {
    "id": "t-club3",
@@ -103,7 +406,33 @@
      46,
      53
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "calm",
+     "from": 7.65,
+     "to": 10.850000000000001,
+     "job": "t-club3a"
+    },
+    {
+     "name": "dogfins",
+     "from": 24.05,
+     "to": 27.266666666666666,
+     "job": "t-club3a"
+    },
+    {
+     "name": "slip",
+     "from": 42.85,
+     "to": 45.233333333333334,
+     "job": "t-club3b"
+    },
+    {
+     "name": "poo",
+     "from": 48.25,
+     "to": 51.46666666666667,
+     "job": "t-club3b"
+    }
+   ]
   },
   {
    "id": "t-carl",
@@ -115,7 +444,8 @@
      8,
      24
     ]
-   }
+   },
+   "ranges": []
   },
   {
    "id": "t-fish",
@@ -127,7 +457,15 @@
      8,
      24
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "fish",
+     "from": 8.45,
+     "to": 11.649999999999999,
+     "job": "t-fish"
+    }
+   ]
   },
   {
    "id": "t-karen",
@@ -139,7 +477,15 @@
      8,
      26
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "karen",
+     "from": 9.65,
+     "to": 12.850000000000001,
+     "job": "t-karen"
+    }
+   ]
   },
   {
    "id": "t-outage",
@@ -151,7 +497,15 @@
      8,
      32
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "blackout",
+     "from": 10.15,
+     "to": 15.850000000000001,
+     "job": "t-outage"
+    }
+   ]
   },
   {
    "id": "t-dive",
@@ -166,7 +520,21 @@
      66,
      71
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "wipeout",
+     "from": 27.45,
+     "to": 29.416666666666664,
+     "job": "t-dive"
+    },
+    {
+     "name": "cannon",
+     "from": 67.85,
+     "to": 69.8,
+     "job": "t-dive"
+    }
+   ]
   },
   {
    "id": "t-beach",
@@ -178,7 +546,15 @@
      8,
      30
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "shark",
+     "from": 7.65,
+     "to": 10.850000000000001,
+     "job": "t-beach"
+    }
+   ]
   },
   {
    "id": "t-aq",
@@ -190,7 +566,21 @@
      8,
      30
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "swing",
+     "from": 12.65,
+     "to": 15.433333333333334,
+     "job": "t-aq"
+    },
+    {
+     "name": "hammer",
+     "from": 22.65,
+     "to": 25.45,
+     "job": "t-aq"
+    }
+   ]
   },
   {
    "id": "t-resort",
@@ -205,7 +595,21 @@
      40,
      46
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "end",
+     "from": 23.05,
+     "to": 27.933333333333334,
+     "job": "t-resort"
+    },
+    {
+     "name": "p-resort",
+     "from": 41.25,
+     "to": 42.8,
+     "job": "t-resort"
+    }
+   ]
   },
   {
    "id": "t-cruise",
@@ -216,7 +620,15 @@
      13,
      20
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "p-cruise",
+     "from": 15.25,
+     "to": 16.8,
+     "job": "t-cruise"
+    }
+   ]
   },
   {
    "id": "t-roof",
@@ -227,7 +639,15 @@
      24,
      31
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "p-roof",
+     "from": 26.25,
+     "to": 27.8,
+     "job": "t-roof"
+    }
+   ]
   },
   {
    "id": "t-onsen",
@@ -238,7 +658,15 @@
      18,
      25
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "p-onsen",
+     "from": 20.25,
+     "to": 21.8,
+     "job": "t-onsen"
+    }
+   ]
   },
   {
    "id": "t-wave",
@@ -249,7 +677,15 @@
      27,
      36
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "p-wave",
+     "from": 29.25,
+     "to": 30.8,
+     "job": "t-wave"
+    }
+   ]
   },
   {
    "id": "t-river",
@@ -260,7 +696,15 @@
      28,
      36
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "p-river",
+     "from": 30.25,
+     "to": 31.8,
+     "job": "t-river"
+    }
+   ]
   },
   {
    "id": "t-disco",
@@ -271,7 +715,15 @@
      36,
      44
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "p-disco",
+     "from": 38.15,
+     "to": 39.699999999999996,
+     "job": "t-disco"
+    }
+   ]
   },
   {
    "id": "t-kids",
@@ -282,7 +734,15 @@
      20,
      27
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "p-kids",
+     "from": 22.25,
+     "to": 23.8,
+     "job": "t-kids"
+    }
+   ]
   },
   {
    "id": "t-senior",
@@ -293,7 +753,15 @@
      23,
      30
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "p-senior",
+     "from": 25.25,
+     "to": 26.8,
+     "job": "t-senior"
+    }
+   ]
   },
   {
    "id": "t-arena",
@@ -304,7 +772,15 @@
      23,
      30
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "p-arena",
+     "from": 24.65,
+     "to": 26.2,
+     "job": "t-arena"
+    }
+   ]
   },
   {
    "id": "t-lagoon",
@@ -315,7 +791,284 @@
      48,
      55
     ]
-   }
+   },
+   "ranges": [
+    {
+     "name": "p-lagoon",
+     "from": 50.25,
+     "to": 51.8,
+     "job": "t-lagoon"
+    }
+   ]
   }
- ]
+ ],
+ "cues": [
+  {
+   "beat": 6,
+   "file": "clink-1",
+   "gain": -16
+  },
+  {
+   "beat": 8,
+   "file": "clink-1",
+   "gain": -16
+  },
+  {
+   "beat": 18,
+   "file": "clink-1",
+   "gain": -16
+  },
+  {
+   "beat": 26,
+   "file": "clink-1",
+   "gain": -16
+  },
+  {
+   "beat": 34,
+   "file": "clink-1",
+   "gain": -16
+  },
+  {
+   "beat": 42,
+   "file": "clink-1",
+   "gain": -16
+  },
+  {
+   "beat": 50,
+   "file": "clink-1",
+   "gain": -16
+  },
+  {
+   "beat": 58,
+   "file": "clink-1",
+   "gain": -16
+  },
+  {
+   "beat": 66,
+   "file": "clink-1",
+   "gain": -16
+  },
+  {
+   "beat": 100,
+   "file": "clink-1",
+   "gain": -16
+  },
+  {
+   "beat": 8,
+   "file": "whistle-1",
+   "gain": -4
+  },
+  {
+   "beat": 20.0,
+   "file": "bomb-whistle-1",
+   "gain": -8
+  },
+  {
+   "beat": 22.9,
+   "file": "cannonball-1",
+   "gain": -3
+  },
+  {
+   "beat": 23.0,
+   "file": "splash-2",
+   "gain": -8
+  },
+  {
+   "beat": 25.4,
+   "file": "bellyflop-1",
+   "gain": -4
+  },
+  {
+   "beat": 28.4,
+   "file": "dog-bark-1",
+   "gain": -6
+  },
+  {
+   "beat": 31.0,
+   "file": "dog-bark-2",
+   "gain": -8
+  },
+  {
+   "beat": 32.5,
+   "file": "dog-growl-1",
+   "gain": -12
+  },
+  {
+   "beat": 36.3,
+   "file": "kid-giggle-1",
+   "gain": -5
+  },
+  {
+   "beat": 38.4,
+   "file": "plop-1",
+   "gain": -5
+  },
+  {
+   "beat": 40.2,
+   "file": "net-swish-1",
+   "gain": -6
+  },
+  {
+   "beat": 44.2,
+   "file": "ooh-1",
+   "gain": -6
+  },
+  {
+   "beat": 44.9,
+   "file": "crowd-eww-1",
+   "gain": -6
+  },
+  {
+   "beat": 46.5,
+   "file": "plop-2",
+   "gain": -10
+  },
+  {
+   "beat": 52.4,
+   "file": "karen-gasp-1",
+   "gain": -4
+  },
+  {
+   "beat": 60.6,
+   "file": "ship-bell-1",
+   "gain": -6
+  },
+  {
+   "beat": 61.6,
+   "file": "vo-f-scream-1",
+   "gain": -8
+  },
+  {
+   "beat": 68.1,
+   "file": "ship-bell-1",
+   "gain": -9
+  },
+  {
+   "beat": 70.1,
+   "file": "clink-2",
+   "gain": -9
+  },
+  {
+   "beat": 72.1,
+   "file": "monkey-1",
+   "gain": -9
+  },
+  {
+   "beat": 74.1,
+   "file": "wave-crash-1",
+   "gain": -9
+  },
+  {
+   "beat": 76.1,
+   "file": "whoosh-1",
+   "gain": -9
+  },
+  {
+   "beat": 78.1,
+   "file": "air-horn-1",
+   "gain": -9
+  },
+  {
+   "beat": 80.1,
+   "file": "kid-giggle-2",
+   "gain": -9
+  },
+  {
+   "beat": 82.1,
+   "file": "clink-1",
+   "gain": -9
+  },
+  {
+   "beat": 84.1,
+   "file": "cheer-1",
+   "gain": -9
+  },
+  {
+   "beat": 86.1,
+   "file": "splash-1",
+   "gain": -9
+  },
+  {
+   "beat": 88.1,
+   "file": "plop-3",
+   "gain": -9
+  },
+  {
+   "beat": 90.3,
+   "file": "leak-spray-1",
+   "gain": -8
+  },
+  {
+   "beat": 95.5,
+   "file": "hammer-hit-1",
+   "gain": -4
+  },
+  {
+   "beat": 96.5,
+   "file": "hammer-hit-2",
+   "gain": -4
+  },
+  {
+   "beat": 97.5,
+   "file": "hammer-hit-1",
+   "gain": -5
+  },
+  {
+   "beat": 108.0,
+   "file": "vo-m-panic-1",
+   "gain": -10
+  },
+  {
+   "beat": 110.5,
+   "file": "vo-f-scream-2",
+   "gain": -10
+  },
+  {
+   "beat": 112.7,
+   "file": "power-down-1",
+   "gain": -4
+  },
+  {
+   "beat": 115.6,
+   "file": "plop-3",
+   "gain": -12
+  },
+  {
+   "beat": 122.2,
+   "file": "splash-3",
+   "gain": -5
+  },
+  {
+   "beat": 122.9,
+   "file": "whistle-2",
+   "gain": -6
+  },
+  {
+   "beat": 124.0,
+   "file": "cheer-2",
+   "gain": -14
+  }
+ ],
+ "ambience": [
+  {
+   "file": "amb-club-1",
+   "beat": 0,
+   "beats": 14,
+   "gain": -20
+  },
+  {
+   "file": "amb-swimmers-1",
+   "beat": 0,
+   "beats": 10,
+   "gain": -22
+  }
+ ],
+ "musicHoles": [
+  [
+   114,
+   122
+  ]
+ ],
+ "musicEndBeat": 125.5,
+ "renderFps": 60
 }

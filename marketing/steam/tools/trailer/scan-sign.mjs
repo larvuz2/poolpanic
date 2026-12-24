@@ -22,9 +22,12 @@ for (let seed = a; seed <= b; seed++) {
     const c = s.coach;
     if (px !== null) {
       const sp = Math.hypot(c.x - px, c.z - pz) * 60;
-      if (Math.hypot(c.x - Number(X), c.z - Number(Z)) < Number(R) && sp > 3.2) hit.push([t, sp]);
+      if (Math.abs(c.x - Number(X)) < 3.2 && Math.abs(c.z - Number(Z)) < Number(R) && sp > 3.2) hit.push([t, sp, c.x]);
     }
     px = c.x; pz = c.z;
   }
-  if (hit.length) console.log("seed", seed, "n", hit.length, "first t", (hit[0][0] / 60).toFixed(1), "last", (hit[hit.length - 1][0] / 60).toFixed(1), "speed", hit[0][1].toFixed(1));
+  // runs: consecutive ticks
+  const segs = []; for (const h of hit) { const l = segs[segs.length - 1]; if (l && h[0] - l.e <= 3) { l.e = h[0]; l.x1 = h[2]; } else segs.push({ s: h[0], e: h[0], x0: h[2], x1: h[2] }); }
+  const good = segs.filter((g) => g.e - g.s >= 30).map((g) => `${(g.s / 60).toFixed(1)}-${(g.e / 60).toFixed(1)} x ${g.x0.toFixed(1)}→${g.x1.toFixed(1)}`);
+  if (good.length) console.log("seed", seed, good.slice(0, 4).join(" | "));
 }

@@ -26,7 +26,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -147,6 +148,19 @@ if (spaces) {
 } else envPlace = { POOLPANIC_DATA: dataDir };
 
 const exe = exeFound || [join(packed, name.slug + ".exe"), join(packed, name.slug)].find(existsSync);
+if (!exe) {
+  const seen = (d) => {
+    try {
+      return readdirSync(d).slice(0, 12).join(", ");
+    } catch (e) {
+      return "unreadable: " + e.message;
+    }
+  };
+  console.error(
+    `No program to start: looked for ${name.slug}.exe and ${name.slug} in ${packed} (it holds: ${seen(packed)}; the source folder ${folder} holds: ${seen(folder)})`,
+  );
+  process.exit(1);
+}
 
 // ---- one start ----------------------------------------------------------------------------------------------------------------------------
 async function start(label) {
@@ -178,8 +192,16 @@ async function start(label) {
     stopBegan = Date.now();
     if (win) {
       // a polite close first: the window's own quit path
-      const r = spawnSync("taskkill", ["/PID", String(child.pid), "/T"], { encoding: "utf8" });
-      politeSaid = `taskkill said (exit ${r.status}): ${(r.stdout + r.stderr).trim().replace(/\s+/g, " ").slice(0, 300)}`;
+      // (a WM_CLOSE posted to the program's visible windows, as the X sends it; what it found is kept for the message if the app does not quit)
+      const script = join(dirname(fileURLToPath(import.meta.url)), "close-window.ps1");
+      const r = spawnSync(
+        "powershell",
+        ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-RootPid", String(child.pid)],
+        {
+          encoding: "utf8",
+        },
+      );
+      politeSaid = `windows (exit ${r.status}): ${(r.stdout + r.stderr).trim().replace(/\s+/g, " ").slice(0, 700)}`;
     } else child.kill("SIGTERM");
     for (let i = 0; i < 40 && !exited; i++) await sleep(250);
     if (exited) quitMs = Date.now() - stopBegan;
