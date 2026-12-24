@@ -30,23 +30,47 @@ only thing that may be added, `--zoom`, the same as the + key).
 * No cursor, no DEV item (that is the menu's), no 🐞 (that is playtest mode's), no debug overlay (`?debug` only exposes `window.__pool`).
   Dev mode is on (`?dev=1`: every pool open); it changes nothing in a shift.
 
-## Speed (measured 24 December 2026, other jobs running: load average 4 to 12 on 4 cores, software drawing)
+## On GitHub's runners (the way the finals are made)
 
-| | seconds a frame, one film | two films at once |
-| --- | --- | --- |
-| 960×540, Medium | about 1.2 to 2.7 | about 2.5 to 4.5 |
-| 1280×720, Medium | about 10 (loaded) | |
-| 1920×1080, Standard | about 14 (loaded; a still of a venue first seen costs the venue's load: a minute) | |
+This machine draws the 3D game in software, and its render slots are shared. The finals and the clips are filmed on the runners
+(`.github/workflows/film.yml`): `film-remote.sh "<note>" <queue file>` (in the session's scratchpad: it snapshots the tree and pushes one commit
+that changes only the queue) starts one runner a job; a job (`marketing/steam/tools/trailer/film-job.mjs`, format in its header) is one recorded
+shift and the ranges of it to film (`still: true` keeps the PNG frames, else a near-lossless MKV). My queues: `store-queue.json` (the ten screenshots and
+their candidates), `store-clips-queue.json` (the About clips). Then `fetch-artifacts.sh <run id> <dir>`, `pick-shots.py <dir>` (the picks are in
+`store-picks.json`) and `make-clips.py <dir>` (crop, join, encode). A job takes 3 to 8 minutes (the page, the venue, 9 frames at 1920×1080
+about 10 s each); when other workflows fill GitHub's runners a run can wait an hour.
+Job fields beyond the trailer's: `man`, `zoom`, `edits`, `args` (e.g. `--coachcam --aim v:karen`).
 
-A film costs about a minute before its first frame (the page, the venue's models, 5 s to settle). Sequences are best filmed in
-long ranges, not many short ones. The drawing is the cost (the software renderer, not the game); a real graphics card would make
-a frame in milliseconds, so this is the thing to move to a faster machine if the trailer needs thousands of frames.
+## Coach Cam pictures
+
+`--coachcam` turns the page's Coach Cam on (a mode of the game: the player's own eyes, the HUD on, things are big). The page copies the look
+into the coach (`lookAngle`); the rig puts it back to null after every frame, so the recorded shift is not changed. `--aim` turns the look to
+the subject each frame: `v:karen` (a visitor kind), `shark`, `monkey`, `swim`, `p:vip`, `xz:x,z`; `--pitch` radians.
+
+## Finding good moments
+
+`scan.mjs` ranks by the incident's weight, how near the coach is, how busy the 3 s round it is, **how many guests stand within 14 m of the coach**
+(`crowd`), and for the dives how many splash within a second (`cluster`). The dog's moment is the theft (`dog-steal`), not the closest approach
+(that is the catch, with its GOOD DOG stamp over the picture). Water clarity falls through a shift (45% at the start of late-game, 2% at the hot
+springs by the end): a clear-water picture is earlier, a full-pool picture later; the best are in the middle.
+
+## Speed (measured 24 December 2026)
+
+| | seconds a frame |
+| --- | --- |
+| this machine, others running (load 4 to 12), one film, 960×540 Medium | 1.2 to 2.7 |
+| this machine, 1920×1080 Standard | about 14 |
+| a runner, 1920×1080 Standard, a still of 3 frames | about 8 to 10 (a job of 9 frames and 3 warm-ups: 200 to 470 s with the page and the venue) |
+
+A film costs about a minute before its first frame (the page, the venue's models, 5 s to settle).
 
 ## Known limits
 
-* DRIFT: some moments drift after a point in the page (seen at the Aquatic Centre's leak around 59 s, and at the Sunset Lagoon's
-  Leopard Man at 42 s): something the page does between frames (not found yet) touches the simulation there. The recipes keep to
-  the moments before it; `render-set.mjs` stops on a drift only if asked (`--strict`).
+* DRIFT (fixed on 24 December): the record's numbers went through Playwright's `evaluate` arguments, which change the last digit of some of them
+  and turn `undefined` into `null`; the record is now passed as text. The page's own frame also sets the walk and the hold every frame; only the rig's
+  ticks may (the rig replaces `setMovement` and `clearInput`). No film has drifted since. A `DRIFT at tick N` line still means the frames after N
+  are not the recorded shift.
 * No co-op: a co-op shift needs a session (Steam), which a page without one cannot start. The co-op pictures are not made here.
-* CSS transitions of the HUD (the coin counter) run on the real clock: a still waits 0.6 s for them to settle; a clip frame may catch
-  one mid-way.
+* CSS transitions of the HUD (the coin counter) run on the real clock: a still waits 0.6 s for them to settle.
+* Chosen by eye on a sheet only: nothing here says a picture is good; look at every one at full size (a card cut at the screen's edge, a tag over
+  the coin or the clock, nobody to look at).

@@ -37,10 +37,8 @@ async function enterShift(g, r) {
       await g.key("SPACE");
     }
     const t = await g.texts().catch(() => null);
-    const pick = t?.buttons.find((b) =>
-      /^(next|let'?s go|start the shift|continue|ok|got it)/i.test(b.label),
-    );
-    if (pick) await g.clickAt(pick.x + pick.w / 2, pick.y + pick.h / 2, { after: 600 });
+    if (await g.clickText(/^(start the shift|next|let'?s go|continue|got it)/i, { after: 600 }))
+      await sleep(500);
     else if (t?.buttons.some((b) => b.id === "wk-go") && now() - lastStart > 30000) {
       lastStart = now();
       await g.click("#wk-go");
@@ -110,6 +108,7 @@ async function s01() {
       spot = 0,
       lastStart = now();
     let origin = await g.eval("performance.timeOrigin");
+    let sawShift = false;
     const states = [],
       tips = [];
     const end = now() + (Number(opt("--minutes")) || 9) * 60000;
@@ -181,15 +180,26 @@ async function s01() {
       }
       // day screens, results, picks: the first big primary button that is no way out
       const inShift = await g.visible("#hud-clock");
-      const pick = t.buttons.find(
-        (b) =>
-          b.id !== "settings" &&
-          b.id !== "pause-btn" &&
-          !/quit|exit|settings|credits|free play|locker|friends|skip tips|send home|dev|menu/i.test(
-            b.label + b.id,
-          ) &&
-          PRIMARY.test(b.label),
-      );
+      if (inShift) sawShift = true;
+      if (!inShift) {
+        const said = await g.clickText(/^(start the shift|next|let'?s go|continue|got it)/i, { after: 800 });
+        if (said) {
+          r.data.clicked = (r.data.clicked || []).concat(said);
+          continue;
+        }
+      }
+      const dayCard = /TODAY'S GOAL/i.test(t.text);
+      const pick = dayCard
+        ? null
+        : t.buttons.find(
+            (b) =>
+              b.id !== "settings" &&
+              b.id !== "pause-btn" &&
+              !/quit|exit|settings|credits|free play|locker|friends|skip tips|send home|dev|menu/i.test(
+                b.label + b.id,
+              ) &&
+              PRIMARY.test(b.label),
+          );
       if (pick && !inShift && (!/^START/i.test(pick.label) || now() - lastStart > 30000)) {
         if (/^START/i.test(pick.label)) lastStart = now();
         r.data.clicked = (r.data.clicked || []).concat(pick.label);
@@ -199,6 +209,7 @@ async function s01() {
       if (
         /\bstars?\b|results?|shift (over|complete)|passed|score/i.test(t.text) &&
         !inShift &&
+        sawShift &&
         resultsAt === null
       )
         resultsAt = Math.round((now() - r.t0) / 1000);
@@ -962,6 +973,7 @@ async function s06q() {
     while (now() < end) {
       if (await g.visible("#hud-clock")) {
         counted = true;
+        r.data.countdownVisible = await g.visible("#countdown");
         break;
       }
       const t = await g.texts().catch(() => null);
@@ -972,6 +984,10 @@ async function s06q() {
     }
     r.check("reached the countdown", counted);
     if (counted) {
+      r.data.focus = await g.eval(
+        "({hasFocus:document.hasFocus(),active:document.activeElement&&document.activeElement.tagName})",
+      );
+      r.data.fpsInShift = await g.fps(5);
       const t0 = now();
       await g.key("ESC");
       let at = null;

@@ -3,11 +3,8 @@
   "note": "Which scenarios the Windows tester plays. Pushing a change to this file (tools/qa/qa-remote.sh) starts .github/workflows/steam-qa.yml.",
   "scenarios": [
     "01",
-    "05",
-    "06",
     "06q",
     "08a",
-    "08b",
-    "03a-review"
+    "06"
   ]
 }

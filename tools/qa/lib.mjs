@@ -308,6 +308,25 @@ export class Game {
     if (!r) throw new Error("nothing to click: " + selector);
     return this.clickAt(r.x + r.w / 2, r.y + r.h / 2, opts);
   }
+  // a real click on the smallest visible element whose own text matches (a button's words, wherever it sits)
+  async clickText(re, opts = {}) {
+    const src = re.source,
+      fl = re.flags;
+    const r = await this
+      .eval(`(()=>{const re=new RegExp(${JSON.stringify(src)},${JSON.stringify(fl)});let best=null;
+      for(const e of document.querySelectorAll('button,[role=button],a')){const t=(e.innerText||'').trim();if(!re.test(t))continue;const r=e.getBoundingClientRect(),c=getComputedStyle(e);
+        if(e.hidden||r.width<2||r.height<2||c.visibility==='hidden'||c.display==='none')continue;if(!best||r.width*r.height<best.a)best={x:r.x+r.width/2,y:r.y+r.height/2,a:r.width*r.height,t}}
+      return best})()`);
+    if (!r) return false;
+    await this.clickAt(r.x, r.y, opts);
+    return r.t;
+  }
+  async fps(seconds = 5) {
+    return this.eval(
+      `new Promise(r=>{let n=0;const t0=performance.now();const f=()=>{n++;performance.now()-t0<${seconds * 1000}?requestAnimationFrame(f):r(+(n/${seconds}).toFixed(2))};requestAnimationFrame(f)})`,
+      120000,
+    );
+  }
   async clickAt(cx, cy, opts = {}) {
     if (WIN) {
       const g = await this.geometry();
