@@ -91,6 +91,10 @@ jobs:
   release:
     name: Replace the download page
     needs: pack
+    # Also when the Mac's pack is missing: GitHub now and then has no Mac machine free for a quarter of an hour (three times on 24 December 2026) and
+    # gives up, and that held back the Windows download too. The page then keeps the Mac zips of the build before and says which one they are; the
+    # run itself still shows the miss. Without Windows and Linux nothing is replaced.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # only this job may touch the release
@@ -103,6 +107,10 @@ jobs:
           pattern: zip-*
           merge-multiple: true
           path: zips
+      - name: Windows and Linux must be there
+        run: |
+          ls -la zips
+          test -f zips/PoolPanic-windows-x64.zip && test -f zips/PoolPanic-linux-x64.zip
       - name: Replace the rolling release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -110,8 +118,19 @@ jobs:
           REF_NAME: ${{ github.ref_name }} # through the environment, never pasted into the script
         run: |
           short="${GITHUB_SHA::7}"
+          title="Desktop test build $short"
+          late=""
+          if ! test -f zips/PoolPanic-mac-apple-silicon.zip; then
+            # (the page's title says which build its Mac zips are, when they are not its own)
+            was="$(gh release view desktop-latest --json name --jq .name || true)"
+            mac="$(echo "$was" | sed -n 's/.*(Mac: \([0-9a-f]*\)).*/\1/p')"
+            test -n "$mac" || mac="$(echo "$was" | sed -n 's/^Desktop test build \([0-9a-f]*\).*/\1/p')"
+            gh release download desktop-latest --pattern 'PoolPanic-mac-*.zip' --dir zips || true
+            title="$title (Mac: $mac)"
+            late="**The two Mac downloads are still an earlier build, \`$mac\`**: GitHub had no Mac machine free for this one. The next push brings them level."
+          fi
           cat > notes.md <<NOTES
-          The newest desktop test build: **commit \`$short\`**, branch \`$REF_NAME\`, built $(date -u +'%Y-%m-%d %H:%M') UTC. It is replaced by the next push.
+          The newest desktop test build: **commit \`$short\`**, branch \`$REF_NAME\`, built $(date -u +'%Y-%m-%d %H:%M') UTC. It is replaced by the next push. $late
 
           | You have | Download | Then |
           | --- | --- | --- |
@@ -123,4 +142,4 @@ jobs:
           It is a test build: it starts in playtest mode (the 🐞 button flags a problem) and posts its log to the report service as you play, so the developer can read what happened. Not the Steam build.
           NOTES
           gh release delete desktop-latest --cleanup-tag --yes || true
-          gh release create desktop-latest zips/*.zip --prerelease --target "$GITHUB_SHA" --title "Desktop test build $short" --notes-file notes.md
+          gh release create desktop-latest zips/*.zip --prerelease --target "$GITHUB_SHA" --title "$title" --notes-file notes.md
