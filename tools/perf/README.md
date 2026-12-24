@@ -105,3 +105,15 @@ For what a frame costs when nothing arrives (counts and bytes are exact on any m
 | outage | 10.6 | 5.4 |
 
 The median of the arrival frame (the slowest of it and the two after it) over five seeds, with the drawing left out, in milliseconds of this runner's CPU: the game's own work, not a player's frame time and nothing of what a graphics card does.
+
+## Does a shift match its own recording? (`replays.cjs`, 24 December 2026)
+
+```
+NODE_PATH=$(npm root -g) node tools/perf/replays.cjs --pools club,onsen      each pool from FREE PLAY (all fifteen without --pools)
+NODE_PATH=$(npm root -g) node tools/perf/replays.cjs --run 4                 a new player's first four shifts, from START, day after day
+```
+
+"Watch the highlight", a playtest's replay and co-op all stand on a shift being decided by its level, its seed and its inputs. The checks in Node cannot see what the page does around
+the ticks, so this plays whole shifts in the real page at real speed (the drawing left out; about 2.5 minutes a shift) with the coach bot, stray keys and clicks and one pause, plays the
+record again beside each, compares the clock, the score, the coaches, every guest and every visitor at every tick, and watches the highlight to its end. A line a shift: `same`, or
+`DRIFTS` with the first difference, the inputs just before it and the recording kept in `tools/perf/out/`. Run it after any change to the frame loop, the way a shift begins, or the inputs.

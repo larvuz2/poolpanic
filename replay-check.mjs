@@ -362,6 +362,117 @@ const viaJson = (record) => JSON.parse(JSON.stringify(record));
     );
 }
 
+// 11) Nothing but the ticks and the recorded inputs moves a shift. What the page itself writes on the simulation is counted here, because a check in
+// Node cannot see it happen (24 December 2026: the menu's frame, which the doors' last frame starts a shift from, went on to push the new shift's
+// clock, and no shift begun from the menu matched its own recording: "This one can't be replayed, sorry". tools/perf/replays.cjs plays every pool in
+// the real page and compares). A new line here must be an input (INPUTS), or stand outside a live shift.
+{
+  // Every write on `sim` in a source, one entry each (so the same line a second time is one more): where, how, and what.
+  const PLACE = String.raw`(?<![\w$])((?:[\w$]+\.)*sim(?:\.[\w$]+|\[[^\]]*\])+)`,
+    writesOn = (source) =>
+      [
+        ...source.matchAll(
+          new RegExp(PLACE + String.raw`\s*(=(?![=>])|[-+*/%]=|&&=|\|\|=|\?\?=)\s*([^;]+);`, "g"),
+        ),
+        ...source.matchAll(new RegExp(PLACE + String.raw`(\+\+|--)`, "g")),
+        ...source.matchAll(new RegExp(String.raw`(\+\+|--)` + PLACE, "g")),
+        ...source.matchAll(
+          new RegExp(
+            PLACE + String.raw`\.(push|pop|shift|unshift|splice|sort|reverse|fill|set|delete|clear)\(`,
+            "g",
+          ),
+        ),
+        ...source.matchAll(
+          new RegExp(String.raw`(Object\.(?:assign|defineProperty))\(\s*` + PLACE.replace("+)", "*)"), "g"),
+        ),
+      ]
+        .map((m) => m.slice(1).join(" ").replace(/\s+/g, " "))
+        .sort();
+  for (const line of [
+    "sim.score += 5;",
+    "sim.coach.x = 3;",
+    "sim.coach.x=3;",
+    "sim.people[0].h = 1;",
+    "sim.coaches[1].x = 0;",
+    "sim[key] = 1;",
+    "sim.time /= 2;",
+    "sim.time++;",
+    "++sim.score;",
+    "sim.people.push(p);",
+    "Object.assign(sim.coach, at);",
+    "Object.assign(sim, at);",
+    "clip.sim.time += 1;",
+    "sim.config.duration =\n  90;",
+  ])
+    assert.equal(writesOn(line).length, 1, "seen as a write: " + line);
+  for (const line of [
+    "if (sim.time === 3) go();",
+    "const f = () => sim.time;",
+    "sim.people.filter(near);",
+    "sim.jump();",
+    "x = sim.time;",
+  ])
+    assert.equal(writesOn(line).length, 0, "not a write: " + line);
+  const app = readFileSync(new URL("./dist/app.mjs", import.meta.url), "utf8");
+  assert.deepEqual(
+    writesOn(app),
+    [
+      "sim.coach.lookAngle = null", // (the overview again: said to the recorder in the next line)
+      "sim.coach.lookAngle = recorder ? recorder.look(world.coachCam.yaw) : world.coachCam.yaw",
+      "p.sim.events.length = 0", // (the highlight's own simulation)
+      "sim.events splice", // (what the shift said this frame, taken to be shown: nothing in the shift reads it back)
+      "sim.score = score", // (the test hook that ends a shift)
+      'sim.status = "ended"', // (the same)
+      'sim.status = "paused"', // (three windows that hold the shift: the panel, the pause, Help; a paused shift does not tick)
+      'sim.status = "paused"',
+      'sim.status = "paused"',
+      'sim.status = "paused"', // (and the crash window)
+      "sim.status = helpResumeState",
+      "sim.status = ptResume",
+      "sim.status = resumeState",
+      "sim.time += dt", // (the pool behind the menu, below)
+    ].sort(),
+    "the page writes nothing else on a simulation",
+  );
+  // (a second name for the live shift would hide a write from the list above)
+  assert.deepEqual(
+    [...app.matchAll(/(?<![\w.])(\w+)\s*=\s*sim\s*[,;]/g)].map((m) => m[1]),
+    ["coinSimSeen"],
+    "the live shift has one name in app.mjs (coinSimSeen is only compared)",
+  );
+  assert.match(app, /sim\.coach\.lookAngle = null;\s*recorder\?\.look\(null\);/);
+  assert.match(
+    app,
+    /if \(mode === "menu"\) \{\s*sim\.time \+= dt;\s*for \(const p of sim\.people\)/,
+    "the menu's pool moves only while the menu is up, asked again after the stage that may have begun a shift",
+  );
+}
+
+// 12) The Coach Cam: a turn too small to record is not made in the shift either, so the replay's coach looks exactly where the player's did.
+{
+  const sim = makeSim({ level: 3, seed: 8 }),
+    recorder = new Recorder(sim, { level: 3, seed: 8 });
+  sim.start({ countdown: true });
+  let yaw = 0.4;
+  for (let t = 0; t < 900; t++) {
+    yaw += t % 90 < 45 ? 0.0021 : t % 90 === 60 ? 0.6 : 0;
+    sim.coach.lookAngle = recorder.look(yaw);
+    assert.ok(Math.abs(sim.coach.lookAngle - yaw) < 0.0031, "never further than a hair from the camera");
+    if (t % 70 === 10) sim.setMovement(Math.sin(yaw), Math.cos(yaw));
+    if (t % 200 === 150) sim.dash();
+    sim.tick(1 / 60);
+  }
+  const again = replay(recorder.record);
+  assert.equal(again.drift, null, "the same shift, tick for tick");
+  assert.deepEqual(
+    [again.sim.coach.x, again.sim.coach.z, again.sim.coach.angle],
+    [sim.coach.x, sim.coach.z, sim.coach.angle],
+    "to the last digit",
+  );
+  recorder.record.broken = "stopped";
+  assert.equal(recorder.look(2.5), 2.5, "a recorder that has stopped lets the camera have its way");
+}
+
 console.log(
-  "Replay checks passed: shifts of every kind (levels, a booking, a drill, incidents and a cramp started by hand) recorded while a bot gave every input and replayed to the very same state at every checkpoint, only outermost inputs recorded, movement kept as a table of vectors, paused ticks left out, a cut-short record, a recorder that breaks without breaking the shift, a tampered one that says where it drifts, the record carried by the crash log and read back out of a report, and the command line replayer.",
+  "Replay checks passed: shifts of every kind (levels, a booking, a drill, incidents and a cramp started by hand) recorded while a bot gave every input and replayed to the very same state at every checkpoint, only outermost inputs recorded, movement kept as a table of vectors, paused ticks left out, a cut-short record, a recorder that breaks without breaking the shift, a tampered one that says where it drifts, the record carried by the crash log and read back out of a report, the command line replayer, nothing on the page moving a shift behind its recorder's back, and the Coach Cam's turns the same in the shift and in its record.",
 );

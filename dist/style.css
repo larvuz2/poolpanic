@@ -8885,9 +8885,23 @@ body.calm .sticker.urgent .sticker-bang {
 .booking-cards.pick-cards:has([data-drop]) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.booking-card.pick strong,
-.booking-card.pick .b-note {
-  overflow-wrap: anywhere;
+@media (min-width: 621px) {
+  .booking-card.pick strong,
+  .booking-card.pick .b-note {
+    overflow-wrap: anywhere;
+  }
+}
+/* On a phone a perk is a row like the other booking cards there (icon, name and price, its line under them): three narrow columns put a
+   letter of its name on each line. */
+@media (max-width: 620px) {
+  .booking-cards.pick-cards,
+  .booking-cards.pick-cards:has([data-drop]) {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .booking-card.pick {
+    padding: 8px 12px;
+  }
 }
 .booking-cards.pick-cards [data-drop=""] {
   grid-column: 1 / -1;
@@ -8924,4 +8938,118 @@ body.calm .sticker.urgent .sticker-bang {
 /* The results' banner never leaves its last word or emoji alone on a line. */
 .rw-banner {
   text-wrap: balance;
+}
+
+/* ---- Small print (24 December 2026, second layout pass) --------------------------------------------------------------------
+   From 901 px wide (phones keep their own rules above): no word a player is meant to read is under 10.5 px, and the
+   uppercase, letter-spaced labels are 10 px at the least. Same fonts, weights and colours; a little letter-spacing off
+   where the label would no longer fit. */
+@media (min-width: 901px) {
+  .eyebrow {
+    font-size: 10px;
+    letter-spacing: 1.3px;
+  }
+  .results-modal .eyebrow {
+    display: block;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 0.9px;
+    text-wrap: balance;
+  }
+  .result-grid small {
+    font-size: 10px;
+    letter-spacing: 0.6px;
+  }
+  .result-score small {
+    font-size: 10px;
+    letter-spacing: 2.6px;
+    margin-top: 9px;
+  }
+  .local-note {
+    font-size: 10.5px;
+  }
+  .label-name {
+    font-size: 10.5px;
+    letter-spacing: 0.2px;
+  }
+  .combo small {
+    font-size: 10.5px;
+  }
+  .quality-label {
+    font-size: 10px;
+    letter-spacing: 1.2px;
+  }
+  .wd-heat small {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+  .care-panel .panel-heading,
+  .quality {
+    font-size: 10px;
+  }
+  .water-row,
+  .chemical-row {
+    font-size: 10.5px;
+  }
+  /* the tools' tiles are a little wider so their names fit at 10.5 px; the panel stays on the right and grows to the left */
+  .care-actions {
+    align-self: flex-end;
+    width: max-content;
+    margin-left: 0;
+  }
+  .care-actions button {
+    flex-basis: 54px;
+    font-size: 10.5px;
+  }
+  .care-actions kbd {
+    font-size: 10.5px;
+  }
+  /* (and 10 px higher, off the Pause button; as wide in a small window as in a big one, or "WATER CHECK" and "SPARKLING" touch) */
+  .care-panel {
+    bottom: calc(var(--edge) + 100px);
+    width: 184px;
+  }
+  .care-panel .panel-heading {
+    gap: 8px;
+  }
+  .station-label {
+    font-size: 10px;
+    letter-spacing: 0.3px;
+  }
+  .locker-pool,
+  .locker-item {
+    font-size: 10.5px;
+  }
+  .roster-guide span,
+  .booking-card .b-note,
+  #selected-detail span {
+    font-size: 10.5px;
+  }
+}
+/* The results' main button ("Thursday", Free Play's "Play again"): its words in the middle, as the day card's Start; and the highlight's button
+   over it clear of its focus ring. */
+.results-modal .result-actions .primary {
+  justify-content: center;
+}
+.results-modal .highlight-btn {
+  margin-bottom: 11px;
+}
+/* (a tablet held upright, on the web: the card's lower padding is deeper there, and what scrolls showed again under the pinned buttons) */
+@media (min-width: 621px) and (max-width: 900px) {
+  .results-modal .result-actions {
+    box-shadow: 0 30px 0 0 #123846;
+  }
+}
+/* "Keep my build" is the first card (week-ui.mjs), so it is always in view; the six perks compact on a short window. */
+@media (min-width: 901px) and (max-height: 760px) {
+  .booking-cards.pick-cards:has([data-drop]) .booking-card.pick:not([data-drop=""]) {
+    padding: 5px 6px 6px;
+    gap: 2px;
+  }
+  .booking-cards.pick-cards:has([data-drop]) .booking-card.pick .b-icon {
+    font-size: 16px;
+  }
+  .booking-cards.pick-cards:has([data-drop]) {
+    gap: 6px;
+  }
 }

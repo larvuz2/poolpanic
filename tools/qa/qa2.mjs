@@ -1160,10 +1160,17 @@ async function s2f() {
     await g2.click("#ts-quit");
     const ex = await g2.quit("none", 60000);
     r.data.quitTimedSeconds = +((now() - t0) / 1000).toFixed(1);
+    // (as desktop/scripts/smoke.mjs judges it: saved and out of sight within two seconds, by the app's own log; the process, which on these machines
+    // without a graphics card Chromium takes its time to end, gone within eight)
+    const lines = g2.readLog().split("\n"),
+      left = lines.slice(lines.findLastIndex((l) => /Leaving \(/.test(l))),
+      time = (l) => Date.parse(String(l).slice(0, 24)),
+      own = time(left.find((l) => /The app is quitting/.test(l))) - time(left[0]);
+    r.data.quitOwnMs = own;
     r.check(
-      "QUIT from the menu leaves within 4 s",
-      ex && !ex.stuck && r.data.quitTimedSeconds <= 4,
-      String(r.data.quitTimedSeconds),
+      "QUIT from the menu: saved and out of sight within 2 s, gone within 8",
+      ex && !ex.stuck && own <= 2000 && r.data.quitTimedSeconds <= 8,
+      `${own} ms, ${r.data.quitTimedSeconds} s`,
     );
     g2.saveEvents();
     await g2.finish();

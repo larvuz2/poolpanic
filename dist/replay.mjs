@@ -182,9 +182,10 @@ export class Recorder {
     ]);
   }
   // The direction the coach looks (the Coach Cam turns it; null is the overview, where he faces the way he walks), when it has changed
-  // enough to matter.
+  // enough to matter. Returns the one the shift is to use: the recorded one, so that the replay's coach looks exactly where he did.
   look(angle) {
     this.guard(() => this.noteLook(angle));
+    return this.record.broken ? angle : this.last.look;
   }
   noteLook(angle) {
     const a = Number.isFinite(angle) ? Math.round(angle * 10000) / 10000 : null,

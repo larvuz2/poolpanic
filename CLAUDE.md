@@ -337,7 +337,9 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 
 - No framework and no build step for the game. `dist/` runs from a plain static server and, unchanged, inside the desktop app. Nothing in
   `dist/` may require Steam or Electron: Steam lives behind `dist/platform.mjs` and must do nothing in a browser.
-- The simulation is authoritative and seeded; render animation must not move gameplay state. Every incident follows the same shape: a visible
+- The simulation is authoritative and seeded; render animation must not move gameplay state, **nor may the page write on a live shift**: only its
+  ticks and its recorded inputs move it, or its highlight, a playtest's replay and co-op break (24 December 2026: the menu's frame pushed the
+  clock of every shift begun from it; `tools/perf/replays.cjs` plays every pool in the real page and compares). Every incident follows the same shape: a visible
   warning, a prevention window, a comic failure with a cost, a physical recovery. Add one only when all four are understandable.
 - Characters have a classic (balls and boxes) fallback that plays when a model has not loaded; keep it working. `?nomodels` turns every model off
   for a page (crash hunting).

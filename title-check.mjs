@@ -512,6 +512,16 @@ const mixed = () => {
   assert.equal(starRow(2, { gap: " " }), '★ ★ <em class="star-off">★</em>');
   assert.equal(starRow(undefined), starRow(0));
   assert.equal(starRow(9), "★★★");
+  // The results' top line is broken after a dot, never inside a pool's name.
+  const { dotted } = await import("./dist/stars.mjs"),
+    line = dotted("WEEK 12 · SATURDAY · MOUNTAIN HOT SPRINGS · SHIFT COMPLETE");
+  assert.equal(line.replaceAll("\u00a0", " "), "WEEK 12 · SATURDAY · MOUNTAIN HOT SPRINGS · SHIFT COMPLETE");
+  assert.deepEqual(line.split(" "), [
+    "WEEK\u00a012\u00a0·",
+    "SATURDAY\u00a0·",
+    "MOUNTAIN\u00a0HOT\u00a0SPRINGS\u00a0·",
+    "SHIFT\u00a0COMPLETE",
+  ]);
   for (const f of ["app.mjs", "week-ui.mjs", "free-ui.mjs", "map.mjs", "scene/arena.mjs", "index.html"])
     assert.ok(!readFileSync("dist/" + f, "utf8").includes("☆"), f + " draws no hollow star");
   assert.match(

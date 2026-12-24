@@ -78,7 +78,7 @@ import { cannonballMan } from "./incidents/carl.mjs";
 import { PoolAudio } from "./audio.mjs";
 import { CoachInput } from "./input.mjs";
 import { MomentDirector, edgeArrow } from "./moments.mjs";
-import { starRow } from "./stars.mjs";
+import { dotted, starRow } from "./stars.mjs";
 import { FrameLimit, Pacer, Smoother, STEP } from "./pace.mjs";
 import { installCrashLog, describeGpu } from "./crashlog-hooks.mjs";
 import { Tracer, describeEvent, isNoisy, crowdSummary } from "./trace.mjs";
@@ -2955,8 +2955,9 @@ function finishFree() {
   $("result-week").hidden = true;
   $("result-fund").hidden = true;
   $("result-chunk").hidden = true;
-  $("result-eyebrow").textContent =
-    `FREE PLAY · ${sim.config.place.toUpperCase()} · ${freeLevel(f.level).name.toUpperCase()} · SHIFT COMPLETE`;
+  $("result-eyebrow").textContent = dotted(
+    `FREE PLAY · ${sim.config.place.toUpperCase()} · ${freeLevel(f.level).name.toUpperCase()} · SHIFT COMPLETE`,
+  );
   $("result-stars").innerHTML = starRow(r.stars, { gap: " " });
   $("result-title").textContent =
     r.stars === 3
@@ -2989,8 +2990,9 @@ function finishCoop() {
   $("result-week").hidden = true;
   $("result-fund").hidden = true;
   $("result-chunk").hidden = true;
-  $("result-eyebrow").textContent =
-    `CO-OP · ${crew} COACHES · ${sim.config.place.toUpperCase()} · ${freeLevel(f.level).name.toUpperCase()} · SHIFT COMPLETE`;
+  $("result-eyebrow").textContent = dotted(
+    `CO-OP · ${crew} COACHES · ${sim.config.place.toUpperCase()} · ${freeLevel(f.level).name.toUpperCase()} · SHIFT COMPLETE`,
+  );
   $("result-stars").innerHTML = starRow(r.stars, { gap: " " });
   $("result-title").textContent =
     r.stars === 3
@@ -3030,11 +3032,12 @@ function finishWeek() {
   const res = weekUi.finish(r, sim.stats);
   if (!res) return returnMenu();
   achievements.week(res, weekUi.save);
-  $("result-eyebrow").textContent =
+  $("result-eyebrow").textContent = dotted(
     `WEEK ${ws.chapter.id} · ${ws.day.toUpperCase()} · ${ws.place.toUpperCase()}` +
-    (ws.finale ? " · SEASON FINALE" : "") +
-    (ws.card && (ws.card.mystery || ws.card.rule !== "regular") ? " · " + ws.card.name.toUpperCase() : "") +
-    (res.failed ? " · NOT PASSED" : " · SHIFT COMPLETE");
+      (ws.finale ? " · SEASON FINALE" : "") +
+      (ws.card && (ws.card.mystery || ws.card.rule !== "regular") ? " · " + ws.card.name.toUpperCase() : "") +
+      (res.failed ? " · NOT PASSED" : " · SHIFT COMPLETE"),
+  );
   $("result-stars").innerHTML = starRow(r.stars, { gap: " " });
   $("result-title").textContent = res.won
     ? res.finale
@@ -3113,14 +3116,16 @@ function finish() {
   afterResults = !drill && starsBefore === 0 && r.stars > 0 && played < SHIFTS.length ? played + 1 : null;
   nextMode = opensArea ? "map" : "level";
   const booked = sim.booking && sim.booking !== "regular" ? BOOKINGS[sim.booking] : null;
-  $("result-eyebrow").textContent = drill
-    ? "DRILL · " + drill.name.toUpperCase() + " · COMPLETE"
-    : "LEVEL " +
-      played +
-      " · " +
-      sim.config.name.toUpperCase() +
-      (booked ? " · " + booked.name.toUpperCase() : "") +
-      " · SHIFT COMPLETE";
+  $("result-eyebrow").textContent = dotted(
+    drill
+      ? "DRILL · " + drill.name.toUpperCase() + " · COMPLETE"
+      : "LEVEL " +
+          played +
+          " · " +
+          sim.config.name.toUpperCase() +
+          (booked ? " · " + booked.name.toUpperCase() : "") +
+          " · SHIFT COMPLETE",
+  );
   $("result-stars").innerHTML = starRow(r.stars, { gap: " " });
   $("result-title").textContent =
     r.stars === 3
@@ -5417,8 +5422,8 @@ function frame(t) {
         // (co-op: the look is shared like an input; it never changes the shift on this machine alone)
         if (coop) coop.session.look(world.coachCam.yaw);
         else {
-          sim.coach.lookAngle = world.coachCam.yaw;
-          recorder?.look(sim.coach.lookAngle);
+          // (the shift turns the coach as the record says, to the last digit: a turn too small to record is not made)
+          sim.coach.lookAngle = recorder ? recorder.look(world.coachCam.yaw) : world.coachCam.yaw;
         }
       }
       const movement = replayRun ? null : moveVector();
@@ -5485,17 +5490,22 @@ function frame(t) {
         menuDrawn = true;
       } else if (failing.menu > 30) dropMenuStage();
     }
-    sim.time += dt;
-    for (const p of sim.people) {
-      if (p.status === "swim" && p.type !== "aqua") {
-        p.p = (p.p + p.actualSpeed * dt) % 31.2;
-        const pos = loopPosition(p.p, sim.lanes[p.lane]);
-        p.x = pos.x;
-        p.z = pos.z;
-        p.angle = pos.angle;
-      } else if (p.type === "aqua") {
-        p.x = sim.lanes[p.lane];
-        p.z = -1;
+    // The pool behind the menu goes on swimming. Only while it is the menu's: the doors' last frame begins the shift from in here (the stage's
+    // `then`), and from then on `sim` is that shift, whose clock is its own. (It was nudged by this frame until 24 December 2026, so a shift begun
+    // from the menu never matched its own recording and its highlight could not be played; in co-op each machine nudged it by its own frame.)
+    if (mode === "menu") {
+      sim.time += dt;
+      for (const p of sim.people) {
+        if (p.status === "swim" && p.type !== "aqua") {
+          p.p = (p.p + p.actualSpeed * dt) % 31.2;
+          const pos = loopPosition(p.p, sim.lanes[p.lane]);
+          p.x = pos.x;
+          p.z = pos.z;
+          p.angle = pos.angle;
+        } else if (p.type === "aqua") {
+          p.x = sim.lanes[p.lane];
+          p.z = -1;
+        }
       }
     }
   }

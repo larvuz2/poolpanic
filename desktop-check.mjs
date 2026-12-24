@@ -612,6 +612,19 @@ function trackedGameFiles() {
     "one rolling pre-release, never a real release",
   );
   assert.ok(!release.includes("ref_name }}\n"), "(the branch name only goes into the notes)");
+  // GitHub without a Mac machine does not hold back Windows: the page keeps the Mac zips it has, and says which build they are.
+  assert.ok(release.includes("if: ${{ !cancelled() }}"), "also when a pack is missing");
+  assert.match(release, /test -f zips\/PoolPanic-windows-x64\.zip && test -f zips\/PoolPanic-linux-x64\.zip/);
+  assert.match(
+    release,
+    /gh release download desktop-latest --pattern 'PoolPanic-mac-\*\.zip' --dir zips[\s\S]*gh release delete desktop-latest/,
+    "the Mac's zips are fetched before the page is replaced",
+  );
+  assert.ok(
+    !/gh release download desktop-latest[^\n]*\|\|/.test(release) &&
+      release.includes("grep -q 'HTTP 404' why.txt"),
+    "and when they cannot be, or GitHub does not answer, the page stays as it is",
+  );
   // The files a tester is told to download are the files the build makes.
   for (const file of [
     "PoolPanic-windows-x64.zip",
