@@ -75,6 +75,7 @@ review; the pictures are in `marketing/steam/store-assets/achievements/` as `ach
 | Small capsule | 462 x 174 | same |
 | Main capsule | 1232 x 706 | same |
 | Vertical capsule | 748 x 896 | same |
+| Page background (optional) | 1438 x 810 | same |
 | Library capsule | 600 x 900 | same |
 | Library header | 920 x 430 | same |
 | Library hero | 3840 x 1240 | same |

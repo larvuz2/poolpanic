@@ -48,12 +48,27 @@ export function playCinematic(el, panels, { done = () => {}, labels = {} } = {})
     timer = 0,
     finished = false;
   dots.innerHTML = panels.map(() => "<i></i>").join("");
+  // The pictures of the cards to come are fetched and decoded while this one is read, and shown as they are: made with its card, a
+  // picture came a moment after it, and the card stood there with its backdrop alone (seen on a slow PC, 24 December 2026).
+  const pictures = new Map();
+  if (typeof Image === "function")
+    for (const { img } of panels) {
+      if (!img || pictures.has(img)) continue;
+      const picture = new Image();
+      picture.className = "cine-art";
+      picture.alt = "";
+      picture.src = img;
+      picture.decode?.().catch(() => {});
+      pictures.set(img, picture);
+    }
   const show = (i) => {
     clearTimeout(timer);
     index = i;
     const panel = panels[i],
       last = i === panels.length - 1;
     stage.innerHTML = panelHtml(panel);
+    const picture = pictures.get(panel.img);
+    if (picture) stage.querySelector?.(".cine-art")?.replaceWith(picture);
     caption.textContent = panel.text;
     // A video moves on by itself when it ends; one that cannot play is taken away and the drawn panel shows instead.
     const video = panel.video ? stage.querySelector?.("video") : null;
@@ -86,6 +101,7 @@ export function playCinematic(el, panels, { done = () => {}, labels = {} } = {})
     el.removeEventListener("cancel", onCancel);
     if (el.open) el.close();
     stage.innerHTML = "";
+    pictures.clear();
     done(skipped);
   }
   const onClick = (e) => {

@@ -340,7 +340,7 @@ function saveAll(label, list) {
 // B9: graphic assets
 const ASSETS = [
   ['Header capsule', 'capsule_header_920x430.png'], ['Small capsule', 'capsule_small_462x174.png'], ['Main capsule', 'capsule_main_1232x706.png'],
-  ['Vertical capsule', 'capsule_vertical_748x896.png'], ['Library capsule', 'library_capsule_600x900.png'], ['Library header', 'library_header_920x430.png'],
+  ['Vertical capsule', 'capsule_vertical_748x896.png'], ['Page background', 'page_background_1438x810.jpg'], ['Library capsule', 'library_capsule_600x900.png'], ['Library header', 'library_header_920x430.png'],
   ['Library hero', 'library_hero_3840x1240.png'], ['Library logo', 'library_logo_1280.png'], ['Shortcut icon', 'shortcut_icon_512.png'], ['App icon', 'app_icon_184.jpg'],
 ];
 {
@@ -355,7 +355,7 @@ const ASSETS = [
 <div class="assetinfo"><h5>${esc(box)}</h5><p class="note">Steamworks: <b>${esc(where(box))}</b> › the <b>${esc(box)}</b> box. ${size} px${/png$/.test(file) && box.includes('logo') ? ', transparent' : ''}.</p>
 <div class="fname-row"><code class="fname">${esc(file)}</code></div>${saveBtn(pub, file, 'Save ' + box.toLowerCase())}</div></li>`;
   }).join('');
-  add('B9', `<ul class="assets">${cards}</ul>${saveAll('Save all 10 pictures', ASSETS.map(([, f]) => ({ path: 'files/store-assets/' + f, name: f })))}`);
+  add('B9', `<ul class="assets">${cards}</ul>${saveAll('Save all ' + ASSETS.length + ' pictures', ASSETS.map(([, f]) => ({ path: 'files/store-assets/' + f, name: f })))}`);
 }
 
 // B11: screenshots

@@ -205,6 +205,42 @@ assert.ok(
   assert.ok(!key("a"), "Other keys are left alone");
   assert.ok(key("Escape"));
   assert.deepEqual(log, ["skipped"]);
+  // Every card's picture is asked for as the first card opens, and the one asked for is the one shown.
+  {
+    const made = [];
+    globalThis.Image = class {
+      constructor() {
+        made.push(this);
+      }
+      decode() {
+        return Promise.reject(new Error("a broken picture stops nothing"));
+      }
+    };
+    let shown = null;
+    parts[".cine-stage"].querySelector = (q) =>
+      q === ".cine-art" ? { replaceWith: (picture) => (shown = picture) } : null;
+    const pictured = ["a.webp", "b.webp", "a.webp"].map((img) => ({
+      bg: "pool",
+      img,
+      text: img,
+      hold: 1000,
+    }));
+    ({ player, log } = run(pictured));
+    assert.deepEqual(
+      made.map((m) => m.src),
+      ["a.webp", "b.webp"],
+      "each picture once, all of them at the start",
+    );
+    assert.ok(shown === made[0] && shown.className === "cine-art");
+    player.next();
+    assert.equal(shown, made[1], "the card shows the picture made ahead");
+    player.next();
+    assert.equal(shown, made[0]);
+    player.skip();
+    assert.equal(made.length, 2, "none made again");
+    delete globalThis.Image;
+    delete parts[".cine-stage"].querySelector;
+  }
   globalThis.setTimeout = realSet;
   globalThis.clearTimeout = realClear;
 }

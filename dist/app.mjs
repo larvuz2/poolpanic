@@ -2089,11 +2089,16 @@ function whenVenue(load, then) {
     then();
   });
 }
-// The pool of the week's next shift, fetched behind the menu so its START is as quick as the Community Pool's.
+// The pool of the week's next shift, fetched behind the menu so its START is as quick as the Community Pool's; its picture too, so
+// the day's card opens with it on.
+let dayPicture = null;
 function prefetchNextPool() {
   const w = weekUi?.save?.week,
     pool = w?.pools?.[w.shift];
-  if (pool) loadVenue(POOLS[pool]?.style?.venue || pool);
+  if (!pool) return;
+  loadVenue(POOLS[pool]?.style?.venue || pool);
+  dayPicture = new Image();
+  dayPicture.src = `assets/menu/pools/${pool}.webp`;
 }
 function start(bookingId = null, week = null) {
   if (doorsOpening) return;
