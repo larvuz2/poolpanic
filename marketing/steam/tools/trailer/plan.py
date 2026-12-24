@@ -85,10 +85,10 @@ shot("streak", "t-glow", 90.0, 4)
 card("guard")
 shot("blackout", "t-outage", 46.6, 6)
 shot("freak", "t-outage", 49.9, 3, cam(seg(0, D(3), "coach", 2.6, 1.4, 0, 1.4, 36, d2=2.0, rel=True)))
-shot("rescue", "t-dive", 31.0, 3, cam(seg(0, D(3), "coach", 3.0, 0.9, 20, 0.7, 42, d2=2.4, rel=True)))
+shot("rescue", "t-dive", 32.3, 3, cam(seg(0, D(3), "coach+rescue", 4.0, 0.9, -90, 0.6, 42, d2=3.2)))
 T.append({"type": "still", "id": "marina", "beat": b, "beats": 4, "image": "dist/assets/story/marina-ready.webp", "zoom": [1.0, 1.07]}); b += 4
 card("date", 4)
-shot("end", "t-end", 100.0, 10, cam(seg(0, D(10), "pt:0,0", 13, 9, -90, 0, 40, d2=11)), kind="end")
+shot("end", "t-end", 100.0, 10, cam(seg(0, D(10), "pt:0,0", 12, 8, -90, 0, 44, d2=10)), kind="end")
 assert b == 132, b
 cues = []
 def q(shot, at, file, gain=-6, **k): cues.append({"shot": shot, "at": at, "file": file, "gain": gain, **k})

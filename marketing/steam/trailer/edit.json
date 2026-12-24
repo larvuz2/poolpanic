@@ -1254,7 +1254,7 @@
    "beat": 111,
    "beats": 3,
    "job": "t-dive",
-   "rec": 31.0,
+   "rec": 32.3,
    "cam": {
     "hud": false,
     "clear": true,
@@ -1262,22 +1262,22 @@
      {
       "t0": 0,
       "t1": 1.25,
-      "subject": "coach",
-      "rel": true,
+      "subject": "coach+rescue",
+      "rel": false,
       "ease": true,
       "a": {
-       "d": 3.0,
+       "d": 4.0,
        "h": 0.9,
-       "az": 20,
-       "look": 0.7,
+       "az": -90,
+       "look": 0.6,
        "fov": 42,
        "side": 0
       },
       "b": {
-       "d": 2.4,
+       "d": 3.2,
        "h": 0.9,
-       "az": 20,
-       "look": 0.7,
+       "az": -90,
+       "look": 0.6,
        "fov": 42,
        "side": 0
       }
@@ -1320,19 +1320,19 @@
       "rel": false,
       "ease": true,
       "a": {
-       "d": 13,
-       "h": 9,
+       "d": 12,
+       "h": 8,
        "az": -90,
        "look": 0,
-       "fov": 40,
+       "fov": 44,
        "side": 0
       },
       "b": {
-       "d": 11,
-       "h": 9,
+       "d": 10,
+       "h": 8,
        "az": -90,
        "look": 0,
-       "fov": 40,
+       "fov": 44,
        "side": 0
       }
      }

@@ -21,6 +21,8 @@
     if (name.startsWith("name:")) { const p = s.people.find((q) => q.name === name.slice(5)); return p && { x: p.x, z: p.z, y: p.y || 0, angle: p.angle || 0, k: name }; }
     if (name.startsWith("pt:")) { const [x, z] = name.slice(3).split(",").map(Number); return { x, z, y: 0, angle: 0, k: name }; }
     if (name === "fish" && s.fish && (s.fish.x || s.fish.z)) return { x: s.fish.x, z: s.fish.z, y: 0, angle: Math.atan2(s.fish.vx || 0, s.fish.vz || 0), k: name };
+    if (name === "selected") { const p = s.people.find((q) => q.id === s.coach.selected); return p && { x: p.x, z: p.z, y: 0, angle: p.angle || 0, k: name }; }
+    if (name === "queue") { const q = s.people.filter((p) => p.status === "queue"); return q.length ? { x: q.reduce((a, p) => a + p.x, 0) / q.length, z: q.reduce((a, p) => a + p.z, 0) / q.length, y: 0, angle: 0, k: name } : null; }
     if (name === "rescue" && s.rescue && Number.isFinite(s.rescue.x ?? s.rescue.person?.x)) { const r = s.rescue.person || s.rescue; return { x: r.x, z: r.z, y: 0, angle: r.angle || 0, k: name }; }
     if (name === "poo" && s.cleanup && Number.isFinite(s.cleanup.x)) return { x: s.cleanup.x, z: s.cleanup.z, y: 0, angle: 0, k: name };
     if (name === "shark" && s.shark) return { x: s.shark.x, z: s.shark.z, y: 0, angle: s.shark.angle || 0, k: name };

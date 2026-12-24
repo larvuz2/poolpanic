@@ -117,7 +117,7 @@ jobs:
         env:
           CI: "true"
         run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --migrate
-      - name: "Start it from a folder with a space and non-ASCII letters in its path, the program's own folder read-only"
+      - name: "Start it from a folder with a space and non-ASCII letters in its path, the app must write nothing into its own folder"
         id: spaces
         continue-on-error: true
         run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --spaces --shots "$RUNNER_TEMP/shots-spaces"

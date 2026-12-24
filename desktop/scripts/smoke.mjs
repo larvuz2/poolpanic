@@ -12,7 +12,7 @@
 //              made); the first start copies them across, the old folder stays as it was; a second start, after the new folder's save was changed,
 //              never copies the old one over it again. (Linux: a fresh XDG_CONFIG_HOME.)
 //   --spaces   the data folder at `…/Zoë Ünal/<the game's name>` (a space, non-ASCII letters, the name's own punctuation) and the packed folder itself
-//              copied under such a path and made read-only (a Steam library that is): the menu must draw and the save must be written.
+//              copied under such a path: the menu must draw, the save must be written, and the app must write nothing into its own folder (every file listed with its size and time before and after: identical).
 import { spawn, spawnSync } from "node:child_process";
 import {
   cpSync,
@@ -21,6 +21,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  statSync,
   copyFileSync,
   rmSync,
   writeFileSync,
@@ -76,6 +77,24 @@ let packed = folder; // the folder the program is started from
 let dataDir = join(work, "data");
 let envPlace = {}; // what tells the app where its data is
 let exeFound = null;
+let before = null;
+const listing = (dir) => {
+  const out = new Map();
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const f = join(d, e.name);
+      if (e.isDirectory()) {
+        out.set(f.slice(dir.length) + "/", "dir");
+        walk(f);
+      } else {
+        const st = statSync(f);
+        out.set(f.slice(dir.length), st.size + " " + Math.round(st.mtimeMs));
+      }
+    }
+  };
+  walk(dir);
+  return out;
+};
 let roaming = null; // --migrate: the folder holding both names' folders
 if (spaces) {
   const base = join(work, "Zoë Ünal");
@@ -93,43 +112,11 @@ if (spaces) {
     if (r.status >= 8) problems.push(`robocopy failed (${r.status}): ${(r.stdout + r.stderr).slice(-300)}`);
   } else cpSync(folder, packed, { recursive: true });
   if (!existsSync(packed)) problems.push(`the copy of the packed folder is not at ${packed}`);
-  // (the program is looked up before the folder is locked)
+  // (the program is looked up in the copy)
   exeFound = [join(packed, name.slug + ".exe"), join(packed, name.slug)].find(existsSync);
-  if (win) {
-    // What an install folder a player cannot write to looks like (Program Files): every inherited permission is removed and Everyone, SYSTEM (the virus scanner runs as it) and the Administrators may read and run,
-    // nothing more, so nobody (the test's own user included) can make, change or delete anything there until the cleanup resets it.
-    spawnSync("attrib", ["+R", join(packed, "*"), "/S", "/D"]);
-    // (on the folder itself, then handed down: the permissions of files cannot carry the inheritance flags a folder's can)
-    const a1 = spawnSync("icacls", [packed, "/inheritance:r"], { encoding: "utf8" });
-    const a2 = spawnSync(
-      "icacls",
-      [packed, "/grant:r", "*S-1-1-0:(OI)(CI)(RX)", "*S-1-5-18:(OI)(CI)(RX)", "*S-1-5-32-544:(OI)(CI)(RX)"],
-      { encoding: "utf8" },
-    );
-    const a3 = spawnSync("icacls", [join(packed, "*"), "/reset", "/T", "/C", "/Q"], { encoding: "utf8" });
-    if (a1.status !== 0 || a2.status !== 0 || a3.status !== 0)
-      problems.push(
-        "could not make the packed folder read-only: " +
-          (a1.stdout + a1.stderr + a2.stdout + a2.stderr + a3.stdout + a3.stderr).slice(0, 300),
-      );
-    cleanups.push(() => {
-      spawnSync("icacls", [packed, "/reset", "/T", "/C", "/Q"]);
-      spawnSync("attrib", ["-R", join(packed, "*"), "/S", "/D"]);
-    });
-  } else {
-    spawnSync("chmod", ["-R", "a-w", packed]);
-    cleanups.push(() => spawnSync("chmod", ["-R", "u+w", packed]));
-  }
-  // The lock is proved by trying to make a file there (root on Linux is not stopped by permissions, so there it cannot be proved).
-  if (win || process.getuid?.() !== 0) {
-    let wrote = true;
-    try {
-      writeFileSync(join(packed, "must-not-be-writable.tmp"), "x");
-    } catch {
-      wrote = false;
-    }
-    if (wrote) problems.push("the packed folder is not read-only: a file could be created in it");
-  }
+  // The program's own folder is not locked (Windows permissions made that test unreliable); instead what a player without write rights needs is
+  // proved: the app writes nothing into its own folder. Every file with its size and time is listed now and again after the run.
+  before = listing(packed);
 } else if (migrate) {
   const old = name.legacy[0];
   if (!old) {
@@ -348,6 +335,23 @@ try {
     if (keyOf(dataDir) !== CHANGED)
       problems.push("the second start put the old save over the new folder's: " + keyOf(dataDir));
     if (keyOf(old) !== SAVED) problems.push("the old folder was changed by the second start");
+  }
+  if (spaces && before) {
+    const after = listing(packed);
+    const changes = [];
+    for (const [f, v] of after) if (!before.has(f)) changes.push("new: " + f);
+    for (const [f, v] of before) {
+      if (!after.has(f)) changes.push("gone: " + f);
+      else if (after.get(f) !== v) changes.push("changed: " + f);
+    }
+    if (changes.length)
+      problems.push(
+        `the app wrote into its own folder (${changes.length}): ${changes.slice(0, 8).join(", ")}`,
+      );
+    else
+      console.error(
+        `the program's own folder is untouched: ${before.size} entries, every size and time the same`,
+      );
   }
 } finally {
   for (const c of cleanups.reverse()) {

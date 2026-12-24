@@ -31,6 +31,10 @@ export const KINDS = {
   fish: { w: 6, test: (e) => e.type === "chaos" && e.kind === "fish" },
   // any busy moment: a guest sent somewhere (the crowd is what counts)
   crowd: { w: 3, test: (e) => e.type === "assigned" },
+  // the heart of the game: a line waiting, the coach by it (trace 7 = queued guests, 8 = the nearest one)
+  line: { w: 4, test: (e) => e.type === "select", line: true },
+  "monster-break": { w: 9, test: (e) => e.type === "wave-break" && e.kind === "monster" },
+  rescue: { w: 6, test: (e) => e.type === "rescue-start" || e.type === "cramp" },
 };
 const arg = (n, d) => (process.argv.includes("--" + n) ? process.argv[process.argv.indexOf("--" + n) + 1] : d);
 export function scanOne(pool, seed, levelId = "hard", force = null, man = null, clear = 0) {
@@ -48,7 +52,7 @@ export function scanOne(pool, seed, levelId = "hard", force = null, man = null, 
         if (name === "dog-fins")
           for (const q of r.trace) if (q[0] >= tick && q[0] <= tick + 180) { const d = q[3].find((v) => v[0] === "dog"); if (d) { const dist = Math.hypot(q[1] - d[1], q[2] - d[2]); if (near2 === null || dist < near2) { near2 = dist; at2 = q[0]; } } }
         const cluster = name.startsWith("dive") ? ev.filter(([t2, f]) => f.type === "dive-splash" && Math.abs(t2 - tick) < 75).length : 0;
-        out.push({ pool, seed, tick: at2, t: +(at2 / 60).toFixed(2), kind: name, type: e.type, w: k.w, busy, near: near2 !== null ? +near2.toFixed(1) : near, crowd: tr ? tr[4] : 0, cluster, x: e.x, z: e.z });
+        out.push({ pool, seed, tick: at2, t: +(at2 / 60).toFixed(2), kind: name, type: e.type, w: k.w, busy, near: near2 !== null ? +near2.toFixed(1) : near, crowd: tr ? tr[4] : 0, queue: tr ? tr[7] : 0, qnear: tr ? tr[8] : 99, cluster, x: e.x, z: e.z });
       }
   return out;
 }
@@ -59,7 +63,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
   const all = [];
   for (const pool of pools) for (let seed = a; seed <= (b || a); seed++) all.push(...scanOne(pool, seed, arg("level", "hard"), force, arg("man", null), Number(arg("clear", 0))));
   // (weight first, then busy, then how near the coach stands to it: the camera follows the coach, so a near moment fills the picture)
-  const score = (m) => m.w * 10 + Math.min(m.busy, 12) + Math.min(m.crowd, 18) * 3 + (m.cluster || 0) * 8 - (m.near ?? 8) * 3;
+  const score = (m) => (m.kind === "line" ? Math.min(m.queue, 8) * 10 - m.qnear * 2 + m.crowd * 3 : 0) + m.w * 10 + Math.min(m.busy, 12) + Math.min(m.crowd, 18) * 3 + (m.cluster || 0) * 8 - (m.near ?? 8) * 3;
   all.sort((x, y) => score(y) - score(x));
   writeFileSync(arg("out", "scan.json"), JSON.stringify(all));
   const top = Number(arg("top", 4)),
@@ -67,6 +71,6 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
   for (const m of all) {
     const key = m.pool + ":" + m.kind;
     seen[key] = (seen[key] || 0) + 1;
-    if (seen[key] <= top) console.log(key.padEnd(24), "seed", String(m.seed).padEnd(4), "t", String(m.t).padEnd(7), "busy", String(m.busy).padEnd(3), "near", String(m.near).padEnd(5), "crowd", m.crowd, m.cluster ? "cluster " + m.cluster : "", m.type);
+    if (seen[key] <= top) console.log(key.padEnd(24), "seed", String(m.seed).padEnd(4), "t", String(m.t).padEnd(7), "busy", String(m.busy).padEnd(3), "near", String(m.near).padEnd(5), "crowd", m.crowd, m.cluster ? "cluster " + m.cluster : "", m.kind === "line" ? "queue " + m.queue + " qnear " + m.qnear : "", m.type);
   }
 }
