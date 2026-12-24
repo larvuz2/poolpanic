@@ -878,18 +878,18 @@ export function ledBoard(ctx, { x, y, z = 0, width = 4.3, height = 0.74, frame =
   t.colorSpace = THREE.SRGBColorSpace;
   w.textures.push(t);
   if (frame) w.box(0.16, height + 0.12, width + 0.3, 0x1b2b33, x + 0.09, y, z, 0.05);
-  const face = new THREE.Mesh(
-    new THREE.PlaneGeometry(width, height),
-    new THREE.MeshBasicMaterial({ map: t }),
-  );
+  // (the words are drawn white and lit by the material, so a colour that flashes draws and sends nothing: 24 December 2026)
+  const light = new THREE.MeshBasicMaterial({ map: t }),
+    face = new THREE.Mesh(new THREE.PlaneGeometry(width, height), light);
   face.rotation.y = -Math.PI / 2;
   face.position.set(x, y, z);
   w.scene.add(face);
-  let said = "";
-  const draw = (text, color) => {
+  let said = "",
+    lit = "";
+  const draw = (text) => {
     c.fillStyle = "#0c1418";
     c.fillRect(0, 0, 512, 96);
-    c.fillStyle = color;
+    c.fillStyle = "#ffffff";
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.font = "800 64px 'Barlow Condensed', Arial";
@@ -900,7 +900,8 @@ export function ledBoard(ctx, { x, y, z = 0, width = 4.3, height = 0.74, frame =
     for (let j = 0; j < 96; j += 6) c.fillRect(0, j, 512, 2);
     t.needsUpdate = true;
   };
-  draw("WAVE POOL", "#ffc35a");
+  draw("WAVE POOL");
+  light.color.set("#ffc35a");
   w.updaters.push((time, dt, world, sim) => {
     const b = waveBoard(sim?.waves);
     if (!b) return;
@@ -919,10 +920,8 @@ export function ledBoard(ctx, { x, y, z = 0, width = 4.3, height = 0.74, frame =
         : b.state === "running"
           ? "#7dffb4"
           : "#ffc35a";
-    if (text + color !== said) {
-      said = text + color;
-      draw(text, color);
-    }
+    if (color !== lit) light.color.set((lit = color));
+    if (text !== said) draw((said = text));
   });
 }
 

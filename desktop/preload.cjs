@@ -96,6 +96,8 @@ contextBridge.exposeInMainWorld(
     version: boot.version,
     // Words for the crash dialog ("how to reach support"): dist/channel.mjs `supportLine`.
     support: String(boot.support || ""),
+    // Why the window's page was started again, when the one before it died ("crashed", "oom"); null on an ordinary start.
+    crashed: boot.crashed ? String(boot.crashed) : null,
     // Whether this build offers online co-op (a Steam build only when steam.config.json says so): dist/channel.mjs `coopEnabled`.
     coop: !!boot.coop,
     steam,

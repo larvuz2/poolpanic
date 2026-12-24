@@ -417,6 +417,12 @@ export class CrashLog {
         !s.sent,
     );
   }
+  // The ones that only ended without closing, no error in them, are taken off that list (they stay in the log): a game stopped from outside
+  // looks the same as one that crashed, and where the app can tell the two apart it is not offered as a crash (app.mjs, a Steam build).
+  dismissStopped() {
+    for (const s of this.pending())
+      if (s.crash === "unclean" && !s.errors.length && !s.flags?.length) this.mark(s.id, "dismissed");
+  }
   // Every session that went wrong (this one included), newest first.
   troubled() {
     return this.sessions.filter((s) => s.errors.length || s.crash || s.flags?.length).reverse();
@@ -465,7 +471,7 @@ export class CrashLog {
     if (s.crash === "unclean")
       return (
         prefix +
-        "The page ended in the middle of a shift without closing (a tab crash, running out of memory, or a forced close)."
+        "The game ended in the middle of a shift without closing (a crash, running out of memory, or a forced close)."
       );
     return prefix ? prefix + "no errors" : "No errors were recorded.";
   }
@@ -492,7 +498,7 @@ export class CrashLog {
         .slice(0, 5))
         lines.push("  " + l.trim());
     } else if (s.crash === "unclean")
-      lines.push("", "The page ended in the middle of a shift without closing.");
+      lines.push("", "The game ended in the middle of a shift without closing.");
     const trail = s.crumbs.filter((c) => c[1] !== "perf").slice(-12);
     if (trail.length) {
       lines.push("", "Last things that happened:");

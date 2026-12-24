@@ -647,7 +647,7 @@ async function s2c() {
         r.data.settings = { set, now1, now2, qLow };
         r.check(
           "settings changed (a volume, Low graphics) are kept after a restart",
-          now1.range === now2.range && now1.q === now2.q,
+          /Low\*/.test(now1.q) && now1.range === now2.range && now1.q === now2.q,
           JSON.stringify({ now1, now2 }),
         );
         g4.saveEvents();
@@ -912,7 +912,7 @@ async function s2e() {
         ["#wk-locker", "locker", "Escape"],
         ["#wk-free", "freeplay", "Escape"],
       ]) {
-        await g.click(btn).catch(() => {});
+        await g.eval(`document.querySelector(${JSON.stringify(btn)}).click()`).catch(() => {}); // (a DOM click: a real click would land wrong under the emulated size)
         await sleep(900);
         await audit(size, nm);
         if (["1280x720", "1920x1080", "1093x614", "1280x800"].includes(size))
@@ -923,7 +923,8 @@ async function s2e() {
         await g.pic(`screens/${size}-menu`);
     }
     // the day card, a shift's HUD, the pause menu and the results, at the same sizes, in one first shift
-    await set(1280, 720);
+    await g.cdp.send("Emulation.clearDeviceMetricsOverride"); // real clicks only at the window's own size
+    await sleep(1200);
     r.data.menuBeforeStart = await closeTop(g);
     r.data.shiftAlreadyRunning = (await sim(g))?.status;
     await g.click("#wk-go");
@@ -942,7 +943,8 @@ async function s2e() {
           await audit(`${w}x${h}`, "daycard");
           if (w === 1280 || w === 1920) await g.pic(`screens/${w}x${h}-daycard`);
         }
-        await set(1280, 720);
+        await g.cdp.send("Emulation.clearDeviceMetricsOverride");
+        await sleep(800);
       }
       if ((await sim(g))?.status === "playing" && !playing) {
         playing = true;
@@ -953,7 +955,8 @@ async function s2e() {
           await audit(`${w}x${h}`, "hud");
           if (w === 1280 || w === 1920 || h === 614) await g.pic(`screens/${w}x${h}-hud`);
         }
-        await set(1280, 720);
+        await g.cdp.send("Emulation.clearDeviceMetricsOverride");
+        await sleep(800);
         await g.key("ESC");
         await g.waitFor("#pause-dialog[open]", 20000, "pause");
         for (const [w, h] of SIZES) {
@@ -961,7 +964,8 @@ async function s2e() {
           await audit(`${w}x${h}`, "pause");
           if (w === 1280 || w === 1366 || h === 614 || h === 720) await g.pic(`screens/${w}x${h}-pause`);
         }
-        await set(1280, 720);
+        await g.cdp.send("Emulation.clearDeviceMetricsOverride");
+        await sleep(800);
         await g.clickText(/^(back in|resume)/i);
       }
       if (await resultsUp(g)) {

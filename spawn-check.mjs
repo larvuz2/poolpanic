@@ -309,6 +309,10 @@ function play(id, seconds = LONG ? 240 : 36) {
   // (what was made ahead is not new when it is put on the scene)
   for (const p of world.particleSpare) seenRoots.add(p.mesh);
   for (const sprite of world.incidentView.scribbles.spare) seenRoots.add(sprite);
+  // (a picture that is there and is drawn again goes to the graphics card again whole, with its smaller copies: a sign's numbers are panes,
+  // scene/readout.mjs)
+  const versions = new Map();
+  for (const o of before) if (o.isTexture) versions.set(o, o.version);
   canvases = 0;
   for (const k in made) made[k] = 0;
   counting = true;
@@ -332,6 +336,8 @@ function play(id, seconds = LONG ? 240 : 36) {
       "t=" + sim.time.toFixed(0),
     );
   made.canvases = canvases;
+  let resent = 0;
+  for (const [picture, version] of versions) resent += picture.version - version;
   let fresh = 0;
   const owner = new Map();
   if (detail)
@@ -377,6 +383,7 @@ function play(id, seconds = LONG ? 240 : 36) {
   return {
     ...made,
     fresh,
+    resent,
     peak,
     arrivals,
     incidents: forces
@@ -633,7 +640,7 @@ const pools = POOL_IDS.filter((id) => !only.length || only.includes(id));
 const show = (id, r) =>
   console.log(
     id.padEnd(8),
-    `objects ${r.objects} clones ${r.clones} skeletons ${r.skeletons} binds ${r.binds} actions ${r.mixers} canvases ${r.canvases} fresh ${r.fresh} nodes ${r.peak}  arrivals ${r.arrivals} · incidents ${r.incidents} · visitors ${r.visitors}`,
+    `objects ${r.objects} clones ${r.clones} skeletons ${r.skeletons} binds ${r.binds} actions ${r.mixers} canvases ${r.canvases} fresh ${r.fresh} resent ${r.resent} nodes ${r.peak}  arrivals ${r.arrivals} · incidents ${r.incidents} · visitors ${r.visitors}`,
   );
 if (!WORKER && !SERIAL && !only.length) {
   // The 15 pools are played four at a time, by four children (the machine has the cores; one alone took four times as long).
@@ -682,6 +689,9 @@ if (!report && !WORKER) {
   for (const [id, r] of rows)
     for (const k of ["clones", "skeletons", "binds", "canvases", "fresh"])
       assert.equal(r[k], 0, `${id}: ${r[k]} ${k} made after the shift's first frame`);
+  // (only the wave machine's words are a picture drawn again, when they change: a second's countdown at most, never a colour)
+  for (const [id, r] of rows)
+    assert.ok(r.resent <= (id === "wave" ? 60 : 0), `${id}: a picture sent again ${r.resent} times in play`);
   console.log(
     `Spawn checks passed: ${rows.length} pools played with their incidents, nothing cloned, bound, drawn or made after the shift's first frames.`,
   );

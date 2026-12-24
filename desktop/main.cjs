@@ -360,6 +360,7 @@ function createWindow() {
   win.webContents.on("render-process-gone", (_event, details) => {
     log("The game's window process is gone:", details.reason);
     if (details.reason === "clean-exit" || !win || win.isDestroyed()) return;
+    pageDied = details.reason; // (told to the page that takes its place: `desktop:boot`)
     const now = Date.now();
     gone.push(now);
     while (gone.length && now - gone[0] > 60000) gone.shift();
@@ -415,8 +416,14 @@ const on = (channel, handler) =>
       : (event.returnValue = null),
   );
 
+// Why the page before this one died, when it did: a game stopped from outside (Steam's STOP, the task manager, a power cut) leaves the same trace in
+// the page's own log as a crash, and only this tells them apart (dist/app.mjs, the launch after).
+let pageDied = null;
 on("desktop:boot", (event) => {
+  const crashed = pageDied;
+  pageDied = null;
   event.returnValue = {
+    crashed,
     version: app.getVersion(),
     platform: process.platform,
     steam: steam.status(),

@@ -171,6 +171,7 @@ assert.ok(
   // Auto-advance, then wait on the last scene, then a click finishes.
   let { player, log } = run(two);
   assert.ok(dialog.open);
+  assert.equal(parts[".cine-dots"].innerHTML, "<i></i><i></i>", "a dot a card");
   assert.equal(parts[".cine-text"].textContent, "one");
   assert.equal(parts[".cine-skip"].hidden, false);
   fire();
@@ -187,6 +188,11 @@ assert.ok(
   player.next();
   assert.deepEqual(log, ["skipped"]);
   assert.equal(timers.filter((t) => t.live).length, 0, "No timer outlives the cinematic");
+  // One card has no dots (a lone one stood over its button).
+  ({ player, log } = run([two[1]]));
+  assert.equal(parts[".cine-dots"].innerHTML, "");
+  player.next();
+  assert.deepEqual(log, ["finished"]);
   // Keys: Enter moves on, Escape skips.
   ({ player, log } = run(two));
   const key = (k) => {

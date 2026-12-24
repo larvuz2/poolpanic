@@ -4,6 +4,7 @@
 // structure (walls, roof, rigs, beams) is for the Coach Cam only, like the club's; the platform, the stage, the stands on
 // two sides and the moving pools of light stay in the overview.
 import { THREE } from "./kit.mjs";
+import { Readout, scoreText } from "./readout.mjs";
 import { buildPool, buildDeck } from "./pool.mjs";
 import { glowTexture, beamTexture, checkerTextures } from "./textures.mjs";
 import { poolSurround, commonStations } from "./resort.mjs";
@@ -556,34 +557,38 @@ export function scoreboard(ctx) {
     tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   w.textures.push(tex);
-  let last = "";
-  const draw = (score, time, stars) => {
-    c2.fillStyle = "#0e1830";
-    c2.fillRect(0, 0, 512, 256);
-    c2.strokeStyle = "#f2d58a";
-    c2.lineWidth = 8;
-    c2.strokeRect(6, 6, 500, 244);
-    c2.fillStyle = "#f2d58a";
-    c2.textAlign = "center";
-    c2.textBaseline = "middle";
-    c2.font = "900 54px Arial";
-    c2.fillText("GRAND GALA", 256, 46);
-    c2.font = "900 96px monospace";
-    c2.fillStyle = "#fff6e4";
-    c2.fillText(String(Math.round(score)).padStart(4, "0"), 256, 128);
-    c2.font = "800 40px monospace";
-    c2.fillStyle = "#79e0a0";
-    c2.fillText(time, 130, 214);
-    // (the stars not earned are dim, the same ★: stars.mjs)
-    const left = 372 - c2.measureText("★★★").width / 2;
-    c2.textAlign = "left";
-    c2.fillStyle = "#3a4658";
-    c2.fillText("★★★", left, 214);
-    c2.fillStyle = "#f4c849";
-    c2.fillText("★".repeat(stars), left, 214);
-    tex.needsUpdate = true;
-  };
-  draw(0, "0:00", 0);
+  // (its picture is drawn once; the score, the clock and the stars earned are panes in front of it: scene/readout.mjs)
+  c2.fillStyle = "#0e1830";
+  c2.fillRect(0, 0, 512, 256);
+  c2.strokeStyle = "#f2d58a";
+  c2.lineWidth = 8;
+  c2.strokeRect(6, 6, 500, 244);
+  c2.fillStyle = "#f2d58a";
+  c2.textAlign = "center";
+  c2.textBaseline = "middle";
+  c2.font = "900 54px Arial";
+  c2.fillText("GRAND GALA", 256, 46);
+  // (the stars not earned are dim, the same ★: stars.mjs)
+  c2.font = "800 40px monospace";
+  const left = 372 - c2.measureText("★★★").width / 2;
+  c2.textAlign = "left";
+  c2.fillStyle = "#3a4658";
+  c2.fillText("★★★", left, 214);
+  const numbers = new Readout(w, {
+      width: 512,
+      height: 256,
+      size: [7.2, 3.6],
+      styles: {
+        score: { font: "900 96px monospace", chars: "-0123456789" },
+        clock: { font: "800 40px monospace", chars: ":0123456789" },
+        star: { font: "800 40px monospace", chars: "★" },
+      },
+    }),
+    points = numbers.field({ x: 256, y: 128, align: "center", length: 6, style: "score", color: "#fff6e4" }),
+    clock = numbers.field({ x: 130, y: 214, align: "center", length: 5, style: "clock", color: "#79e0a0" }),
+    earned = numbers.field({ x: left, y: 214, length: 3, style: "star", color: "#f4c849" });
+  numbers.set(points, "0000");
+  numbers.set(clock, "0:00");
   const face = new THREE.MeshBasicMaterial({ map: tex }),
     dark = new THREE.MeshStandardMaterial({ color: 0x101827, roughness: 0.6 });
   const cube = new THREE.Group();
@@ -591,14 +596,19 @@ export function scoreboard(ctx) {
   upper.add(cube);
   for (let i = 0; i < 4; i++) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.6), face);
-    p.position.set(Math.sin((i * Math.PI) / 2) * 3.62, 0, Math.cos((i * Math.PI) / 2) * 3.62);
+    // (3 cm out of the box they are on: in its very face, as they were, the box was what showed, black)
+    p.position.set(Math.sin((i * Math.PI) / 2) * 3.65, 0, Math.cos((i * Math.PI) / 2) * 3.65);
     p.rotation.y = (i * Math.PI) / 2;
+    p.add(numbers.mesh());
     cube.add(p);
   }
   cube.add(new THREE.Mesh(new THREE.BoxGeometry(7.24, 3.64, 7.24), dark));
   const underside = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), face);
   underside.rotation.x = Math.PI / 2;
-  underside.position.y = -1.83;
+  underside.position.y = -1.85;
+  const below = numbers.mesh();
+  below.scale.y = 2; // (the underside is square, its picture as stretched)
+  underside.add(below);
   cube.add(underside);
   for (const [x, z] of [
     [-3.4, -3.4],
@@ -610,18 +620,27 @@ export function scoreboard(ctx) {
     cable.position.set(x, 4.8, z);
     cube.add(cable);
   }
-  w.dimmers.push((k) => face.color.setScalar(Math.min(1, k)));
+  w.dimmers.push((k) => {
+    face.color.setScalar(Math.min(1, k));
+    numbers.material.color.setScalar(Math.min(1, k));
+  });
+  let score = 0,
+    second = -1,
+    stars = 0;
   hall.animators.push((time, dt, world, sim) => {
     cube.rotation.y = Math.sin(time * 0.15) * 0.35;
     if (!sim) return;
-    const left = Math.max(0, (sim.config?.duration || 0) - (sim.time || 0)),
-      clock = Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0"),
-      stars = ((sim.config?.thresholds || []).filter((t) => sim.score >= t) || []).length,
-      key = Math.round(sim.score || 0) + clock + stars;
-    if (key !== last) {
-      last = key;
-      draw(sim.score || 0, clock, stars);
+    const now = Math.round(sim.score || 0),
+      to = Math.floor(Math.max(0, (sim.config?.duration || 0) - (sim.time || 0))),
+      marks = sim.config?.thresholds;
+    let lit = 0;
+    if (marks) for (let i = 0; i < marks.length; i++) if (sim.score >= marks[i]) lit++;
+    if (now !== score) numbers.set(points, scoreText((score = now), 4));
+    if (to !== second) {
+      second = to;
+      numbers.set(clock, Math.floor(to / 60) + ":" + String(to % 60).padStart(2, "0"));
     }
+    if (lit !== stars) numbers.set(earned, "★".repeat((stars = lit)));
   });
 }
 

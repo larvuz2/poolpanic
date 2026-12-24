@@ -827,12 +827,13 @@ function trackedGameFiles() {
       coop: false,
       ...boot,
     };
-    const ticks = [];
+    const ticks = [],
+      given = {};
     const sandbox = {
       require: (name) =>
         name === "electron"
           ? {
-              contextBridge: { exposeInMainWorld() {} },
+              contextBridge: { exposeInMainWorld: (name, api) => (given[name] = api) },
               ipcRenderer: {
                 sendSync: (channel, values) =>
                   channel === "desktop:boot" ? hello : (sent.push(values), true),
@@ -847,8 +848,20 @@ function trackedGameFiles() {
       setInterval: (fn) => ticks.push(fn),
     };
     vm.runInNewContext(read("desktop/preload.cjs"), sandbox);
-    return { items, local, sent, look: () => ticks.forEach((t) => t()) };
+    return { items, local, sent, given, look: () => ticks.forEach((t) => t()) };
   };
+  // The page is told why the one before it died, once (a game that was only stopped is not offered a crash report: dist/app.mjs).
+  {
+    const boot = lib.createMirror({ dataDir: fresh(), steamId: A, log: logs() }).boot();
+    assert.equal(page(boot, {}).given.desktop.crashed, null, "an ordinary start");
+    assert.equal(page({ ...boot, crashed: "oom" }, {}).given.desktop.crashed, "oom", "after its page died");
+  }
+  assert.match(
+    read("desktop/main.cjs"),
+    /const crashed = pageDied;\s*pageDied = null;\s*event\.returnValue = \{\s*crashed,/,
+    "told once, then forgotten",
+  );
+  assert.match(read("desktop/main.cjs"), /pageDied = details\.reason;/);
   const owned = (m, items) => ({ ...items });
 
   // 1. Two accounts, one after the other, on one machine (and one Windows user): never each other's progress, always the same machine settings.

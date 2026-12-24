@@ -47,7 +47,8 @@ export function playCinematic(el, panels, { done = () => {}, labels = {} } = {})
   let index = -1,
     timer = 0,
     finished = false;
-  dots.innerHTML = panels.map(() => "<i></i>").join("");
+  // (a dot a card, where there are more than one: a story of one had a lone dot over its button)
+  dots.innerHTML = panels.length > 1 ? panels.map(() => "<i></i>").join("") : "";
   // The pictures of the cards to come are fetched and decoded while this one is read, and shown as they are: made with its card, a
   // picture came a moment after it, and the card stood there with its backdrop alone (seen on a slow PC, 24 December 2026).
   const pictures = new Map();

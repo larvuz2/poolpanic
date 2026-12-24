@@ -6350,6 +6350,9 @@ try {
   setTimeout(async () => {
     if (reportsOpen() && autoSend()) await sendPending();
     if (mode !== "menu" || document.querySelector("dialog[open]") || testing) return;
+    // A Steam build that was only stopped has nothing to report: Steam's own STOP button, the task manager and a power cut end it in the middle of a
+    // shift, and the next launch said it "had a problem" (24 December 2026). There a report is offered for an error, or when the app saw its page die.
+    if (LOCKED && !globalThis.desktop?.crashed) crashlog.dismissStopped();
     if (wantsLog) showCrash(crashlog.troubled()[0] || crashlog.latest());
     else if (crashlog.pending().length) showCrash(crashlog.pending().slice(-1)[0]);
   }, 1800);
