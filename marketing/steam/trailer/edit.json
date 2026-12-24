@@ -409,7 +409,7 @@
    "beat": 18,
    "beats": 6,
    "job": "t-glow",
-   "rec": 71.2,
+   "rec": 71.6,
    "cam": {
     "hud": true,
     "clear": true,
@@ -621,7 +621,7 @@
       "rel": true,
       "ease": true,
       "a": {
-       "d": 2.6,
+       "d": 2.1,
        "h": 1.0,
        "az": 40,
        "look": 1.0,
@@ -629,7 +629,7 @@
        "side": 0
       },
       "b": {
-       "d": 2.2,
+       "d": 1.8,
        "h": 1.0,
        "az": 40,
        "look": 1.0,
@@ -727,7 +727,7 @@
    "beat": 50,
    "beats": 2,
    "job": "t-poo",
-   "rec": 58.55,
+   "rec": 59.3,
    "cam": {
     "hud": false,
     "clear": false,
@@ -739,55 +739,18 @@
       "rel": false,
       "ease": true,
       "a": {
-       "d": 1.7,
-       "h": 0.12,
-       "az": -90,
-       "look": 0.12,
+       "d": 2.2,
+       "h": 0.3,
+       "az": -60,
+       "look": 0.3,
        "fov": 40,
        "side": 0
       },
       "b": {
-       "d": 1.2,
-       "h": 0.12,
-       "az": -90,
-       "look": 0.12,
-       "fov": 40,
-       "side": 0
-      }
-     }
-    ]
-   }
-  },
-  {
-   "type": "shot",
-   "id": "poo2",
-   "beat": 52,
-   "beats": 1,
-   "job": "t-poo",
-   "rec": 59.75,
-   "cam": {
-    "hud": false,
-    "clear": false,
-    "segs": [
-     {
-      "t0": 0,
-      "t1": 0.4166666666666667,
-      "subject": "poo",
-      "rel": false,
-      "ease": true,
-      "a": {
-       "d": 1.4,
-       "h": 0.2,
-       "az": 100,
-       "look": 0.2,
-       "fov": 40,
-       "side": 0
-      },
-      "b": {
-       "d": 1.4,
-       "h": 0.2,
-       "az": 100,
-       "look": 0.2,
+       "d": 2.0,
+       "h": 0.3,
+       "az": -60,
+       "look": 0.3,
        "fov": 40,
        "side": 0
       }
@@ -798,8 +761,8 @@
   {
    "type": "shot",
    "id": "poo3",
-   "beat": 53,
-   "beats": 1,
+   "beat": 52,
+   "beats": 2,
    "job": "t-poo",
    "rec": 60.55,
    "cam": {
@@ -808,7 +771,7 @@
     "segs": [
      {
       "t0": 0,
-      "t1": 0.4166666666666667,
+      "t1": 0.8333333333333334,
       "subject": "pt:0,0",
       "rel": false,
       "ease": true,
@@ -1579,13 +1542,13 @@
   },
   {
    "shot": "poo",
-   "at": 0.3,
+   "at": 0.1,
    "file": "plop-2",
    "gain": -5
   },
   {
-   "shot": "poo2",
-   "at": 0.05,
+   "shot": "poo",
+   "at": 0.5,
    "file": "ooh-1",
    "gain": -6
   },

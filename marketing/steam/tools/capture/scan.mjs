@@ -39,7 +39,7 @@ export const KINDS = {
 const arg = (n, d) => (process.argv.includes("--" + n) ? process.argv[process.argv.indexOf("--" + n) + 1] : d);
 export function scanOne(pool, seed, levelId = "hard", force = null, man = null, clear = 0) {
   const r = playShift({ pool, levelId, seed, force, man, clear });
-  const ev = r.events.filter(([, e]) => !e.n || e.type === "splash");
+  const ev = r.events.filter(([, e]) => !e.n || e.type === "splash" || e.type === "select");
   const out = [];
   for (const [tick, e] of ev)
     for (const [name, k] of Object.entries(KINDS))
