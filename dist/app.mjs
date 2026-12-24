@@ -1,3 +1,4 @@
+import { LOCKED, supportLine } from "./channel.mjs"; // (first: a Steam build's address is scrubbed before any other module reads it)
 import { loadProp, CARRY_PROPS } from "./scene/prop-models.mjs";
 import { loadLeakModels, leakDoorTransit } from "./scene/leak-view.mjs";
 import { screenMovement } from "./spatial.mjs";
@@ -227,7 +228,7 @@ const gfxQuality = testing ? "auto" : readQuality(crashStorage);
 const lookNoAA = (() => {
   try {
     const saved = JSON.parse(crashStorage?.getItem("pool-panic.settings.v1") || "{}") || {};
-    return !testing && antialiasOff(crashStorage, devOn(saved, params));
+    return !testing && !LOCKED && antialiasOff(crashStorage, devOn(saved, params));
   } catch {
     return false;
   }
@@ -257,7 +258,10 @@ if (tuning.has("nosound")) {
 }
 // Playtest mode (playtest.mjs): `?playtest` switches it on for this device (and the device remembers), `?playtest=off` switches it off.
 // A playtest keeps a longer diary, sends it to the developer while the game runs, and has a button for flagging a problem.
-const playtestWord = playtestChoice(location.search, readPlaytest(crashStorage));
+// (A Steam build has none, whatever this device stored before: channel.mjs.)
+const playtestWord = LOCKED
+  ? { on: false, said: false }
+  : playtestChoice(location.search, readPlaytest(crashStorage));
 if (playtestWord.said) savePlaytest(crashStorage, playtestWord.on);
 const playtest = playtestWord.on;
 const crashlog = installCrashLog({ build: BUILD, storage: crashStorage, motion: reducedMotion.matches });
@@ -1187,6 +1191,12 @@ function showCrash(session, { live = false } = {}) {
   $("crash-detail").textContent = crashlog.preview(session, { latest: live });
   $("crash-copy").textContent = "Copy report";
   $("crash-issue").textContent = "Report on GitHub ↗";
+  // A Steam build offers no link to GitHub and sends nothing: the report is copied and support is reached from Steam (channel.mjs).
+  $("crash-issue").hidden = LOCKED;
+  if (LOCKED)
+    $("crash-note").textContent =
+      "A report lists this device, the error and the last things that happened in the game: no name, no account, nothing about you. Nothing is sent by the game. Copy it and include it when you ask for help. " +
+      supportLine();
   for (const id of ["crash-send", "crash-auto-row", "crash-device"]) $(id).hidden = !sendable;
   $("crash-device-code").textContent = reportPrefs.device;
   $("crash-auto").checked = reportPrefs.auto !== false;
@@ -1238,7 +1248,7 @@ async function shareCrash(how) {
     crashlog.report(crashOn, { device: reportsOpen() ? reportPrefs.device : "" }),
   );
   crashlog.mark(crashOn.id, "reported");
-  if (how === "issue") {
+  if (how === "issue" && !LOCKED) {
     // The link carries a shortened report; the whole one is on the clipboard for the issue's text box.
     window.open(crashlog.issue(crashOn).url, "_blank", "noopener");
     $("crash-issue").textContent = copied ? "Opened · full report copied ✓" : "Opened ↗";
@@ -2293,11 +2303,26 @@ function applySettings(s = settings) {
   }
   motionChoice = s.motion;
   frameCap = s.cap60 === false ? 0 : 60;
-  if ($("set-look")) $("set-look").hidden = !devMode();
+  if ($("set-look")) $("set-look").hidden = !devMode() || LOCKED;
+  // (the Developer section is for the creator's builds: a Steam build has no switch, and the reviewers' variant has dev mode on for good)
+  if ($("set-developer")) $("set-developer").hidden = LOCKED;
+  syncSteamLine();
   devUi?.sync();
   document.body.classList.toggle("calm", reducedMotion.matches);
   // (dev mode switched in Settings: the menu's FREE PLAY count follows at once)
   if (mode === "menu") weekUi?.menu();
+}
+// The Steam line in Settings (desktop only): whether this build is talking to Steam, so a build can be checked in ten seconds.
+function syncSteamLine() {
+  const line = $("set-steam");
+  if (!line) return;
+  const steam = isDesktop() ? globalThis.desktop?.steam : null;
+  line.hidden = !steam;
+  if (!steam) return;
+  line.textContent = steam.available
+    ? "Steam: connected as " + (steam.name || "your account")
+    : "Steam: not connected";
+  line.title = steam.available ? "" : String(steam.reason || "");
 }
 // Dev mode (dev.mjs): every pool and difficulty open in FREE PLAY; the address's ?dev=1 or ?dev=0 wins over the setting.
 function devMode() {
@@ -5401,7 +5426,7 @@ function bind() {
   });
   document.addEventListener("keydown", (e) => {
     // F9: the Look tuner, in dev mode (look-tuner.mjs)
-    if (e.key === "F9" && devMode() && lookTuner) {
+    if (e.key === "F9" && devMode() && !LOCKED && lookTuner) {
       e.preventDefault();
       return lookTuner.toggle();
     }
@@ -5553,8 +5578,8 @@ try {
       crashlog.crumb("look", on ? "the shift frozen to look" : "the shift goes on");
     },
   });
-  world.lookSource = (id) => (devMode() && !testing ? lookTuner.values(id) : LOOK_DEFAULTS);
-  if (devMode() && !testing) lookTuner.reopen();
+  world.lookSource = (id) => (devMode() && !LOCKED && !testing ? lookTuner.values(id) : LOOK_DEFAULTS);
+  if (devMode() && !LOCKED && !testing) lookTuner.reopen();
   $("set-look").onclick = () => {
     document.querySelectorAll("dialog[open]").forEach((d) => d.close());
     if (mode === "paused") resume();

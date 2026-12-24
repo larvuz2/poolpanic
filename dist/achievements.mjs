@@ -72,7 +72,7 @@ export const ACHIEVEMENTS = [
     id: "LOCAL_KNOWLEDGE",
     icon: "🦈",
     name: "Local knowledge",
-    text: "Solve a trouble only some pools have: a shark, a leak, a massage, a snow monkey, a selfie.",
+    text: "Solve a trouble only some pools have, such as a shark or a leak.",
   },
 ];
 

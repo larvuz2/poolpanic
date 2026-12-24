@@ -336,7 +336,7 @@
             ><span>Invert Y</span><input type="checkbox" id="set-invert" /><i aria-hidden="true"></i
           ></label>
         </div>
-        <div class="set-group">
+        <div class="set-group" id="set-developer">
           <h3>Developer</h3>
           <label class="set-check"
             ><span>Dev mode <small>(every pool and difficulty open in FREE PLAY)</small></span
@@ -346,6 +346,7 @@
             Look tuner <small>(F9: live sliders for the light, materials and colour, per venue)</small>
           </button>
         </div>
+        <p id="set-steam" style="margin: 8px 0 0; font-size: 12px; opacity: 0.65" hidden></p>
         <button id="settings-done" class="primary">Done ▶</button>
       </dialog>
       <!-- Credits (20 October 2026): who made it, with what, and the making of it in numbers (counted on that date). -->
@@ -632,7 +633,7 @@
         <p id="crash-summary"></p>
         <pre id="crash-detail" class="crash-detail" tabindex="0"></pre>
         <p id="crash-sent" class="crash-sent" hidden></p>
-        <p class="crash-note">
+        <p class="crash-note" id="crash-note">
           A report lists this device, the error and the last things that happened in the game: no name, no
           account, nothing about you. It is sent only when you tap Send (or every time, if you leave the box
           ticked). You can also copy it, or open it as a GitHub issue.

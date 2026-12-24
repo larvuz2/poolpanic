@@ -5,10 +5,17 @@
 //
 // DEV_DEFAULT is what a player who never touched the switch gets. It is on while the creator tests the venues: turn it off
 // before the Steam release (desktop/steam/checklist.md says so).
-export const DEV_DEFAULT = true;
+//
+// Since 24 December 2026 the build's channel decides first (channel.mjs): the Steam release has no dev mode at all, whatever a save file or an
+// address says, and the reviewers' variant has it always on, so `DEV_DEFAULT` stays `true` for the tester builds and the web exactly as before.
+import { RELEASE, REVIEW } from "./channel.mjs";
+
+export const DEV_DEFAULT = !RELEASE;
 
 // The switch as it stands: the address's word first, then the saved setting, then the default.
 export function devOn(settings = {}, params = null) {
+  if (RELEASE) return false;
+  if (REVIEW) return true;
   const word = params?.get?.("dev");
   if (word === "1" || word === "") return true;
   if (word === "0") return false;

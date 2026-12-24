@@ -56,7 +56,7 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   const tick = s.tick;
   s.tick = (dt) => {
     const r = tick.call(s, dt);
-    for (const e of s.events) if (!isNoisy(e)) events.push([rec.ticks, JSON.parse(JSON.stringify(e))]);
+    for (const e of s.events) events.push([rec.ticks, { ...JSON.parse(JSON.stringify(e)), ...(isNoisy(e) && { n: 1 }) }]);
     return r;
   };
   // (the bot presses E through the interaction it found: logged as the E key, which is what the page replays)

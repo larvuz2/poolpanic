@@ -9,7 +9,7 @@ and the desktop app already have, and what is still to build. Sizes and rules be
 | Stage | What it is | State |
 | --- | --- | --- |
 | **1. The game** | Systems, mechanics, characters, incidents, the loop that makes people play "one more shift" | **Now.** This is where the time goes: it has to work perfectly before anything is polished |
-| **2. Steam readiness** | The desktop app, Steam calls, achievements, cloud saves, controller support, settings, a build pipeline | Started: the app, the bridge, 15 achievements, cloud-ready saves, SteamPipe scripts, bundled fonts. Left: controller, key rebinding, Deck |
+| **2. Steam readiness** | The desktop app, Steam calls, achievements, cloud saves, controller support, settings, a build pipeline | Started: the app, the bridge, 20 achievements, cloud-ready saves, SteamPipe scripts, bundled fonts. Left: controller, key rebinding, Deck |
 | **3. Look** | Lighting, textures, the art pass ("pimping out") | Last, on purpose: nothing here should change how it plays |
 | **4. Launch** | Store page, wishlists, demo, review, release | The store page can start long before stage 3 |
 
@@ -65,7 +65,7 @@ Roughly in the order that costs a player the most if it is missing:
 | **Controller support** (and the Steam Deck) | Many players use a pad; "Deck Verified" needs it, text readable at 1280 x 800, and a Steam Input layout | Not started: keyboard and touch only. Steam Input can map a pad to the keys meanwhile |
 | A **settings screen**: volume (music and effects apart), graphics (shadows, antialiasing, resolution scale), full screen, key rebinding | Every PC player looks for one | In since 20 October 2026: master, music and effects volumes, brightness, film grain, graphics quality, reduce motion, full screen, Coach Cam mouse. Left: **key rebinding** |
 | **Quit** in the main menu, and the pause menu | A window needs one | In both (QUIT shows in the desktop app only) |
-| More **achievements**, and a list of them in the game | They keep people playing; 15 is the start | 15 are in |
+| More **achievements**, and a list of them in the game | They keep people playing | 20 are in |
 | **Saves** that cannot be lost | Players are furious about lost progress | Saved to a file, backed up (`progress.previous.json`); Auto-Cloud settings are in `desktop/README.md` |
 | Accessibility: colour-blind safe tags, text size, reduced motion | Valve and players ask; reduced motion is in | Partly |
 | **Localisation** | The first translations (French, German, Spanish, Portuguese, Chinese, Russian) buy a lot of sales | Not started; all text is in a few modules |
