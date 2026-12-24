@@ -1,0 +1,41 @@
+<!doctype html><meta charset=utf-8>
+<style>
+@font-face{font-family:B;font-weight:900;src:url(/dist/assets/fonts/barlow-condensed-900.woff2)}
+@font-face{font-family:B;font-weight:700;src:url(/dist/assets/fonts/barlow-condensed-700.woff2)}
+:root{--yellow:#fdd106;--navy:#022763;--cyan:#19b1f8;--red:#c62828;--teal:#15717b;--cream:#fff4cf;--deep:#092b38}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0d5560;font-family:B,sans-serif}
+.wall{position:absolute;inset:0;background:
+ radial-gradient(ellipse at 50% 45%,rgba(255,255,255,.18),rgba(0,0,0,.55) 95%),
+ linear-gradient(rgba(255,255,255,.55) 3px,transparent 3px) 0 0/120px 120px,
+ linear-gradient(90deg,rgba(255,255,255,.55) 3px,transparent 3px) 0 0/120px 120px,
+ linear-gradient(135deg,#1c8a92,#0e6670)}
+.sign{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:1180px;padding:56px 90px 48px;border-radius:44px;background:linear-gradient(180deg,#fff 0,#f1f5f4 55%,#dfe8e7);
+ border:18px solid var(--navy);box-shadow:0 0 0 6px #fff,0 40px 70px rgba(0,0,0,.55),inset 0 0 0 8px rgba(255,255,255,.9),inset 0 -30px 40px rgba(2,39,99,.08);text-align:center;color:var(--navy);display:flex;align-items:center;justify-content:center;gap:50px;white-space:nowrap}
+.sign::before,.sign::after{content:"";position:absolute;top:20px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9ab 60%,#567);box-shadow:inset 0 0 0 3px rgba(0,0,0,.2)}
+.sign::before{left:24px}.sign::after{right:24px}
+.gloss{position:absolute;inset:0;border-radius:26px;background:linear-gradient(115deg,rgba(255,255,255,.65) 0,rgba(255,255,255,0) 28%);pointer-events:none}
+.num{flex:none;width:210px;height:210px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;font-size:170px;line-height:210px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.18),0 6px 0 rgba(0,0,0,.15)}
+.t{font-weight:900;font-size:230px;line-height:.92;letter-spacing:.01em;text-transform:uppercase}
+.t small{display:block;font-size:84px;font-weight:700;letter-spacing:.18em;color:var(--red);margin-bottom:6px}
+.y .sign{background:linear-gradient(180deg,#ffe45a,var(--yellow) 60%,#e8bb00)}
+.t2 .sign{background:linear-gradient(180deg,#fff,#e6f6f8 60%,#cfeaee)}
+.big .t{font-size:150px}
+.sign{animation:slam .62s cubic-bezier(.2,1.5,.4,1) both,out .12s ease-in var(--out) both}
+@keyframes slam{0%{transform:translate(-50%,-50%) scale(1.5) rotate(-4deg);opacity:0}25%{opacity:1}100%{transform:translate(-50%,-50%) scale(1) rotate(0)}}
+@keyframes out{to{transform:translate(-50%,-50%) scale(.96);opacity:.0}}
+.wall{animation:none}
+</style>
+<div class=wall></div><div class=sign id=s><div class=gloss></div></div>
+<script>
+const q=new URLSearchParams(location.search);
+const kind=q.get("kind")||"rule",num=q.get("num"),text=q.get("text"),small=q.get("small"),dur=+q.get("dur")||0.83;
+document.body.className=(q.get("style")||"");
+const s=document.getElementById("s");
+s.style.setProperty("--out",(dur-0.1)+"s");
+let h="";
+if(num)h+=`<div class=num>${num}</div>`;
+h+=`<div class=t>${small?`<small>${small}</small>`:""}${text}</div>`;
+s.insertAdjacentHTML("beforeend",h);
+window.seek=ms=>{document.getAnimations().forEach(a=>{a.pause();a.currentTime=ms});};
+document.fonts.ready.then(()=>{window.ready=true});
+</script>

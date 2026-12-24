@@ -1,0 +1,23 @@
+{
+  "name": "No Running! gameplay trailer",
+  "bpm": 144,
+  "fps": 60,
+  "size": [1920, 1080],
+  "musicStartBeat": 10,
+  "totalBeats": 132,
+  "cards": [
+    { "id": "rules", "text": "POOL RULES", "beats": 2, "style": "y" },
+    { "id": "r1", "num": "1", "text": "NO RUNNING", "beats": 2 },
+    { "id": "r2", "num": "2", "text": "NO DIVING", "beats": 2 },
+    { "id": "r3", "num": "3", "text": "NO DOGS", "beats": 2 },
+    { "id": "r4", "num": "4", "text": "NO FISHING", "beats": 2 },
+    { "id": "r5", "num": "5", "text": "KEEP IT CLEAN", "beats": 2 },
+    { "id": "r6", "num": "6", "text": "BE POLITE TO STAFF", "beats": 2, "style": "big" },
+    { "id": "r7", "num": "7", "text": "NO SHARKS", "beats": 2 },
+    { "id": "pools", "num": "15", "text": "POOLS", "beats": 2, "style": "t2" },
+    { "id": "guard", "num": "1", "text": "LIFEGUARD", "beats": 2, "style": "t2" },
+    { "id": "date", "text": "…AND A DATE ON SUNDAY", "beats": 4, "style": "y big" }
+  ],
+  "shots": {},
+  "timeline": []
+}

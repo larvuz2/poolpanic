@@ -14,6 +14,7 @@ def render(svg, png, w):
 
 subprocess.check_call([sys.executable, os.path.join(HERE, "build_logo.py")])
 render(f"{BRAND}/logo-no-running.svg", f"{BRAND}/logo-master.png", 4096)
+render(f"{BRAND}/logo-tight.svg", f"{BRAND}/logo-tight.png", 4096)
 render(f"{BRAND}/logo-no-running-b.svg", f"{BRAND}/logo-no-running-b.png", 4096)
 master = Image.open(f"{BRAND}/logo-master.png")
 master.resize((1280, round(1280 * master.height / master.width)), Image.LANCZOS).save(f"{BRAND}/logo.webp", quality=88, method=6)

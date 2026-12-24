@@ -196,15 +196,19 @@ def runner(S, R):
     parts.append(limb([(46, 58), (33, 74), (20, 67)], 10.5))  # back leg
     parts.append(f'<path d="M{P(56,83)[0]},{P(56,83)[1]} L{P(68,85)[0]},{P(68,85)[1]}" stroke="{NAVY}" stroke-width="7" stroke-linecap="round"/>')
     # head, cap and moustache
-    hx, hy = P(56, 25)
-    parts.append(f'<circle cx="{hx}" cy="{hy}" r="10.2" fill="{NAVY}"/>')
-    parts.append(  # cap crown + brim
-        f'<path d="M{P(44.5,24)[0]},{P(44.5,24)[1]} C{P(44,10)[0]},{P(44,10)[1]} {P(66,8)[0]},{P(66,8)[1]} {P(67,23)[0]},{P(67,23)[1]} Z" fill="{NAVY}"/>'
-        f'<path d="M{P(60,21)[0]},{P(60,21)[1]} L{P(79,24)[0]},{P(79,24)[1]} Q{P(80,27.5)[0]},{P(80,27.5)[1]} {P(76,27.5)[0]},{P(76,27.5)[1]} L{P(60,26)[0]},{P(60,26)[1]} Z" fill="{NAVY}"/>'
-        f'<path d="M{P(46,23.2)[0]},{P(46,23.2)[1]} L{P(67,24.2)[0]},{P(67,24.2)[1]}" stroke="{WHITE}" stroke-width="1.6" opacity="0.9"/>'
+    hx, hy = P(55, 26)
+    parts.append(f'<circle cx="{hx}" cy="{hy}" r="10.6" fill="{NAVY}"/>')
+    parts.append(  # chin
+        f'<ellipse cx="{P(59,35.5)[0]}" cy="{P(59,35.5)[1]}" rx="5.4" ry="4" fill="{NAVY}"/>'
     )
-    parts.append(  # moustache: a bar that sticks out past the face, ends curled down
-        f'<path d="M{P(55,31.5)[0]},{P(55,31.5)[1]} Q{P(64,27)[0]},{P(64,27)[1]} {P(76,31)[0]},{P(76,31)[1]} Q{P(78,35.5)[0]},{P(78,35.5)[1]} {P(73,36)[0]},{P(73,36)[1]} Q{P(65,32.8)[0]},{P(65,32.8)[1]} {P(55,36.5)[0]},{P(55,36.5)[1]} Z" fill="{NAVY}"/>'
+    parts.append(  # cap crown + a short peak
+        f'<path d="M{P(43.5,24)[0]},{P(43.5,24)[1]} C{P(43,9)[0]},{P(43,9)[1]} {P(66,8)[0]},{P(66,8)[1]} {P(66.5,23)[0]},{P(66.5,23)[1]} Z" fill="{NAVY}"/>'
+        f'<path d="M{P(59,21)[0]},{P(59,21)[1]} L{P(73,23.5)[0]},{P(73,23.5)[1]} Q{P(74.5,26)[0]},{P(74.5,26)[1]} {P(71,26.5)[0]},{P(71,26.5)[1]} L{P(59,25.5)[0]},{P(59,25.5)[1]} Z" fill="{NAVY}"/>'
+        f'<path d="M{P(45,23.2)[0]},{P(45,23.2)[1]} L{P(66,24)[0]},{P(66,24)[1]}" stroke="{WHITE}" stroke-width="1.6" opacity="0.9"/>'
+    )
+    parts.append(  # round nose, then a small moustache that hugs the face and droops
+        f'<circle cx="{P(66.5,29.5)[0]}" cy="{P(66.5,29.5)[1]}" r="4.2" fill="{NAVY}"/>'
+        f'<path d="M{P(58,32.5)[0]},{P(58,32.5)[1]} Q{P(65,31)[0]},{P(65,31)[1]} {P(68.5,33.5)[0]},{P(68.5,33.5)[1]} Q{P(69.5,37.5)[0]},{P(69.5,37.5)[1]} {P(66,38.5)[0]},{P(66,38.5)[1]} Q{P(64.5,35)[0]},{P(64.5,35)[1]} {P(58,36.5)[0]},{P(58,36.5)[1]} Z" fill="{NAVY}"/>'
     )
     return f'<g transform="scale({k:.4f})">' + "".join(parts) + "</g>"
 
@@ -263,12 +267,12 @@ def splash(S, ox, oy, direction, seed, scale=1.0, flip=1):
     -> (keyline svg, body svg)"""
     rnd = random.Random(seed)
     drops = []
-    fan = [(-72, 0.66, 0.27), (-40, 0.95, 0.25), (-8, 1.15, 0.24), (24, 0.98, 0.25), (56, 0.7, 0.27)]
+    fan = [(-60, 0.55, 0.22), (-22, 1.1, 0.2), (14, 0.92, 0.22), (46, 0.6, 0.21)]
     for da, ls, rs in fan:
         a = direction + da * flip + rnd.uniform(-4, 4)
-        L = 265 * ls * scale * rnd.uniform(0.94, 1.06)
+        L = 270 * ls * scale * rnd.uniform(0.85, 1.15)
         drops.append((ox, oy, a, L, L * rs, da / 70 * 0.42 * flip))
-    for i in range(6):  # loose drops further out
+    for i in range(4):  # loose drops further out
         a = direction + rnd.uniform(-80, 80)
         dist = rnd.uniform(250, 380) * scale
         r = rnd.uniform(14, 26) * scale
@@ -288,11 +292,19 @@ def splash(S, ox, oy, direction, seed, scale=1.0, flip=1):
             f'<path d="M{-r*1.05:.1f},{-r*0.3:.1f} Q{-r*0.4:.1f},{-r*0.8:.1f} {r*0.55:.1f},{-r*0.5:.1f} Q{-r*0.3:.1f},{-r*0.44:.1f} {-r*1.05:.1f},{-r*0.3:.1f} Z" fill="{WHITE}" opacity="0.95"/>'
             f'<circle cx="{r*0.1:.1f}" cy="{r*0.45:.1f}" r="{max(2.2, r*0.12):.1f}" fill="{WHITE}" opacity="0.9"/></g>'
         )
+    # two thin arcs flung out beside the crown
+    for da, rad, sw in ((-40, 300, 6), (30, 285, 5)):
+        a0, a1 = math.radians(direction + da * flip - 9), math.radians(direction + da * flip + 9)
+        r_ = rad * scale
+        x0, y0, x1, y1 = ox + r_ * math.cos(a0), oy + r_ * math.sin(a0), ox + r_ * math.cos(a1), oy + r_ * math.sin(a1)
+        d = f"M{x0:.1f},{y0:.1f} A{r_:.1f},{r_:.1f} 0 0 1 {x1:.1f},{y1:.1f}"
+        key += f'<path d="{d}" fill="none" stroke="{WHITE}" stroke-width="{sw+14}" stroke-linecap="round"/>'
+        gl += f'<path d="{d}" fill="none" stroke="{CYAN}" stroke-width="{sw}" stroke-linecap="round"/>'
     return key, body + gl
 
 
 # ---------------------------------------------------------------- the logo
-def build(version="A"):
+def build(version="A", splashes=True):
     S = Svg()
     S.defs.append(
         f'<linearGradient id="cy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{CYAN_LT}"/><stop offset="0.45" stop-color="{CYAN}"/>'
@@ -347,6 +359,11 @@ def build(version="A"):
         keys.append(k)
         bodies.append(b)
 
+    # navy filler so the gap between the N's legs joins the second line cleanly (under the N's own face)
+    nn = ng[0]
+    fx, fw = n_cx, nn["bw"] * 0.40
+    fill_top = no_y
+    bodies.append(f'<rect x="{fx-fw:.1f}" y="{fill_top:.1f}" width="{2*fw:.1f}" height="{capN/2+capR*0.35:.1f}" fill="{NAVY}"/>')
     for kind, g, cx, cy, rot, arg in no_pieces:
         if kind == "sign":
             add(g, cx, cy, rot, 1.0, sign_face(arg))
@@ -378,6 +395,8 @@ def build(version="A"):
     splash_keys = sk1 + sk2 + sk3 + sk4
     splash_body = sb1 + sb2 + sb3 + sb4
 
+    if not splashes:
+        splash_keys = splash_body = ""
     inner = "".join(
         [
             f"<g>{splash_keys}</g>",
@@ -410,8 +429,8 @@ def tighten(path, pad=6):
     open(path, "w").write(svg)
 
 
-def write(version, name):
-    S, inner = build(version)
+def write(version, name, splashes=True):
+    S, inner = build(version, splashes)
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-1300 -1000 2600 2000" width="2600" height="2000">\n'
         f"<title>No Running!</title>\n<defs>{''.join(S.defs)}</defs>\n"
@@ -427,3 +446,4 @@ def write(version, name):
 if __name__ == "__main__":
     write("A", "logo-no-running.svg")
     write("B", "logo-no-running-b.svg")
+    write("A", "logo-tight.svg", False)

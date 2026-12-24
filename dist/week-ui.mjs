@@ -176,7 +176,10 @@ export function installWeek({
       `<span class="ts-label">FREE PLAY</span><small>` +
       (dev()
         ? `${LADDER.length + 1} pools · dev`
-        : `${Math.max(1, new Set([...save.seen, "club"]).size)} pools`) +
+        : (() => {
+            const n = Math.max(1, new Set([...save.seen, "club"]).size);
+            return `${n} pool${n === 1 ? "" : "s"}`;
+          })()) +
       `</small>`;
   }
   function hideMenu() {
