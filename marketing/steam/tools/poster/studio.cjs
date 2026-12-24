@@ -25,6 +25,9 @@ const only = process.argv.slice(3);
   p.on("console", (m) => (m.type() === "log" && m.text().startsWith("SHOT")) && console.log(m.text()));
   for (const [url, file] of Object.entries(job.routes || {}))
     await p.route("**" + url, (r) => r.fulfill({ path: file, contentType: "model/gltf-binary" }));
+  // pictures of the game swapped for other files (the hero blanks the venue's sign atlas): { url-part: [file, content type] }
+  for (const [url, [file, type]] of Object.entries(job.swap || {}))
+    await p.route("**" + url, (r) => r.fulfill({ path: path.resolve(path.dirname(process.argv[2]), file), contentType: type }));
   await p.goto((process.env.POOL_URL || "http://localhost:8231") + "/?debug&dev=1&nocine" + (job.query || ""));
   await p.waitForFunction(() => document.getElementById("loading")?.hidden, null, { timeout: 900000 });
   await p.mouse.click(W / 2, H / 2);
