@@ -232,4 +232,4 @@ jobs:
           & steamcmd/steamcmd.exe +login $env:STEAM_BUILD_USER +run_app_build "$PWD/kit/upload/app_build.vdf" +quit
           if ($LASTEXITCODE -ne 0) { throw "steamcmd failed ($LASTEXITCODE)" }
 # First run on a real Windows machine: 24 December 2026.
-# Last asked for: 2026-12-24 06:05 UTC (read-only folder: set on the folder, hand down with reset)
+# Last asked for: 2026-12-24 06:08 UTC (spaces test: the app writes nothing into its own folder (no locking))
