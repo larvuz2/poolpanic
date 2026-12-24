@@ -1,5 +1,5 @@
 // Scans many seeds of many pools cheaply in Node (about 0.7 s a shift) and ranks the moments worth rendering.
-//   node scan.mjs --pools club,cruise --seeds 1-40 [--level hard] [--force "leak@20"] [--out scan.json] [--top 5]
+//   node scan.mjs --pools club,cruise --seeds 1-40 [--level hard] [--force "leak@20"] [--man carl] [--out scan.json] [--top 5]
 // A moment is an event (by `KINDS`: what it is called, a weight, and an optional test) at a tick of a recorded shift; the ranking
 // is by weight, then by how much else is happening in the 3 s round it (incidents, saves, splashes: "busy"), then by how
 // early it is (a clip wants room before it). Each result names the run to film: `node bot-run.mjs --pool P --seed S [--force …]`.
@@ -31,8 +31,8 @@ export const KINDS = {
   fish: { w: 6, test: (e) => e.type === "chaos" && e.kind === "fish" },
 };
 const arg = (n, d) => (process.argv.includes("--" + n) ? process.argv[process.argv.indexOf("--" + n) + 1] : d);
-export function scanOne(pool, seed, levelId = "hard", force = null) {
-  const r = playShift({ pool, levelId, seed, force });
+export function scanOne(pool, seed, levelId = "hard", force = null, man = null) {
+  const r = playShift({ pool, levelId, seed, force, man });
   const ev = r.events.filter(([, e]) => !e.n || e.type === "splash");
   const out = [];
   for (const [tick, e] of ev)
@@ -48,7 +48,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
   const [a, b] = arg("seeds", "1-20").split("-").map(Number);
   const force = arg("force", null);
   const all = [];
-  for (const pool of pools) for (let seed = a; seed <= (b || a); seed++) all.push(...scanOne(pool, seed, arg("level", "hard"), force));
+  for (const pool of pools) for (let seed = a; seed <= (b || a); seed++) all.push(...scanOne(pool, seed, arg("level", "hard"), force, arg("man", null)));
   all.sort((x, y) => y.w - x.w || y.busy - x.busy || x.t - y.t);
   writeFileSync(arg("out", "scan.json"), JSON.stringify(all));
   const top = Number(arg("top", 4)),

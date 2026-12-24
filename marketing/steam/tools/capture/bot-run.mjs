@@ -1,7 +1,7 @@
 // Plays one free-play shift in Node with the coach bot (check-bot.mjs) and records it the way the game's own recorder does,
 // so the page can play the very same shift again (film.cjs). Also keeps every event of the shift with its tick.
 //
-//   node bot-run.mjs --pool club --level hard --seed 7 [--out run.json] [--stop SECONDS]   (also: import { playShift })
+//   node bot-run.mjs --pool club --level hard --seed 7 [--force kind@seconds,…] [--man carl|leopard] [--out run.json] [--stop SECONDS]   (also: import { playShift })
 //
 // The record is { v, level, seed, week:{config, perks}, ticks, vecs, inputs, checks } (dist/replay.mjs) plus:
 //   meta     {pool, levelId, seed, known}  how to start the same shift in the page
@@ -32,8 +32,10 @@ export function makeShift(pool, levelId, seed, known = []) {
   return shift;
 }
 
-export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {}, force = null }) {
+export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {}, force = null, man = null }) {
   const shift = makeShift(pool, levelId, seed, known);
+  // (man: "carl" or "leopard": which cannonball man comes; the page is given ?cannonball= the same, as the DEV tools do)
+  if (man) shift.config = { ...shift.config, cannonball: man };
   const s = new PoolSimulation(shift.tier, seed, {
     config: shift.config,
     booking: shift.booking,
@@ -43,7 +45,7 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   // (the bot made its own simulation: use that one, built exactly as the page builds it)
   bot.s = s;
   bot.helper = false;
-  const meta = { pool, levelId, seed, known };
+  const meta = { pool, levelId, seed, known, ...(man && { man }) };
   const rec = new Recorder(s, {
     level: shift.tier,
     seed,
@@ -114,7 +116,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     seed = Number(arg("seed", 1)),
     out = arg("out", `run-${pool}-${levelId}-${seed}.json`);
   const t0 = Date.now();
-  const r = playShift({ pool, levelId, seed, force: arg("force", null), stop: Number(arg("stop", Infinity)) });
+  const r = playShift({ pool, levelId, seed, force: arg("force", null), man: arg("man", null), stop: Number(arg("stop", Infinity)) });
   writeFileSync(out, JSON.stringify({ ...r.record, events: r.events }));
   console.log(
     `${out}: ${pool}/${levelId} seed ${seed}: ${r.record.ticks} ticks (${(r.record.ticks / 60).toFixed(1)} s), ${r.record.inputs.length} inputs, ${r.events.length} events, score ${Math.round(r.sim.score)}, ${((Date.now() - t0) / 1000).toFixed(1)} s to play`,

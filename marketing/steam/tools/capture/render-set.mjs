@@ -34,9 +34,9 @@ const run = (c, args, opts = {}) =>
     p.on("exit", (code) => (code === 0 || code === 3 ? res(code) : rej(new Error(c + " " + args.join(" ") + " exit " + code))));
   });
 function runFile(r) {
-  const key = `${r.pool}-${r.level || D.level}-${r.seed}${r.force ? "-" + r.force.replace(/[^\w@,.]/g, "") : ""}`;
+  const key = `${r.pool}-${r.level || D.level}-${r.seed}${r.force ? "-" + r.force.replace(/[^\w@,.]/g, "") : ""}${r.man ? "-" + r.man : ""}`;
   const f = join(CACHE, "runs", key + ".json");
-  return { key, f, make: async () => existsSync(f) || run("node", [join(HERE, "bot-run.mjs"), "--pool", r.pool, "--level", r.level || D.level, "--seed", String(r.seed), ...(r.force ? ["--force", r.force] : []), "--out", f]) };
+  return { key, f, make: async () => existsSync(f) || run("node", [join(HERE, "bot-run.mjs"), "--pool", r.pool, "--level", r.level || D.level, "--seed", String(r.seed), ...(r.force ? ["--force", r.force] : []), ...(r.man ? ["--man", r.man] : []), "--out", f]) };
 }
 const quality = (r) => (DRAFT ? ["--size", "960x540", "--quality", "medium"] : ["--size", r.size || D.size, "--quality", r.quality || D.quality]);
 async function pool(tasks, n) {

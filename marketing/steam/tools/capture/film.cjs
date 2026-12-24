@@ -77,7 +77,7 @@ const log = (...a) => !quiet && console.error(...a);
         } catch {}
       }, val("quality"));
     const m = run.meta;
-    await p.goto(`http://127.0.0.1:${PORT}/?debug&dev=1&nocine` + (val("query", "")));
+    await p.goto(`http://127.0.0.1:${PORT}/?debug&dev=1&nocine` + (m.man ? "&cannonball=" + m.man : "") + (val("query", "")));
     await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 180000 });
     // START says LOADING while the swimmers and the Community Pool's Harbourside come in behind the menu: a shift started before has the
     // classic stand-ins (balls, the old pool). (The polling is by interval: requestAnimationFrame is held later, not yet.)
