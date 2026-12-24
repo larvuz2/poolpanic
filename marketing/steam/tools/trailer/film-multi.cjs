@@ -295,7 +295,7 @@ const log = (...a) => !quiet && console.error(...a);
       if (val("stills")) {
         // --stills file.json: [{name, t, cam}] (record seconds, ascending t): one still each, with that camera, at the size of --size
         fs.mkdirSync(out, { recursive: true });
-        for (const it of JSON.parse(fs.readFileSync(val("stills"), "utf8"))) {
+        for (const it of JSON.parse(fs.readFileSync(val("stills"), "utf8")).sort((x, y) => x.t - y.t)) {
           await p.evaluate((c) => (window.__camSpec = c), it.cam || null);
           await shoot(it.t, it.t, () => path.join(out, it.name + ".jpg"), 1);
         }

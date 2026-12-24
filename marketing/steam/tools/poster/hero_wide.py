@@ -14,12 +14,12 @@ from PIL import Image  # noqa: E402
 D = M.D
 POSES = {  # id: (x, z, pose)
     # the front plane: the dog at the camera, Karen shouting, the kid with the bucket, the monkey
-    "dog": (-3.0, 2.6, dict(clip="Run", t=0.3, turn=0.15)),
-    "karen": (2.7, 2.0, dict(clip="Complain", t=0.4, turn=-0.5)),
-    "kid": (4.5, 2.5, dict(clip="BucketDump", t=0.5, turn=-0.3)),
-    "monkey": (6.3, 2.9, dict(clip="MonkeyRun", t=0.3, turn=-0.7)),
+    "dog": (-2.6, 3.4, dict(clip="Run", t=0.3, turn=0.15)),
+    "karen": (2.4, 2.6, dict(clip="Complain", t=0.4, turn=-0.5)),
+    "kid": (4.2, 3.3, dict(clip="BucketDump", t=0.5, turn=-0.3)),
+    "monkey": (5.9, 3.6, dict(clip="MonkeyRun", t=0.3, turn=-0.7)),
     # the middle plane: Waters freaking out in the middle, the coaches in trouble round him
-    "waters": (0.1, 1.0, dict(clip="FreakOut", t=0.4, face="panic", turn=0.05)),
+    "waters": (0.0, 1.4, dict(clip="FreakOut", t=0.4, face="panic", turn=0.05)),
     "marco": (-1.9, 0.5, dict(clip="Panic", t=0.1, turn=0.2)),
     "leopard": (-4.7, 0.9, dict(clip="Panic", t=0.6, turn=0.3)),
     "storm": (-6.4, 0.4, dict(clip="Haul", t=0.5, face="struggle", turn=0.4)),
@@ -27,14 +27,14 @@ POSES = {  # id: (x, z, pose)
     "rivers": (-3.3, 0.2, dict(clip="Startle", t=0.35, face="alarm", turn=0.3)),
     "brooks": (7.2, 0.5, dict(clip="Startle", t=0.5, face="alarm", turn=-0.3)),
     # the back plane: guests fleeing, Carl whole in the air
-    "carl": (-2.0, -0.6, dict(clip="Cannonball", t=0.55, y=2.0, turn=0.3)),
-    "woman": (-7.6, -1.0, dict(clip="Panic", t=0.6, turn=0.4)),
-    "tallman": (-5.6, -1.3, dict(clip="Panic", t=0.15, turn=0.3)),
-    "grandpa": (-0.2, -1.6, dict(clip="Panic", t=0.4)),
-    "heavy": (2.0, -1.3, dict(clip="Panic", t=0.2, turn=-0.2)),
-    "tallwoman": (4.1, -1.5, dict(clip="Panic", t=0.9, turn=-0.3)),
-    "boy": (6.3, -1.2, dict(clip="Panic", t=0.7, turn=-0.3)),
-    "granny": (-4.0, -1.6, dict(clip="Sit", t=0.2, chair=True, turn=0.35)),
+    "carl": (-1.9, -0.4, dict(clip="Cannonball", t=0.55, y=1.9, turn=0.3)),
+    "woman": (-7.4, -2.0, dict(clip="Panic", t=0.6, turn=0.4)),
+    "tallman": (-5.4, -2.3, dict(clip="Panic", t=0.15, turn=0.3)),
+    "grandpa": (-0.4, -2.4, dict(clip="Panic", t=0.4)),
+    "heavy": (1.9, -2.2, dict(clip="Panic", t=0.2, turn=-0.2)),
+    "tallwoman": (3.9, -2.5, dict(clip="Panic", t=0.9, turn=-0.3)),
+    "boy": (6.3, -2.0, dict(clip="Panic", t=0.7, turn=-0.3)),
+    "granny": (-3.9, -2.6, dict(clip="Sit", t=0.2, chair=True, turn=0.35)),
 }
 CAMS = {
     "a": {"pos": [0, 1.35, -4.6], "at": [0, 1.55, -11.6], "fov": 32},
@@ -43,6 +43,9 @@ CAMS = {
     "d": {"pos": [0, 2.6, -3.4], "at": [0, 0.95, -11.6], "fov": 32},
     "e": {"pos": [0, 2.2, -2.6], "at": [0, 1.1, -11.6], "fov": 36},
     "f": {"pos": [0, 3.0, -3.0], "at": [0, 0.8, -11.6], "fov": 30},
+    "g": {"pos": [0, 0.75, -3.8], "at": [0, 1.45, -11.6], "fov": 36},
+    "h": {"pos": [0.3, 1.0, -4.4], "at": [0, 1.4, -11.6], "fov": 40},
+    "i": {"pos": [-0.5, 0.6, -3.2], "at": [0.3, 1.6, -11.6], "fov": 34},
 }
 ap = argparse.ArgumentParser()
 ap.add_argument("--size", default="960x310")

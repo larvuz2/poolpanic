@@ -127,7 +127,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     seed = Number(arg("seed", 1)),
     out = arg("out", `run-${pool}-${levelId}-${seed}.json`);
   const t0 = Date.now();
-  const r = playShift({ pool, levelId, seed, force: arg("force", null), man: arg("man", null), stop: Number(arg("stop", Infinity)) });
+  const r = playShift({ pool, levelId, seed, bot: process.env.BOT_PROACTIVE === "0" ? { proactive: false } : {}, force: arg("force", null), man: arg("man", null), stop: Number(arg("stop", Infinity)) });
   writeFileSync(out, JSON.stringify({ ...r.record, events: r.events, trace: r.trace }));
   console.log(
     `${out}: ${pool}/${levelId} seed ${seed}: ${r.record.ticks} ticks (${(r.record.ticks / 60).toFixed(1)} s), ${r.record.inputs.length} inputs, ${r.events.length} events, score ${Math.round(r.sim.score)}, ${((Date.now() - t0) / 1000).toFixed(1)} s to play`,

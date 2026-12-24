@@ -17,10 +17,11 @@
   function one(name) {
     const s = P.sim;
     if (name === "coach") return { x: s.coach.x, z: s.coach.z, y: s.coach.y || 0, angle: s.coach.angle || 0, k: "coach" };
-    if (name.startsWith("person:")) { const p = s.people.find((q) => q.id === Number(name.slice(7))); return p && { x: p.x, z: p.z, y: 0, angle: p.angle || 0, k: name }; }
-    if (name.startsWith("name:")) { const p = s.people.find((q) => q.name === name.slice(5)); return p && { x: p.x, z: p.z, y: 0, angle: p.angle || 0, k: name }; }
+    if (name.startsWith("person:")) { const p = s.people.find((q) => q.id === Number(name.slice(7))); return p && { x: p.x, z: p.z, y: p.h || 0, angle: p.angle || 0, k: name }; }
+    if (name.startsWith("name:")) { const p = s.people.find((q) => q.name === name.slice(5)); return p && { x: p.x, z: p.z, y: p.h || 0, angle: p.angle || 0, k: name }; }
     if (name.startsWith("pt:")) { const [x, z] = name.slice(3).split(",").map(Number); return { x, z, y: 0, angle: 0, k: name }; }
     if (name === "fish" && s.fish && (s.fish.x || s.fish.z)) return { x: s.fish.x, z: s.fish.z, y: 0, angle: Math.atan2(s.fish.vx || 0, s.fish.vz || 0), k: name };
+    if (name === "poo" && s.cleanup && Number.isFinite(s.cleanup.x)) return { x: s.cleanup.x, z: s.cleanup.z, y: 0, angle: 0, k: name };
     if (name === "shark" && s.shark) return { x: s.shark.x, z: s.shark.z, y: 0, angle: s.shark.angle || 0, k: name };
     const v = (s.visitors || []).find((q) => q.kind === name);
     return v && { x: v.x, z: v.z, y: 0, angle: v.angle || 0, k: name };
@@ -43,7 +44,8 @@
         if (!w.cinematic) w.startCinematic(P.sim, { hold: true });
         const u = Math.max(0, Math.min(1, (T - seg.t0) / Math.max(1e-6, seg.t1 - seg.t0)));
         w.cinematic.hold = true;
-        w.cinematic.t = lerp(seg.cine[0], seg.cine[1], u);
+        const tot = w.cinematic.plan.total, cc = seg.cine.map((c) => (c < 0 ? tot + c : c));
+        w.cinematic.t = lerp(cc[0], cc[1], u);
         w.updateCinematic(0);
         return orig();
       }
