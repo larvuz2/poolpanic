@@ -90,7 +90,10 @@ for t in tl:
             emit(im)
     elif t["type"] == "end":  # the closing shot under the logo's own animation (logo-intro.webm, VP9 with alpha)
         ch, off = resolve(t)
-        files, fps = frames_of(ch)
+        if animatic and not os.path.exists(os.path.join(CH, ch + ".mkv")):
+            hp = os.path.join(WORK, "hole.png"); Image.new("RGB", (W, H), (70, 74, 80)).save(hp); files, fps = [hp], 1
+        else:
+            files, fps = frames_of(ch)
         ov = os.path.join(WORK, "logo-frames"); os.makedirs(ov, exist_ok=True)
         if not glob.glob(ov + "/*.png"):
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-c:v", "libvpx-vp9", "-i", os.path.join(ROOT, "marketing/steam/trailer/logo/logo-intro.webm"), "-pix_fmt", "rgba", ov + "/%05d.png"], check=True)

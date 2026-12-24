@@ -507,14 +507,14 @@ void main() {
     // far crest into upright blocks that read as letters, Sharkfin Beach, 24 December 2026)
     float n1 = vnoise(p * 2.7 + vec2(t * 0.35, t * 0.12));
     float n2 = vnoise(p * 6.4 - vec2(t * 0.6, 0.0));
-    float edge0 = 0.22, edge1 = 0.92;
+    float edge0 = 0.22, edge1 = 0.92, k0 = 0.85, k1 = 0.45;
   #else
     float n1 = vnoise(p * vec2(1.7, 2.6) + vec2(t * 0.35, t * 0.12));
     float n2 = vnoise(p * vec2(4.3, 5.9) - vec2(t * 0.6, 0.0));
-    float edge0 = 0.32, edge1 = 0.78;
+    float edge0 = 0.32, edge1 = 0.78, k0 = 0.55, k1 = 0.75;
   #endif
   float lace = 1.0 - smoothstep(0.0, 0.07 + 0.05 * n1, depth);
-  float foamMask = smoothstep(edge0, edge1, vFoam * (0.55 + 0.75 * n1) + n2 * 0.18) + lace * smoothstep(0.35, 0.7, n2 + 0.25);
+  float foamMask = smoothstep(edge0, edge1, vFoam * (k0 + k1 * n1) + n2 * 0.18) + lace * smoothstep(0.35, 0.7, n2 + 0.25);
   foamMask = clamp(foamMask, 0.0, 1.0);
   color = mix(color, vec3(0.97, 1.0, 0.99), foamMask * 0.9 * clean);
   color += vec3(0.3, 0.85, 1.0) * uGlow * 0.15 * deep;
@@ -526,7 +526,7 @@ void main() {
     // Curl the whitecap over the face of each swell with the same noise as the wash.
     // (a swell's whitecap: broken by the fine noise along its edge, the coarse one only thinning it, never cutting it into blocks)
     float cap = smoothstep(0.1, 0.55, vWorld.y + 0.25 + 0.3 * (n2 - 0.5));
-    color = mix(color, vec3(0.91, 1.0, 0.99), cap * mix(0.5, 1.0, smoothstep(0.1, 0.8, n1)) * clean);
+    color = mix(color, vec3(0.91, 1.0, 0.99), cap * mix(0.75, 1.0, smoothstep(0.1, 0.8, n1)) * clean);
     float wash = 1.0 - smoothstep(0.015, 0.24, depth);
     color = mix(color, vec3(0.94, 1.0, 0.98), 0.8 * wash * smoothstep(0.25, 0.66, n1 + n2 * 0.5));
     color = mix(color, vec3(0.73, 0.88, 0.94), smoothstep(38.0, 112.0, length(p)));
