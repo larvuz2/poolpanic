@@ -2787,10 +2787,21 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   points), crosser by the second (−1 happiness a second; one who runs out storms off); no new cramp starts once the water is under 60%
   (`startCramp`, rescue.mjs). The fix still has to be made for the water to
   come back (then it pays +40). The shift goes on meanwhile: guests keep arriving.
-- **The camera** (`followBelow` in `dist/scene.mjs`): a platformer's, close behind the coach and above him, looking down the way the
-  deck's camera looks (screen up is +x, so the controls mean the same), easing after him, its height following the floor more slowly
-  than his jumps. The room has no wall on the camera's side and no ceiling (a doll's house), so it never looks through one. Back on
-  the deck the overview's lens returns. The Coach Cam works down there too.
+- **The camera** (`followBelow` in `dist/scene.mjs`, its sum `belowRig` in `dist/leak-plan.mjs`): a platformer's, close behind the
+  coach and above him, looking down the way the deck's camera looks (screen up is +x, so the controls mean the same: it is never
+  turned, only the coach beyond the camera's clamp at the right wall turns it, 11.7 degrees at the most, less than before),
+  easing after him, its height following the floor more slowly than his jumps. **Near the left wall (the door, the stairs, the dry
+  floor) it stands to his right**, a smooth sidestep along z of 1.6 m with no turn, so the coach on the landing is in the left third
+  of the picture and the pipe, the island and the tank are ahead of him (24 December 2026: from the door the first view was an empty
+  navy left half, the camera standing outside the room's open side and above its walls). The shell round the room is closed: the floor and the side
+  walls run back to `SHELL.nearX` (9 m behind the open side), a back wall behind the camera, and the walls go on dark up to 12 m
+  (the camera on the landing stands above their 6.4 m and looks over them), so a picture's edge is the floor, a wall or dark wall,
+  never the void. `leak-camera-check.mjs` sweeps it: the camera at 7,131 places (every reachable spot on the plan standing,
+  mid-jump and on the pipe, at rest and running every way, in four window shapes), 96 rays along each picture's edge marched
+  through the shell: 596k of 3.2M saw the void before, none now (`--before` reruns the old camera and shell). While a coach is
+  down here the swimmers' and visitors' tags on the deck are not drawn (`updateBubbles`: this machine's coach, so in a crew it
+  follows where that coach is); the leak's own pointer and wheel stay. The Coach Cam works down there too. Back on the deck the
+  overview's lens returns.
 - **The look.** The room's concrete, stairs, pipes and lamps are merged meshes in batches of their own, hidden unless a coach is
   down there; the asset agent's models (`dist/assets/leak/*.glb`, loaded with the venue in `VENUE_LOADS`) are fitted to the plan's
   boxes, each with a code-built stand-in; the wall and floor pictures are freed with the venue. No light of its own: the venue's sun,

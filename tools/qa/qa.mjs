@@ -906,7 +906,90 @@ async function s08b() {
   return r;
 }
 
+// ---- 06q: how long QUIT takes against the window's X, three times each, and Esc during the countdown -------------------------------
+async function s06q() {
+  const r = new Report(
+    "06q-quit-timing",
+    "QUIT on the menu against the window's X, three each; Esc in the countdown",
+  );
+  const times = { quit: [], x: [] };
+  for (const how of ["quit", "x", "quit", "x", "quit", "x"]) {
+    const g = new Game({ dir: TWIN, out: join(OUT, how + times[how].length), data: newDataDir("q") });
+    try {
+      await g.start();
+      await waitMenu(g);
+      await sleep(15000); // the menu fully up first: a busy first frame is a fair excuse only until then
+      const t0 = now();
+      if (how === "quit") await g.click("#ts-quit");
+      else await g.hands.cmd(`close ${g.child.pid}`);
+      const ex = await g.quit("none", 90000);
+      const secs = (now() - t0) / 1000;
+      times[how].push(secs);
+      const log = g
+        .readLog()
+        .split("\n")
+        .filter((l) => /clos|quit|gone|exit/i.test(l))
+        .slice(-6);
+      r.check(
+        `${how} #${times[how].length}: gone in ${secs.toFixed(1)} s`,
+        !!ex && !ex.stuck && secs < 10,
+        JSON.stringify(ex) + " | " + log.join(" // "),
+      );
+    } catch (e) {
+      r.check(`${how} ran`, false, e.message);
+    }
+    await g.finish();
+  }
+  r.data.times = times;
+  const g = new Game({ dir: TWIN, out: join(OUT, "esc"), data: newDataDir("q") });
+  try {
+    await g.start();
+    await waitMenu(g);
+    await sleep(3000);
+    await g.click("#wk-go");
+    let counted = false;
+    const end = now() + 240000;
+    while (now() < end) {
+      if (await g.visible("#countdown")) {
+        counted = true;
+        break;
+      }
+      const t = await g.texts().catch(() => null);
+      const pick = t?.buttons.find((b) => /^(next|let'?s go|start the shift)/i.test(b.label));
+      if (pick) await g.clickAt(pick.x + pick.w / 2, pick.y + pick.h / 2, { after: 500 });
+      else if (await g.visible("#intro-cine")) await g.key("SPACE");
+      await sleep(500);
+    }
+    r.check("reached the countdown", counted);
+    if (counted) {
+      const t0 = now();
+      await g.key("ESC");
+      let at = null;
+      while (now() - t0 < 90000) {
+        if (await g.visible("#pause-dialog[open]")) {
+          at = (now() - t0) / 1000;
+          break;
+        }
+        await sleep(300);
+      }
+      r.data.escOpenedAfter = at;
+      r.check(
+        "Esc during the countdown opens the pause menu",
+        at !== null,
+        at === null ? "never in 90 s" : at.toFixed(1) + " s",
+      );
+      await g.shot("esc-result");
+    }
+  } catch (e) {
+    r.check("esc part ran", false, e.message);
+  }
+  r.done(g);
+  await g.finish();
+  return r;
+}
+
 const SCENARIOS = { "01": s01, "05": s05, "06": s06 };
+SCENARIOS["06q"] = s06q;
 SCENARIOS["08a"] = s08a;
 SCENARIOS["08b"] = s08b;
 const m03 = /^03([abc])-(review|twin)$/.exec(scenario || "");
