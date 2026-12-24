@@ -56,11 +56,11 @@ const log = (...a) => !quiet && console.error(...a);
     // requestAnimationFrame passes through until the shift has started, then is held: the game's frame function waits for this script.
     await p.addInitScript(() => {
       const real = window.requestAnimationFrame.bind(window);
-      window.__held = null;
+      window.__held = [];
       window.__hold = false;
       window.requestAnimationFrame = (cb) => {
         if (window.__hold) {
-          window.__held = cb;
+          window.__held.push(cb);
           return 1;
         }
         return real(cb);
@@ -69,6 +69,12 @@ const log = (...a) => !quiet && console.error(...a);
       window.__fixedNow = null;
       Date.now = () => (window.__fixedNow !== null ? window.__fixedNow : realNow());
     });
+    if (val("quality"))
+      await p.addInitScript((q) => {
+        try {
+          localStorage.setItem("pool-panic.settings.v1", JSON.stringify({ quality: q }));
+        } catch {}
+      }, val("quality"));
     const m = run.meta;
     await p.goto(`http://127.0.0.1:${PORT}/?debug&dev=1&nocine` + (val("query", "")));
     await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 180000 });
@@ -166,7 +172,8 @@ const log = (...a) => !quiet && console.error(...a);
       const keep = w.render;
       if (!render) w.render = () => {};
       try {
-        window.__held(t);
+        // (every callback held: the game's frame loop, and the page's own one-shot users of requestAnimationFrame)
+        for (const cb of window.__held.splice(0)) cb(t);
       } finally {
         if (!render) w.render = keep;
         r.mode = "step";
@@ -175,9 +182,10 @@ const log = (...a) => !quiet && console.error(...a);
     };
     const dtMs = 1000 / FPS;
     const ticksPerFrame = 60 / FPS;
-    await p.waitForFunction(() => !!window.__held, null, { timeout: 30000 });
+    await p.waitForFunction(() => window.__held.length > 0, null, { timeout: 30000, polling: 500 });
     let clock = await p.evaluate(() => performance.now());
     const times = [];
+    const stats = { frame: [], shot: [] };
     const files = [];
     // one stretch of frames: warm-up (drawn off), then the frames, each a screenshot
     const shoot = async (from, to, fileOf, n) => {
@@ -199,16 +207,20 @@ const log = (...a) => !quiet && console.error(...a);
         clock += dtMs;
         const tick = Math.round(startTick + k * ticksPerFrame);
         const t0 = Date.now();
+        const te = Date.now();
         await p.evaluate(frameJs, [tick, clock, true]);
+        stats.frame.push((Date.now() - te) / 1000);
         // (CSS transitions of the page run on the real clock: a still waits a moment for them to settle)
         if (single) await p.waitForTimeout(Number(val("settle", 600)));
         const file = fileOf(k);
-        if (/\.jpe?g$/.test(file)) await p.screenshot({ path: file, type: "jpeg", quality: Number(val("jpg", 92)) });
-        else await p.screenshot({ path: file, type: "png" });
+        if (/\.jpe?g$/.test(file)) await p.screenshot({ path: file, type: "jpeg", quality: Number(val("jpg", 92)), timeout: 300000 });
+        else await p.screenshot({ path: file, type: "png", timeout: 300000 });
         times.push((Date.now() - t0) / 1000);
+        stats.shot.push((Date.now() - t0) / 1000 - stats.frame[stats.frame.length - 1]);
         files.push(file);
       }
     };
+    if (flag("trace")) await p.evaluate(() => { const w = window.__pool.world, r = w.renderer, o = r.render.bind(r); window.__rl = []; r.render = (s, c) => { window.__rl.push((s.name || s.type) + " kids=" + s.children.length + " " + new Error().stack.split("\n").slice(2, 4).join("|").replace(/https?:\/\/[^/]+\//g, "")); return o(s, c); }; });
     const startTick = Math.round(T0 * 60);
     const endTick = Math.round(T1 * 60);
     let nFrames;
@@ -225,10 +237,13 @@ const log = (...a) => !quiet && console.error(...a);
       await shoot(T0, T1, (k) => path.join(out, "f" + String(k).padStart(4, "0") + ".png"), nFrames);
     }
     const drift = await p.evaluate(() => window.__rig.drift);
+    if (flag("trace")) console.log("renders:", JSON.stringify(await p.evaluate(() => window.__rl.slice(-6)), null, 1));
     if (flag("debug")) console.log("manual render:", await p.evaluate(() => { const w = window.__pool.world; w.render(); return JSON.stringify({ calls: w.renderer.info.render.calls, tris: w.renderer.info.render.triangles, proto: Object.getPrototypeOf(w).render === w.render, keys: Object.keys(w.renderer.info.render) }); }));
     if (flag("debug")) console.log(await p.evaluate(() => JSON.stringify({ body: document.body.className, venue: window.__pool.world.venue?.id ?? window.__pool.world.venue, simvenue: window.__pool.sim.venue.id, calls: window.__pool.world.renderer.info.render.calls, kids: window.__pool.world.scene.children.length, mode: window.__pool.mode, cam: window.__pool.world.camera.position.toArray(), renderIsOwn: Object.prototype.hasOwnProperty.call(window.__pool.world, "render"), view: window.__pool.world.viewMode, log: String(window.__pool.crashlog.report?.()).slice(-1800) })));
     if (flag("dump") || val("dump")) console.log("SNAP", await p.evaluate(() => window.__rig.snap));
     const st = await p.evaluate(() => ({ mode: window.__pool.mode, time: window.__pool.sim.time, score: window.__pool.sim.score }));
+    const avg = (a) => (a.reduce((x, y) => x + y, 0) / Math.max(1, a.length)).toFixed(2);
+    console.log(`timing: frame() ${avg(stats.frame)} s, screenshot ${avg(stats.shot)} s (settle ${single ? val("settle", 600) : 0} ms included in the shot)`);
     const mean = times.reduce((a, c) => a + c, 0) / times.length;
     console.log(
       `${single ? out : out + "/ (" + nFrames + " frames @" + FPS + "fps)"}: ${mean.toFixed(2)} s per ${W}x${H} frame (frame + screenshot), page mode ${st.mode}, shift clock ${st.time.toFixed(1)} s, ${drift ? "DRIFT at tick " + drift.tick : "no drift"}${errs.length ? ", page errors: " + errs.slice(0, 2).join(" | ") : ""}`,

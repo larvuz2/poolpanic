@@ -1,0 +1,29 @@
+#!/usr/bin/python3 -I
+"""mk-multi.py: makes film-multi.cjs from ../capture/film.cjs (several ranges of one record in one page, as JPEGs: --ranges "name:from-to,…"). Re-run when film.cjs changes."""
+import os
+here = os.path.dirname(os.path.abspath(__file__))
+s = open(os.path.join(here, "../capture/film.cjs")).read()
+a = s.index("    } else {\n      nFrames = Math.round((T1 - T0) * FPS) + 1;")
+b = s.index("    const drift = await p.evaluate(() => window.__rig.drift);")
+new = '''    } else {
+      // (film-multi: --ranges "name:from-to,name:from-to" ascending in the shift; a range whose folder is complete is skipped)
+      const ranges = String(val("ranges", "")).split(",").filter(Boolean).map((r) => { const [name, ft] = r.split(":"); const [f, t] = ft.split("-").map(Number); return { name, f, t }; });
+      nFrames = 0;
+      for (const r of ranges) {
+        const n = Math.round((r.t - r.f) * FPS);
+        const dir = path.join(out, r.name);
+        fs.mkdirSync(dir, { recursive: true });
+        if (fs.readdirSync(dir).filter((x) => x.endsWith(".jpg")).length >= n) { log("skip", r.name); continue; }
+        await shoot(r.f, r.t, (k) => path.join(dir, "f" + String(k).padStart(4, "0") + ".jpg"), n);
+        nFrames += n;
+        const s0 = Math.round(r.f * 60), s1 = Math.round(r.t * 60);
+        fs.writeFileSync(path.join(dir, "events.json"), JSON.stringify(run.events.filter(([tk]) => tk > s0 && tk <= s1).map(([tk, e]) => ({ t: +((tk - s0) / 60).toFixed(3), tick: tk, ...e }))));
+      }
+    }
+'''
+s = s[:a] + new + s[b:]
+c = s.index("    if (!single) {\n      const ev = run.events")
+d = s.index("    if (drift) process.exitCode = 3;")
+s = s[:c] + s[d:]
+s = s.replace("// film.cjs: films", '// film-multi.cjs (made by mk-multi.py from film.cjs; several ranges of one record in one page, as JPEGs: --ranges "name:from-to,…"): films', 1)
+open(os.path.join(here, "film-multi.cjs"), "w").write(s)

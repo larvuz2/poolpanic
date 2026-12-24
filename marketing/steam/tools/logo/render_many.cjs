@@ -7,8 +7,12 @@ const fs = require("fs");
   const p = await b.newPage({ viewport: { width: 800, height: 600 } });
   for (const j of jobs) {
     const svg = fs.readFileSync(j.svg, "utf8");
-    const vb = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
-    const W = Math.round(j.width), H = Math.round((W * vb[3]) / vb[2]);
+    const vb = svg
+      .match(/viewBox="([^"]+)"/)[1]
+      .split(/\s+/)
+      .map(Number);
+    const W = Math.round(j.width),
+      H = Math.round((W * vb[3]) / vb[2]);
     await p.setViewportSize({ width: W, height: H });
     const body = svg.replace(/width="[^"]*" height="[^"]*"/, `width="${W}" height="${H}"`);
     await p.setContent(`<html><body style="margin:0;background:transparent">${body}</body></html>`);

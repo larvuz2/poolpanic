@@ -107,7 +107,7 @@ export const INTRO = [
     text: `${STORY.love} loves the ocean. She has never seen it.`,
     layers: [
       { e: "👩", x: 36, y: 56, s: 18, a: "sway" },
-      { b: "I've never seen the ocean… someday! 🌊", x: 66, y: 30 },
+      { b: "I've never seen the ocean… someday! 🌊", x: 21, y: 12 },
       { e: "🌊", x: 86, y: 78, s: 10, a: "float" },
     ],
   },
@@ -134,7 +134,7 @@ export const INTRO = [
       { e: "💰", x: 50, y: 56, s: 22, a: "pulse" },
       { e: "🎟️", x: 30, y: 40, s: 9, a: "float" },
       { e: "🎟️", x: 70, y: 42, s: 9, a: "float2" },
-      { b: "Date Fund: full by Sunday!", x: 50, y: 18 },
+      { b: "Date Fund: full by Sunday!", x: 21, y: 12 },
     ],
   },
 ];
@@ -148,7 +148,7 @@ export const ENDING = [
     layers: [
       { e: "🚌", x: 40, y: 66, s: 20, a: "drive" },
       { e: "☀️", x: 84, y: 20, s: 10, a: "pulse" },
-      { b: "Are we there yet? 😄", x: 62, y: 30 },
+      { b: "Are we there yet? 😄", x: 80, y: 12 },
     ],
   },
   {
@@ -161,7 +161,7 @@ export const ENDING = [
       { e: "🧑", x: 56, y: 62, s: 16, a: "sway" },
       { e: "🌊", x: 24, y: 84, s: 12, a: "float" },
       { e: "🌊", x: 78, y: 86, s: 12, a: "float2" },
-      { b: "It's even bluer than the pool! 🌊", x: 52, y: 26 },
+      { b: "It's even bluer than the pool! 🌊", x: 44, y: 10 },
     ],
   },
   {

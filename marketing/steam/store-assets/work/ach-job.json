@@ -62,7 +62,8 @@
   },
   {
    "id": "CLEANUP",
-   "out": "ach/CLEANUP"
+   "out": "ach/CLEANUP",
+   "debug": 1
   },
   {
    "id": "FISH_STOPPED",

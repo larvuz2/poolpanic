@@ -24,21 +24,39 @@ function plan(pieces) {
     if (p.kind === "letter") {
       plans.set(p.name, {
         cls: "tsi-bob",
-        v: { "--dur": `${slow(of) ? 12 : 6}s`, "--delay": `${phase(of)}s`, "--rise": slow(of) ? "0.9cqw" : "1.15cqw", "--tilt": `${0.9 * tilts[of]}deg` },
+        v: {
+          "--dur": `${slow(of) ? 12 : 6}s`,
+          "--delay": `${phase(of)}s`,
+          "--rise": slow(of) ? "0.9cqw" : "1.15cqw",
+          "--tilt": `${0.9 * tilts[of]}deg`,
+        },
       });
     } else if (p.kind === "crown") {
       const t = { sl: [6, 0], sr: [4, -1.5], sl2: [12, -4], sr2: [6, -2] }[p.side];
-      plans.set(p.name, { cls: "tsi-swell", v: { "--dur": `${t[0]}s`, "--delay": `${t[1]}s`, "--grow": p.side.endsWith("2") ? "1.05" : "1.035" } });
+      plans.set(p.name, {
+        cls: "tsi-swell",
+        v: { "--dur": `${t[0]}s`, "--delay": `${t[1]}s`, "--grow": p.side.endsWith("2") ? "1.05" : "1.035" },
+      });
     }
   }
   // three drops take turns to fly off and form again (one flight every four seconds); the rest only stay with their splash
   const flyers = ["sl-drop0", "sr-drop3", "sr2-drop1"];
   flyers.forEach((n, i) => {
-    const p = pieces.find((q) => q.name === n) || pieces.find((q) => q.kind === "drop" && q.side === n.split("-")[0]);
+    const p =
+      pieces.find((q) => q.name === n) || pieces.find((q) => q.kind === "drop" && q.side === n.split("-")[0]);
     if (!p) return;
     const len = Math.hypot(p.fx, p.fy) || 1;
-    const dx = (-p.fx / len) * 7, dy = (-p.fy / len) * 7;
-    plans.set(p.name, { cls: "tsi-drop", v: { "--dur": "12s", "--delay": `${-i * 4}s`, "--dx": `${dx.toFixed(2)}cqw`, "--dy": `${dy.toFixed(2)}cqw` } });
+    const dx = (-p.fx / len) * 7,
+      dy = (-p.fy / len) * 7;
+    plans.set(p.name, {
+      cls: "tsi-drop",
+      v: {
+        "--dur": "12s",
+        "--delay": `${-i * 4}s`,
+        "--dx": `${dx.toFixed(2)}cqw`,
+        "--dy": `${dy.toFixed(2)}cqw`,
+      },
+    });
   });
   return plans;
 }
@@ -49,14 +67,26 @@ function introPlan(pieces) {
   const plans = new Map();
   for (const p of pieces) {
     const i = order.indexOf(p.of);
-    if (p.kind === "letter" && p.of === "sign") plans.set(p.name, { cls: "tsi-slap", v: { "--delay": "0.72s" } });
+    if (p.kind === "letter" && p.of === "sign")
+      plans.set(p.name, { cls: "tsi-slap", v: { "--delay": "0.72s" } });
     else if (p.kind === "letter") {
       const d = i < 1 ? 0 : 0.1 + (i - 2) * 0.07;
-      plans.set(p.name, { cls: "tsi-in", v: { "--delay": `${d.toFixed(2)}s`, "--r0": `${i % 2 ? 9 : -9}deg` } });
+      plans.set(p.name, {
+        cls: "tsi-in",
+        v: { "--delay": `${d.toFixed(2)}s`, "--r0": `${i % 2 ? 9 : -9}deg` },
+      });
     } else if (p.kind === "crown") plans.set(p.name, { cls: "tsi-burst", v: { "--delay": "0.78s" } });
     else if (p.kind === "drop") {
       const len = Math.hypot(p.fx, p.fy) || 1;
-      plans.set(p.name, { cls: "tsi-rain", v: { "--delay": `${(0.8 + ((p.fx * 7 + p.fy * 3) % 5) * 0.025).toFixed(2)}s`, "--fx": `${p.fx.toFixed(2)}cqw`, "--fy": `${p.fy.toFixed(2)}cqw`, "--up": `${(10 + len / 8).toFixed(1)}cqw` } });
+      plans.set(p.name, {
+        cls: "tsi-rain",
+        v: {
+          "--delay": `${(0.8 + ((p.fx * 7 + p.fy * 3) % 5) * 0.025).toFixed(2)}s`,
+          "--fx": `${p.fx.toFixed(2)}cqw`,
+          "--fy": `${p.fy.toFixed(2)}cqw`,
+          "--up": `${(10 + len / 8).toFixed(1)}cqw`,
+        },
+      });
     }
   }
   return plans;
@@ -85,8 +115,10 @@ export async function layIdle(host, { pieces, aspect, dir, mode = "idle", ext = 
     place(img, p);
     if (p.kind === "sign") {
       // the sign's layers move together (the wrapper takes the sign's float); the runner and his whistle add a bounce of their own
-      if (mode === "idle" && p.layer === "runner") apply(img, { cls: "tsi-run", v: { "--dur": "12s", "--delay": "-6.24s" } }, "50% 92%");
-      if (mode === "idle" && p.layer === "whistle") apply(img, { cls: "tsi-whistle", v: { "--dur": "12s", "--delay": "-6.24s" } }, "92% 94%");
+      if (mode === "idle" && p.layer === "runner")
+        apply(img, { cls: "tsi-run", v: { "--dur": "12s", "--delay": "-6.24s" } }, "50% 92%");
+      if (mode === "idle" && p.layer === "whistle")
+        apply(img, { cls: "tsi-whistle", v: { "--dur": "12s", "--delay": "-6.24s" } }, "92% 94%");
       sign.appendChild(img);
     } else {
       apply(img, plans.get(p.name), null);
@@ -140,6 +172,9 @@ export function installLogoIdle() {
     }
     loading = false;
   };
-  new MutationObserver(() => (reduced() ? show(false) : start())).observe(root, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(() => (reduced() ? show(false) : start())).observe(root, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
   setTimeout(start, 1200); // after the settings have been read (applySettings sets `no-motion`)
 }

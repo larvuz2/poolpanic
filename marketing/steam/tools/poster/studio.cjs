@@ -63,7 +63,7 @@ const only = process.argv.slice(3);
         const png = /\.png$/.test(item.out);
         await p.screenshot({ path: item.out, type: png ? "png" : "jpeg", quality: png ? undefined : 95 });
       }
-      console.log("ok", item.id, ((Date.now() - t0) / 1000).toFixed(1) + "s", info ? JSON.stringify(info).slice(0, 200) : "");
+      console.log("ok", item.id, ((Date.now() - t0) / 1000).toFixed(1) + "s", info ? JSON.stringify(info).slice(0, 1500) : "");
     } catch (e) {
       console.log("FAIL", item.id, String(e).slice(0, 300));
     }

@@ -1,6 +1,6 @@
 """Cut the logo into its layers for the idle animation.
 Writes the layers as small webp files in dist/assets/brand/logo-idle/ (the game loads these, 640 wide as the still is) and the geometry in
-dist/logo-idle-pieces.mjs; with --video also the same layers 1920 wide as PNG in marketing/steam/trailer/logo/layers/ (for the trailer's film).
+dist/logo-idle-pieces.mjs; with --video also the same layers 1920 wide as PNG in tools/logo/work/layers/ (for film.py; not committed).
 Every layer is the same artwork as the still logo, so laid back in order at rest they are the still."""
 import json, os, re, subprocess, sys, tempfile
 from PIL import Image
@@ -9,7 +9,7 @@ import build_logo as B
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..", ".."))
 OUT = os.path.join(ROOT, "dist", "assets", "brand", "logo-idle")
-VID = os.path.join(ROOT, "marketing", "steam", "trailer", "logo", "layers")
+VID = os.environ.get("LOGO_LAYERS", os.path.join(HERE, "work", "layers"))  # 1920-wide PNG layers for the film (not committed)
 env = dict(os.environ, NODE_PATH=subprocess.check_output(["npm", "root", "-g"]).decode().strip())
 
 def cut(width_px, outdir, fmt, grid):

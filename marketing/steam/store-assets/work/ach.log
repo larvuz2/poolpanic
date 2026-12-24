@@ -1,0 +1,22 @@
+canvas: [1,[1024,1024]]
+ok FIRST_SHIFT 9.2s {"k":1.27,"meshes":22,"kids":2}
+ok FIRST_STAR 8.8s {"k":1.054,"meshes":38,"kids":2}
+ok THREE_STARS 7.4s {"k":0.779,"meshes":10,"kids":4}
+ok STREAK_TOP 13.3s {"k":1.012,"meshes":7,"kids":6}
+ok FLAWLESS_SHIFT 10.6s {"k":1.166,"meshes":10,"kids":10}
+ok FIRST_DATE 7.0s {"k":0.812,"meshes":22,"kids":22}
+ok OCEAN_FUND 9.5s {"k":1.107,"meshes":13,"kids":7}
+ok DELUXE_DATE 8.2s {"k":0.965,"meshes":13,"kids":13}
+ok STAR_COLLECTOR 12.6s {"k":0.946,"meshes":49,"kids":6}
+ok POOL_CRAWL 8.1s {"k":0.893,"meshes":20,"kids":17}
+ok GOLD_STANDARD 9.2s {"k":0.929,"meshes":12,"kids":12}
+ok RESCUE 7.5s {"k":1.262,"meshes":17,"kids":7}
+ok CLEANUP 8.4s {"k":0.809,"meshes":26,"kids":13}
+ok FISH_STOPPED 8.4s {"k":0.916,"meshes":12,"kids":2}
+ok FISH_CAUGHT 7.6s {"k":1.026,"meshes":15,"kids":7}
+ok DOG_OUT 8.9s {"k":1.232,"meshes":6,"kids":2}
+ok RED_CARD 7.2s {"k":0.822,"meshes":47,"kids":2}
+ok KAREN_CALMED 10.2s {"k":0.786,"meshes":6,"kids":6}
+ok BREAKER 8.8s {"k":0.929,"meshes":29,"kids":27}
+ok LOCAL_KNOWLEDGE 6.7s {"k":1.169,"meshes":8,"kids":6}
+errors []

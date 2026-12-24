@@ -187,10 +187,11 @@ async function model(f, o = {}) {
 }
 const place = (o, x, y, z, s2 = 1) => { o.position.set(x, y, z); o.scale.setScalar(s2); return o; };
 // stand an object on y = 0 at x = z = 0 and give it a height
-function fitTo(o, height) {
+function fitTo(o, height, byMax = false) {
   o.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(o, true);
-  const k = height / (b.max.y - b.min.y);
+  const sz = b.getSize(new V3());
+  const k = height / (byMax ? Math.max(sz.x, sz.y, sz.z) : sz.y);
   const holder = new THREE.Group();
   holder.add(o);
   o.scale.multiplyScalar(k);
@@ -354,7 +355,7 @@ B.RESCUE = async (g) => {
 };
 B.CLEANUP = async (g) => {
   const net = await model('props/carry-skimmer.glb');
-  const n = fitTo(net, 2.0); n.rotation.set(0, 0, -0.55); n.position.set(0.5, 0.0, -0.5); g.add(n);
+  const n = fitTo(net, 2.6, true); n.rotation.set(0, 0, -0.5); n.position.set(0.9, 0.0, -0.7); g.add(n);
   const sp = grp(g); sp.position.set(-0.4, 0.0, 0.7); sp.scale.setScalar(1.25);
   add(rbox(1.2, 0.5, 0.8, 0.14), toy(0xffd92e, { r: 0.7, cc: 0.05 }), 0, 0.25, 0, sp);
   add(rbox(1.22, 0.14, 0.82, 0.07), toy(0x38b84a, { r: 0.8, cc: 0 }), 0, 0.58, 0, sp);
@@ -379,7 +380,7 @@ B.FISH_CAUGHT = async (g) => {
   const fish = await model('fish.glb', { color: 0xff8a1c });
   const f = fitTo(fish, 1.6); f.position.set(-0.5, 0.3, 1.0); f.rotation.set(0.1, 0.5, 0.35); g.add(f);
   const net = await model('props/carry-fishnet.glb');
-  const n = fitTo(net, 2.5); n.rotation.set(0, 0, 0.5); n.position.set(0.7, 0, -0.5); g.add(n);
+  const n = fitTo(net, 2.8, true); n.rotation.set(0, 0, 0.5); n.position.set(0.7, 0, -0.5); g.add(n);
   splash(g, 0.0001, 0.0001, 0);
   for (const [x, y, k] of [[1.0, 1.4, 0.08], [-1.0, 1.6, 0.06], [0.7, 2.0, 0.05], [-0.7, 0.4, 0.07]]) add(dropGeo(k), toy(0x7fdcff, { r: 0.1, cc: 1, a: 0.92 }), x, y, 0.3, g);
 };
@@ -430,9 +431,9 @@ B.BREAKER = async (g) => {
 B.LOCAL_KNOWLEDGE = async (g) => {
   waterDisc(g, 1.35);
   const fin = new THREE.Shape();
-  fin.moveTo(-0.5, 0); fin.bezierCurveTo(-0.2, 0.3, 0.1, 1.0, 0.35, 1.9); fin.bezierCurveTo(0.55, 1.4, 0.78, 0.5, 0.95, 0); fin.closePath();
+  fin.moveTo(-0.6, 0); fin.bezierCurveTo(-0.3, 0.5, 0.0, 1.2, 0.75, 2.0); fin.bezierCurveTo(0.7, 1.2, 0.8, 0.4, 1.0, 0); fin.closePath();
   const f = add(extrude(fin, 0.1, 0.05), toy(0x7a8aa0, { r: 0.4, cc: 0.5 }), 0, 0.13, 0, g);
-  const band = add(cyl(0.5, 0.44, 0.34, 40, 1, true), toy(COL.orange, { r: 0.3, cc: 0.8, side: THREE.DoubleSide }), 0.28, 0.85, 0.0, g);
+  const band = add(cyl(0.5, 0.44, 0.34, 40, 1, true), toy(COL.orange, { r: 0.3, cc: 0.8, side: THREE.DoubleSide }), 0.3, 0.8, 0.0, g);
   band.scale.z = 0.3;
   add(cyl(0.505, 0.505, 0.06, 40, 1, true), toy(COL.white, { r: 0.3, side: THREE.DoubleSide }), 0.28, 0.85, 0.0, g).scale.z = 0.3;
   for (const [x, z, k] of [[0.9, 0.7, 0.07], [-0.8, 0.6, 0.06]]) add(dropGeo(k), toy(0x9fe4ff, { r: 0.1, cc: 1, a: 0.9 }), x, 0.5, z, g);
@@ -503,7 +504,8 @@ window.__studio = {
     w.placeCamera();
     await new Promise((r) => setTimeout(r, 300));
     let meshes = 0; g.traverse((q) => { if (q.isMesh) meshes++; });
-    return { k: +k.toFixed(3), meshes, kids: g.children.length };
+    const dbg = item.debug ? g.children.map((c) => { const bb = new THREE.Box3().setFromObject(c, true); return [c.type, c.visible, c.layers.mask, ...[bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z].map((v) => +v.toFixed(2))]; }) : null;
+    return { k: +k.toFixed(3), meshes, dbg };
   },
 };
 return Object.keys(B).length;

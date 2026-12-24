@@ -7708,11 +7708,33 @@ body.cine-on #game > *:not(#world):not(#intro-cine) {
 .cine-skip {
   position: absolute;
   right: calc(var(--edge) + 1vw);
-  bottom: calc(11vh / 2 - 7px);
-  font: 700 12px/1 var(--display);
-  letter-spacing: 1.4px;
-  color: #ffffff88;
+  bottom: calc(11vh / 2 - 20px);
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  font: 700 14px/1 var(--display);
+  letter-spacing: 1.2px;
+  color: #ffffffcc;
+  background: #00000040;
   text-transform: uppercase;
+}
+/* The story's and the dates' Skip: a quiet button in the same corner, a 40 px target. */
+.cinematic .cine-buttons .cine-skip {
+  position: fixed;
+  right: 24px;
+  bottom: 22px;
+  font-size: 14px;
+  min-height: 40px;
+  padding: 0 16px;
+  color: var(--cream, #fff4cf);
+  background: #ffffff1a;
+  border: 1px solid #ffffff33;
+}
+.cinematic .cine-buttons .cine-skip:hover,
+.cinematic .cine-buttons .cine-skip:focus-visible {
+  background: #ffffff33;
 }
 body.calm .cine-card.on,
 body.calm .cine-flash.on {
