@@ -96,9 +96,9 @@ if (spaces) {
   // (the program is looked up before the folder is locked)
   exeFound = [join(packed, name.slug + ".exe"), join(packed, name.slug)].find(existsSync);
   if (win) {
-    // What an install folder a player cannot write to looks like (Program Files): reading and running stay, writing and deleting are denied to everyone.
+    // What an install folder a player cannot write to looks like (Program Files): reading and running stay; on every folder, making a file or a folder in it and deleting from it are denied to everyone.
     spawnSync("attrib", ["+R", join(packed, "*"), "/S", "/D"]);
-    const r = spawnSync("icacls", [packed, "/deny", "*S-1-1-0:(OI)(CI)(WD,AD,DC,D)", "/T", "/C", "/Q"], {
+    const r = spawnSync("icacls", [packed, "/deny", "*S-1-1-0:(CI)(WD,AD,DC)", "/T", "/C", "/Q"], {
       encoding: "utf8",
     });
     if (r.status !== 0)
