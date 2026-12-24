@@ -191,7 +191,18 @@ async function start(label) {
       : { POOLPANIC_SMOKE: out, POOLPANIC_STEAM: "1", ...(overlay ? { POOLPANIC_FORCE_OVERLAY: "1" } : {}) }),
   };
   delete env.ELECTRON_RUN_AS_NODE;
-  const child = spawn(exe, extra, { env, stdio: ["ignore", "pipe", "pipe"] });
+  // (a program just copied can be held for a moment by the machine's own virus scan, and then refuses to start with EPERM: tried again a few times)
+  let child;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      child = spawn(exe, extra, { env, stdio: ["ignore", "pipe", "pipe"] });
+      break;
+    } catch (error) {
+      if (attempt >= 6 || !["EPERM", "EBUSY", "EACCES"].includes(error.code)) throw error;
+      console.error(`starting ${exe} failed (${error.code}), attempt ${attempt} of 6: waiting`);
+      await sleep(5000);
+    }
+  }
   let output = "";
   child.stdout.on("data", (d) => (output += d));
   child.stderr.on("data", (d) => (output += d));
