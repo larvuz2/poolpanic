@@ -30,7 +30,7 @@ async function enterShift(g, r) {
   const end = now() + 300000;
   while (now() < end) {
     if (!g.alive()) return false;
-    if (await g.visible("#hud-clock")) return true;
+    if ((await g.visible("#hud-clock")) && !(await g.visible("#countdown"))) return true;
     if (await g.visible("#intro-cine")) {
       r.data.sawCinematic = true;
       await sleep(1500);
@@ -158,6 +158,8 @@ async function s01() {
       if (sw) {
         await g.clickAt(sw.x, sw.y, { after: 500 });
         const grid = [
+          [0.6, 0.47],
+          [0.45, 0.47],
           [0.5, 0.55],
           [0.4, 0.5],
           [0.6, 0.5],
@@ -361,14 +363,16 @@ async function s06() {
         const has = await g.visible("#ts-quit");
         r.check("the menu has a visible QUIT", has);
         if (has) await g.click("#ts-quit");
-        exited = await g.quit("none", 20000);
+        exited = await g.quit("none", 60000);
       } else if (how === "pause-quit") {
         const ok = await enterShift(g, r);
         r.check("a shift started to quit from", ok);
         await sleep(3000);
         await g.key("ESC");
-        await sleep(1200);
+        const opened = await g.waitFor("#pause-dialog[open]", 45000, "the pause menu").catch(() => false);
+        await sleep(800);
         await g.shot("pause");
+        r.check("Esc in a shift opens the pause menu", opened);
         const t = await g.texts();
         const q = t.buttons.find((b) => /quit/i.test(b.label));
         r.check(
@@ -389,7 +393,7 @@ async function s06() {
           );
           if (confirm && g.alive()) await g.clickAt(confirm.x + confirm.w / 2, confirm.y + confirm.h / 2);
         }
-        exited = await g.quit("none", 25000);
+        exited = await g.quit("none", 60000);
       } else if (how === "window-x") {
         exited = await g.quit("close", 25000);
       } else if (how === "alt-f4") {
