@@ -28,6 +28,7 @@ def frames_of(name):
     d = os.path.join(WORK, "x-animatic" if animatic else "x", name); os.makedirs(d, exist_ok=True)
     src = os.path.join(CH, name + ".mkv")
     fps = eval(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", src]).decode().strip())
+    if not PREVIEW and abs(fps - FPS) > 0.01: raise SystemExit(f"chunk {name} is {fps} fps, the film is {FPS}: an old preview chunk? fetch the final run again")
     if not glob.glob(d + "/*.jpg"):
         vf = "scale=in_range=tv:in_color_matrix=bt709:out_range=full:out_color_matrix=bt709,format=rgb24" + (",scale=%d:%d:flags=area" % (W, H) if animatic else "")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vf", vf, "-q:v", "1", "-pix_fmt", "yuvj444p", d + "/%05d.jpg"], check=True)

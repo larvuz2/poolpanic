@@ -72,7 +72,7 @@ shot("poo", "t-poo", 59.3, 2, cam(seg(0, D(2), "poo", 2.2, 0.3, -60, 0.3, 40, d2
 shot("poo3", "t-poo", 60.55, 2, cam({"t0": 0, "t1": D(2), "subject": "pt:0,0", "rel": False, "ease": True, "a": {"d": 11, "h": 7, "az": -90, "look": 0, "fov": 42, "side": 0}, "b": {"d": 11, "h": 7, "az": -90, "look": 0, "fov": 42, "side": 0}}, clear=False))
 shot("poo4", "t-poo", 61.7, 2, cam(seg(0, D(2), "coach", 2.4, 1.4, 0, 1.4, 36, d2=1.9, rel=True), clear=False), extra=2.0)
 card("r6")
-shot("karen", "t-karen", 12.2, 6, cam(seg(0, 1.5, "karen", 3.0, 1.4, 50, 1.5, 36, d2=2.6, rel=True), seg(1.5, D(6), "coach", 2.6, 1.3, -40, 1.3, 36, d2=2.0)), extra=2.5)
+shot("karen", "t-karen", 12.2, 6, cam(seg(0, 1.5, "karen", 3.0, 1.4, 50, 1.5, 36, d2=2.6, rel=True), seg(1.5, D(6), "coach", 2.4, 1.3, -40, 1.3, 36, d2=2.0, rel=True)), extra=2.5)
 card("r7")
 shot("shark", "t-beach", 25.9, 6, cam(seg(0, 1.0, "shark", 3.4, 0.5, -90, 0.2, 45), seg(1.0, 2.1, "shark", 3.0, 0.4, 0, 0.3, 45, rel=True), seg(2.1, D(6), "coach", 2.0, 1.4, 0, 1.4, 34, rel=True)), extra=2.0)
 card("pools")

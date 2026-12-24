@@ -62,7 +62,7 @@ function imageSize(src) {
 /* ───────────── markdown pieces ───────────── */
 const PH_NAMES = ['SUPPORT_EMAIL', 'DEVELOPER_NAME', 'APP_ID', 'DEPOT_ID', 'BETA_PASSWORD'];
 const PH_LABEL = { SUPPORT_EMAIL: 'Support e-mail', DEVELOPER_NAME: 'Developer name', APP_ID: 'App id', DEPOT_ID: 'Depot id', BETA_PASSWORD: 'Beta password' };
-const REF_RE = new RegExp('\\b(' + PH_NAMES.join('|') + ')\\b|\\bPart ([A-F])\\b|\\b([A-F]\\d{1,2})\\b', 'g');
+const REF_RE = new RegExp('\\b(' + PH_NAMES.join('|') + ')\\b|\\bPart ([A-F])\\b|\\b([A-F]\\d{1,2}[a-z]?)\\b', 'g');
 const phSpan = (n) => `<span class="ph" data-ph="${n}">${n}</span>`;
 // a raw text (for a <pre>) with the placeholder words marked
 const phRaw = (s) => esc(s).replace(new RegExp('\\b(' + PH_NAMES.join('|') + ')\\b', 'g'), (m) => phSpan(m));
@@ -130,11 +130,11 @@ for (const line of submit) {
   if (phase === 'top') { if (/^\*\*Before you start/.test(line)) phase = 'before'; continue; }
   if (phase === 'before') { if (/^## /.test(line)) phase = 'skip'; else beforeStart.push(line); continue; }
   if (phase === 'ten') {
-    if ((m = line.match(/^\d+\. \*\*(.+?)\*\* (.*)$/))) for (const id of m[1].match(/[A-F]\d+/g) || []) FAILS[id] = m[2];
+    if ((m = line.match(/^\d+\. \*\*(.+?)\*\* (.*)$/))) for (const id of m[1].match(/[A-F]\d+[a-z]?/g) || []) FAILS[id] = m[2];
     continue;
   }
   if (phase !== 'part' || !cur) continue;
-  if ((m = line.match(/^- \[ \] \*\*([A-F]\d+)\. (.*?)\*\*(.*)$/))) {
+  if ((m = line.match(/^- \[ \] \*\*([A-F]\d+[a-z]?)\. (.*?)\*\*(.*)$/))) {
     cur.items.push({ type: 'step', id: m[1], titleMd: `**${m[1]}. ${m[2]}**`, restMd: m[3].trim(), md: line.slice(6) });
     continue;
   }
@@ -174,7 +174,7 @@ function sections(file) {
   out.push(c);
   return out;
 }
-const sec = (file, start) => { const s = sections(file).find((x) => x.title.startsWith(start)); if (!s) { warn(`no section "${start}" in ${file}`); return { title: start, lines: [] }; } return s; };
+const sec = (file, start) => { const s = sections(file).find((x) => x.title.toLowerCase().startsWith(start.toLowerCase())); if (!s) { warn(`no section "${start}" in ${file}`); return { title: start, lines: [] }; } return s; };
 function table(lines) {
   const rows = lines.filter((l) => l.startsWith('|')).map((l) => l.replace(/^\||\|\s*$/g, '').split(/\s\|\s|\|/).map((c) => c.trim()));
   rows.splice(1, 1); // the --- row
@@ -229,7 +229,7 @@ add('B1', rows([kv('App name', '`No Running!`', 'No Running!')]));
   add('B2', rows(tableToRows(t, { label: 0, value: 1, note: [2] })));
   const lang = table(sec('basic-info.md', 'Languages').lines);
   add('B2', label('Languages') + `<div class="scroll"><table class="grid"><thead><tr>${lang.head.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${lang.rows.map((r) => `<tr>${r.map((c, i) => `<${i ? 'td' : 'th scope="row"'}>${inline(c)}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</tbody></table></div>`);
-  const mature = quote(sec('basic-info.md', 'Mature Content Description').lines);
+  const mature = quote(sec('basic-info.md', 'Mature content').lines);
   add('B2', pasteBlock({ title: 'Mature content description', raw: mature, label: 'Copy the mature content description', id: 'mature' }));
 }
 // B3: supported features
@@ -483,19 +483,19 @@ function stepHtml(s) {
 const partsHtml = PARTS.map((p) => {
   const n = doneKeys(p).length;
   const body = p.items.map((i) => i.type === 'step' ? stepHtml({ ...i, part: p.id }) : `<div class="prose">${mdBlocks(i.lines)}</div>`).join('');
-  return `<section class="part" id="part-${p.id}" data-part="${p.id}" tabindex="-1"><header class="part-head"><span class="plate" aria-hidden="true">${p.id}</span><div><h2><span class="sr">Part ${p.id}: </span>${inline(p.title)}</h2><p class="part-count" data-count="${p.id}">${n ? `0 of ${n} done` : 'no boxes to tick'}</p></div></header>${body}</section>`;
+  return `<section class="part" id="part-${p.id}" data-part="${p.id}" tabindex="-1"><header class="part-head"><span class="plate" aria-hidden="true">${p.id}</span><div><h2><span class="sr">Part ${p.id}: </span>${inline(p.title.charAt(0).toUpperCase() + p.title.slice(1))}</h2><p class="part-count" data-count="${p.id}">${n ? `0 of ${n} done` : 'no boxes to tick'}</p></div></header>${body}</section>`;
 }).join('\n');
 
-const lanes = PARTS.map((p) => `<a class="lane" href="#part-${p.id}" data-lane="${p.id}"><span class="plate" aria-hidden="true">${p.id}</span><span class="lane-n"><b data-ln="${p.id}">0</b>/${doneKeys(p).length}</span><span class="rope"><i data-rope="${p.id}"></i></span><span class="sr">Part ${p.id}</span></a>`).join('');
+const lanes = PARTS.map((p) => `<a class="lane" href="#part-${p.id}" data-lane="${p.id}"><span class="plate" aria-hidden="true">${p.id}</span><span class="lane-n">${doneKeys(p).length ? `<b data-ln="${p.id}">0</b>/${doneKeys(p).length}` : "read"}</span><span class="rope"><i data-rope="${p.id}"></i></span><span class="sr">Part ${p.id}</span></a>`).join('');
 
 const inputs = PH_NAMES.map((n) => {
   const type = n === 'APP_ID' || n === 'DEPOT_ID' ? 'inputmode="numeric" pattern="[0-9]*"' : n === 'SUPPORT_EMAIL' ? 'inputmode="email" autocapitalize="off" spellcheck="false"' : 'autocapitalize="off" spellcheck="false"';
-  return `<div class="field"><label for="in-${n}">${PH_LABEL[n]}</label><input id="in-${n}" data-in="${n}" type="text" autocomplete="off" ${type}><p class="hint">${inline(placeholderHints[n] || '')}</p></div>`;
+  return `<div class="field"><label for="in-${n}">${PH_LABEL[n]}</label><input id="in-${n}" data-in="${n}" type="text" autocomplete="off" ${type}><p class="hint">${inline((placeholderHints[n] || '').replace(/^./, (c) => c.toUpperCase()))}</p></div>`;
 }).join('');
 
 const css = fs.readFileSync(path.join(HERE, 'page.css'), 'utf8');
 const js = fs.readFileSync(path.join(HERE, 'page.js'), 'utf8');
-const ids = STEPS.map((s) => ({ id: s.id, title: stripMd(s.titleMd).replace(/^[A-F]\d+\.\s*/, '') }));
+const ids = STEPS.map((s) => ({ id: s.id, title: stripMd(s.titleMd).replace(/^[A-F]\d+[a-z]?\.\s*/, '') }));
 const jsonForScript = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 
 const html = `<title>No Running! submission desk</title>
@@ -511,7 +511,7 @@ ${css}</style>
 <nav class="lanes" aria-label="Parts">${lanes}</nav>
 </header>
 <div class="bar" id="bar"><p class="bar-count"><b id="done-n">0</b> of <b id="all-n">${STEPS.length}</b> steps done</p><span class="rope big"><i id="rope-all"></i></span><p class="bar-next">Next: <a id="next" class="jump" href="#A1">${esc(ids[0].id)}. ${esc(ids[0].title)}</a></p></div>
-<p class="fails" id="fails"><span class="warn">\u26A0</span> Check twice: ${Object.keys(FAILS).map((id) => `<a class="chip" href="#${id}" data-fail="${id}">${id}</a>`).join('')}</p>
+<p class="fails" id="fails"><span class="warn">\u26A0</span> Check twice: ${Object.keys(FAILS).sort((a, b) => STEPS.findIndex((s) => s.id === a) - STEPS.findIndex((s) => s.id === b)).map((id) => `<a class="chip" href="#${id}" data-fail="${id}">${id}</a>`).join('')}</p>
 <div class="two">
 <section class="panel" id="only-you" tabindex="-1"><h2>Only you know these</h2>
 <div class="fields">${inputs}</div>
@@ -533,6 +533,7 @@ fs.writeFileSync(path.join(HERE, 'index.html'), html);
 fs.writeFileSync(path.join(HERE, 'files.json'), JSON.stringify(Object.fromEntries(Object.entries(FILES).sort()), null, 1) + '\n');
 fs.writeFileSync(sizesCache, JSON.stringify(SIZES, null, 1) + '\n');
 
+for (const f of fs.readdirSync(THUMBS)) if (f !== 'sizes.json' && !('thumbs/' + f in FILES)) fs.unlinkSync(path.join(THUMBS, f));
 let total = 0;
 for (const src of Object.values(FILES)) total += fs.statSync(path.join(SRC, src)).size;
 console.log(`steps ${STEPS.length} · texts ${Object.keys(TEXTS).length} · files ${Object.keys(FILES).length} · published ${(total / 1048576).toFixed(1)} MB · page ${(html.length / 1024).toFixed(0)} KB`);
