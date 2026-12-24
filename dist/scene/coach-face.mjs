@@ -173,15 +173,31 @@ export function expressionFor(name, side, temper = null) {
   return out;
 }
 const NUMERIC = Object.keys(NEUTRAL);
-function mix(a, b, u) {
-  const out = {};
+// `a` eased toward `b` by `u`, in `a` itself (24 December 2026: it made a new object and four new arrays for each eye each frame, 6 KB a
+// second of a second's frames; the sums are the same, one number at a time). `a` must own its arrays (`own`).
+function mixInto(a, b, u) {
   for (const k of NUMERIC) {
-    const x = a[k],
-      y = b[k];
-    out[k] = Array.isArray(x) ? x.map((v, i) => v + (y[i] - v) * u) : x + (y - x) * u;
+    const x = a[k];
+    if (Array.isArray(x)) {
+      const y = b[k];
+      for (let i = 0; i < x.length; i++) x[i] = x[i] + (y[i] - x[i]) * u;
+    } else a[k] = x + (b[k] - x) * u;
   }
+  return a;
+}
+// An expression whose arrays are its own (expressionFor shares them with the tables above).
+function own(e) {
+  const out = {};
+  for (const k of NUMERIC) out[k] = Array.isArray(e[k]) ? e[k].slice() : e[k];
   return out;
 }
+const EYE_SIDES = ["L", "R"];
+const BROWS = [
+  ["BrowIn", "browIn"],
+  ["BrowOut", "browOut"],
+];
+// (what the brows' push-out and the eyes' sizes need, kept between frames: nothing is made in a frame)
+const sizes = { L: { y: 0, sx: 1, sy: 1, sz: 1 }, R: { y: 0, sx: 1, sy: 1, sz: 1 } };
 
 // What the coach's face shows, from what is happening to him. `s`: {slipping, struggling (a heavy job in hand or a rescue
 // swim), startled (seconds since a new incident), saved (seconds since a save), failed (seconds since something went
@@ -216,9 +232,10 @@ export class CoachFace {
       this.rest[o.name] = { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() };
     this.name = "neutral";
     this.current = {
-      L: expressionFor("neutral", "L", this.temper),
-      R: expressionFor("neutral", "R", this.temper),
+      L: own(expressionFor("neutral", "L", this.temper)),
+      R: own(expressionFor("neutral", "R", this.temper)),
     };
+    this.targets = { L: {}, R: {} }; // (each expression's numbers for each side, made once: `target`)
     this.time = 0;
     this.blinkIn = 1 + random() * 3;
     this.blinkT = -1;
@@ -232,11 +249,18 @@ export class CoachFace {
     if (name !== this.name && name === "alarm") this.blinkT = -1; // a fright never comes with the eyes shut
     this.name = name;
     if (now) {
-      this.current = { L: expressionFor(name, "L", this.temper), R: expressionFor(name, "R", this.temper) };
+      this.current = {
+        L: own(expressionFor(name, "L", this.temper)),
+        R: own(expressionFor(name, "R", this.temper)),
+      };
       const g = this.current.L.gaze;
       this.gaze = [g[0], g[1]];
       this.gazeTo = [0, 0];
     }
+  }
+  target(side) {
+    const t = this.targets[side];
+    return (t[this.name] ||= expressionFor(this.name, side, this.temper));
   }
   // dt: seconds (the world's: zero in a hit-stop). still: no blinks, no glances, no shaking (a picture, or reduced motion).
   update(dt, { mood = null, still = false } = {}) {
@@ -245,8 +269,8 @@ export class CoachFace {
     this.time += dt;
     const speed = SPEED[this.name] || 8,
       u = 1 - Math.exp(-speed * dt);
-    for (const side of SIDES)
-      this.current[side] = mix(this.current[side], expressionFor(this.name, side, this.temper), u);
+    mixInto(this.current.L, this.target("L"), u);
+    mixInto(this.current.R, this.target("R"), u);
     const e = this.current.L;
     // blinks
     let close = 0;
@@ -280,9 +304,6 @@ export class CoachFace {
       rest = this.rest,
       t = this.time,
       info = this.info;
-    const jit = (amp, f, k) =>
-      still ? 0 : amp * (Math.sin(t * f + k) * 0.6 + Math.sin(t * f * 1.73 + 2 * k) * 0.4);
-    const sizes = {};
     for (const side of SIDES) {
       const e = this.current[side],
         sign = side === "L" ? 1 : -1;
@@ -291,12 +312,11 @@ export class CoachFace {
       eye.position.copy(r.p);
       eye.position.y -= e.drop;
       eye.scale.set(e.eye[0], e.eye[1], (e.eye[0] + e.eye[1]) / 2);
-      sizes[side] = {
-        y: r.p.y + (info.origin?.[1] || 0) - e.drop,
-        sx: e.eye[0],
-        sy: e.eye[1],
-        sz: (e.eye[0] + e.eye[1]) / 2,
-      };
+      const size = sizes[side];
+      size.y = r.p.y + (info.origin?.[1] || 0) - e.drop;
+      size.sx = e.eye[0];
+      size.sy = e.eye[1];
+      size.sz = (e.eye[0] + e.eye[1]) / 2;
       // lids: the edge's elevation, the blink taking the upper lid down over the ball
       const [restUp, restLow] = info.lidRest || [100, -100];
       const up = e.lid + (-92 - e.lid) * close;
@@ -305,24 +325,24 @@ export class CoachFace {
       // the gaze (+ left, + up), the shake, the dizzy circles (one eye against the other)
       const spin = still ? 0 : e.spin;
       const yaw =
-        e.gaze[0] + this.gaze[0] + jit(e.shake, 71, side === "L" ? 0 : 1.3) + spin * Math.cos(t * 10 * sign);
+        e.gaze[0] +
+        this.gaze[0] +
+        jit(still, t, e.shake, 71, side === "L" ? 0 : 1.3) +
+        spin * Math.cos(t * 10 * sign);
       const pitch =
         e.gaze[1] +
         this.gaze[1] +
-        jit(e.shake, 63, side === "L" ? 0.7 : 2.1) +
+        jit(still, t, e.shake, 63, side === "L" ? 0.7 : 2.1) +
         spin * Math.sin(t * 10 * sign);
       look(b["Look" + side].quaternion, clamp(yaw, -40, 40) * DEG, -clamp(pitch, -40, 40) * DEG);
       b["Pupil" + side].scale.set(e.pupil, e.pupil, 1); // (across the ball: a curved disc scaled in depth too would sink into it)
       // brows: each end moves (toward the middle and up), shakes, and keeps in front of a grown eye ball
-      for (const [end, key] of [
-        ["BrowIn", "browIn"],
-        ["BrowOut", "browOut"],
-      ]) {
+      for (const [end, key] of BROWS) {
         const bone = b[end + side],
           rr = rest[end + side];
         bone.position.copy(rr.p);
         bone.position.x -= sign * e[key][0];
-        bone.position.y += e[key][1] + jit(e.tremble, 47, end === "BrowIn" ? 0.4 : 1.9);
+        bone.position.y += e[key][1] + jit(still, t, e.tremble, 47, end === "BrowIn" ? 0.4 : 1.9);
       }
     }
     // push the brows out in front of the eyes (both ends checked against both eye balls, at their middle too)
@@ -331,24 +351,9 @@ export class CoachFace {
         outer = b["BrowOut" + side].position;
       // (the brows' positions are offsets from the Face bone, the eyes' numbers are in the model: `origin` is the one in the other)
       const [ox, oy, oz] = info.origin || [0, 0, 0];
-      const need = (bx, by) => {
-        const x = bx + ox,
-          y = by + oy;
-        let z = -Infinity;
-        for (const s of SIDES) {
-          const eye = info.eyes?.[s];
-          if (!eye) continue;
-          const sz = sizes[s],
-            dx = (x - eye.centre[0]) / (eye.radius * sz.sx),
-            dy = (y - sz.y) / (eye.radius * sz.sy),
-            d = 1 - dx * dx - dy * dy;
-          if (d > 0) z = Math.max(z, eye.centre[2] + eye.radius * sz.sz * Math.sqrt(d) + BROW_CLEAR);
-        }
-        return z - oz;
-      };
-      const zi = need(inner.x, inner.y),
-        zo = need(outer.x, outer.y),
-        zm = need((inner.x + outer.x) / 2, (inner.y + outer.y) / 2);
+      const zi = browClear(info, ox, oy, oz, inner.x, inner.y),
+        zo = browClear(info, ox, oy, oz, outer.x, outer.y),
+        zm = browClear(info, ox, oy, oz, (inner.x + outer.x) / 2, (inner.y + outer.y) / 2);
       inner.z = Math.max(inner.z, zi, zm);
       outer.z = Math.max(outer.z, zo, zm);
     }
@@ -364,7 +369,7 @@ export class CoachFace {
         turn(
           b["Stache" + side].quaternion,
           2,
-          sign * (e.curl + jit(e.quiver, 55, side === "L" ? 0 : 0.8)) * DEG,
+          sign * (e.curl + jit(still, t, e.quiver, 55, side === "L" ? 0 : 0.8)) * DEG,
         );
       }
     }
@@ -381,6 +386,26 @@ export class CoachFace {
   }
 }
 
+// The wobble of a number: nothing when the face is still, else two sines.
+function jit(still, t, amp, f, k) {
+  return still ? 0 : amp * (Math.sin(t * f + k) * 0.6 + Math.sin(t * f * 1.73 + 2 * k) * 0.4);
+}
+// How far forward of the Face bone a brow's point must sit to be in front of both eye balls (their sizes: `sizes`).
+function browClear(info, ox, oy, oz, bx, by) {
+  const x = bx + ox,
+    y = by + oy;
+  let z = -Infinity;
+  for (const s of EYE_SIDES) {
+    const eye = info.eyes?.[s];
+    if (!eye) continue;
+    const sz = sizes[s],
+      dx = (x - eye.centre[0]) / (eye.radius * sz.sx),
+      dy = (y - sz.y) / (eye.radius * sz.sy),
+      d = 1 - dx * dx - dy * dy;
+    if (d > 0) z = Math.max(z, eye.centre[2] + eye.radius * sz.sz * Math.sqrt(d) + BROW_CLEAR);
+  }
+  return z - oz;
+}
 // Rotations without three's classes (the module is shared with Anim Bench, which has its own copy of three): a turn about
 // the x (0) or z (2) axis, and a look (a turn about y, then about x).
 function turn(q, axis, angle) {

@@ -5,6 +5,11 @@ tools/viewer/.build/
 # The desktop (Steam) app: its dependencies, the copy of the game it packs, and what packing and uploading produce
 desktop/node_modules/
 desktop/game/
-desktop/out/
+desktop/out*/
 desktop/steam/output/
 tools/hud/raw/
+desktop/kit-*/
+# (the trailer's films are 40 to 90 MB each: handed over as files, made again by marketing/steam/tools/trailer/rebuild.sh)
+marketing/steam/trailer/*.mp4
+marketing/steam/desk/thumbs/trailer-preview.mp4
+tools/perf/out/

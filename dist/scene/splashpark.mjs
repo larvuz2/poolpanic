@@ -126,7 +126,10 @@ export function buildSplashPark(w, venue, lighting) {
     ropes: [0xfff4dc, 0x2f7fc4, 0xe0513f],
   });
   w.water.material.uniforms.uSun.value.set(...(w.look.sun?.[2] || [-16, 30, 6])).normalize();
-  const root = dressModel(w, S, { look, name: "splashpark", deckSet: "travertine" });
+  // (the caustics stay in the pool's box: the ground outside lies below the water's level too, 24 December 2026)
+  const P = venue.pool,
+    box = [-P.halfX - 0.05, P.halfX + 0.05, -P.halfZ - 0.05, P.halfZ + 0.05];
+  const root = dressModel(w, S, { look, name: "splashpark", deckSet: "travertine", caustics: box });
   liveParts(w, venue, root, info);
   // (no lawn: the model's ground under the trees runs out to the fog)
 }

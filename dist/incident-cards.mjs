@@ -91,8 +91,8 @@ export function stingSticker(kind, e = {}) {
 // What a sting says under its title the first time a player meets it: the same short line as the sticker's card.
 const STING_LINES = {
   cramp: "Bring them a life ring",
-  stomach: "Send {name} to the locker room",
-  bladder: "Send {name} to the locker room",
+  stomach: "Send {name} to the changing rooms",
+  bladder: "Send {name} to the changing rooms",
   pee: "Chlorine the water",
   spill: "Skim it out, then chlorine",
   fish: "Stop {name} before the edge",
@@ -356,7 +356,9 @@ export function incidentCards(sim) {
         "tummy",
         "tummy",
         "TUMMY TROUBLE",
-        count > 1 ? count + " guests need the locker room" : "Send " + queasy.name + " to the locker room",
+        count > 1
+          ? count + " guests need the changing rooms"
+          : "Send " + queasy.name + " to the changing rooms",
         queasy.sicknessDuration ? queasy.sicknessTimer / queasy.sicknessDuration : null,
       ),
     );

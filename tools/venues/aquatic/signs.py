@@ -1,5 +1,5 @@
 """The Aquatic Centre's printed and painted surfaces, drawn with Pillow into its work folder: the pool records board (with Carl's
-slowest lap), the DAYS WITHOUT A CANNONBALL counter, a cardboard cut-out of Marco "the Missile", the POOL PANIC TV logo, the club
+slowest lap), the DAYS WITHOUT A CANNONBALL counter, a cardboard cut-out of Marco "the Missile", the CLUB CHAMPS TV logo, the club
 banners (the Otters, the Seals, the Soggy Biscuits), Splashy the duck's NO RUNNING poster, the WET FLOOR boards, the vending
 machine's front, the trophies' plaques, the stations' panels, the lifeguard's board. The helpers are Splash Park's
 (tools/venues/splash/signs.py).
@@ -104,8 +104,8 @@ def tv_logo():
     img = Image.new("RGB", (W, H), RED)
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((12, 12, W - 12, H - 12), 30, fill=WHITE)
-    centred(d, (0, 30, W, 130), "POOL", F(80, "Black"), RED)
-    centred(d, (0, 110, W, 190), "PANIC", F(66, "Black"), NAVY)
+    centred(d, (0, 30, W, 130), "CLUB", F(80, "Black"), RED)
+    centred(d, (0, 110, W, 190), "CHAMPS", F(58, "Black"), NAVY)
     centred(d, (0, 180, W, 236), "TV", F(50, "Black"), RED)
     save(img, "tv_logo")
 

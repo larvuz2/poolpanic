@@ -705,7 +705,7 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   assert.ok(!html.includes('id="closure"'), "no banner");
   assert.match(
     css,
-    /\.hud-rail \{[^}]*left: var\(--edge\);[^}]*width: calc\(min\(22vw, 300px\) - var\(--edge\) - 10px\);/,
+    /\.hud-rail \{[^}]*left: calc\(var\(--edge\) - 24px\);[^}]*padding: 28px 16px 0 24px;[^}]*width: calc\(min\(22vw, 300px\) - var\(--edge\) - 10px\);/,
   );
   assert.match(css, /\.hud-rail > \.toast,[\s\S]*?\{\s*position: relative;[^}]*transform: none;/);
   assert.ok(

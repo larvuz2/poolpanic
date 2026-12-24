@@ -1,0 +1,251 @@
+{
+ "note": "the 15 pool pictures of the day's screen: no HUD, expert, 70 s in, zoom 1.2; crop-pool.py makes the 420x294 WebP",
+ "defaults": {
+  "level": "expert",
+  "fps": 5,
+  "size": "1600x900",
+  "warm": 2.5
+ },
+ "jobs": [
+  {
+   "id": "c-p-club",
+   "pool": "club",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-resort",
+   "pool": "resort",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-lagoon",
+   "pool": "lagoon",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-aquatic",
+   "pool": "aquatic",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-disco",
+   "pool": "disco",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-kids",
+   "pool": "kids",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-senior",
+   "pool": "senior",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-river",
+   "pool": "river",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-wave",
+   "pool": "wave",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-beach",
+   "pool": "beach",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-roof",
+   "pool": "roof",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-cruise",
+   "pool": "cruise",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-onsen",
+   "pool": "onsen",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-dive",
+   "pool": "dive",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-p-arena",
+   "pool": "arena",
+   "seed": 3,
+   "zoom": 1.2,
+   "clear": 8,
+   "args": "--nohud",
+   "ranges": [
+    {
+     "name": "p",
+     "from": 70.0,
+     "to": 70.2,
+     "still": true
+    }
+   ]
+  }
+ ]
+}

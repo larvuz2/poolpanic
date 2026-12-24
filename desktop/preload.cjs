@@ -19,21 +19,45 @@ const snapshot = () => {
 };
 const same = (a, b) => boot.saveKeys.every((key) => (a[key] ?? null) === (b[key] ?? null));
 
+// Whose progress the page's own storage holds: whoever played last. When this start is another account's, the progress keys go first, so that one
+// account never continues another's run (a fresh player gets nothing, or what that account's own file holds). The machine's settings stay.
+// A storage with no owner yet (an install from before accounts) is taken as this account's: its progress is what the file will be made from.
+try {
+  const owner = localStorage.getItem(boot.ownerKey);
+  if (owner !== null && owner !== boot.owner)
+    for (const key of boot.progressKeys) localStorage.removeItem(key);
+  if (owner !== boot.owner) localStorage.setItem(boot.ownerKey, boot.owner);
+} catch {}
 // The file is the truth when there is one: a newer one may have come down from the cloud while the game was closed.
-if (boot.saves) {
-  for (const [key, value] of Object.entries(boot.saves)) {
+// (When the file was damaged and the one before it is used, that older copy only fills keys that are missing: it never overwrites a value.)
+const restore = (values, older) => {
+  if (!values) return;
+  for (const [key, value] of Object.entries(values)) {
     try {
+      if (older && localStorage.getItem(key) !== null) continue;
       localStorage.setItem(key, value);
     } catch {}
   }
-}
+};
+restore(boot.saves, boot.savesOlder);
+restore(boot.machine, boot.machineOlder);
 let saved = snapshot();
-setInterval(() => {
+// (a file that does not exist yet is made from what the page holds at the first look, not only after the next change)
+if (!boot.saves || !boot.machine) saved = {};
+// (looked at every two seconds, when the page has a moment: a read of a dozen keys is cheap, but it is not made inside a frame of a
+// shift; a change waits a second at most, 24 December 2026. The window's own `pagehide` copy below is what a closing window keeps.)
+const look = () => {
   const now = snapshot();
   if (same(now, saved)) return;
   saved = now;
   ipcRenderer.send("desktop:save", now);
-}, 2000);
+};
+setInterval(
+  () => (typeof requestIdleCallback === "function" ? requestIdleCallback(look, { timeout: 1000 }) : look()),
+  2000,
+);
+// The main process asks for a last copy before QUIT or the window's X closes anything (main.cjs `leave`): the answer is what the page holds now.
+ipcRenderer.on("desktop:flush", () => ipcRenderer.send("desktop:flush-reply", snapshot()));
 // A last copy as the window goes (the game may have changed something since the last look).
 window.addEventListener("pagehide", () => {
   const now = snapshot();
@@ -45,6 +69,7 @@ window.addEventListener("pagehide", () => {
 const steam = Object.freeze({
   available: !!boot.steam.available,
   name: boot.steam.name || null,
+  reason: String(boot.steam.reason || "").slice(0, 200),
   onDeck: !!boot.steam.deck,
   unlock: (id) => ipcRenderer.send("steam:unlock", String(id)),
   setStat: (name, value) => ipcRenderer.send("steam:stat", String(name), Number(value)),
@@ -69,11 +94,17 @@ contextBridge.exposeInMainWorld(
   Object.freeze({
     platform: boot.platform,
     version: boot.version,
+    // Words for the crash dialog ("how to reach support"): dist/channel.mjs `supportLine`.
+    support: String(boot.support || ""),
+    // Whether this build offers online co-op (a Steam build only when steam.config.json says so): dist/channel.mjs `coopEnabled`.
+    coop: !!boot.coop,
     steam,
     // Only a tester build can post the game's log (desktop/main.cjs says where to; the page cannot choose).
     tester: !!boot.tester,
     ...(boot.tester && { sendReport: (text) => ipcRenderer.invoke("desktop:report", String(text)) }),
     toggleFullscreen: () => ipcRenderer.send("desktop:fullscreen"),
+    isFullscreen: () => !!ipcRenderer.sendSync("desktop:is-fullscreen"),
+    onFullscreenChange: (fn) => ipcRenderer.on("desktop:fullscreen-changed", (_event, on) => fn(!!on)),
     quit: () => ipcRenderer.send("desktop:quit"),
     openExternal: (url) => ipcRenderer.send("desktop:open", String(url)),
   }),

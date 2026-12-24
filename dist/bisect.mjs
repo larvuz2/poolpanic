@@ -7,6 +7,7 @@
 // plays one plain, natural shift in the overview per test, for the crash a played shift ended in about 45 seconds after the go
 // (the playtest of 4 October: 46.4, 46.1, 44.0 and 43.4 s, on three levels, with the character models and the overview).
 
+import { GAME_NAME } from "./name.mjs";
 export const MAIN_PLAN = [
   { id: "control", label: "Everything on", flags: [] },
   { id: "nomodels", label: "Character models off (classic characters)", flags: ["nomodels"] },
@@ -190,7 +191,7 @@ export function createHunt({ key, plan }) {
   function report(state, device = "") {
     const { lines, verdict } = summary(state);
     return [
-      "# Pool Panic crash hunt",
+      "# " + GAME_NAME + " crash hunt",
       device && "- **Device:** " + device,
       "",
       ...lines.map((l) => `- ${l.label} (${l.id}): **${l.outcome}**`),

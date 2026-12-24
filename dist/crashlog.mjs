@@ -9,7 +9,10 @@
 // Storage: `key` holds the list of session ids (oldest first) and `key.<id>` holds one session, so two tabs never
 // overwrite each other's log.
 
+import { GAME_NAME } from "./name.mjs";
+
 export const CRASHLOG_KEY = "pool-panic.crashlog.v1";
+
 export const ISSUE_URL = "https://github.com/larvuz2/poolpanic/issues/new";
 
 export const LIMITS = {
@@ -502,7 +505,7 @@ export class CrashLog {
   // The full report, as Markdown that reads fine as plain text too.
   // `device`: the device code the report is sent under (report-send.mjs), so a report that is only copied and pasted still says it.
   report(s = this.latest(), { crumbs = this.limits.crumbs, stackLines = 14, device = "", replay = 0 } = {}) {
-    if (!s) return "Pool Panic crash report\n\nNothing has been recorded yet.";
+    if (!s) return GAME_NAME + " crash report\n\nNothing has been recorded yet.";
     const replays = replay > 0 ? (s.replays || []).slice(-replay) : [];
     const b = s.build || {},
       env = s.env || {},
@@ -510,7 +513,7 @@ export class CrashLog {
       when = new Date(s.t0).toISOString().replace("T", " ").slice(0, 19) + " UTC",
       ran = Math.max(0, (s.lastAt || s.t0) - s.t0),
       lines = [];
-    lines.push("# Pool Panic crash report", "");
+    lines.push("# " + GAME_NAME + " crash report", "");
     lines.push(
       "- **Build:** " +
         (b.commit || "dev") +

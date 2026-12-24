@@ -36,7 +36,7 @@ import {
   snowfall,
   pickVolumes,
 } from "./onsen.mjs";
-import { buildOnsenCast } from "./onsen-view.mjs";
+import { buildOnsenCast, loadMonkey } from "./onsen-view.mjs";
 
 // Its light (over LIGHTING.onsen, scene.mjs `withDome`): the game's blue hour; every lamp in the model lit (the lanterns' paper, the
 // red chōchin, the bathhouse's windows and doorway), their light warm on the snow.
@@ -54,14 +54,24 @@ export const onsenClubModel = ONSEN_CLUB.model;
 export const primeOnsenClub = ONSEN_CLUB.prime;
 export const onsenClubPictures = ONSEN_CLUB.pictures;
 // Fetch the model and its pictures once (a few MB); resolves to null when they cannot be had (the classic springs stay).
-export const loadOnsenClub = (base) => ONSEN_CLUB.load(base);
+// (and the snow monkey, which used to be fetched in the middle of the shift's first seconds: the pool of monkeys is made as the
+// venue is built, scene/onsen-view.mjs; 24 December 2026. A monkey that does not load keeps its stand-in.)
+export const loadOnsenClub = (base) =>
+  Promise.all([ONSEN_CLUB.load(base), loadMonkey()]).then(([model]) => model);
 
 // The Mountain Hot Springs, the model and what the game moves round it. `w` is the PoolWorld being built.
 export function buildOnsenClub(w, venue) {
   const ctx = onsenContext(w, venue),
     O = onsenClubModel(),
     info = O.info;
-  dressModel(w, O, { look: w.look, name: "onsenclub", deckSet: "flagstone" });
+  // (the caustics stay in the four springs' boxes: the snow and the forest lie below the water's level too)
+  const boxes = venue.onsen.springs.map((s) => [
+    s.x - s.rx * 1.2,
+    s.x + s.rx * 1.2,
+    s.z - s.rz * 1.2,
+    s.z + s.rz * 1.2,
+  ]);
+  dressModel(w, O, { look: w.look, name: "onsenclub", deckSet: "flagstone", caustics: boxes });
   water(ctx);
   mountains(ctx);
   noren(ctx);

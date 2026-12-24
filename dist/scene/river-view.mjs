@@ -50,6 +50,13 @@ export function tubeObject(w, color = 0, size = 1) {
   return g;
 }
 
+// One tube of each colour, for the shift's warm-up (a colour's stripes are a shape of its own: sent to the graphics card then).
+export function warmTubes(w) {
+  const g = new THREE.Group();
+  TUBE_COLORS.forEach((_, i) => g.add(tubeObject(w, i)));
+  return g;
+}
+
 // Which tube a guest has: the same colour every time for the same guest.
 const colorOf = (p) => Math.abs((p.id ?? 0) * 7 + (p.skin ?? 0)) % TUBE_COLORS.length;
 

@@ -1,5 +1,6 @@
 import { AUDIO_FILES, SFX, sfxUrl } from "./audio-files.mjs";
 import { DiscoMusic } from "./music.mjs";
+import { flickerTicks } from "./flicker.mjs";
 import {
   BUSES,
   SNAPSHOTS,
@@ -58,6 +59,8 @@ const release = (...nodes) => {
 export class PoolAudio {
   constructor() {
     this.buffers = new Map();
+    this.pending = []; // (sounds waiting to be built between two frames: `effect`)
+    this.defer = false;
     this.ctx = null;
     this.enabled = true;
     this.step = 0;
@@ -331,6 +334,15 @@ export class PoolAudio {
       this.loopBufs[key] = b || "failed";
     });
     return null;
+  }
+  // A shift's ambience bed and its swimmers' layer fetched and decoded before the shift (24 December 2026: they used to start on the
+  // shift's first frames, the decode of a 20 s recording landing in play). Called while the doors open / the venue loads.
+  warmBed(venue) {
+    if (!this.ctx || !this.enabled) return;
+    const v = venueSound(venue);
+    if (!v) return;
+    this.loopBuffer("amb-" + v.bed);
+    if (v.swimmers) this.loopBuffer("amb-swimmers");
   }
   forgetBed(key) {
     if (!key || key === "amb-swimmers") return;
@@ -658,6 +670,11 @@ export class PoolAudio {
   // sound (VOCALS), and what it makes is placed where it happened (`route`), then its recording, else its synthesised sound.
   effect(type, e = {}) {
     if (!this.ctx || !this.enabled) return;
+    // The game asks for its sounds in the frame of what happens, and a sound's own parts (its oscillators, gains, filters and the chain
+    // that places it on the deck: ten to twenty nodes, 3 to 7 ms with a monkey's frame) were built in that frame. With `defer` on, they are
+    // built in the next gap between two frames, one sound to a task: it starts a frame later (under 17 ms), the ear cannot tell, and the
+    // frame that also draws the newcomer is not the one that pays. (24 December 2026; the checks leave it off and hear at once.)
+    if (this.later(() => this.effect(type, e))) return;
     const t = this.ctx.currentTime;
     if (DUCKS[type]) this.duck(DUCKS[type]);
     if (VOCALS[type]) this.vocalFor(type, e);
@@ -667,6 +684,33 @@ export class PoolAudio {
     } finally {
       this.route = null;
     }
+  }
+  // True when `make` waits for the gap between two frames (with `defer` on); false when the sound is to be made now.
+  later(make) {
+    if (!this.defer || this.draining) return false;
+    this.pending.push(make);
+    this.kick();
+    return true;
+  }
+  // One waiting sound a task, until they are all made.
+  kick() {
+    if (this.kicked) return;
+    this.kicked = true;
+    setTimeout(() => {
+      this.kicked = false;
+      const make = this.pending.shift();
+      if (make) {
+        this.draining = true;
+        try {
+          make();
+        } catch (error) {
+          console.error(error);
+        } finally {
+          this.draining = false;
+        }
+      }
+      if (this.pending.length) this.kick();
+    }, 0);
   }
   effectAt(type, e, t) {
     if (this.recorded(type, e, t)) return;
@@ -839,7 +883,8 @@ export class PoolAudio {
       this.noise(t, 0.9, 0.3, 250);
       this.noise(t + 0.15, 0.7, 0.18, 1200);
     } else if (type === "outage-flicker") {
-      for (let i = 0; i < 5; i++) this.tone(120, t + i * 0.13, 0.08, 0.06, "square");
+      // (on the very moments the lights drop: flicker.mjs)
+      for (const at of flickerTicks(0, 1.9)) this.tone(120, t + at, 0.08, 0.06, "square");
     } else if (type === "blackout") {
       this.tone(880, t, 0.9, 0.15, "sawtooth", 55);
     } else if (type === "power-restored") {
@@ -1366,6 +1411,7 @@ export class PoolAudio {
   // The first sighting gets a longer tail while the lesson is on screen.
   sting(kind, first = false) {
     if (!this.ctx || !this.enabled) return;
+    if (this.later(() => this.sting(kind, first))) return;
     this.duck(DUCKS.sting);
     const t = this.ctx.currentTime,
       danger = [
@@ -1421,7 +1467,7 @@ export class PoolAudio {
           this.tone(1800, at, 0.3, 0.07, "sine", 2400);
           this.tone(160, at + 0.05, 0.45, 0.12, "sawtooth", 420);
         },
-        flicker: () => [0, 1, 2, 3].forEach((i) => this.tone(118, at + i * 0.08, 0.05, 0.08, "square")),
+        flicker: () => flickerTicks(0, 1.4).forEach((d) => this.tone(118, at + d, 0.05, 0.08, "square")),
         blackout: () => this.tone(660, at, 0.7, 0.13, "sawtooth", 60),
         tower: () => [0, 1, 2, 3, 4, 5, 6].forEach((i) => this.noise(at + i * 0.055, 0.04, 0.09, 1800)),
         "tower-go": () => {
@@ -1506,6 +1552,7 @@ export class PoolAudio {
   // A save: the crowd on the deck cheers (a swell of voices and a scatter of claps) over a rising fanfare.
   cheer(tier = 1) {
     if (!this.ctx || !this.enabled) return;
+    if (this.later(() => this.cheer(tier))) return;
     const t = this.ctx.currentTime,
       big = tier > 1,
       length = big ? 1.4 : 0.8;

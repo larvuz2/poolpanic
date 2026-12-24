@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8" />
+<!-- The logo's layers at 1920 wide, driven by film.py one frame at a time (?mode=idle|intro). Served from the repository's root. -->
+<link rel="stylesheet" href="/dist/style.css" />
+<style>
+  html, body { margin: 0; background: transparent !important; }
+  body { min-height: 100vh; }
+  .ts-brand { position: relative; display: block; width: 1920px; }
+  .ts-brand .ts-idle { display: block; width: 1920px; filter: none !important; }
+</style>
+<div class="ts-brand idle-on"><div class="ts-idle" id="host"></div></div>
+<script type="module">
+  import { layIdle } from "/dist/logo-idle.mjs";
+  const q = new URLSearchParams(location.search);
+  const mode = q.get("mode") || "idle";
+  const data = await (await fetch("/marketing/steam/tools/logo/work/pieces.json")).json();
+  const host = document.getElementById("host");
+  await layIdle(host, { pieces: data.pieces, aspect: data.aspect, dir: "/marketing/steam/tools/logo/work/layers", mode, ext: ".png" });
+  host.classList.add(mode === "intro" ? "intro" : "run");
+  // `seek(seconds)`: every animation to that moment (the infinite ones keep their phase from their negative delays)
+  window.seek = (t) => {
+    for (const a of document.getAnimations()) { a.pause(); a.currentTime = t * 1000; }
+    return document.getAnimations().length;
+  };
+  window.ready = { w: 1920, h: Math.round(1920 * data.aspect) };
+</script>

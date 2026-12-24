@@ -1,0 +1,143 @@
+{
+ "note": "parts: [chunk, start s, length s, cy]; chunks are the trailer's <job>-<shot>.mkv (scratchpad/trailer/work/chunks/: 1080p, 60 fps, real play, no cards). cy = the strip's centre as a fraction of the picture's height. Marina's clip is kept as it is (the story's own pictures).",
+ "clips": [
+  {
+   "id": "hero",
+   "loop": 0.3,
+   "parts": [
+    [
+     "t-dive-carl-run",
+     0,
+     1.9,
+     0.5
+    ],
+    [
+     "t-dive-carl-splash",
+     0,
+     1.9,
+     0.55
+    ]
+   ]
+  },
+  {
+   "id": "shift",
+   "loop": 0.4,
+   "parts": [
+    [
+     "t-club3-slip",
+     0,
+     2.3,
+     0.5
+    ],
+    [
+     "t-glow-glow",
+     0,
+     3.2,
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "incidents",
+   "loop": 0,
+   "parts": [
+    [
+     "t-club3-dog",
+     0.2,
+     2.5,
+     0.45
+    ],
+    [
+     "t-karen-karen",
+     0.2,
+     2.5,
+     0.42
+    ]
+   ]
+  },
+  {
+   "id": "venues",
+   "loop": 0,
+   "parts": [
+    [
+     "t-cine-cruise-pool-cruise",
+     0,
+     1.0,
+     0.5
+    ],
+    [
+     "t-cine-disco-pool-disco",
+     0,
+     1.0,
+     0.45
+    ],
+    [
+     "t-cine-onsen-pool-onsen",
+     0,
+     1.0,
+     0.5
+    ],
+    [
+     "t-cine-river-pool-river",
+     0,
+     1.0,
+     0.5
+    ],
+    [
+     "t-cine-roof-pool-roof",
+     0,
+     1.0,
+     0.5
+    ],
+    [
+     "t-cine-wave-pool-wave",
+     0,
+     1.0,
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "shark-leak",
+   "loop": 0,
+   "parts": [
+    [
+     "t-beach-shark",
+     0.2,
+     2.0,
+     0.5
+    ],
+    [
+     "t-aq-swing",
+     0,
+     1.5,
+     0.5
+    ],
+    [
+     "t-aq-hammer",
+     0,
+     1.5,
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "dive",
+   "loop": 0.3,
+   "parts": [
+    [
+     "t-dive-streak",
+     0,
+     2.0,
+     0.5
+    ],
+    [
+     "t-dive-cannon",
+     0.5,
+     2.0,
+     0.5
+    ]
+   ]
+  }
+ ]
+}

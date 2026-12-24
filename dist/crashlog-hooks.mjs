@@ -1,6 +1,7 @@
 // Browser wiring for the crash log (crashlog.mjs): window errors and rejected promises, the console's errors and
 // warnings, tab visibility and closing, a lost or restored WebGL context, and a lock that tells the next launch
 // whether this page is still alive. Every browser object is passed in, so a check can hand it fakes.
+import { GAME_NAME } from "./name.mjs";
 import { CrashLog, CRASHLOG_KEY } from "./crashlog.mjs";
 
 const LOCK = "pool-panic-session-";
@@ -117,7 +118,7 @@ export function installCrashLog({
                     : String(a),
             )
             .join(" ");
-          if (!/^Pool Panic/.test(text) && !/AudioContext/.test(text)) {
+          if (!text.startsWith(GAME_NAME) && !/AudioContext/.test(text)) {
             if (level === "error" && /^THREE\./.test(text)) log.error("three", new Error(text));
             else log.crumb("console." + level, text);
           }

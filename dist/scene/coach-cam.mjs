@@ -32,6 +32,16 @@ export const COACH_CAM = {
 // Hand rest positions in view space (camera at the origin looking down −Z): low in the frame, the centre of
 // the screen left clear.
 const REST = [new THREE.Vector3(-0.25, -0.235, -0.62), new THREE.Vector3(0.25, -0.225, -0.61)];
+// Each coach's arm (crew.mjs): his skin (sampled from the hands of his own texture, `coach-*.glb`), the colour of his shirt's short
+// sleeve and the trim of its edge (the sweatband's), and how stout his arms are. A single player is always Coach Waters.
+const ARM_LOOKS = {
+  waters: { skin: 0xdf963d, sleeve: 0xf4f1ea, band: 0xd7352c, k: 1 },
+  brooks: { skin: 0xeaad75, sleeve: 0x1c2c5a, band: 0xf1efe8, k: 1.12 },
+  rivers: { skin: 0xa66229, sleeve: 0xf3d23a, band: 0x14a7ad, k: 0.9 },
+  storm: { skin: 0xdc9a5b, sleeve: 0x1b1d1f, band: 0x9be33a, k: 1.1 },
+  fontaine: { skin: 0x925724, sleeve: 0x6a3fbf, band: 0x7fe3c3, k: 0.95 },
+  marsh: { skin: 0xdd964c, sleeve: 0x2f6a45, band: 0xf0832e, k: 1.15 },
+};
 const ELBOW = [new THREE.Vector3(-0.4, -0.62, -0.2), new THREE.Vector3(0.4, -0.62, -0.2)];
 
 // How each item sits in the hands. `grip` is the item's hand (or the midpoint of two hands) in view space;
@@ -112,6 +122,7 @@ export class CoachCam {
     this.torch = new THREE.PointLight(0xfff1c8, 0, 1.6, 1.5);
     this.scene.add(this.hemi, this.key, this.torch);
     this.arms = [this.buildArm(-1), this.buildArm(1)];
+    this.dress("waters");
     this.item = new THREE.Group();
     this.scene.add(this.item);
     this.card = w.box(0.12, 0.17, 0.012, 0xe23b2e, 0, 0.1, 0, 0.01, this.arms[1].hand);
@@ -237,56 +248,87 @@ export class CoachCam {
   }
 
   // ------------------------------------------------------------------------------------------------------
-  // Model: yellow forearm sleeve, navy cuff, bare wrist and a chunky hand.
+  // Model: the coach's own arm: a bare forearm in his skin, a towelling sweatband at the wrist in his shirt's trim, a short sleeve
+  // at the elbow's end (what shows at the screen's edge), and a chunky hand. Its three materials are the camera's own (`dress`
+  // sets them for the coach who looks through it), so nothing is shared with the world's cached ones.
   buildArm(side) {
-    const w = this.w,
-      skin = w.mat(0xf0c29b, { roughness: 0.62 }),
-      sleeve = w.mat(0xf2bc40, { roughness: 0.58 }),
-      navy = w.mat(0x173f4f, { roughness: 0.5 });
-    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.068, 1, 14).rotateX(Math.PI / 2), sleeve);
+    const mats = (this.armMats ||= {
+        skin: new THREE.MeshStandardMaterial({ color: ARM_LOOKS.waters.skin, roughness: 0.62 }),
+        sleeve: new THREE.MeshStandardMaterial({ color: ARM_LOOKS.waters.sleeve, roughness: 0.7 }),
+        band: new THREE.MeshStandardMaterial({ color: ARM_LOOKS.waters.band, roughness: 0.95 }),
+      }),
+      { skin, sleeve, band } = mats;
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.046, 1, 14).rotateX(Math.PI / 2), skin);
     const cuff = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.057, 0.057, 0.045, 14).rotateX(Math.PI / 2),
-      navy,
+      new THREE.CylinderGeometry(0.056, 0.056, 0.06, 14).rotateX(Math.PI / 2),
+      band,
     );
+    // (the short sleeve's cylinder, and its edge: the band's own geometry, flattened and wider)
     const wrist = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.041, 0.046, 0.07, 12).rotateX(Math.PI / 2),
-      skin,
+      new THREE.CylinderGeometry(0.08, 0.084, 0.12, 14).rotateX(Math.PI / 2),
+      sleeve,
     );
+    const edge = new THREE.Mesh(cuff.geometry, band);
+    edge.scale.set(1.55, 1.55, 0.4);
     // A chunky cartoon hand: rounded palm, four curled fingers and a thumb. Local −Z points along the
     // fingers, +Y is the back of the hand.
     const hand = new THREE.Group();
-    const palm = w.box(0.1, 0.042, 0.104, skin, 0, 0, 0, 0.02, hand);
+    const palm = this.w.box(0.1, 0.042, 0.104, skin, 0, 0, 0, 0.02, hand);
     const fingers = [-0.034, -0.0115, 0.0115, 0.034].map((x, i) => {
-      const f = w.box(0.021, 0.028, 0.07, skin, x, -0.006, -0.078 + Math.abs(i - 1.5) * 0.006, 0.0105, hand);
+      const f = this.w.box(
+        0.021,
+        0.028,
+        0.07,
+        skin,
+        x,
+        -0.006,
+        -0.078 + Math.abs(i - 1.5) * 0.006,
+        0.0105,
+        hand,
+      );
       f.rotation.x = -0.42;
       return f;
     });
-    const thumb = w.box(0.026, 0.028, 0.058, skin, -side * 0.058, -0.01, -0.018, 0.012, hand);
+    const thumb = this.w.box(0.026, 0.028, 0.058, skin, -side * 0.058, -0.01, -0.018, 0.012, hand);
     thumb.rotation.set(-0.2, side * 0.62, -side * 0.25);
-    this.scene.add(fore, cuff, wrist, hand);
-    for (const m of [fore, cuff, wrist, palm, thumb, ...fingers]) {
+    this.scene.add(fore, cuff, wrist, edge, hand);
+    for (const m of [fore, cuff, wrist, edge, palm, thumb, ...fingers]) {
       m.frustumCulled = false;
       m.castShadow = false;
     }
-    return { side, fore, cuff, wrist, hand };
+    return { side, fore, cuff, wrist, edge, hand };
+  }
+  // The arms of the coach who plays (ARM_LOOKS, by his id): his skin, his shirt, the trim of its sleeves, and how stout his arms
+  // are. Set when the coach changes (never in a frame otherwise), colours only: no new material, no new geometry.
+  dress(look) {
+    const k = ARM_LOOKS[look] || ARM_LOOKS.waters;
+    this.armLook = look;
+    const m = this.armMats;
+    m.skin.color.setHex(k.skin);
+    m.sleeve.color.setHex(k.sleeve);
+    m.band.color.setHex(k.band);
+    this.armK = k.k;
   }
   // Place a forearm between its (off-screen) elbow and the hand.
   placeArm(arm, elbow, handPos, handRot) {
     const dir = new THREE.Vector3().subVectors(handPos, elbow),
       length = dir.length();
     dir.normalize();
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir);
-    // Yellow track-jacket sleeve right up to a navy cuff at the wrist, then a short bare wrist.
-    const wristPoint = handPos.clone().addScaledVector(dir, -0.045);
-    const sleeveEnd = handPos.clone().addScaledVector(dir, -0.085);
-    const sleeveLength = Math.max(0.05, length - 0.095);
-    arm.fore.position.copy(elbow).addScaledVector(dir, sleeveLength / 2);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir),
+      k = this.armK || 1;
+    // The bare forearm from the elbow to the hand, the sweatband just behind the wrist, the short sleeve at the elbow's end.
+    arm.fore.position.copy(elbow).addScaledVector(dir, (length - 0.01) / 2);
     arm.fore.quaternion.copy(q);
-    arm.fore.scale.set(1, 1, sleeveLength);
-    arm.cuff.position.copy(sleeveEnd);
+    arm.fore.scale.set(k, k, Math.max(0.05, length - 0.01));
+    arm.cuff.position.copy(handPos).addScaledVector(dir, -0.075);
     arm.cuff.quaternion.copy(q);
-    arm.wrist.position.copy(wristPoint);
+    arm.cuff.scale.set(k, k, 1);
+    arm.wrist.position.copy(elbow).addScaledVector(dir, 0.06);
     arm.wrist.quaternion.copy(q);
+    arm.wrist.scale.set(k, k, 1);
+    arm.edge.position.copy(elbow).addScaledVector(dir, 0.125);
+    arm.edge.quaternion.copy(q);
+    arm.edge.scale.set(1.55 * k, 1.55 * k, 0.4);
     arm.hand.position.copy(handPos);
     arm.hand.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(handRot));
   }
@@ -324,6 +366,7 @@ export class CoachCam {
       reduced = w.reducedMotion.matches,
       motion = reduced ? 0 : 1;
     dt = Math.min(dt, 0.1);
+    if ((c.look || "waters") !== this.armLook) this.dress(c.look || "waters");
     const speed = c.swimming ? 0 : Math.hypot(c.vx || 0, c.vz || 0),
       dash = c.dashTime > 0,
       air = (c.y || 0) > 0.03 && !c.swimming && !c.waterTransition;

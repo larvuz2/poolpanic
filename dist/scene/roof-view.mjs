@@ -54,20 +54,26 @@ export function held(w, g, key, make) {
   return item;
 }
 // A steel cocktail shaker: a tin, its cap, a cut of light along it.
-function shakerObject() {
+let shakerShapes = null;
+export function shakerObject() {
+  shakerShapes ||= [
+    new THREE.CylinderGeometry(0.045, 0.036, 0.15, 12),
+    new THREE.CylinderGeometry(0.03, 0.044, 0.06, 12),
+  ];
   const g = new THREE.Group(),
     steel = new THREE.MeshStandardMaterial({ color: 0xd8dde2, metalness: 0.9, roughness: 0.22 });
-  const tin = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.036, 0.15, 12), steel);
+  const tin = new THREE.Mesh(shakerShapes[0], steel);
   tin.position.y = 0.02;
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.044, 0.06, 12), steel);
+  const cap = new THREE.Mesh(shakerShapes[1], steel);
   cap.position.y = 0.125;
   g.add(tin, cap);
   return g;
 }
-function glassObject() {
+let cupShape = null; // (one shape for every stand-in glass)
+export function glassObject() {
   const g = propModel("margarita", { height: 0.16 }, (s) => {
     const cup = new THREE.Mesh(
-      new THREE.ConeGeometry(0.07, 0.07, 10, 1, true),
+      (cupShape ||= new THREE.ConeGeometry(0.07, 0.07, 10, 1, true)),
       new THREE.MeshStandardMaterial({ color: 0xe9f5b0, side: THREE.DoubleSide }),
     );
     cup.rotation.x = Math.PI;
@@ -83,19 +89,23 @@ function glassObject() {
 // own face on it, more or less) toward the face, and a flash that pops at each snap (`userData.flash`, scene/roof-view.mjs).
 // Made standing up along y with the screen facing +z, then turned so the screen faces back along the hand toward the face.
 let flashTexture = null;
+// (the phone's shapes are made once for every phone: one a guest held in the hand used to make four new ones, 24 December 2026)
+let phoneShapes = null;
 export function phoneObject() {
   const phone = new THREE.Group();
+  phoneShapes ||= {
+    body: new THREE.BoxGeometry(0.1, 0.19, 0.018),
+    screen: new THREE.PlaneGeometry(0.084, 0.168),
+    lens: new THREE.CylinderGeometry(0.012, 0.012, 0.006, 12),
+  };
   const body = new THREE.Mesh(
-    new THREE.BoxGeometry(0.1, 0.19, 0.018),
+    phoneShapes.body,
     new THREE.MeshStandardMaterial({ color: 0xff3d8b, roughness: 0.45 }),
   );
-  const screen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.084, 0.168),
-    new THREE.MeshBasicMaterial({ color: 0x9fe6ff }),
-  );
+  const screen = new THREE.Mesh(phoneShapes.screen, new THREE.MeshBasicMaterial({ color: 0x9fe6ff }));
   screen.position.z = 0.0095;
   const lens = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.012, 0.012, 0.006, 12),
+    phoneShapes.lens,
     new THREE.MeshStandardMaterial({ color: 0x15151a, roughness: 0.2, metalness: 0.6 }),
   );
   lens.rotation.x = Math.PI / 2;

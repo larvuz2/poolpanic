@@ -1,9 +1,9 @@
 # Steam wants the app as a folder of files (a depot), not an installer: every target here is "dir". Build each platform on its own
 # machine (or in CI): `npm run pack:win`, `pack:mac`, `pack:linux`. The output goes to out/, which steam/app_build.vdf uploads.
-appId: com.poolpanic.game
-productName: Pool Panic
-executableName: PoolPanic
-copyright: Pool Panic
+appId: com.norunning.game
+productName: "No Running!"
+executableName: NoRunning
+copyright: "Copyright © 2026 No Running!"
 directories:
   output: out
   buildResources: build
@@ -11,6 +11,16 @@ directories:
 # files that changed when the game is updated.
 asar: false
 npmRebuild: false
+# Electron's fuses, flipped on the finished executable: a released app cannot be run as plain Node (ELECTRON_RUN_AS_NODE), cannot be steered by
+# NODE_OPTIONS and cannot be opened with --inspect. (The app is plain files, not an asar, so the asar fuses stay off.)
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: false
+  enableEmbeddedAsarIntegrityValidation: false
+# What is packed: the app, the game and the native Steam module. That module comes with all three systems' files (steamworks.js/dist/win64, linux64,
+# osx): each system's list below leaves the other two out, and the Windows one also the import library (.lib) nobody loads.
 files:
   - main.cjs
   - preload.cjs
@@ -25,6 +35,18 @@ win:
     - target: dir
       arch: x64
   icon: build/icon.png
+  files:
+    - "main.cjs"
+    - "preload.cjs"
+    - "lib.cjs"
+    - "steam.cjs"
+    - "steam.config.json"
+    - "package.json"
+    - "game/**/*"
+    - "node_modules/steamworks.js/**/*"
+    - "!node_modules/steamworks.js/dist/linux64/**"
+    - "!node_modules/steamworks.js/dist/osx/**"
+    - "!node_modules/steamworks.js/dist/win64/*.lib"
 mac:
   target:
     - target: dir
@@ -33,6 +55,17 @@ mac:
         - arm64
   category: public.app-category.games
   icon: build/icon.png
+  files:
+    - "main.cjs"
+    - "preload.cjs"
+    - "lib.cjs"
+    - "steam.cjs"
+    - "steam.config.json"
+    - "package.json"
+    - "game/**/*"
+    - "node_modules/steamworks.js/**/*"
+    - "!node_modules/steamworks.js/dist/linux64/**"
+    - "!node_modules/steamworks.js/dist/win64/**"
   # No signing here: Steam does not need it on the Mac either (Steam launches the app itself), but Apple's notarisation will if the
   # game is ever sold outside Steam.
   identity: null
@@ -42,3 +75,14 @@ linux:
       arch: x64
   category: Game
   icon: build/icon.png
+  files:
+    - "main.cjs"
+    - "preload.cjs"
+    - "lib.cjs"
+    - "steam.cjs"
+    - "steam.config.json"
+    - "package.json"
+    - "game/**/*"
+    - "node_modules/steamworks.js/**/*"
+    - "!node_modules/steamworks.js/dist/osx/**"
+    - "!node_modules/steamworks.js/dist/win64/**"

@@ -83,8 +83,30 @@ export function resetGfx(storage) {
 // pixel gets, `pixels` the most a frame may have (on a touch device always; on a desktop only Ultra, whose ratio goes past the
 // screen's own: supersampling), `shadow` the sun's shadow map, `anisotropy` how sharp textures stay when seen at an angle.
 export const QUALITY = [
-  { id: "low", name: "Low", flags: ["noaa", "noshadow"], ratio: 1, pixels: 1.0e6, shadow: 0, anisotropy: 1 },
-  { id: "medium", name: "Medium", flags: ["noaa"], ratio: 1.25, pixels: 1.6e6, shadow: 1024, anisotropy: 2 },
+  // Low draws at most 1.1 million pixels (`budget`: a 1366×768 laptop screen, 1.05 million, is drawn whole; a 1080p screen at
+  // about 0.73 of its pixels, the one place the picture is softer, 24 December 2026): the weakest cards are fill-bound. Medium
+  // updates its shadows every second frame (`shadowEvery`: a shadow a sixtieth of a second old is not seen, and the shadow pass,
+  // half of a frame's triangles, is paid half as often).
+  {
+    id: "low",
+    name: "Low",
+    flags: ["noaa", "noshadow"],
+    ratio: 1,
+    pixels: 1.1e6,
+    shadow: 0,
+    anisotropy: 1,
+    budget: true,
+  },
+  {
+    id: "medium",
+    name: "Medium",
+    flags: ["noaa"],
+    ratio: 1.25,
+    pixels: 1.6e6,
+    shadow: 1024,
+    anisotropy: 2,
+    shadowEvery: 2,
+  },
   { id: "standard", name: "Standard", flags: [], ratio: 1.7, pixels: 2.0e6, shadow: 2048, anisotropy: 4 },
   { id: "high", name: "High", flags: [], ratio: 2, pixels: 3.2e6, shadow: 4096, anisotropy: 8 },
   {
@@ -139,6 +161,8 @@ export function graphicsPlan({
           ? Math.min(q.shadow, 2048)
           : q.shadow,
     anisotropy: crashed ? Math.min(q.anisotropy, 4) : q.anisotropy,
+    // The sun's shadow map is drawn every `shadowEvery` frames (1: every frame).
+    shadowEvery: q.shadowEvery || 1,
     touch,
     // 60 frames a second at most on a touch WebKit device (a 120 Hz screen would ask for twice the drawing).
     fpsCap: touch ? 60 : 0,
@@ -150,8 +174,8 @@ export function graphicsPlan({
       if (fixed) return Math.min(deviceRatio, Math.max(0.5, dprCap));
       // Ultra draws more pixels than the screen has (supersampling); every other level at most the screen's own.
       let r = Math.min(maxRatio, deviceRatio * (crashed ? 1 : q.supersample || 1));
-      // (Only Ultra's supersampling has a budget; a touch device draws at its quality's own ratio like any other.)
-      if (q.supersample && w > 0 && h > 0) r = Math.min(r, Math.sqrt(maxPixels / (w * h)));
+      // (Only Ultra's supersampling and Low have a budget; a touch device draws at its quality's own ratio like any other.)
+      if ((q.supersample || q.budget) && w > 0 && h > 0) r = Math.min(r, Math.sqrt(maxPixels / (w * h)));
       return Math.max(0.5, Math.floor(r * scale * 1000) / 1000); // rounded down: never past a budget
     },
   };
@@ -182,4 +206,95 @@ export class Governor {
     this.scale = Math.max(this.floor, +(this.scale * this.step).toFixed(3));
     return this.scale;
   }
+}
+
+// ---- A weak computer is told, after a shift, and never changed behind the player's back (24 December 2026) -------------------------
+// The automatic resolution governor stays gone (16 October 2026). Instead the game keeps the rate its screen's frames came at while a
+// shift was played, and when most of the shift ran under `SLOW_FPS` the results screen offers one lighter level, once per level; a
+// "keep it" is never asked again. Nothing here touches a picture: the choice is the player's, made in Settings' own words.
+export const SLOW_FPS = 45;
+export const ADVICE_KEY = "pool-panic.gfxadvice.v1";
+
+// Counts the screen's frames in windows of about a second. Fed the gap between two animation frames (what the screen delivered, so
+// the game's own 60 limit and a 75 Hz screen's skipped draws do not read as slow). A gap over 250 ms (a dialog, a shader building,
+// a hidden window, a laptop waking) is not the frame rate and is left out; so is anything while the page is hidden.
+export class FrameWatch {
+  constructor({ window = 1000, slow = SLOW_FPS, hitch = 250 } = {}) {
+    Object.assign(this, { window, slow, hitch });
+    this.reset();
+  }
+  reset() {
+    this.elapsed = 0;
+    this.frames = 0;
+    this.rates = []; // the frames a second of every full window
+  }
+  frame(ms, hidden = false) {
+    if (hidden || !(ms > 0) || ms > this.hitch) return;
+    this.elapsed += ms;
+    this.frames++;
+    if (this.elapsed < this.window) return;
+    this.rates.push((this.frames * 1000) / this.elapsed);
+    this.elapsed = 0;
+    this.frames = 0;
+  }
+  // What the shift's windows say: how many, how many were slow, and about what rate the slow ones ran at (their median).
+  summary() {
+    const slow = this.rates.filter((r) => r < this.slow).sort((a, b) => a - b);
+    return {
+      windows: this.rates.length,
+      slow: slow.length,
+      fps: slow.length ? Math.round(slow[Math.floor(slow.length / 2)]) : 0,
+    };
+  }
+}
+
+export function readAdvice(storage) {
+  try {
+    const d = JSON.parse(storage?.getItem(ADVICE_KEY) || "{}") || {};
+    return {
+      kept: !!d.kept,
+      asked: Array.isArray(d.asked) ? d.asked.filter((x) => typeof x === "string") : [],
+    };
+  } catch {
+    return { kept: false, asked: [] };
+  }
+}
+// `answer`: "lighter" or "keep" ("keep" is for good); the level that was offered is counted as asked either way.
+export function writeAdvice(storage, level, answer) {
+  const state = readAdvice(storage);
+  if (!state.asked.includes(level)) state.asked.push(level);
+  if (answer === "keep") state.kept = true;
+  try {
+    storage?.setItem(ADVICE_KEY, JSON.stringify(state));
+  } catch {}
+  return state;
+}
+
+// The offer after a shift, or null. `level` is the level in use (Auto is Standard), `summary` the FrameWatch's. Only the desktop
+// app, never in a crew's shared screens, a replay, the guided first shifts or a tester's hunt. A shift that ran slowly for most of
+// its length (at least 20 windows of a second, 60% of them under SLOW_FPS) offers the next level down.
+export function lighterAdvice({
+  summary,
+  level = "standard",
+  desktop = false,
+  coop = false,
+  replay = false,
+  guided = false,
+  hunt = false,
+  state = { kept: false, asked: [] },
+} = {}) {
+  if (!desktop || coop || replay || guided || hunt || state.kept || !summary) return null;
+  if (summary.windows < 20 || summary.slow < summary.windows * 0.6) return null;
+  const at = QUALITY.findIndex((q) => q.id === level);
+  if (at <= 0 || state.asked.includes(level)) return null;
+  const to = QUALITY[at - 1];
+  return {
+    from: level,
+    to: to.id,
+    fps: summary.fps,
+    text: `That shift ran at about ${summary.fps} frames per second. Try lighter graphics?`,
+    yes: "Lighter graphics",
+    no: "Keep it as it is",
+    done: `${to.name} it is. It switches when you are back on the menu.`,
+  };
 }

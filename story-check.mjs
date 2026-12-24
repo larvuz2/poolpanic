@@ -1,4 +1,4 @@
-// The story: what a shift pays into the Ocean Fund (and that it cannot be farmed), Marina's texts, sane saved data,
+// The story: what a shift pays into the fund (and that it cannot be farmed), Marina's texts, sane saved data,
 // well-formed scenes, and the cinematic player (next, skip, auto-advance, once-only finish) against a fake dialog.
 import assert from "node:assert/strict";
 import {
@@ -106,14 +106,13 @@ for (const [name, scenes] of [
     );
   });
 }
-assert.ok(
-  INTRO.some((p) => p.text.includes(STORY.love)) &&
-    INTRO.some((p) => p.text.includes(String(STORY.goal).slice(0, 1))),
-);
-assert.ok(
-  INTRO.some((p) => p.layers.some((l) => l.b?.includes("{fund}"))),
-  "The intro shows the live fund",
-);
+assert.ok(INTRO.some((p) => p.text.includes(STORY.love)));
+// The story tells the game as it is: the Date Fund and a week of shifts, not the old campaign's Ocean Fund and $1,500.
+for (const p of [...INTRO, ...ENDING]) {
+  const words = p.text + p.layers.map((l) => l.b || "").join(" ");
+  assert.ok(!/Ocean Fund|Splash Park|\$1,500|Riskier/.test(words), "No old-campaign words: " + words);
+}
+assert.ok(INTRO.some((p) => p.text.includes("Date Fund")));
 assert.ok(
   !panelHtml({ bg: "pool", layers: [{ b: "<img onerror=1>", x: 1, y: 1 }] }).includes("<img"),
   "Bubbles are escaped",
@@ -206,6 +205,42 @@ assert.ok(
   assert.ok(!key("a"), "Other keys are left alone");
   assert.ok(key("Escape"));
   assert.deepEqual(log, ["skipped"]);
+  // Every card's picture is asked for as the first card opens, and the one asked for is the one shown.
+  {
+    const made = [];
+    globalThis.Image = class {
+      constructor() {
+        made.push(this);
+      }
+      decode() {
+        return Promise.reject(new Error("a broken picture stops nothing"));
+      }
+    };
+    let shown = null;
+    parts[".cine-stage"].querySelector = (q) =>
+      q === ".cine-art" ? { replaceWith: (picture) => (shown = picture) } : null;
+    const pictured = ["a.webp", "b.webp", "a.webp"].map((img) => ({
+      bg: "pool",
+      img,
+      text: img,
+      hold: 1000,
+    }));
+    ({ player, log } = run(pictured));
+    assert.deepEqual(
+      made.map((m) => m.src),
+      ["a.webp", "b.webp"],
+      "each picture once, all of them at the start",
+    );
+    assert.ok(shown === made[0] && shown.className === "cine-art");
+    player.next();
+    assert.equal(shown, made[1], "the card shows the picture made ahead");
+    player.next();
+    assert.equal(shown, made[0]);
+    player.skip();
+    assert.equal(made.length, 2, "none made again");
+    delete globalThis.Image;
+    delete parts[".cine-stage"].querySelector;
+  }
   globalThis.setTimeout = realSet;
   globalThis.clearTimeout = realClear;
 }

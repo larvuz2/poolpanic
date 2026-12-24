@@ -364,7 +364,7 @@ def crest():
 
 
 def cinema():
-    board("cinema", "SAIL-AWAY CINEMA", "TONIGHT: JAWS (WE'RE SORRY)", W=1400, H=260)
+    board("cinema", "SAIL-AWAY CINEMA", "TONIGHT: THE BIG SHARK (WE'RE SORRY)", W=1400, H=260)
 
 
 def telegraph():

@@ -70,12 +70,12 @@ def stories():
     board("press", "PRESS", "FLASH PHOTOGRAPHY ENCOURAGED", W=1024, H=300)
     board("reserved", "Reserved", "M.", W=512, H=320, bg=IVORY, fg=CRIMSON, sub_fg=BLACK, script=True)
     board("royal_box", "ROYAL BOX", W=1024, H=220, bg=CRIMSON, fg=GOLD)
-    board("orchestra", "THE POOL PANIC PHILHARMONIC", "TONIGHT: THE CANNONBALL OVERTURE", W=1280, H=300)
+    board("orchestra", "THE GRAND GALA PHILHARMONIC", "TONIGHT: THE CANNONBALL OVERTURE", W=1280, H=300)
     board("cannon", "CONFETTI CANNON", "DO NOT LOOK DOWN THE BARREL", W=768, H=256, bg=CRIMSON, fg=IVORY, sub_fg=GOLD)
     board("tunnel", "COACHES' TUNNEL", "WALK, DO NOT RUN. RUN IF IT'S CARL.", W=1280, H=300, bg=MIDNIGHT)
     deco("lectern", "AND THE WINNER IS", "· · ·", W=1024, H=360)
-    deco("trophy_plate", "THE GOLDEN WHISTLE", "POOL PANIC · SEASON FINALE", W=1024, H=300)
-    deco("awards_name", "THE POOL PANIC AWARDS", "THE SEASON'S LAST NIGHT · BLACK TIE · NO BOMBING", W=2048, H=300)
+    deco("trophy_plate", "THE GOLDEN WHISTLE", "SEASON FINALE", W=1024, H=300)
+    deco("awards_name", "THE GRAND GALA AWARDS", "THE SEASON'S LAST NIGHT · BLACK TIE · NO BOMBING", W=2048, H=300)
     programme()
 
 

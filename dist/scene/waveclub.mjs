@@ -32,7 +32,7 @@ import {
   fuseBox,
 } from "./props.mjs";
 import { kioskTreats } from "./resort.mjs";
-import { dressedVenue, dressModel, ringsFromModel } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, cutBaked } from "./dressed.mjs";
 import {
   waveContext,
   water,
@@ -71,6 +71,45 @@ export const WAVE_LOOKS = {
   },
 };
 
+// The palms along the near wall and its corners: their crowns, 8 to 10 m up and nearest the camera, covered the beach, the TUBE HUT
+// and the coach wherever he stood on the near side, where he has to go again and again (the first frames of 24 December 2026 showed
+// a third of the picture in fronds). Their cut-out fronds above 2.5 m go (the trunks and the potted plants stay), as at Splash Park
+// and the Sunset Lagoon's corner palm (dressed.mjs BAKED_CLEARANCE); the model's crowns' middles, in the game's frame.
+export const NEAR_CROWNS = [
+  [-13.4, -14.0],
+  [-16.6, -9.2],
+  [-17.2, -3.9],
+  [-15.1, 0.5],
+  [-17.2, 2.9],
+  [-17.6, 7.9],
+  [-17.0, 13.4],
+  [-14.5, 16.2],
+  [-8.6, 15.7],
+];
+
+// Their trunks go with them (24 December 2026, the creator's: the bare trunks stood in the near corners as thick brown stumps): the
+// matte columns from 0.45 m up, one round area for each, found in the model's palm geometry; the planters at their feet and the
+// shadows on the sand stay.
+export const NEAR_TRUNKS = [
+  [-13.7, -14.3, 1.0],
+  [-14.2, 0.3, 1.0],
+  [-15, -18.5, 1.0],
+  [-14.6, 16.3, 1.0],
+  [-11.1, 17.3, 1.0],
+  [-8.3, 16, 1.0],
+  [-6, 16.6, 1.0],
+  [-19.1, -20, 1.3],
+  [-18.9, -16.4, 1.3],
+  [-17.1, -11.2, 1.3],
+  [-17.7, -8.1, 1.3],
+  [-18.2, -4.3, 1.3],
+  [-18.5, 0.2, 1.3],
+  [-17.7, 3.3, 1.3],
+  [-19.5, 7.1, 1.3],
+  [-19.2, 11.8, 1.3],
+  [-18.9, 15.7, 1.5],
+];
+
 // The model (dist/assets/wave-club/) and its horizon: a painted surf coast (palm groves on the dunes, a little town of pastel
 // bungalows, a chapel and a water tower, green volcanic peaks with a waterfall; tools/venues/wave/horizon.sh) on an arc 60 m out
 // round three sides: the near side is the game's own sea, lighthouse and boats (scene/sky.mjs `surf`).
@@ -93,7 +132,17 @@ export function buildWaveClub(w, venue) {
     O = waveClubModel(),
     info = O.info,
     A = info.anchors || {};
-  const root = dressModel(w, O, { look: w.look, name: "waveclub", deckSet: ["pavers", "sand"] });
+  // (the caustics stay in the basin's box: the beach, the pavers and the ground outside lie below the water's level too)
+  const P = venue.pool,
+    box = [-P.halfX - 0.05, P.halfX + 0.05, -P.halfZ - 0.05, P.halfZ + 0.05];
+  const root = dressModel(w, O, {
+    look: w.look,
+    name: "waveclub",
+    deckSet: ["pavers", "sand"],
+    caustics: box,
+  });
+  for (const [x, z] of NEAR_CROWNS) cutBaked(root, { x, z, r: 4.4 }, { minY: 2.5, classes: ["cut"] });
+  for (const [x, z, r] of NEAR_TRUNKS) cutBaked(root, { x, z, r }, { minY: 0.3, classes: ["matte"] });
   water(ctx);
   if (A.Surge) surges(ctx, A.Surge);
   if (A.LED)

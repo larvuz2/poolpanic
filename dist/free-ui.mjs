@@ -80,7 +80,7 @@ export function installFreePlay({ $, save, storage, onPlay, dev = () => false })
     $("fp-levels").innerHTML = FREE_LEVELS.map((l) => {
       const open = freeLevelOpen(l.id, unlocked, all),
         on = l.id === chosen.level;
-      return `<button class="fp-diff${on ? " on" : ""}" data-level="${l.id}" ${open ? "" : "disabled"} aria-pressed="${on}" title="${open ? "Level " + l.tier : "Pass level " + l.tier + " in a run to open it"}">${open ? "" : "🔒 "}${l.name}</button>`;
+      return `<button class="fp-diff${on ? " on" : ""}" data-level="${l.id}" ${open ? "" : "disabled"} aria-pressed="${on}" title="${open ? l.name : "Locked: pass harder shifts in a run to open it"}">${open ? "" : "🔒 "}${l.name}</button>`;
     }).join("");
     $("fp-go").innerHTML = `Play · ${esc(POOLS[chosen.pool].name)} · ${freeLevel(chosen.level).name} ▶`;
   }

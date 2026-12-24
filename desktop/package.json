@@ -1,23 +1,30 @@
 {
   "name": "pool-panic-desktop",
-  "productName": "Pool Panic",
-  "version": "0.1.0",
-  "description": "Pool Panic as a desktop app for Steam: the game in a window, Steamworks when Steam is running.",
+  "productName": "No Running!",
+  "version": "1.0.0",
+  "description": "A swimming-pool management game as a desktop app for Steam: the game in a window, Steamworks when Steam is running.",
   "private": true,
   "license": "UNLICENSED",
-  "author": "Pool Panic",
+  "author": "No Running!",
   "main": "main.cjs",
   "scripts": {
     "prepare:game": "node scripts/prepare-game.mjs",
     "start": "electron .",
     "start:tester": "electron . --tester",
     "start:software-gl": "POOLPANIC_SOFTWARE_GL=1 electron .",
-    "pack:win": "npm run prepare:game && electron-builder --win --x64 --dir",
-    "pack:mac": "npm run prepare:game && electron-builder --mac --x64 --arm64 --dir",
-    "pack:linux": "npm run prepare:game && electron-builder --linux --x64 --dir",
+    "pack:win": "node scripts/pack.mjs win",
+    "pack:mac": "node scripts/pack.mjs mac",
+    "pack:linux": "node scripts/pack.mjs linux",
     "pack:tester:win": "npm run prepare:game -- --tester && electron-builder --win --x64 --dir",
     "pack:tester:mac": "npm run prepare:game -- --tester && electron-builder --mac --x64 --arm64 --dir",
-    "pack:tester:linux": "npm run prepare:game -- --tester && electron-builder --linux --x64 --dir"
+    "pack:tester:linux": "npm run prepare:game -- --tester && electron-builder --linux --x64 --dir",
+    "pack:review:win": "node scripts/pack.mjs win --review",
+    "pack:review:linux": "node scripts/pack.mjs linux --review",
+    "steam:ids": "node scripts/steam-ids.mjs",
+    "steam:verify": "node scripts/verify-build.mjs",
+    "steam:upload-kit": "node scripts/make-upload.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "steam:coop": "node scripts/steam-coop.mjs"
   },
   "dependencies": {
     "steamworks.js": "0.4.0"

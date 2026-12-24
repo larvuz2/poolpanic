@@ -109,6 +109,48 @@ export const WORK = [
 // Where the spray from the crack lands (the view's): out over the plinth's edge into the flood.
 export const SPRAY = { x: 12.4, z: 3.2 };
 
+// The room as drawn (the view's, and the camera's sweep in leak-camera-check.mjs): walls round a band of machinery beyond the plan's
+// walls, the stairs' wall at `ROOM.minZ` as far as `stairX` and set back to `leftZ` past it, a back wall `nearX` behind the camera's
+// farthest place (so the open side of the doll's house is never seen from inside), the walls `ROOM.wall` high and dark above that
+// up to `tall` (the camera stands above the wall's top on the landing, and looks over it: what it sees there is dark wall).
+export const SHELL = { nearX: -9, farX: 19.6, leftZ: -10.6, rightZ: 10.6, stairX: 6, tall: 12 };
+
+// The plant room's camera (scene.mjs `followBelow`): a platformer's, `back` behind and `up` above the coach, looking `ahead` down
+// the room at a point just above his feet, never turned: screen up is +x, right is +z, whatever he does, so the controls mean the
+// same everywhere. Near the left wall (the stairs, the door, the dry floor) it stands to his right (`side`, a smooth sidestep
+// along z, no turn) so he is in the left third of the picture and the room ahead of him fills the rest. `h` the height it follows
+// (his floor, eased), (ax, az) the eased look-ahead the way he goes. Pure: returns the position and the look-at in world metres.
+export const BELOW_CAM = {
+  back: 4.3,
+  up: 4.1,
+  aimUp: 0.8,
+  aimAhead: 0.9,
+  side: 1.6,
+  sideFrom: -1.5,
+  sideSpan: 4.5,
+  fov: 50,
+};
+export function belowAhead(vx, vz, pole) {
+  const run = pole ? 0 : 1,
+    cl = (v) => Math.max(-1, Math.min(1, v));
+  return { ax: cl((vx || 0) / 4.5) * 1.3 * run, az: cl((vz || 0) / 4.5) * 1.6 * run };
+}
+export function belowRig(h, cx, cz, ax, az, out = {}) {
+  const B = BELOW_CAM,
+    rz = cz + az - LEAK_BASE.z,
+    u = Math.max(0, Math.min(1, (B.sideFrom - rz) / B.sideSpan)),
+    q = rz + B.side * u * u * (3 - 2 * u),
+    z = Math.max(ROOM.minZ + 1.2, Math.min(ROOM.maxZ - 1.2, q)),
+    x = Math.min(cx + ax, LEAK_BASE.x + ROOM.maxX - 1.5);
+  out.lx = x + B.aimAhead;
+  out.ly = h + B.aimUp;
+  out.lz = LEAK_BASE.z + z + (q - z) * 0.6;
+  out.px = x - B.back;
+  out.py = h + B.up;
+  out.pz = LEAK_BASE.z + z;
+  return out;
+}
+
 // ---- the plan's own sums (pure: the simulation, the bots and the checks all ask here) ----------------------------------------
 
 // The room's frame from the simulation's world, and back.

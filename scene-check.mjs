@@ -144,7 +144,7 @@ for (const [w, h] of [
   [375, 667],
   [844, 390],
 ])
-  for (const zoom of [1, 1.3]) {
+  for (const zoom of [1, 1.3, 1.8]) {
     world.container.clientWidth = w;
     world.container.clientHeight = h;
     world.zoom = zoom;

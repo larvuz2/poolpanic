@@ -11,7 +11,7 @@ timing wall, or in the deck's corners, clear of the walks, the doors' ways and t
 - the trophy cabinet against the timing wall (a golden flipper, a golden rubber duck, golden goggles, a fish-skeleton cup, plain cups,
   each on a plaque) under the POOL RECORDS board; the ISO-SPLASH vending machine and a drinking fountain on the other side under
   the DAYS WITHOUT A CANNONBALL counter;
-- a lane-rope reel on its cart, a leaning tower of kickboards and a bin of pull buoys, the POOL PANIC TV camera on its tripod with
+- a lane-rope reel on its cart, a leaning tower of kickboards and a bin of pull buoys, the CLUB CHAMPS TV camera on its tripod with
   its cable, a cardboard Marco, three WET FLOOR boards.
 
     blender -b -P tools/venues/aquatic/props_meet.py [-- --look]
@@ -311,7 +311,7 @@ for k in range(6):
     a = k * 1.1
     kb.append(sphere("Buoy", 0.08, g(kx - 0.75 + math.cos(a) * 0.15, 0.58 + (k % 2) * 0.06, kz + 0.1 + math.sin(a) * 0.15), M["yellow"] if k % 2 else M["pink"], 8, 6, scale=(1, 1, 1.6)))
 add("corners", *kb)
-# the POOL PANIC TV camera on its tripod, looking down the pool, its cable coiled on the deck
+# the CLUB CHAMPS TV camera on its tripod, looking down the pool, its cable coiled on the deck
 tx_, tz_ = -3.0, 12.85
 tv = []
 for k in range(3):

@@ -8,11 +8,11 @@
       name="description"
       content="Your pool. Their problems. A playful 3D swimming-pool management game. Sort swimmers, rescue your streak, and survive the next shift."
     />
-    <title>Pool Panic — Everybody in. Keep your cool.</title>
+    <title>No Running! — Everybody in. Keep your cool.</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main id="game" aria-label="Pool Panic game">
+    <main id="game" aria-label="No Running! game">
       <div id="world" aria-label="Interactive three-dimensional swimming pool"></div>
       <div id="world-labels"></div>
       <!-- Incident moments: the loud alert's marker (on screen) or edge arrow (off screen), and save stamps. -->
@@ -42,11 +42,11 @@
         <small class="replay-skip">Any key or click to skip</small>
       </div>
       <header class="topbar">
-        <a class="brand" href="./" aria-label="Pool Panic home"
-          ><img class="brand-logo" src="assets/brand/logo.webp" alt="Pool Panic" width="640" height="371"
+        <a class="brand" href="./" aria-label="No Running! home"
+          ><img class="brand-logo" src="assets/brand/logo.webp" alt="No Running!" width="640" height="278"
         /></a>
         <nav class="top-actions" aria-label="Game settings">
-          <button id="fund-pill" class="fund-pill" title="Ocean Fund · click to watch the story">
+          <button id="fund-pill" class="fund-pill" title="Date Fund · click to watch the story">
             <span aria-hidden="true">🌊</span><b id="fund-now">$0</b
             ><small id="fund-goal">/ $1,500</small></button
           ><button
@@ -101,7 +101,7 @@
            lines, and one column of choices. week-ui.mjs fills the week's lines and the first three buttons. -->
       <section id="week-card" class="week-card title-screen" aria-label="Main menu">
         <div class="ts-brand">
-          <img class="ts-logo" src="assets/brand/logo.webp" alt="Pool Panic" width="640" height="371" />
+          <img class="ts-logo" src="assets/brand/logo.webp" alt="No Running!" width="640" height="278" />
           <span class="ts-drop" aria-hidden="true"><i></i></span>
           <small class="ts-by">By Phatty Acid Generative Studios</small>
         </div>
@@ -143,6 +143,11 @@
         ><span id="ts-build" class="ts-build"></span>
       </footer>
       <div id="door-flash" class="door-flash" aria-hidden="true"></div>
+      <!-- A pool still coming off a slow disk when its shift should begin (app.mjs, whenVenue) -->
+      <div id="pool-loading" class="loading pool-loading" role="status" hidden>
+        <span class="loader"></span>
+        <p>Filling the pool…</p>
+      </div>
       <div id="grain" class="grain" aria-hidden="true"></div>
       <button id="fp-back" class="secondary fp-back">◀ The week</button>
       <section id="welcome" class="map-panel" aria-label="Selected shift">
@@ -252,12 +257,13 @@
       <div id="loading" class="loading">
         <span class="loader"></span>
         <p>Filling the pool…</p>
+        <small class="loading-note">First start: getting the pools ready…</small>
       </div>
       <!-- Settings (20 October 2026): from the menu and from the ⚙ menu in a shift. Saved with the other preferences
            (pool-panic.settings.v1); the sound is heard as a slider moves. -->
       <dialog id="settings-dialog" class="modal settings-page" aria-labelledby="settings-title" tabindex="-1">
         <button class="modal-close" id="settings-close" aria-label="Close settings">×</button>
-        <div class="eyebrow">POOL PANIC</div>
+        <div class="eyebrow">NO RUNNING!</div>
         <h2 id="settings-title">Settings</h2>
         <div class="set-group">
           <h3>Sound</h3>
@@ -306,11 +312,13 @@
             ><span>Full screen</span><input type="checkbox" id="set-fullscreen" /><i aria-hidden="true"></i
           ></label>
           <label class="set-check"
-            ><span>Limit to 60 fps <small>(cooler and quieter on a 120 Hz or faster screen)</small></span
+            ><span
+              >Limit frame rate
+              <small>(about 60 a second: cooler and quieter on a 120 Hz or faster screen)</small></span
             ><input type="checkbox" id="set-cap60" /><i aria-hidden="true"></i
           ></label>
           <label class="set-check"
-            ><span>Reduce motion <small>(fewer shakes, flashes and replays)</small></span
+            ><span>Reduce motion <small>(Calmer lights and camera)</small></span
             ><input type="checkbox" id="set-motion" /><i aria-hidden="true"></i
           ></label>
           <label class="set-check"
@@ -336,7 +344,7 @@
             ><span>Invert Y</span><input type="checkbox" id="set-invert" /><i aria-hidden="true"></i
           ></label>
         </div>
-        <div class="set-group">
+        <div class="set-group" id="set-developer">
           <h3>Developer</h3>
           <label class="set-check"
             ><span>Dev mode <small>(every pool and difficulty open in FREE PLAY)</small></span
@@ -346,6 +354,7 @@
             Look tuner <small>(F9: live sliders for the light, materials and colour, per venue)</small>
           </button>
         </div>
+        <p id="set-steam" style="margin: 8px 0 0; font-size: 12px; opacity: 0.65" hidden></p>
         <button id="settings-done" class="primary">Done ▶</button>
       </dialog>
       <!-- Credits (20 October 2026): who made it, with what, and the making of it in numbers (counted on that date). -->
@@ -372,18 +381,25 @@
             <section>
               <small>BUILT ON</small>
               <ul>
-                <li><b>three.js</b> · the 3D engine (WebGL)</li>
+                <li><b>three.js</b> · the 3D engine (MIT licence)</li>
                 <li><b>Blender</b> · rigging and animation</li>
-                <li><b>Electron</b> and <b>Steamworks</b> · the desktop app and Steam</li>
+                <li><b>Electron</b> and <b>Chromium</b> · the desktop app</li>
+                <li><b>steamworks.js</b> and the <b>Steamworks SDK</b> · Steam</li>
                 <li><b>Meshy</b> and <b>Tripo</b> · 3D models</li>
-                <li><b>fal</b> · image models for the art and the story</li>
-                <li><b>ElevenLabs</b> · the menu's music and sounds</li>
-                <li><b>Barlow Condensed</b> and <b>DM Sans</b> · type (SIL Open Font License)</li>
                 <li>
-                  <b>Playwright</b>, <b>Node.js</b>, <b>GitHub Actions</b> and <b>Netlify</b> · tests and
-                  builds
+                  <b>GPT Image</b> (OpenAI) and <b>Nano Banana</b> (Google), through <b>fal</b> · the art and
+                  the story
                 </li>
+                <li>
+                  <b>ElevenLabs</b> · the music, the sounds and the coaches' yelps · <b>Whisper</b> (OpenAI)
+                  checked that no coach says a word
+                </li>
+                <li><b>Barlow Condensed</b> and <b>DM Sans</b> · type (SIL Open Font License)</li>
               </ul>
+              <span class="credits-licences"
+                >The licences of the open-source parts are in the game's folder: LICENSES.txt, and the files
+                beside the program.</span
+              >
             </section>
             <section class="credits-stats">
               <small>THE MAKING OF IT, IN NUMBERS</small>
@@ -446,62 +462,50 @@
         <h3>The week</h3>
         <ul>
           <li>
-            <b>Six shifts, Monday to Saturday</b>, at the pools you have opened. Every shift pays into the
-            <b>Date Fund</b> 🍦. Fill it by Saturday night and Sunday is a date with Marina; fall short and it
-            is game over, back to week 1. Week 4 ends with the <b>season finale</b> and the story's ending;
-            the weeks go on after it, harder and harder.
+            <b>Six shifts, Monday to Saturday.</b> Every shift pays into the <b>Date Fund</b> 🍦. Fill it by
+            Saturday night and Sunday is a date with Marina; fall short and it is game over, back to week 1.
+            Week 4 ends with the <b>season finale</b>; the weeks go on after it, harder and harder.
           </li>
           <li>
-            <b>Points make stars, stars make pay.</b> Every swimmer you serve scores points. Below the
-            <b>pass mark</b> (on the scoreboard) a shift pays nothing. Each star pays more, and each of
+            <b>Splash Coins are your score.</b> Every swimmer you serve earns some. Reach the day's goal and
+            the shift pays: each star turns your coins into more dollars for the Date Fund, and each of
             <b>Marina's two wishes</b> you meet pays extra.
           </li>
           <li>
-            <b>The happy streak</b> ✦ counts every happy guest, every save and every coaching tip in a row:
-            ×1.2 at 3, ×1.5 at 5, ×2 at 8 🔥, ×2.5 at 12 ⚡. A guest leaving cross, a lost guest or trouble
-            breaks it; the badge warns you who is about to.
+            <b>The happy streak</b> ✦ counts every happy guest, save and coaching tip in a row, up to ×2.5. A
+            guest leaving cross, a lost guest or trouble breaks it.
           </li>
           <li>
-            <b>Every shift has its big moment</b> ⭐, about two thirds of the way in: a race in the lane pools
-            (clear the race lane, blow the whistle at the blocks with <b>E</b>), the monster set, the DJ's
-            headline drop, the rogue wave, the monkey troop, an encore, a birthday party, a tube parade. At
-            the end, the shift's best moment plays again 🎬.
+            <b>Every shift has a big moment</b> ⭐ about two thirds in: a race, a monster wave, the DJ's drop.
+            The shift's best moment plays again at the end 🎬.
           </li>
           <li>
-            <b>A door a day</b> 🚪: before each shift, pick a pool, the day's rule and what it pays. A riskier
-            door pays more, not more points.
-          </li>
-          <li>
-            <b>A perk after every shift passed</b> 🎁: three to pick from, one to take. Two are paid out of
+            <b>A perk after every shift passed</b> 🎁: three to pick from, one to take; two are paid out of
             the Date Fund, one with a catch is free. Six at most, and they stay for the whole run.
           </li>
           <li>
-            <b>The last call</b> 🔔: in the last 25 seconds everything scores half as much again. A broken
-            streak? The next good thing within 12 seconds counts double and brings half of it back.
+            <b>The last call</b> 🔔: the last 25 seconds score half as much again. <b>Saturday night</b>:
+            short by a fifth or less, one last shift decides it ⏰.
           </li>
           <li>
-            <b>Saturday night</b>: short by a fifth or less, one last shift decides it ⏰ (once a run). Over
-            the goal, half of what is over starts next week, and far over it is a deluxe date 💎.
-          </li>
-          <li>
-            <b>What you keep</b> (🏅 Coach's locker, on the main screen): every date opens a new pool for
-            good, stars earned in every run open gear for the coach to wear, and every date goes in the album.
+            <b>What you keep</b> (🏅 Coach's locker): every date opens gear for the coach to wear and goes in
+            the album.
           </li>
         </ul>
         <h3>On deck</h3>
         <ul>
           <li>
-            <b>Click a waiting swimmer, then a lane</b> (or press <b>1–5</b>). Click a swimmer already in the
-            water and pick another lane to move them.
+            <b>Click a waiting swimmer, then the lane or place in the pool</b> (or press its number,
+            <b>1–5</b>). Click one already in the water to move them.
           </li>
           <li>
-            <b>Carry one thing at a time.</b> Walk to the gear and press <b>E</b> to pick it up, then <b>E</b>
-            beside the swimmer, the water or the mess to use it. Fins and tubes come from their rack
-            (<b>F</b>), chlorine (<b>C</b>), eye relief (<b>R</b>), the mop (<b>Q</b>).
+            <b>Carry one thing at a time.</b> Press <b>E</b> at the gear to pick it up, then <b>E</b> beside
+            the swimmer, the water or the mess to use it. Fins and tubes come from their rack (<b>F</b>),
+            chlorine (<b>C</b>), eye relief (<b>R</b>), the mop (<b>Q</b>).
           </li>
           <li>
-            <b>Trouble gets a big sign</b> with its steps (1 · NET, 2 · CATCH…) and a marker or an edge arrow
-            showing where to go. Every save earns a stamp.
+            <b>Trouble shows as a sticker</b> at the top left. Hover it to see what to do; a marker or an edge
+            arrow shows where.
           </li>
           <li>
             <b>Two to a lane share; three swim in a circle</b>, and fast swimmers get stuck behind slow ones.
@@ -509,13 +513,7 @@
           </li>
           <li>
             <b>📣 Coach them!</b> A swimmer asking for a tip waits at the end of their lane: get there and
-            press <b>E</b>. They swim faster and happier, and it is points.
-          </li>
-          <li>
-            <b>The Lazy River</b> has two ways round: <b>1</b> the lazy loop for chillers 🐢, <b>2</b> the
-            rapids for thrill-seekers ⚡ (three at a time). <b>The Rooftop Pool</b>: guests wait by the lift
-            for you to seat them, <b>1</b> the water, <b>2</b> a sunbed, <b>3</b> a cabana; the tag says what
-            they'd like.
+            press <b>E</b>.
           </li>
         </ul>
         <div class="roster-guide">
@@ -545,43 +543,35 @@
           <li><b>💣 Cannonball man:</b> show him the red card (E) before he reaches the edge.</li>
           <li><b>⚡ Power cut:</b> when the lights flicker, run to the fuse box.</li>
           <li><b>😡 Karen:</b> hold E beside her to calm her down.</li>
+          <li><b>🦈 Shark</b> (Sharkfin Beach): when the fin circles the buoys, ring the bell (E).</li>
           <li>
-            <b>🤳 Influencer</b> (the Wave Pool, the Aqua Disco, the Lazy River, the Gala): filming in the
-            middle of the deck, and anyone who walks into them trips. Walk up and hold E to move them on.
+            <b>💧 The leak</b> (Aquatic Centre): the pool drains. Take the plant room door and fix the tank.
           </li>
           <li>
-            <b>💆 Massage</b> (pools with a massage table): hold E at the table before the guest's patience
-            runs out.
+            <b>🤳 Influencer:</b> filming in the middle of the deck. Hold E beside them to move them on.
           </li>
+          <li><b>💆 Massage:</b> hold E at the table before the guest's patience runs out.</li>
         </ul>
-        <h3>Every pool has one rule of its own</h3>
+        <h3>15 pools, 15 rules</h3>
         <ul>
           <li><b>🏫 Community Pool:</b> three lanes, the basics.</li>
-          <li><b>🌴 Splash Park:</b> daredevils want the trampoline (T). Clear lane 5 before they jump.</li>
-          <li><b>🌅 Sunset Lagoon:</b> five lanes; a storm can leave puddles on the deck.</li>
+          <li><b>🌴 Splash Park:</b> daredevils want the trampoline (T). Clear lane 5 first.</li>
+          <li><b>🌅 Sunset Lagoon:</b> five lanes; a storm can leave puddles.</li>
           <li><b>🏅 Aquatic Centre:</b> fast swimmers, and Marco "the Missile" wants a clear lane.</li>
           <li><b>🪩 Aqua Disco:</b> zones, not lanes: four dancers to a zone at most.</li>
           <li><b>🦆 Kids Pool:</b> kids run loose: catch one (click or E), then POOL.</li>
-          <li><b>👵 Senior Aqua Fit:</b> slow walkers and wheelchairs; more cramps, keep a ring handy.</li>
-          <li><b>🛟 Lazy River:</b> hand everyone a tube (F), then RIVER. Rack the tubes they leave.</li>
+          <li><b>👵 Senior Aqua Fit:</b> slow walkers and wheelchairs; keep a ring handy.</li>
+          <li><b>🛟 Lazy River:</b> a tube for everyone (F), then 1 the loop or 2 the rapids.</li>
+          <li><b>🌊 Wave Pool:</b> meet bathers with a tube; dizzy ones need help out. Z stops the waves.</li>
+          <li><b>🏖️ Sharkfin Beach:</b> hand out tubes and keep an eye on the buoys.</li>
           <li>
-            <b>🌊 Wave Pool:</b> meet bathers with a tube; dizzy ones need help out. Z stops the wave machine.
+            <b>🌇 Rooftop Pool:</b> seat guests (1 water, 2 sunbed, 3 cabana); margaritas from the bar (B).
           </li>
           <li>
-            <b>🌇 Rooftop Pool:</b> margaritas from the bar (B), tidy the sunbeds, talk selfie-takers off the
-            edge.
+            <b>🛳️ Cruise Ship:</b> the deck tilts: keep people off the pool ends, straighten the loungers.
           </li>
-          <li>
-            <b>🛳️ Cruise Ship:</b> the deck tilts; keep people off the pool ends and straighten the loungers.
-          </li>
-          <li>
-            <b>♨️ Hot Springs:</b> send cold guests to a spring (SPRING 1–4); shoo the monkeys; the ice is
-            slippery.
-          </li>
-          <li>
-            <b>🤸 The Jumping Pool:</b> send divers to the height they can take (1 LOW, 2 MID, 3 HIGH; 4 the
-            hot tub). Too high and they wipe out; E beside a 😎 show-off checks them.
-          </li>
+          <li><b>♨️ Hot Springs:</b> send cold guests to a spring (1–4); shoo the monkeys; mind the ice.</li>
+          <li><b>🤸 Jumping Pool:</b> send divers to the height they can take (1 LOW, 2 MID, 3 HIGH).</li>
           <li><b>🏟️ Grand Gala Arena:</b> five lanes, a big crowd and lots of VIPs.</li>
         </ul>
         <p class="help-shortcuts">
@@ -598,33 +588,48 @@
         </p>
         <button class="primary" data-close>I've got this ↗</button>
       </dialog>
-      <dialog id="pause-dialog" class="modal small-modal settings-modal" aria-labelledby="pause-title">
+      <dialog
+        id="pause-dialog"
+        class="modal small-modal settings-modal pause-modal"
+        aria-labelledby="pause-title"
+      >
         <div class="eyebrow" id="pause-eyebrow">TAKE A BREATHER</div>
         <h2 id="pause-title">TAKE FIVE.</h2>
-        <div id="pause-shift" class="pause-shift" hidden>
-          <div class="pause-venue"><b id="pause-venue"></b><small id="pause-tag"></small></div>
-          <div id="pause-goals" class="pause-goals"></div>
-        </div>
-        <button id="resume" class="primary">BACK IN ▶</button>
-        <div class="settings-list">
-          <button id="help" class="setting">
-            <i aria-hidden="true">?</i><span>How to play</span><kbd>H</kbd></button
-          ><button id="sound" class="setting">
-            <i aria-hidden="true">♫</i><span id="sound-label">Sound: on</span><kbd>M</kbd></button
-          ><button id="pause-settings" class="setting">
-            <i aria-hidden="true">⚙</i><span>Settings</span></button
-          ><button id="fullscreen" class="setting">
-            <i aria-hidden="true">⛶</i><span>Full screen</span>
-          </button>
-          <div id="camera-row" class="setting camera-row">
-            <i aria-hidden="true">⌖</i><span>Camera</span
-            ><button id="zoom-out" aria-label="Zoom out" title="Zoom out · −">−</button
-            ><button id="zoom-in" aria-label="Zoom in" title="Zoom in · +">+</button
-            ><button id="reset-view" aria-label="Reset camera" title="Reset camera">Reset</button>
+        <div class="pause-cols">
+          <div class="pause-left">
+            <div id="pause-shift" class="pause-shift" hidden>
+              <div class="pause-venue"><b id="pause-venue"></b><small id="pause-tag"></small></div>
+              <div id="pause-goals" class="pause-goals"></div>
+            </div>
+          </div>
+          <div class="pause-right">
+            <button id="resume" class="primary">BACK IN ▶</button>
+            <div class="settings-list">
+              <button id="help" class="setting">
+                <i aria-hidden="true">?</i><span>How to play</span><kbd>H</kbd></button
+              ><button id="pause-settings" class="setting">
+                <i aria-hidden="true">⚙</i><span>Settings</span>
+              </button>
+              <div class="pause-quick">
+                <button id="sound" class="setting">
+                  <i aria-hidden="true">♫</i><span id="sound-label">Sound: on</span><kbd>M</kbd></button
+                ><button id="fullscreen" class="setting">
+                  <i aria-hidden="true">⛶</i><span>Full screen</span>
+                </button>
+                <div id="camera-row" class="setting camera-row">
+                  <i aria-hidden="true">⌖</i><span>Camera</span
+                  ><button id="zoom-out" aria-label="Zoom out" title="Zoom out · −">−</button
+                  ><button id="zoom-in" aria-label="Zoom in" title="Zoom in · +">+</button
+                  ><button id="reset-view" aria-label="Reset camera" title="Reset camera">Reset</button>
+                </div>
+              </div>
+            </div>
+            <button id="restart" class="secondary">Restart this shift</button
+            ><button id="main-menu" class="secondary" hidden>Main menu</button
+            ><button id="quit-game" class="text-btn" hidden>Quit to desktop</button>
+            <p id="pause-note" class="pause-note" hidden></p>
           </div>
         </div>
-        <button id="restart" class="secondary">Restart this shift</button
-        ><button id="quit-game" class="text-btn" hidden>Quit to desktop</button>
       </dialog>
       <dialog id="crash-dialog" class="modal crash-modal" aria-labelledby="crash-title">
         <div id="crash-eyebrow" class="eyebrow">CRASH REPORT</div>
@@ -632,7 +637,7 @@
         <p id="crash-summary"></p>
         <pre id="crash-detail" class="crash-detail" tabindex="0"></pre>
         <p id="crash-sent" class="crash-sent" hidden></p>
-        <p class="crash-note">
+        <p class="crash-note" id="crash-note">
           A report lists this device, the error and the last things that happened in the game: no name, no
           account, nothing about you. It is sent only when you tap Send (or every time, if you leave the box
           ticked). You can also copy it, or open it as a GitHub issue.
@@ -650,7 +655,7 @@
         ><button id="crash-copy" class="secondary">Copy report</button
         ><button id="crash-issue" class="secondary">Report on GitHub ↗</button
         ><button id="crash-restart" class="secondary live-only">Restart this shift</button
-        ><button id="crash-map" class="secondary live-only">Back to the map</button
+        ><button id="crash-map" class="secondary live-only">Back to the menu</button
         ><button id="crash-dismiss" class="text-btn">Not now</button>
       </dialog>
       <dialog id="playtest-dialog" class="modal playtest-modal" aria-labelledby="playtest-title">
@@ -690,7 +695,7 @@
         ><button id="playtest-copy" class="secondary">Copy the report</button
         ><button id="playtest-reset" class="text-btn">Start the playtest notes over</button
         ><button id="playtest-off" class="text-btn">Turn playtest off</button
-        ><button id="playtest-map" class="secondary">Back to the map</button
+        ><button id="playtest-map" class="secondary">Back to the menu</button
         ><button id="playtest-close" class="primary">Back to the game</button>
       </dialog>
       <div id="hunt" class="hunt" hidden aria-live="polite"></div>
@@ -706,9 +711,9 @@
       </dialog>
       <dialog id="booking-dialog" class="modal booking-modal" aria-labelledby="booking-title">
         <div class="eyebrow"><span id="booking-title">TODAY'S GIG</span><span id="booking-shift"></span></div>
-        <p class="booking-note">A bigger payout brings more trouble, and fills the Ocean Fund faster.</p>
+        <p class="booking-note">A bigger payout brings more trouble, and fills the Date Fund faster.</p>
         <div id="booking-cards" class="booking-cards"></div>
-        <button id="booking-back" class="text-btn">Back to the map</button>
+        <button id="booking-back" class="text-btn">Back to the menu</button>
       </dialog>
       <dialog id="week-dialog" class="modal week-modal day-modal" aria-labelledby="wd-pool">
         <div id="wd-hero" class="wd-hero">
@@ -893,10 +898,15 @@
         <div class="result-grid" id="result-stats"></div>
         <p id="result-tip"></p>
         <div class="result-actions">
+          <div id="gfx-offer" class="gfx-offer" hidden>
+            <span id="gfx-offer-text"></span>
+            <button id="gfx-offer-yes" class="secondary"></button>
+            <button id="gfx-offer-no" class="secondary"></button>
+          </div>
           <button id="watch-highlight" class="secondary highlight-btn" hidden>🎬 Watch the highlight</button>
           <button id="next-level" class="primary" hidden>Next shift →</button
           ><button id="play-again" class="secondary">Replay this level ↻</button
-          ><button id="back-menu" class="text-btn">Back to the map</button>
+          ><button id="back-menu" class="text-btn">Back to the menu</button>
         </div>
         <small class="local-note">Personal bests and unlocks saved on this device.</small>
       </dialog>

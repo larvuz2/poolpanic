@@ -149,7 +149,7 @@ const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, 
         if (o.userData?.tongue && o.userData?.tail) seen.dogs++;
       });
       seen.shadows = this.shadowMap.needsUpdate;
-      drawn = seen;
+      drawn ||= seen; // (the first drawing: everything shown; the second is the shift as it is, 24 December 2026)
     },
   };
   world.incidentView.clearVisitors();
@@ -184,14 +184,18 @@ const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, 
     view = readFileSync("dist/scene/incident-view.mjs", "utf8"),
     river = readFileSync("dist/scene/river.mjs", "utf8");
   assert.match(app, /river: \["Lazy River", \(\) => Promise\.all\(\[loadRiverClub\(\), loadMacaws\(\)\]\)/);
-  assert.match(app, /if \(!tuning\.has\("nomodels"\)\) loadDog\(\);/, "the dog loads behind the menu");
+  assert.match(
+    app,
+    /if \(!tuning\.has\("nomodels"\)\) behind\(\(\) => loadDog\(\)\);/,
+    "the dog loads behind the menu",
+  );
   assert.match(
     view,
-    /else loadKaren\(\)\.then\(\(gltf\) => gltf && again\(\)\);/,
+    /else loadKaren\(\)\.then\(\(gltf\) => gltf && late\(\(\) => karenWarmCopy\(\)\)\);/,
     "Karen with the first shift's warm-up",
   );
   assert.match(scene, /this\.warmPending = true; \/\/ \(the first frame of the shift/);
-  assert.match(scene, /if \(this\.warmPending\) \{\s*this\.warmPending = false;/);
+  assert.match(scene, /if \(this\.warmPending && !this\.warmHeld\(\)\) \{\s*this\.warmPending = false;/);
   assert.match(view, /if \(!u\.dogModel && dogReady\(\) && !w\.headless\) attachDogModel\(g\);/);
   assert.match(view, /dropDogModel\(g\);/);
   assert.match(river, /b\.mac = macawModel\(b\.kind\);/);

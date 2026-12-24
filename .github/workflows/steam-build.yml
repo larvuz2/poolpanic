@@ -1,0 +1,239 @@
+# The Steam build for Windows: what goes to Valve (the release) and what a Valve reviewer can use (the reviewers' variant, DEV menu on), packed,
+# checked, started on a clean Windows runner, and zipped as an upload kit. It never uploads by itself and never sets a build live.
+#
+# Run it by hand (Actions > Steam build (Windows) > Run workflow), with the app id and the Windows depot id Steamworks gave the game, or leave them
+# empty to use the repository's variables STEAM_APP_ID and STEAM_DEPOT_WINDOWS, or desktop/steam.config.json as committed. While the app id is
+# still Valve's test app 480, or a depot id is missing, everything is built as NOT FOR UPLOAD and every artifact says so in its name.
+#
+# What each job proves is in desktop/README.md ("The Steam build"). Not the tester builds: those are desktop-test-build.yml, untouched.
+name: Steam build (Windows)
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/steam-build.yml"
+  workflow_dispatch:
+    inputs:
+      app_id:
+        description: "Steam app id (empty: the repository variable STEAM_APP_ID, else desktop/steam.config.json)"
+        required: false
+        default: ""
+      depot_id:
+        description: "Windows depot id (empty: the repository variable STEAM_DEPOT_WINDOWS, else desktop/steam.config.json)"
+        required: false
+        default: ""
+      upload:
+        description: "After the checks, upload the release build to Steam (needs the STEAM_BUILD_USER and STEAM_CONFIG_VDF secrets; never sets it live)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: steam-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    name: Pack, check and start it (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    outputs:
+      for_upload: ${{ steps.ids.outputs.for_upload }}
+      suffix: ${{ steps.names.outputs.suffix }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the build's stamp names the commit and the branch
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install Electron and the packer
+        run: npm ci
+
+      - name: The ids (the inputs go through the environment, never into the script's text)
+        id: ids
+        env:
+          APP_ID: ${{ inputs.app_id || vars.STEAM_APP_ID }}
+          DEPOT_ID: ${{ inputs.depot_id || vars.STEAM_DEPOT_WINDOWS }}
+        run: |
+          if [ -n "$APP_ID" ] && [ -n "$DEPOT_ID" ]; then
+            npm run steam:ids -- --app "$APP_ID" --win "$DEPOT_ID"
+          elif [ -n "$APP_ID$DEPOT_ID" ]; then
+            echo "::warning::Both an app id and a Windows depot id are needed: using desktop/steam.config.json as committed"
+          fi
+          node scripts/steam-ids.mjs --status --github-output | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Names
+        id: names
+        run: |
+          if [ "${{ steps.ids.outputs.for_upload }}" = "true" ]; then echo "suffix=" >> "$GITHUB_OUTPUT"; else echo "suffix=-NOT-FOR-UPLOAD" >> "$GITHUB_OUTPUT"; fi
+
+      # ---- pack ----
+      - name: Pack the release
+        run: npm run pack:win -- ${{ steps.ids.outputs.nfu_flag }}
+      - name: Pack the reviewers' variant
+        run: npm run pack:review:win -- ${{ steps.ids.outputs.nfu_flag }}
+      - name: Pack a not-for-upload twin of the release (the test hooks live only in that one)
+        if: steps.ids.outputs.for_upload == 'true'
+        run: npm run pack:win -- --not-for-upload
+
+      # ---- check, and start it on a clean machine (software drawing, a fresh data folder). One failing test does not hide the others: each step
+      # carries on after a failure (continue-on-error), the verdict step fails the job if any did, and the kits are made only when all passed. ----
+      - name: The packed folders, checked again (the table is the job's summary)
+        id: verify
+        continue-on-error: true
+        run: |
+          rel=out; rev=out-review
+          if [ "${{ steps.ids.outputs.for_upload }}" != "true" ]; then rel=out-NOT-FOR-UPLOAD; rev=out-review-NOT-FOR-UPLOAD; fi
+          flag=""; [ "${{ steps.ids.outputs.for_upload }}" = "true" ] || flag="--allow-not-for-upload"
+          {
+            echo '### The release'; echo '```'
+            node scripts/verify-build.mjs "$rel/win-unpacked" $flag || echo "VERIFY FAILED"
+            echo '```'; echo '### The reviewers variant'; echo '```'
+            node scripts/verify-build.mjs "$rev/win-unpacked" --review $flag || echo "VERIFY FAILED"
+            echo '```'
+          } | tee verify.txt >> "$GITHUB_STEP_SUMMARY"
+          if grep -q "VERIFY FAILED" verify.txt; then exit 1; fi
+      - name: "Start the packed app: the main menu draws, a save is written, no uncaught error"
+        id: start
+        continue-on-error: true
+        run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --shots "$RUNNER_TEMP/shots"
+      - name: Start it again with the overlay's command-line switches forced on (what every Steam player's build has)
+        id: overlay
+        continue-on-error: true
+        run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --overlay --shots "$RUNNER_TEMP/shots"
+      - name: "Start it as a player who played the earlier name, twice (the saves come across once, never over newer ones)"
+        id: migrate
+        continue-on-error: true
+        env:
+          CI: "true"
+        run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --migrate
+      - name: "Leaving: QUIT and the window's X keep the last copy of the progress, and the process is gone in time even when the page is stuck"
+        id: leaving
+        continue-on-error: true
+        run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --quit
+      - name: "Start it from a folder with a space and non-ASCII letters in its path, the app must write nothing into its own folder"
+        id: spaces
+        continue-on-error: true
+        run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --spaces --shots "$RUNNER_TEMP/shots-spaces"
+      - name: "Start the very build that goes to Valve (no hook there: the window shows, the page loads, the log is clean)"
+        id: light
+        if: steps.ids.outputs.for_upload == 'true'
+        continue-on-error: true
+        run: node scripts/smoke.mjs out/win-unpacked --light
+      - name: Start the reviewers' variant the same way
+        id: light-review
+        continue-on-error: true
+        run: |
+          if [ "${{ steps.ids.outputs.for_upload }}" = "true" ]; then d=out-review; else d=out-review-NOT-FOR-UPLOAD; fi
+          node scripts/smoke.mjs "$d/win-unpacked" --light
+      - name: "UPLOAD.bat from folders with awkward names: O'Brien & Co (test)! must work, a path with an accented letter must be refused in plain words (steamcmd cannot run there)"
+        id: bat
+        continue-on-error: true
+        shell: pwsh
+        working-directory: desktop
+        run: |
+          $plain = Join-Path $env:RUNNER_TEMP "O'Brien & Co (test)!"
+          node scripts/make-upload.mjs --selftest-kit $plain
+          if ($LASTEXITCODE -ne 0) { throw "could not make the self-test kit" }
+          Push-Location (Join-Path $plain "upload")
+          cmd.exe /c "UPLOAD.bat -selftest"
+          $code = $LASTEXITCODE
+          Pop-Location
+          if ($code -ne 0) { throw "UPLOAD.bat -selftest failed in a folder with an apostrophe, an ampersand, parentheses and an exclamation mark ($code)" }
+          $accent = Join-Path $env:RUNNER_TEMP "Zoë Ünal kit"
+          node scripts/make-upload.mjs --selftest-kit $accent
+          Push-Location (Join-Path $accent "upload")
+          $said = (cmd.exe /c "UPLOAD.bat -selftest" 2>&1 | Out-String)
+          $code = $LASTEXITCODE
+          Pop-Location
+          Write-Output $said
+          if ($code -eq 0 -or $said -notmatch "CANNOT HANDLE") { throw "a path with an accented letter was not refused in plain words (exit $code)" }
+          exit 0 # (pwsh would otherwise end with the last native exit code: the refusal's own 1)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-pictures
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/shots-spaces
+          if-no-files-found: ignore
+      - name: Did every test pass? (the kits below are made only if so)
+        if: always()
+        shell: bash
+        env:
+          RESULTS: ${{ join(steps.*.outcome, ' ') }}
+        run: |
+          echo "outcomes: $RESULTS"
+          if echo "$RESULTS" | grep -qw failure; then echo "::error::at least one test failed (see the steps above); no kit is made"; exit 1; fi
+
+      # ---- the kits: content/ (the depot's files, the .exe at its root) and upload/ (UPLOAD.bat + the script), zipped ----
+      - name: Make the upload kits
+        run: |
+          s="${{ steps.names.outputs.suffix }}"
+          flag=""; [ "${{ steps.ids.outputs.for_upload }}" = "true" ] || flag="--allow-not-for-upload"
+          if [ -n "$s" ]; then rel=out-NOT-FOR-UPLOAD; rev=out-review-NOT-FOR-UPLOAD; else rel=out; rev=out-review; fi
+          node scripts/make-upload.mjs "$rel/win-unpacked" --to "$RUNNER_TEMP/kit-release" $flag
+          node scripts/make-upload.mjs "$rev/win-unpacked" --review --to "$RUNNER_TEMP/kit-review" $flag
+          (cd "$RUNNER_TEMP/kit-release" && 7z a -tzip -mx=3 "$GITHUB_WORKSPACE/desktop/Steam-release-windows$s.zip" .)
+          (cd "$RUNNER_TEMP/kit-review" && 7z a -tzip -mx=3 "$GITHUB_WORKSPACE/desktop/Steam-REVIEW-windows$s.zip" .)
+          ls -la Steam-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Steam-release-windows${{ steps.names.outputs.suffix }}
+          path: desktop/Steam-release-windows*.zip
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Steam-REVIEW-windows${{ steps.names.outputs.suffix }}
+          path: desktop/Steam-REVIEW-windows*.zip
+          compression-level: 0
+          if-no-files-found: error
+
+  # Optional, and only when asked for by hand: without the two secrets this job is skipped step by step, not failed. It uploads the release build with
+  # "SetLive" empty: the build never goes live by itself. Unproven until a Steam build account exists (see desktop/README.md).
+  upload:
+    name: Upload to Steam (optional)
+    needs: pack
+    if: github.event_name == 'workflow_dispatch' && inputs.upload && needs.pack.outputs.for_upload == 'true'
+    runs-on: windows-latest
+    steps:
+      - name: Are the secrets there?
+        id: have
+        shell: bash
+        env:
+          USER_SET: ${{ secrets.STEAM_BUILD_USER != '' }}
+          CONFIG_SET: ${{ secrets.STEAM_CONFIG_VDF != '' }}
+        run: |
+          if [ "$USER_SET" = "true" ] && [ "$CONFIG_SET" = "true" ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; else echo "yes=false" >> "$GITHUB_OUTPUT"; echo "::notice::No STEAM_BUILD_USER and STEAM_CONFIG_VDF secrets: nothing uploaded (use UPLOAD.bat from the kit instead)"; fi
+      - uses: actions/download-artifact@v4
+        if: steps.have.outputs.yes == 'true'
+        with:
+          name: Steam-release-windows
+          path: kit-zip
+      - name: Upload with steamcmd
+        if: steps.have.outputs.yes == 'true'
+        shell: pwsh
+        env:
+          STEAM_BUILD_USER: ${{ secrets.STEAM_BUILD_USER }}
+          STEAM_CONFIG_VDF: ${{ secrets.STEAM_CONFIG_VDF }} # base64 of config/config.vdf from a steamcmd that logged in once (Steam Guard answered)
+        run: |
+          Expand-Archive -Path (Get-ChildItem kit-zip -Filter *.zip | Select-Object -First 1).FullName -DestinationPath kit
+          Invoke-WebRequest -UseBasicParsing 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile steamcmd.zip
+          Expand-Archive -Force steamcmd.zip steamcmd
+          New-Item -ItemType Directory -Force steamcmd/config | Out-Null
+          [IO.File]::WriteAllBytes("steamcmd/config/config.vdf", [Convert]::FromBase64String($env:STEAM_CONFIG_VDF))
+          & steamcmd/steamcmd.exe +login $env:STEAM_BUILD_USER +run_app_build "$PWD/kit/upload/app_build.vdf" +quit
+          if ($LASTEXITCODE -ne 0) { throw "steamcmd failed ($LASTEXITCODE)" }
+# First run on a real Windows machine: 24 December 2026.
+# Last asked for: 2026-12-24 09:48 UTC (the smoothness work merged in)

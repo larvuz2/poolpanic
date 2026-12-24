@@ -150,6 +150,7 @@ function trackedGameFiles() {
     "dist/week.mjs",
     "dist/free-ui.mjs",
     "dist/look-tuner.mjs",
+    "dist/gfx.mjs",
   ]
     .map(read)
     .join("\n");
@@ -651,7 +652,7 @@ function trackedGameFiles() {
   );
   assert.match(main, /app:\/\/|GAME_ORIGIN/, "the game is served from its own address");
   assert.ok(
-    main.includes("lib.SAVE_KEYS") && main.includes("steam.status()"),
+    (main.includes("lib.SAVE_KEYS") || main.includes("mirror.boot()")) && main.includes("steam.status()"),
     "and tells the page what it may know",
   );
   const preload = read("desktop/preload.cjs");
@@ -685,7 +686,7 @@ function trackedGameFiles() {
   );
   assert.match(
     builder,
-    /executableName: PoolPanic/,
+    new RegExp('executableName: "?' + lib.parseName(read("dist/name.mjs")).slug + "\\b"),
     "an executable with no space in its name, for the launch options",
   );
   for (const file of ["main.cjs", "preload.cjs", "lib.cjs", "steam.cjs", "steam.config.json"])
@@ -699,7 +700,7 @@ function trackedGameFiles() {
   );
   assert.ok(!/"SetLive" "default"/.test(vdf));
   const ignore = read(".gitignore");
-  for (const path of ["desktop/node_modules/", "desktop/game/", "desktop/out/", "desktop/steam/output/"])
+  for (const path of ["desktop/node_modules/", "desktop/game/", "desktop/out", "desktop/steam/output/"])
     assert.ok(ignore.includes(path), `${path} is not committed`);
   assert.ok(
     read("dist/style.css").startsWith("/* The two typefaces are bundled"),
@@ -709,6 +710,465 @@ function trackedGameFiles() {
     !/fonts\.googleapis|fonts\.gstatic/.test(read("dist/style.css") + read("dist/index.html")),
     "and asks nobody for them",
   );
+}
+
+// ---- a damaged progress file: the one before it, used only for what is missing --------------------------------------------------------------------------
+{
+  const good = lib.buildSaveFile({ "pool-panic.week.v1": '{"week":2}' });
+  const older = lib.buildSaveFile({
+    "pool-panic.week.v1": '{"week":1}',
+    "pool-panic.coach.v1": '{"gear":1}',
+  });
+  const files = { "p.json": good, "prev.json": older };
+  const reader =
+    (damaged = []) =>
+    (file) => {
+      if (damaged.includes(file) || !(file in files)) throw new Error("unreadable");
+      return files[file];
+    };
+  let picked = lib.pickSaves(["p.json", "prev.json"], reader());
+  assert.deepEqual(
+    [picked.older, picked.keys["pool-panic.week.v1"]],
+    [false, '{"week":2}'],
+    "a good file wins",
+  );
+  picked = lib.pickSaves(["p.json", "prev.json"], reader(["p.json"]));
+  assert.equal(picked.older, true, "a damaged file: the one before it, marked older");
+  assert.equal(picked.keys["pool-panic.coach.v1"], '{"gear":1}');
+  files["p.json"] = "{ broken";
+  assert.equal(
+    lib.pickSaves(["p.json", "prev.json"], reader()).older,
+    true,
+    "also when it parses as nothing",
+  );
+  assert.equal(
+    lib.pickSaves(["p.json", "prev.json"], reader(["p.json", "prev.json"])),
+    null,
+    "both gone: the browser's own storage",
+  );
+  // (what the page does with them is driven below, with the preload itself in a fake window)
+  assert.match(
+    read("desktop/preload.cjs"),
+    /if \(older && localStorage\.getItem\(key\) !== null\) continue;/,
+  );
+}
+
+// ---- one folder per Steam account, this machine's settings in one file ---------------------------------------------------------------------------------
+{
+  const fsx = require("node:fs");
+  const vm = require("node:vm");
+  const A = "76561198000000001",
+    B = "76561198000000002";
+  const fakeLib = (id) => ({
+    init: () => ({
+      localplayer: { getName: () => "Player", getSteamId: () => ({ steamId64: BigInt(id) }) },
+      utils: { isSteamRunningOnSteamDeck: () => false },
+      apps: { currentGameLanguage: () => "english" },
+    }),
+    restartAppIfNecessary: () => false,
+  });
+  const steamId = (id, enabled = true) => {
+    const steam = createSteam({
+      load: () => fakeLib(id),
+      config: { enabled, appId: 5, restartIfNeeded: false },
+    });
+    steam.start();
+    return steam.steamId();
+  };
+  const noSteam = () => {
+    const steam = createSteam({
+      load: () => {
+        throw new Error("no module");
+      },
+      config: { enabled: true, appId: 5, restartIfNeeded: false },
+    });
+    steam.start();
+    return steam.steamId();
+  };
+  // The id: a BigInt from steamworks.js, kept as text; only 17 digits count.
+  assert.equal(steamId(A), A);
+  assert.equal(steamId("1234567890123456"), null, "16 digits are not a Steam id");
+  assert.equal(steamId("123456789012345678"), null, "18 digits neither");
+  assert.equal(steamId(A, false), null, "Steam turned off: no account");
+  assert.equal(noSteam(), null, "Steam did not start: no account");
+  assert.equal(lib.steamIdOf(A), A);
+  for (const bad of ["", "abc", "7656119800000000x", null, undefined, 1.5, "../../evil1234567"])
+    assert.equal(lib.steamIdOf(bad), null, String(bad));
+
+  const fresh = () => mkdtempSync(join(tmpdir(), "pp-acct-"));
+  const exists = (...p) => fsx.existsSync(join(...p));
+  const logs = () => {
+    const lines = [];
+    const log = (t) => lines.push(t);
+    log.lines = lines;
+    return log;
+  };
+  const SET = (week, volume) => ({
+    "pool-panic.week.v1": JSON.stringify({ week }),
+    "pool-panic.settings.v1": JSON.stringify({ master: volume }),
+    "pool-panic.look.v1": '{"v":1}',
+  });
+
+  // The preload, run for real in a fake window: `owner` is what the page's own storage already says, `store` what it holds.
+  const page = (boot, store) => {
+    const items = new Map(Object.entries(store));
+    const local = {
+      getItem: (k) => (items.has(k) ? items.get(k) : null),
+      setItem: (k, v) => items.set(k, String(v)),
+      removeItem: (k) => items.delete(k),
+    };
+    const sent = [];
+    const hello = {
+      version: "1",
+      platform: "win32",
+      steam: { available: false },
+      tester: false,
+      support: "",
+      coop: false,
+      ...boot,
+    };
+    const ticks = [];
+    const sandbox = {
+      require: (name) =>
+        name === "electron"
+          ? {
+              contextBridge: { exposeInMainWorld() {} },
+              ipcRenderer: {
+                sendSync: (channel, values) =>
+                  channel === "desktop:boot" ? hello : (sent.push(values), true),
+                send: (channel, values) => sent.push(values),
+                invoke() {},
+                on() {},
+              },
+            }
+          : {},
+      localStorage: local,
+      window: { addEventListener() {} },
+      setInterval: (fn) => ticks.push(fn),
+    };
+    vm.runInNewContext(read("desktop/preload.cjs"), sandbox);
+    return { items, local, sent, look: () => ticks.forEach((t) => t()) };
+  };
+  const owned = (m, items) => ({ ...items });
+
+  // 1. Two accounts, one after the other, on one machine (and one Windows user): never each other's progress, always the same machine settings.
+  {
+    const dir = fresh();
+    const m1 = lib.createMirror({ dataDir: dir, steamId: A, log: logs() });
+    let p = page(m1.boot(), {});
+    assert.equal(p.items.get("pool-panic.week.v1"), undefined, "a first start has nothing");
+    // A plays: the page's keys change, the mirror writes them.
+    m1.write(SET(3, 80));
+    assert.ok(exists(dir, "saves", A, "progress.json"), "A's progress is in A's folder");
+    assert.ok(exists(dir, "machine.json"), "the settings are in machine.json");
+    assert.ok(
+      !exists(dir, "saves", A, "machine.json") &&
+        !JSON.stringify(JSON.parse(read(join(dir, "saves", A, "progress.json")))).includes("settings"),
+      "no setting in the Cloud's folder",
+    );
+    const storeAfterA = { ...Object.fromEntries(p.items), ...SET(3, 80) }; // (the page's storage as A left it, owner marker included)
+    // B starts: another account, the page's storage still holds A's run.
+    const m2 = lib.createMirror({ dataDir: dir, steamId: B, log: logs() });
+    p = page(m2.boot(), storeAfterA);
+    assert.equal(p.items.get("pool-panic.week.v1"), undefined, "B does not continue A's run");
+    assert.equal(
+      JSON.parse(p.items.get("pool-panic.settings.v1")).master,
+      80,
+      "…but has the machine's volume",
+    );
+    m2.write({ ...Object.fromEntries(p.items), "pool-panic.week.v1": '{"week":1}' });
+    assert.ok(exists(dir, "saves", B, "progress.json"));
+    assert.equal(
+      JSON.parse(read(join(dir, "saves", A, "progress.json"))).keys["pool-panic.week.v1"],
+      '{"week":3}',
+      "A's file is untouched",
+    );
+    // A comes back: A's own run, B's nothing; the same volume.
+    const m3 = lib.createMirror({ dataDir: dir, steamId: A, log: logs() });
+    p = page(m3.boot(), Object.fromEntries(p.items));
+    assert.equal(p.items.get("pool-panic.week.v1"), '{"week":3}', "A gets A's run back");
+    assert.equal(JSON.parse(p.items.get("pool-panic.settings.v1")).master, 80);
+    // The same account again: the page's storage stays as it is, the file is the truth.
+    p = page(m3.boot(), { ...Object.fromEntries(p.items), "pool-panic.week.v1": '{"week":2}' });
+    assert.equal(p.items.get("pool-panic.week.v1"), '{"week":3}', "the file wins for the same account");
+  }
+
+  // 2. The old single file is adopted once, and only once (a second account cannot take it as well).
+  {
+    const dir = fresh();
+    fsx.mkdirSync(join(dir, "saves"), { recursive: true });
+    fsx.writeFileSync(
+      join(dir, "saves", "progress.json"),
+      lib.buildSaveFile({ "pool-panic.week.v1": '{"week":7}' }),
+    );
+    fsx.writeFileSync(
+      join(dir, "saves", "progress.previous.json"),
+      lib.buildSaveFile({ "pool-panic.week.v1": '{"week":6}' }),
+    );
+    const log1 = logs();
+    const m1 = lib.createMirror({ dataDir: dir, steamId: A, log: log1 });
+    assert.equal(m1.boot().saves["pool-panic.week.v1"], '{"week":7}', "the first account has the old file");
+    assert.ok(
+      !exists(dir, "saves", "progress.json") && !exists(dir, "saves", "progress.previous.json"),
+      "it was moved, not copied",
+    );
+    assert.ok(exists(dir, "saves", A, "progress.previous.json"), "with its earlier copy");
+    assert.ok(
+      log1.lines.some((l) => /Saves: this Steam account's folder; adopted the single progress file/.test(l)),
+    );
+    assert.ok(!log1.lines.some((l) => l.includes(A)), "the log never names the id");
+    const m2 = lib.createMirror({ dataDir: dir, steamId: B, log: logs() });
+    assert.equal(m2.boot().saves, null, "a second account takes nothing");
+    assert.equal(m1.account.adopted.length, 1);
+    assert.equal(
+      lib.createMirror({ dataDir: dir, steamId: A, log: logs() }).account.adopted.length,
+      0,
+      "and the first is not adopted twice",
+    );
+    // A file the account already has always wins over an old one.
+    fsx.writeFileSync(
+      join(dir, "saves", "progress.json"),
+      lib.buildSaveFile({ "pool-panic.week.v1": '{"week":99}' }),
+    );
+    const m3 = lib.createMirror({ dataDir: dir, steamId: A, log: logs() });
+    assert.equal(m3.boot().saves["pool-panic.week.v1"], '{"week":7}', "the account's own file wins");
+    assert.ok(exists(dir, "saves", "progress.json"), "(and the old file stays where it was)");
+  }
+
+  // 3. No Steam after Steam: the account that played last. Steam after local: the local folder is adopted by the first account.
+  {
+    const dir = fresh();
+    const withoutSteam = lib.createMirror({ dataDir: dir, steamId: null, log: logs() });
+    assert.equal(withoutSteam.account.kind, "local");
+    withoutSteam.write(SET(4, 50));
+    assert.ok(exists(dir, "saves", "local", "progress.json"));
+    const log = logs();
+    const first = lib.createMirror({ dataDir: dir, steamId: A, log });
+    assert.equal(
+      first.boot().saves["pool-panic.week.v1"],
+      '{"week":4}',
+      "Steam after local: the first account adopts what was played without it",
+    );
+    assert.ok(!exists(dir, "saves", "local"), "(the local folder moved in)");
+    assert.ok(log.lines.some((l) => /adopted the local folder/.test(l)));
+    first.write(SET(5, 50));
+    const second = lib.createMirror({ dataDir: dir, steamId: B, log: logs() });
+    assert.equal(second.boot().saves, null, "a second account does not get the local run");
+    second.write(SET(1, 50));
+    // Steam gone: the account that played last (B), whoever sits at the machine.
+    const log2 = logs();
+    const off = lib.createMirror({ dataDir: dir, steamId: null, log: log2 });
+    assert.equal(off.account.kind, "last");
+    assert.equal(off.boot().saves["pool-panic.week.v1"], '{"week":1}');
+    assert.equal(off.owner, "steam:" + B, "the page's storage keeps its owner: nothing is wiped");
+    assert.ok(log2.lines.some((l) => /the last account's folder \(no Steam\)/.test(l)));
+    assert.equal(JSON.parse(read(join(dir, "last-account.json"))).id, B);
+    assert.ok(
+      !exists(dir, "saves", "last-account.json"),
+      "remembered outside saves/, never in the Cloud's folder",
+    );
+    // A damaged id remembered is no account.
+    fsx.writeFileSync(join(dir, "last-account.json"), '{"id":"12345"}');
+    assert.equal(lib.createMirror({ dataDir: dir, steamId: null, log: logs() }).account.kind, "local");
+  }
+
+  // 4. A damaged file: the one before it, used only where the page has nothing; the damaged one is kept aside, never over the good copy.
+  {
+    const dir = fresh();
+    const m1 = lib.createMirror({ dataDir: dir, steamId: A, log: logs() });
+    m1.write({ "pool-panic.week.v1": '{"week":1}' });
+    m1.write({ "pool-panic.week.v1": '{"week":2}' });
+    fsx.writeFileSync(join(dir, "saves", A, "progress.json"), "{ broken");
+    const log = logs();
+    const m2 = lib.createMirror({ dataDir: dir, steamId: A, log });
+    const boot = m2.boot();
+    assert.deepEqual([boot.savesOlder, boot.saves["pool-panic.week.v1"]], [true, '{"week":1}']);
+    assert.ok(log.lines.some((l) => /could not be read: using the one before it/.test(l)));
+    // the page already holds newer values: the older copy fills only what is missing
+    const p = page(boot, { "pool-panic.owner.v1": "steam:" + A, "pool-panic.week.v1": '{"week":5}' });
+    assert.equal(p.items.get("pool-panic.week.v1"), '{"week":5}', "an older copy never overwrites");
+    m2.write({ "pool-panic.week.v1": '{"week":6}' });
+    assert.ok(exists(dir, "saves", A, "progress.damaged.json"), "the damaged file is kept aside");
+    assert.equal(
+      lib.readSaveFile(read(join(dir, "saves", A, "progress.previous.json"))).keys["pool-panic.week.v1"],
+      '{"week":1}',
+      "and does not replace the good earlier copy",
+    );
+    // a damaged machine file the same way
+    fsx.writeFileSync(join(dir, "machine.json"), "nope");
+    const damagedMachine = lib.createMirror({ dataDir: dir, steamId: A, log: logs() }).boot();
+    assert.equal(
+      damagedMachine.machineOlder,
+      true,
+      "the earlier machine.json is used, only for what is missing",
+    );
+    fsx.rmSync(join(dir, "machine.previous.json"));
+    assert.equal(
+      lib.createMirror({ dataDir: dir, steamId: A, log: logs() }).boot().machine,
+      null,
+      "and with no earlier one, the page's own storage",
+    );
+  }
+
+  // 5. A folder that cannot be written: nothing throws, the problem is said, the page plays from its own storage.
+  {
+    const dir = fresh();
+    fsx.writeFileSync(join(dir, "saves"), "a file where the folder should be");
+    const log = logs();
+    const m = lib.createMirror({ dataDir: dir, steamId: A, log });
+    assert.ok(m.account.problem, "the problem is said");
+    assert.ok(log.lines.some((l) => /PROBLEM/.test(l)));
+    assert.doesNotThrow(() => m.boot());
+    assert.doesNotThrow(() => m.write(SET(1, 50)));
+    assert.equal(m.boot().saves, null);
+    // the settings still reach machine.json (the data folder itself is writable)
+    assert.ok(exists(dir, "machine.json"));
+    // an id that is not 17 digits is no account at all: the local folder
+    assert.equal(lib.createMirror({ dataDir: fresh(), steamId: "1234", log: logs() }).account.kind, "local");
+  }
+
+  // 6. The page: a storage with no owner yet (an install from before accounts) is this account's; another owner's progress goes; the settings stay.
+  {
+    const dir = fresh();
+    const m = lib.createMirror({ dataDir: dir, steamId: A, log: logs() });
+    let p = page(m.boot(), SET(9, 30));
+    assert.equal(p.items.get("pool-panic.week.v1"), '{"week":9}', "an old install keeps its progress");
+    assert.equal(p.items.get("pool-panic.owner.v1"), "steam:" + A);
+    p.look();
+    assert.ok(
+      p.sent.some((v) => v && v["pool-panic.week.v1"]),
+      "and the first look makes the files from it",
+    );
+  }
+
+  // 7. Every key of the game is in one of the two lists, or is known to be this device's: a forgotten one fails here.
+  {
+    const deviceKeys = new Set([
+      "pool-panic.crashlog.v1",
+      "pool-panic.hunt.v1",
+      "pool-panic.reports.v1",
+      "pool-panic.playtest.v1",
+      "pool-panic.playtest.seen.v1",
+      "pool-panic.gfx.v1", // the crash tier: a device
+      "pool-panic.devmenu.v1", // the DEV menu's last difficulty: a developer's
+      "pool-panic.owner.v1", // the preload's own mark
+    ]);
+    const files = [];
+    const walk = (d) => {
+      for (const e of fsx.readdirSync(d, { withFileTypes: true })) {
+        if (e.isDirectory()) walk(join(d, e.name));
+        else if (/\.mjs$/.test(e.name)) files.push(join(d, e.name));
+      }
+    };
+    walk("dist");
+    const used = new Set();
+    for (const f of files)
+      for (const m of read(f).matchAll(/pool-panic\.[a-z]+(?:\.[a-z]+)?\.v\d+/g)) used.add(m[0]);
+    const forgotten = [...used].filter(
+      (k) => !lib.SAVE_KEYS.includes(k) && !deviceKeys.has(k) && !k.startsWith("pool-panic.hunt."),
+    );
+    assert.deepEqual(
+      forgotten,
+      [],
+      "a key of the game that is in neither list of desktop/lib.cjs nor known to be the device's",
+    );
+    assert.deepEqual(
+      lib.PROGRESS_KEYS.filter((k) => lib.MACHINE_KEYS.includes(k)),
+      [],
+      "no key in both",
+    );
+    assert.ok(
+      lib.MACHINE_KEYS.includes("pool-panic.settings.v1") &&
+        !lib.PROGRESS_KEYS.includes("pool-panic.settings.v1"),
+      "video and sound settings are the machine's",
+    );
+  }
+  // The Cloud's path in the docs.
+  assert.match(read("desktop/README.md"), /NoRunning\/saves\/\{64BitSteamID\}/);
+}
+
+// ---- leaving: QUIT and the X keep the last copy of the progress, and the process is gone in time; the graphics card's way out ---------------------------------
+{
+  const main = read("desktop/main.cjs"),
+    preload = read("desktop/preload.cjs"),
+    readme = read("desktop/README.md");
+  // (driven for real by `node desktop/scripts/smoke.mjs <packed folder> --quit`: a key changed, QUIT or the X within a moment, started again, the key is
+  // there; a page in an endless loop, the process gone within four seconds; the CI workflow does it on Windows)
+  assert.match(main, /async function leave\(why\)/);
+  assert.match(main, /on\("desktop:quit", \(\) => \{[^}]*leave\("QUIT"\)/s, "QUIT goes through `leave`");
+  assert.match(
+    main,
+    /win\.on\("close", \(event\) => \{[\s\S]{0,400}event\.preventDefault\(\);\s*leave\(/,
+    "so does the window's X",
+  );
+  assert.match(main, /app\.on\("before-quit", \(event\) => \{[\s\S]{0,200}leave\(/, "and any other way out");
+  assert.match(main, /askPageToSave\(1000\)/, "the page is waited for about a second");
+  assert.match(
+    main,
+    /setTimeout\(\(\) => \{[\s\S]{0,200}Quit ended the hard way[\s\S]{0,200}app\.exit\(0\);\s*\}, 4000\)/,
+    "a hard end four seconds after the ask, said in the log",
+  );
+  assert.ok(
+    main.indexOf("askPageToSave(1000)") < main.indexOf("rememberWindow();\n  quitCleared = true") &&
+      main.indexOf("rememberWindow();\n  quitCleared = true") < main.indexOf("win.hide()"),
+    "the last copy, then the window's place, then out of sight",
+  );
+  assert.match(
+    main,
+    /process\.platform === "darwin" && win\.isFullScreen\(\)\)\) win\.hide\(\)/,
+    "a Mac's full-screen window is not hidden",
+  );
+  assert.match(
+    preload,
+    /ipcRenderer\.on\("desktop:flush", \(\) => ipcRenderer\.send\("desktop:flush-reply", snapshot\(\)\)\)/,
+    "the page answers with what it holds now",
+  );
+  assert.match(
+    main,
+    /on\("desktop:flush-reply", \(_event, values\) => \{[\s\S]{0,200}mirror\.write\(values\)/,
+  );
+  // The graphics card: `--gpu=default` or `--gpu=low`, in every build.
+  assert.equal(lib.gpuArgument(["app", "--gpu=low"]), "low");
+  assert.equal(lib.gpuArgument(["--GPU=Default"]), "default");
+  assert.equal(lib.gpuArgument(["--gpu=high", "--gpu", "low", "gpu=low"]), "", "only the two words");
+  assert.deepEqual(lib.gpuSwitches("win32", {}, ["--gpu=default"]), []);
+  assert.deepEqual(lib.gpuSwitches("win32", {}, ["--gpu=low"]), [
+    ["force_low_power_gpu"],
+    ["force-low-power-gpu"],
+  ]);
+  assert.ok(
+    lib.gpuSwitches("win32", {}, ["--gpu=bogus"]).some(([n]) => n === "force_high_performance_gpu"),
+    "the default stays",
+  );
+  assert.deepEqual(
+    lib.gpuSwitches("win32", {}, ["--gpu=default"]),
+    lib.gpuSwitches("win32", { POOLPANIC_GPU: "default" }),
+  );
+  assert.match(
+    main,
+    /lib\.gpuSwitches\(process\.platform, LOCKED \? \{\} : env, process\.argv\)/,
+    "the release reads the argument, not the environment",
+  );
+  assert.match(main, /Graphics card choice: /, "and says what it chose");
+  assert.match(readme, /--gpu=default/, "support has the line");
+}
+
+// ---- the page's young memory: one `js-flags` switch, in every build -------------------------------------------------------------------------------------
+{
+  const main = read("desktop/main.cjs");
+  assert.match(
+    main,
+    /appendSwitch\("js-flags", "--min-semi-space-size=32 --max-semi-space-size=64"\)/,
+    "a bigger young generation: about 5 minor collections in 24 s of play instead of about 70 (Chromium's own trace, scripts/smoke.mjs-style run in the notes)",
+  );
+  assert.match(main, /SHIPPING \|\| env\.POOLPANIC_GC_DEFAULT !== "1"/, "a Steam build cannot turn it off");
+  for (const file of ["main.cjs", "lib.cjs", "steam.cjs", "preload.cjs"])
+    assert.equal(
+      (read("desktop/" + file).match(/["']js-flags["']/g) || []).length,
+      file === "main.cjs" ? 1 : 0,
+      `${file}: nothing else sets js-flags (a second one replaces the first)`,
+    );
+  assert.ok(main.indexOf('"js-flags"') < main.indexOf("whenReady()"), "set before the app is ready");
 }
 
 // ---- every script parses ---------------------------------------------------------------------------------------------------------
@@ -844,6 +1304,57 @@ function trackedGameFiles() {
   off.start();
   assert.equal((await off.net(() => {}).host()).ok, false, "no Steam, no lobby");
   net.stop?.();
+}
+
+// A data folder that cannot be written no longer ends the app without a word (24 December 2026): the folder is tried first, the
+// player is told in a system message, and the game goes on from a temporary folder (or leaves after OK when that fails too).
+{
+  const main = read("desktop/main.cjs");
+  assert.match(main, /const folderWritable = \(dir\) => \{/);
+  assert.ok(
+    main.indexOf("const UNSAVED_FROM") < main.indexOf("lib.createMirror("),
+    "tried before anything is written",
+  );
+  assert.match(main, /Your progress cannot be saved\. Check that the folder can be written to\./);
+  assert.match(
+    main,
+    /but your progress this time may be lost\./,
+    "the words are true: the temporary folder is read again while it is there, and it is not a save",
+  );
+  assert.match(
+    main,
+    /dialog\.showErrorBox\(GAME\.name, message\);\s*app\.exit\(1\)/,
+    "no folder at all: OK, then out",
+  );
+  assert.ok(
+    main.indexOf("if (UNSAVED_FROM) {") < main.indexOf("app.requestSingleInstanceLock()"),
+    "told before the instance lock can end the app",
+  );
+  // (and a folder that lets Node write but refuses Chromium its lock: said, never a silent end; another copy running still ends this one quietly)
+  {
+    const lines = main.slice(main.indexOf("const lockHeld = "), main.indexOf("const alone = "));
+    const held = (code) =>
+      new Function("fs", "path", "process", "DATA", lines + "return lockHeld();")(
+        {
+          lstatSync() {
+            if (code) throw Object.assign(new Error(code), { code });
+          },
+        },
+        { join: (...parts) => parts.join("/") },
+        { platform: "win32" },
+        "/data",
+      );
+    assert.equal(held(null), true, "its lock file is there: another copy is running");
+    assert.equal(held("ENOENT"), false, "no lock file: the folder refused it");
+    assert.equal(held("EPERM"), true, "not known: leave quietly, as before");
+    assert.match(
+      main,
+      /if \(!started\.restart && !alone && !lockHeld\(\)\) \{[\s\S]*?showErrorBox\([\s\S]*?app\.exit\(1\)/,
+    );
+  }
+  // QUIT in the log at the click, and the window gone from sight at once
+  assert.match(main, /on\("desktop:quit", \(\) => \{[\s\S]*?log\("Quit asked by the page"\)/);
+  assert.match(main, /win\.hide\(\)/);
 }
 
 console.log(

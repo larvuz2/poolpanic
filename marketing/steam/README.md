@@ -1,20 +1,41 @@
-# The Steam page kit (4 November 2026)
+# The Steam page kit (4 November 2026; the submission kit added 24 December 2026)
 
-Everything for Pool Panic's Steam store page, ready to upload once the Steamworks account and app exist: five capsule proposals, nineteen
-staged screenshots, ten ultra-wide clips for the About section, three posters of the whole cast, the short and long descriptions, tags, a brand book and a launch plan.
-`index.html` is the review page (open it in a browser: every picture, clip and text below in one place). No trailer yet, on purpose (the
-creator: "we'll do that later").
+Everything for the Steam store page of **No Running!** (Pool Panic until 24 December 2026), ready to upload once the Steamworks account and app
+exist. **Start with the submission kit** (24 December 2026), which is the whole road and everything it pastes from; the rest of this folder is the
+earlier work (4 November), kept because its pictures and tools are still used.
 
-## What is here
+## The submission kit (24 December 2026)
+
+| Where | What |
+| --- | --- |
+| `SUBMIT.md` | **The whole road through Steamworks, step by step, for the creator**: the account and the app fee, the store page, the build, the review, Coming Soon, the release, and Steam Next Fest (part F). The first submission is Windows only and single player only |
+| `desk/` | A page made from all of it (`node marketing/steam/desk/build.mjs`), to keep open beside Steamworks: every step with its tick box, every text to copy, every picture to save, the trailer to watch |
+| `store/` | The store texts: edit `store/src`, build with `node marketing/steam/store/build.mjs "No Running!" --exe NoRunning.exe --save NoRunning`, paste from `store/final/single` (`store/final/coop` only after the two-machine co-op test passes) |
+| `store-assets/` | Every capsule, library picture and icon at Valve's sizes, and the 20 achievement icon pairs (`achievements/`); `tools/build_store_assets.py` makes them |
+| `shots/gameplay/` | Ten real-play screenshots in upload order (and `spares/`) |
+| `clips/` | The clips for the description: the seven `SUBMIT.md` (B7) names |
+| `trailer/` | The gameplay trailer, 55 s, 1080p60 (its README says what is in it and how to make it again). The films are 40 to 90 MB, so git leaves them out: they are handed over as files |
+| `tools/capture/`, `tools/trailer/`, `tools/logo/`, `.github/workflows/film.yml` | How real play is filmed, how the trailer is made, the logo (its README), and the workflow that films on GitHub's machines |
+
+## The earlier kit (4 November 2026)
+
+Five capsule proposals, nineteen staged screenshots, ten ultra-wide clips for the About section, three posters of the whole cast, the short and
+long descriptions, tags, a brand book and a launch plan. `index.html` is its review page, **replaced by `SUBMIT.md` and `desk/`** (it still opens in a
+browser: every picture, clip and text of the earlier kit in one place). The capsule proposals, the posters and the staged screenshots below are earlier
+work, not what is submitted.
+
+## What is here (the earlier kit)
 
 | Folder | What | Steam's spec |
 | --- | --- | --- |
 | `caps/` | Five capsule proposals, each as `-main` (1232×706), `-header` (920×430), `-small` (462×174), and the small one at 184×69 and 120×45 to judge legibility | Store Presence > Graphical Assets; only art, the title and an official subtitle on a capsule |
-| `shots/` | Nineteen screenshots (`01`–`21`, numbered as they were made, no `08` or `12`; the order to upload is below), 1920×1080, no interface | 16:9, ≥ 1920×1080, gameplay only, at least 4 marked all ages (all are) |
+| `shots/gameplay/` | **The store's gameplay screenshots (24 December 2026): ten real-play frames and their spares, 1920×1080 JPG, made by the capture rig (`tools/capture/`), not staged**: a bot plays a real shift, the real page plays it again with the game's own camera and HUD. These are the ones to tag as gameplay | 16:9, ≥ 1920×1080, real play |
+| `shots/` (the numbered ones) | Nineteen staged screenshots (`01`–`21`, numbered as they were made, no `08` or `12`; the order to upload is below), 1920×1080, no interface | 16:9, ≥ 1920×1080, gameplay only, at least 4 marked all ages (all are) |
 | `clips/` | Ten About-section clips, 1170×260 (the dive 1170×300), as GIF and MP4 | ≤ 5 MB each, ≤ 15 MB for the page, ≤ 12 s; GIFs become looping video |
 | `posters/` | Three posters of the whole cast (the party at the Grand Gala Arena, the chaos at the Harbourside, both at once at Splash Park), each as `-hero` and `-group` (1920×1080) and `-portrait` (1440×1800, 4:5 for social posts); the cast stacked on a gradient in three options (`stack-1` the bleachers, `stack-2` the pyramid, `stack-3a`/`3b` the two through GPT Image 2.5; `-clean` without the comic marks); `marina-design.jpg` | Marketing, not the screenshot slots (Steam wants gameplay there) |
 | `store/` | `short.txt` (three short descriptions, ≤ 300 characters), `about.bbcode` (the About section, ready to paste), `tags.txt` (20 tags) | |
-| `brand/` | The logo as the game ships it, and two alternate-name logos in its style (`alt-coach-waters.png`, `alt-pool-patrol.png`), references only: the game is still Pool Panic | |
+| `brand/` | The logo as the game ships it, and two alternate-name logos in its style (`alt-coach-waters.png`, `alt-pool-patrol.png`), references only: the game is now No Running! (24 December 2026), its logo `logo-no-running.svg` and `logo-master.png` | |
+| `tools/capture/` | **The capture rig** (real play filmed): `bot-run.mjs`, `scan.mjs`, `film.cjs`, `render-set.mjs`, `store-queue.json` + `pick-shots.py` (the screenshots), `store-clips-queue.json` + `make-clips.py` (the clips); README.md there | |
 | `tools/` | How every picture was made, to make more: `photo.cjs` (stage a moment in the real game and photograph it, or film it frame by frame), `shots/*.json` and `gifs/*.json` (one file a moment), `mk.sh` (frames to GIF/MP4/WEBM), `compose.py` + `concepts.json` (capsule art + the real logo at Steam's sizes), `queue.sh` (two renders at a time), `poster/` (the cast posters: `make.py`, `poster-lib.js`, Marina's model) | |
 
 ## The picks
@@ -73,9 +94,48 @@ picture and Coach Rivers' rest pose as references (`tools/poster/marina-design.p
 (`game_export.py --height 1.66`, `rig_from_template.py`, `retarget_clips.py`, `ground_clips.py`):
 `tools/poster/marina.glb`, served to the page by `photo.cjs`'s `routes`, kept out of `dist/`.
 
+## The store pictures made from the game's own models (24 December 2026, no paid generation)
+
+The name is **No Running!** (the game was renamed on 24 December; nothing here carries the old logo). The logo is one file,
+`brand/logo-master.png` (and `brand/logo-tight.png` for the small capsule); every finished picture is made from it by one command:
+
+    python3 marketing/steam/tools/build_store_assets.py [--logo PNG] [--tight PNG] [--sheet PATH]
+
+It writes, into `store-assets/`, at Valve's exact sizes: `capsule_header_920x430.png`, `capsule_small_462x174.png`,
+`capsule_main_1232x706.png`, `capsule_vertical_748x896.png`, `library_capsule_600x900.png`, `library_header_920x430.png`,
+`library_logo_1280.png` (transparent), `library_hero_3840x1240.png/.jpg` (no logo: Steam lays it), `page_background_1438x810.jpg`
+and `contact_sheet.jpg` (every picture, and the capsules at the sizes lists show them). It checks every size, file type and
+transparency and exits non-zero if one is wrong. The wide capsules are laid out by a search: the lettering is made as large as it can
+be (header 47%, main 48% of the width, vertical and library 80%) with the logo's whole rectangle clear of every face in `PROTECT`
+(key-art pixels); if Carl is in the way he is cut out of the art's sky and set under the name (header). The art layers are
+`caps/art/c1-panic.jpg` (wide), `c1-vertical-clean.png` and `c1-library-clean.png` (portrait, from the key art itself by
+`tools/portrait_art.py`: the frame recomposed, the street lamp painted out, the sky extended up for the logo; Carl cut out for the
+library capsule), the hero render and, for the page background, a blurred, navy-tinted copy of the hero.
+
+- **Achievement icons** (20, `store-assets/achievements/ach_<API>.jpg` and `_locked.jpg`, 256 px): `tools/poster/studio.cjs` runs the
+  game in a headless Chromium with a studio of its own (`tools/poster/icons-lib.js`: the game's carried props, characters and toy
+  shapes built in three.js, one three-point light, soft shadow), photographs each subject twice on white and on black (an exact
+  transparency), and `tools/build_achievements.py` lays it on a sunburst ground, one colour per kind (progress gold, rescues teal,
+  trouble red, pools blue), with a navy outline, and greys the locked one. Judged at 64 and 32 px on `reports/achievements-sheet.jpg`.
+- **The game's icon** (`desktop/build/icon.png`, `store-assets/shortcut_icon_512.png`, `shortcut_icon.ico`, `app_icon_184.jpg`):
+  Coach Waters' panicked face (the studio's `WATERS_FACE`) on splash cyan with a navy edge, `tools/build_app_icon.py`.
+- **The library hero**: staged in Splash Park at golden hour like the posters (same studio tool and `poster-lib.js`): `tools/poster/hero_wide.py`
+  writes the job (the cast in three planes: Waters freaking out at the pool's edge, Carl falling at him, Karen pointing at Carl, the dog
+  running at the camera, a coach slipping, the wheelchair lady; the venue's sign atlas and floor paint swapped for blanks through
+  `studio.cjs`'s `swap`), `studio.cjs` renders it at 3840x1240, and `tools/finish_hero.py` paints the three door/name plates out of the
+  wall (3D text in the venue model) and grades the lower left calmer for Steam's logo. No words anywhere. (An earlier all-toy set,
+  `tools/poster/hero-lib.js`, was dropped: it read a class below the posters.)
+
+To render again (the intermediate renders are not kept in the repository): serve `dist/` (`cd dist && python3 -m http.server 8231`),
+write a job file (`{size, matte, libs, items}`, see the header of `tools/poster/studio.cjs`), then
+`NODE_PATH=$(npm root -g) node tools/poster/studio.cjs job.json`; point `STORE_WORK` at the folder holding `ach/<API>.white.png` and `.black.png`, each turned into `<API>.png` by an
+alpha-from-white-and-black merge (alpha = 1 - mean(white - black), colour = black / alpha), and `face.png`, for the build scripts. Software drawing: about 2.5 minutes to start and 6 to 40 s a picture.
+Pieces that would gain from a paid image pass: the hero (a studio set, not a painted scene), the achievement icons' fine detail
+(Karen, the dog, the shark fin), and the portrait capsules' extended sky.
+
 ## The brand book (short)
 
-- **Logo:** `brand/logo.webp` as it is (only 640 wide: a 2560-wide or vector master is needed for the library logo). Clear space of an "O" all
+- **Logo:** `brand/logo.webp` as it is (640 wide; `logo-no-running.svg` and `logo-master.png`, 4096 wide, are the masters, from `tools/logo/`). Clear space of an "O" all
   round; over sky, water or the deep-pool navy; never stretched, recoloured or set over a face.
 - **Colour:** Panic Yellow `#fdd106`, Lifeguard Navy `#022763`, Splash Cyan `#19b1f8`, Sunburn `#b54c05`, Cap Red `#c62828` (sampled from the
   logo and Coach Waters); the game's interface tokens Deep Pool `#092b38`, Ink `#103b48`, Lane Teal `#15717b`, Mint `#a9e6db`, Cream
@@ -86,7 +146,11 @@ picture and Coach Rivers' rest pose as references (`tools/poster/marina-design.p
 - **Pictures:** one joke a screenshot, the "uh-oh" second; clips 1170×260, 4–7 s, looping, no text baked in; key art in one colour family with
   the red cap as the hot spot, our characters only, room left for the logo.
 
-## The plan (proposed; the dates are the creator's)
+## The plan (proposed on 4 November; the dates are the creator's, and Valve's Next Fest dates changed)
+
+Valve cancelled the February 2027 Next Fest; the June one (14 to 21 June 2027, registration closes 25 April) is the one below, and the creator has not
+yet chosen between waiting for it and releasing earlier (`SUBMIT.md`, part F). Valve's announcement of 3 November 2026: a review takes up to 12
+business days; a release comes 21 days after the app fee is paid and at least two weeks after Coming Soon.
 
 1. **November 2026:** the Steamworks account and app fee, the app id; this kit uploaded; the Coming Soon page submitted (English and Simplified
    Chinese store text). Wishlists start the day it is public.
@@ -103,3 +167,24 @@ commercial use (Meshy, Tripo, fal's models, ElevenLabs), and the AI disclosure i
 
 The research behind all this (Steam's documentation and the pages of fifteen comparable games, read on 4 November 2026) is summarised in
 `index.html`'s last section.
+
+## Real-play screenshots and clips (24 December 2026)
+
+Valve compares the page's gameplay screenshots with the build and rejects staged stills tagged as gameplay. The nineteen numbered pictures in
+`shots/` were staged on 4 November (camera and people placed by hand, interface hidden); the game has a new HUD since (stickers, the
+logo top left), carried items, new pools and incidents. **They stay on the site as marketing, never tagged as gameplay.** The gameplay set is
+`shots/gameplay/` (`01`–`10` in the page's order, and `spares/`), made by `tools/capture/` (README there): a bot plays a real free-play shift
+(Expert, mid-shift, the water kept clear as an attentive player does), the page plays the same shift again frame by frame with the game's own camera
+(the player's zoom, or the Coach Cam, a mode of the game) and its HUD, and the picked frame is the picture. Order: 01 Sharkfin Beach from the water's
+edge (Coach Cam), 02 the leak (hanging from the pipe), 03 Karen in your face (Coach Cam), 04 the Community Pool's waiting line, 05 Cannonball Carl over
+the Aquatic Centre, 06 the Aqua Disco, 07 the hot springs and a monkey, 08 the Wave Pool, 09 the Kids Pool, 10 the cruise ship.
+To make the set again after the game or its name changes: `film-remote.sh "<note>" tools/capture/store-queue.json` (the runners, at most 20 jobs a
+push), then `tools/capture/fetch-artifacts.sh <run id> <dir>` and `tools/capture/pick-shots.py <dir>` (the picks: `store-picks.json`).
+The About clips are windows of the trailer's own chunks (`tools/capture/clips-from-film.py`, `store-clips-film.json`); Marina's clip is the story's own
+pictures, as before. The 15 pool pictures of the day's screen: `store-pools-queue.json`, then `crop-pool.py`.
+
+**The older staged pictures** (all of them show the right characters and venues, none can be tagged as gameplay: low cameras, no HUD, people
+placed): `03` (Karen at the Aquatic Centre), `05` (rooftop selfie), `06` (cruise ship), `07` (monster wave), `09` (the dive), `18` (Lazy River),
+`19` (hot spring), `20` (massage), `21` (Gala) are still true to what the game shows, as art; `01`, `02`, `13`, `15`, `16`, `17` show the coach
+carrying or chasing with the old pose (items now go over his head) and the old Community Pool light; `04` (Gala power cut), `10`, `11`, `14` pre-date
+the venues' later dressing (judged from a contact sheet only). Captions and the clips may call them "art", never "screenshots".

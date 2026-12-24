@@ -502,10 +502,19 @@ void main() {
   color += uGlint * (glint + sparkle) * (1.0 - uBrown) * uLight;
   color = mix(color, uSky * uLight, fres * 0.28);
   // Foam: the crests' and the white water's, broken up by noise and drifting, and the lacy line on the sand.
-  float n1 = vnoise(p * vec2(1.7, 2.6) + vec2(t * 0.35, t * 0.12));
-  float n2 = vnoise(p * vec2(4.3, 5.9) - vec2(t * 0.6, 0.0));
+  #ifdef OPEN_SEA
+    // (the same scale both ways and a softer edge: the old noise, stretched along the crest's trail, cut the white water behind a
+    // far crest into upright blocks that read as letters, Sharkfin Beach, 24 December 2026)
+    float n1 = vnoise(p * 2.7 + vec2(t * 0.35, t * 0.12));
+    float n2 = vnoise(p * 6.4 - vec2(t * 0.6, 0.0));
+    float edge0 = 0.22, edge1 = 0.92, k0 = 0.85, k1 = 0.45;
+  #else
+    float n1 = vnoise(p * vec2(1.7, 2.6) + vec2(t * 0.35, t * 0.12));
+    float n2 = vnoise(p * vec2(4.3, 5.9) - vec2(t * 0.6, 0.0));
+    float edge0 = 0.32, edge1 = 0.78, k0 = 0.55, k1 = 0.75;
+  #endif
   float lace = 1.0 - smoothstep(0.0, 0.07 + 0.05 * n1, depth);
-  float foamMask = smoothstep(0.32, 0.78, vFoam * (0.55 + 0.75 * n1) + n2 * 0.18) + lace * smoothstep(0.35, 0.7, n2 + 0.25);
+  float foamMask = smoothstep(edge0, edge1, vFoam * (k0 + k1 * n1) + n2 * 0.18) + lace * smoothstep(0.35, 0.7, n2 + 0.25);
   foamMask = clamp(foamMask, 0.0, 1.0);
   color = mix(color, vec3(0.97, 1.0, 0.99), foamMask * 0.9 * clean);
   color += vec3(0.3, 0.85, 1.0) * uGlow * 0.15 * deep;
@@ -515,8 +524,9 @@ void main() {
     float streak = sin(p.x * 4.8 + t * 2.45 + 3.0 * n1 + 0.8 * sin(p.y * 2.6));
     color += (0.12 + 0.15 * offshore) * smoothstep(0.87, 1.0, streak) * smoothstep(0.35, 0.8, n2) * clean;
     // Curl the whitecap over the face of each swell with the same noise as the wash.
-    float cap = smoothstep(0.12, 0.49, vWorld.y + 0.25 + 0.22 * (n2 - 0.5));
-    color = mix(color, vec3(0.91, 1.0, 0.99), cap * smoothstep(0.18, 0.7, n1) * clean);
+    // (a swell's whitecap: broken by the fine noise along its edge, the coarse one only thinning it, never cutting it into blocks)
+    float cap = smoothstep(0.1, 0.55, vWorld.y + 0.25 + 0.3 * (n2 - 0.5));
+    color = mix(color, vec3(0.91, 1.0, 0.99), cap * mix(0.75, 1.0, smoothstep(0.1, 0.8, n1)) * clean);
     float wash = 1.0 - smoothstep(0.015, 0.24, depth);
     color = mix(color, vec3(0.94, 1.0, 0.98), 0.8 * wash * smoothstep(0.25, 0.66, n1 + n2 * 0.5));
     color = mix(color, vec3(0.73, 0.88, 0.94), smoothstep(38.0, 112.0, length(p)));
@@ -853,7 +863,9 @@ export function signBulbs(ctx, low, high, n = 44) {
   }
   w.updaters.push((time) => {
     bulbs.forEach((b, i) =>
-      b.material.color.setHex((Math.floor(time * 6) + i) % 4 === 0 ? 0xffffff : 0xffc35a),
+      b.material.color.setHex(
+        (Math.floor(time * 6) + i) % 4 === 0 && !w.reducedMotion?.matches ? 0xffffff : 0xffc35a,
+      ),
     );
   });
 }
@@ -906,7 +918,7 @@ export function ledBoard(ctx, { x, y, z = 0, width = 4.3, height = 0.74, frame =
           : b.text + (b.state === "running" ? "" : secs);
     const color =
       b.state === "monster"
-        ? Math.floor(time * 4) % 2
+        ? Math.floor(time * 4) % 2 && !w.reducedMotion?.matches
           ? "#ff4b3a"
           : "#ffd0c8"
         : b.state === "running"
@@ -985,7 +997,13 @@ export function beacon(ctx, x, y, z) {
     beacon.rotation.y += dt * (alarm ? 6 : horn ? 3 : 0.6);
     const on = alarm ? 0.55 : horn ? 0.3 : 0;
     beam.material.opacity += (on - beam.material.opacity) * Math.min(1, dt * 6);
-    const color = alarm ? (Math.floor(time * 5) % 2 ? 0xff3b2a : 0xffb0a0) : horn ? 0xffc35a : 0xffe9a0;
+    const color = alarm
+      ? Math.floor(time * 5) % 2 && !world.reducedMotion?.matches
+        ? 0xff3b2a
+        : 0xffb0a0
+      : horn
+        ? 0xffc35a
+        : 0xffe9a0;
     lamp.material.color.setHex(color);
     beam.material.color.setHex(alarm ? 0xff5a40 : 0xffd0a0);
   });

@@ -44,6 +44,28 @@ const approach = (v, target, amount) =>
   v < target ? Math.min(target, v + amount) : Math.max(target, v - amount);
 
 // ---------------------------------------------------------------------------------------------------------
+// Her model, mixer and every clip's action: made when she comes, or ahead of her (`stockKaren`).
+let spare = null;
+function makeKarenRig(gltf) {
+  const model = cloneSkinned(gltf.scene);
+  model.scale.setScalar(MODEL_SCALE);
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.frustumCulled = false; // a skinned body moves far outside its rest bounds
+    }
+  });
+  const mixer = new THREE.AnimationMixer(model),
+    actions = {};
+  for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+  return { model, mixer, actions };
+}
+// Made ahead (24 December 2026: nothing is cloned or bound in the frame she walks in): one, kept until a Karen takes it.
+export function stockKaren() {
+  if (!loaded || spare) return false;
+  spare = makeKarenRig(loaded);
+  return true;
+}
 // The character: a stand-in now, the model as soon as it arrives.
 export function karenObject(w, v) {
   const g = character(w, { ...v, type: "karen", skin: 0 });
@@ -52,20 +74,14 @@ export function karenObject(w, v) {
   if (!w.headless && !globalThis.__poolTuning?.has("nomodels"))
     loadKaren().then((gltf) => {
       if (!gltf || !g.parent || u.karen.model) return;
-      const model = cloneSkinned(gltf.scene);
-      model.scale.setScalar(MODEL_SCALE);
-      model.traverse((o) => {
-        if (o.isMesh) {
-          o.castShadow = true;
-          o.frustumCulled = false; // a skinned body moves far outside its rest bounds
-        }
-      });
-      const mixer = new THREE.AnimationMixer(model);
-      for (const clip of gltf.animations) u.karen.actions[clip.name] = mixer.clipAction(clip);
-      u.karen.model = model;
-      u.karen.mixer = mixer;
+      // (her clone, mixer and clips are made ahead when they can be: `stockKaren`)
+      const rig = spare || makeKarenRig(gltf);
+      spare = null;
+      Object.assign(u.karen.actions, rig.actions);
+      u.karen.model = rig.model;
+      u.karen.mixer = rig.mixer;
       u.root.visible = false;
-      g.add(model);
+      g.add(rig.model);
     });
   return g;
 }
@@ -236,11 +252,14 @@ export class Scribbles {
     this.scene = scene;
     this.live = [];
     this.timer = 0;
+    // (the seven that can be up at once, and one to spare, made now and used again: a new sprite and material for each word she
+    // shouted was made in the middle of the incident, 24 December 2026)
+    this.spare = Array.from({ length: 8 }, () => new THREE.Sprite(this.material(null)));
   }
   // Each scribble fades and spins on its own, so each gets its own material (the texture is shared).
   material(word) {
     return new THREE.SpriteMaterial({
-      map: wordTexture(word),
+      map: wordTexture(word || WORDS[0]), // (a pooled sprite starts with one and swaps: a map that stays a map needs no new shader)
       transparent: true,
       depthWrite: false,
       fog: false,
@@ -251,7 +270,11 @@ export class Scribbles {
     this.timer -= dt;
     if (active && this.timer <= 0 && this.live.length < 7) {
       this.timer = 0.2 + Math.random() * 0.25;
-      const sprite = new THREE.Sprite(this.material(WORDS[Math.floor(Math.random() * WORDS.length)]));
+      const sprite = this.spare.pop() || new THREE.Sprite(this.material(null));
+      sprite.material.map = wordTexture(WORDS[Math.floor(Math.random() * WORDS.length)]);
+      sprite.material.opacity = 1;
+      sprite.material.rotation = 0;
+      sprite.scale.set(1, 1, 1);
       const a = Math.random() * Math.PI * 2;
       sprite.position.set(x + Math.cos(a) * 0.35, y, z + Math.sin(a) * 0.35);
       sprite.renderOrder = 20;
@@ -272,7 +295,7 @@ export class Scribbles {
       const t = s.age / s.life;
       if (t >= 1) {
         s.sprite.removeFromParent();
-        s.sprite.material.dispose();
+        this.spare.push(s.sprite);
         this.live.splice(i, 1);
         continue;
       }
@@ -288,7 +311,7 @@ export class Scribbles {
   clear() {
     for (const s of this.live) {
       s.sprite.removeFromParent();
-      s.sprite.material.dispose();
+      this.spare.push(s.sprite);
     }
     this.live = [];
   }

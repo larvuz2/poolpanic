@@ -8,6 +8,7 @@
 //
 // Without Steam (a browser, or the app with Steam off) the lobby can still be tried on one machine in two windows of the same
 // browser (dev mode: the BroadcastChannel transport), which is how it is tested here.
+import { GAME_NAME } from "./name.mjs";
 import { COACHES, coachInfo, MAX_CREW } from "./crew.mjs";
 import { CoopHost, CoopGuest, channelTransport } from "./net.mjs";
 import { hostSteam, joinSteam, steamNet, onSteamNet } from "./steam-net.mjs";
@@ -19,7 +20,7 @@ const esc = (s) =>
 const ROOMS = "pool-panic-coop-rooms";
 const WHY = {
   full: "That crew is full (three coaches).",
-  version: "That host plays another version of Pool Panic: update both to the same one.",
+  version: `That host plays another version of ${GAME_NAME}: update both to the same one.`,
   playing: "That crew is in the middle of a shift. Try again when they are back in the lobby.",
   kicked: "The host took you out of the crew.",
 };
@@ -216,7 +217,7 @@ export function installCoop({ $, save, dev = () => false, name = () => "", onSta
         ? "Host a shift and invite up to two friends from Steam. To join a friend, accept their invite or pick <b>Join Game</b> on them in Steam's friends list."
         : dev()
           ? "Steam is not running here: co-op plays over Steam in the desktop app. To try it on this machine, host in one window and join from another window of this browser."
-          : "Co-op plays over Steam: start Pool Panic from Steam to play with friends.";
+          : "Co-op plays over Steam: start " + GAME_NAME + " from Steam to play with friends.";
       $("coop-host").disabled = !(steam() || dev());
       $("coop-rooms").innerHTML =
         !steam() && dev()

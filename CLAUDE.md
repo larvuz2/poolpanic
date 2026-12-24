@@ -1,4 +1,4 @@
-# Pool Panic: notes for the agent
+# No Running!: notes for the agent
 
 A 3D pool-management game (three.js, ES modules, no build step, `dist/` is the game). `README.md` is the full brief and the module map; read the
 parts that touch what you change. This file is what a new session needs before it starts: the goal, the order of work, how the creator works,
@@ -6,7 +6,10 @@ and how to check and ship.
 
 ## The goal
 
-**Publish Pool Panic on Steam and make money with it.** Single player first, and online co-op for up to three over Steam (since 22
+**Publish No Running! on Steam and make money with it.** It was Pool Panic until 24 December 2026, when the creator dropped the name (a live
+US trademark). The name lives in `dist/name.mjs` (`node tools/set-name.mjs "New Name"` rewrites the files that cannot import it); the
+repository, the site's address (`poolpanic.netlify.app`), the save keys (`pool-panic.*`), the `POOLPANIC_*` environment variables and the Godot
+test keep the old name on purpose, and so do the notes below where they tell what happened then. Single player first, and online co-op for up to three over Steam (since 22
 October 2026, below). Great graphics and lighting are wanted, but at the end. Everything is
 weighed against: *does it make a player want one more shift?* The game has to be **addictive** and **spontaneous** (the same level never plays
 the same twice: see `docs/incidents.md`).
@@ -130,7 +133,7 @@ table glaring round the hall, `dist/scene/officials.mjs`), the **Aqua
    each one passed, two of the three paid out of the Date Fund (one money). **FREE PLAY** (on the menu since 21 October 2026, `dist/free-ui.mjs`) is
    a window of every pool, like the coach's locker: the pools a run has worked at, at a difficulty a run has reached (Easy to
    Expert), a shift without the week (`freePlayShift`) with its own bests; **dev mode** (`dist/dev.mjs`, Settings > Developer, `?dev=1`/`?dev=0`, on by default for
-   the creator's tests: `DEV_DEFAULT`, to turn off before the Steam release) opens every pool and difficulty there. Since 6 December 2026 dev mode also shows a temporary **DEV** item on the main menu (`dist/dev-menu.mjs`, README "The Dev menu"): one click starts any pool, a challenge (`DEV_LINKS`, a line each: The Leak first) or an incident forced a few seconds in, and it goes when dev mode does. Marina never appears on the deck: only in texts, wishes and full-screen
+   the creator's tests: `DEV_DEFAULT`; **since 24 December 2026 a Steam build locks dev mode, the Look tuner, playtest mode, reports and co-op off whatever `DEV_DEFAULT`, a save or an address says**, `dist/channel.mjs`: the release has no DEV item either, the reviewers' variant only the DEV menu) opens every pool and difficulty there. Since 6 December 2026 dev mode also shows a temporary **DEV** item on the main menu (`dist/dev-menu.mjs`, README "The Dev menu"): one click starts any pool, a challenge (`DEV_LINKS`, a line each: The Leak first) or an incident forced a few seconds in, and it goes when dev mode does. Marina never appears on the deck: only in texts, wishes and full-screen
    scenes, whose videos the creator will add (`VIDEOS` in `dist/marina.mjs`); until then each scene shows a still (`ART` in
    `dist/story.mjs`, generated from the creator's pictures). The coach is **Coach Waters** (renamed from Coach Panic on 15 October
    2026; his file is still `coach-panic.glb`). Since 21 October 2026 he has **a face that acts** (no mouth: eyes, lids, pupils,
@@ -242,10 +245,14 @@ the water, hold E at the leaking tank, Karen's times), its own camera; `?leak` i
    the Godot venue (27 October 2026) is gone, the site is the game alone, and every launch, web or desktop, goes from the loader
    straight to the 3D main menu, never the old menu's picture nor the pool behind it (README "The main menu"); the Godot web
    build stays on the `godot-latest` release only.
-2. **Steam readiness.** The desktop app and Steam calls exist (`desktop/`, `dist/platform.mjs`, `dist/achievements.mjs`). Still to do: controller
-   and Steam Deck support, key rebinding (the Settings screen has the rest: volumes, brightness, graphics quality, full screen,
-   motion), more achievements, localisation, and the last pass before release (`desktop/steam/checklist.md`, section E: specs measured on
-   a weak machine, a clean install, a long session, a rehearsed hotfix and rollback, dev mode off).
+2. **Steam readiness.** The desktop app and Steam calls exist (`desktop/`, `dist/platform.mjs`, `dist/achievements.mjs`: 20 achievements), and
+   since 24 December 2026 so does **the submission kit**: `marketing/steam/SUBMIT.md` is the whole road for the creator, step by step, with
+   the store texts, capsules, screenshots, clips and icons it pastes from, and `.github/workflows/steam-build.yml` makes the release build
+   and the reviewers' variant on Windows and tests them there (`desktop/README.md`, `desktop/scripts/`; `steam-qa.yml` and `tools/qa` play the
+   packed app). **The first submission is Windows only and single player only** (co-op waits for a test on two machines over Steam). Still to
+   do: controller and Steam Deck support, key rebinding (the Settings screen has the rest: volumes, brightness, graphics quality, full screen,
+   motion), localisation, and the last pass before release (`desktop/steam/checklist.md`, section E: specs measured on a weak PC, a clean
+   install from Steam, a long session, a rehearsed hotfix and rollback, the two-machine co-op test).
 3. **The look.** Lighting, textures, the art pass. **Last, on purpose.** Do not polish it unless asked: it must not change how the game plays.
    (Asked so far: Senior Aqua Fit's photographs and models, the Community Pool as the Harbourside, 28 October 2026, where
    "performance is key": a venue's look is a few merged meshes, baked light and no new lights, measured against the old one; and
@@ -257,13 +264,15 @@ the water, hold E at the leaking tank, Karen's times), its own camera; `?leak` i
    2026): in dev mode F9 opens the Look tuner (`dist/look-tuner.mjs`, `dist/scene/look.mjs`, README "The Look tuner"), 32 live knobs
    of light, shadows, materials, textures, water, fog, colour grade, resolution and antialiasing, kept per venue; the creator will
    send its *Copy settings* text to make a venue's values its own default look.
-4. **Launch.** Store page, trailer, wishlists, a demo, review, release. **The creator's date (19 November 2026): the February 2027
-   Steam Next Fest** (22 February to 1 March; registration closes 10 January, the demo in review by 8 February), launch right
-   after it: two months of polish. The investor deck (`marketing/deck/`) says so; the Steam kit's plan still says June.
+4. **Launch.** Store page, trailer, wishlists, a demo, review, release. **The creator's date (19 November 2026) was the February 2027
+   Steam Next Fest; Valve cancelled it.** The next is **14 to 21 June 2027** (registration closes 25 April 2027; a game joins once, and only
+   while unreleased). The creator has **not yet chosen** between waiting for it and releasing earlier (`marketing/steam/SUBMIT.md`, part F).
+   Valve's announcement of 3 November 2026: a review takes up to 12 business days, a release comes 21 days after the app fee is paid and at
+   least two weeks after Coming Soon. The investor deck (`marketing/deck/`) still says February: its plan waits for that decision.
 
 What only the creator can do (do not pretend to do it, and remind them when it blocks something): the Steamworks account and the $100 app fee,
 the app and depot ids, the store page, the price, written proof that the AI tools used allow commercial use, the Steam AI disclosure.
-`desktop/steam/checklist.md` is the whole road.
+`marketing/steam/SUBMIT.md` is the whole road (`desktop/steam/checklist.md` keeps what it does not have).
 
 ## How we test: the desktop app, on the creator's Mac and Windows PC
 
@@ -345,8 +354,9 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 - **The coach swimming with the life ring plays SwimRing, never Swim or Run**: both arms held out still ahead of him round the ring, only the legs
   kick. It is the coach's alone and only while he holds the ring in the water (the dive included); the creator asked for this and wants it
   remembered (`CoachRig.update`, `coach-model-check.mjs`, `rig-check.mjs`).
-- Save keys live in `localStorage` under `pool-panic.*`; the desktop app mirrors them to a file. A new key that should survive must be added to
-  `SAVE_KEYS` in `desktop/lib.cjs`; the crash log's keys must never be.
+- Save keys live in `localStorage` under `pool-panic.*`; the desktop app mirrors them to files. A new key that should survive goes in one of two
+  lists in `desktop/lib.cjs` (`desktop-check.mjs` fails on one in neither): `PROGRESS_KEYS`, a player's (one folder per Steam account, what Steam
+  Cloud syncs), or `MACHINE_KEYS`, this computer's settings, never in the Cloud (24 December 2026, Valve's rule); the crash log's keys never.
 - **A venue loads when it is played and leaves the graphics card with it** (3 November 2026, README "Performance"): a new dressed
   venue joins `VENUE_LOADS` in app.mjs (never a load at launch; only the Community Pool is), and a picture only a shader reads goes in
   the world's `textures` so it is freed with the venue. Nothing per frame reads the page's layout (`viewSize`, not `clientWidth`).
@@ -364,6 +374,13 @@ the app and depot ids, the store page, the price, written proof that the AI tool
   incident-view.mjs). A new incident's character or effect goes into `warmCast`, and a model it uses loads before the shift (behind
   the menu, or in the venue's `VENUE_LOADS`). The dog (`dog.glb`) and the river's macaws are models with their own skeletons
   (`tools/blender/dog_rig.py`, `bird_rig.py`), designed with Coach Waters as the style reference (README "The dog and the macaws").
+  **Since 24 December 2026 nothing is made in an arrival's frame either** (the creator, of the hot springs' monkeys: "This lag should never
+  happen in the app"): what a guest, an incident or a monkey needs is built ahead and only shown when it comes, its path and its sounds are not
+  worked out in that frame, and a shift's models are asked for before it starts. A new one goes in `warmCast` and, if it has a rig, in
+  `makeAhead`; `spawn-check.mjs` holds the limits, and a spare is never in a list the game picks from (`clickables`).
+- **The game runs at one speed and is drawn between its ticks** (24 December 2026, `dist/pace.mjs`, `pace-check.mjs`): true to real time at any
+  screen's rate, no slow motion and no frozen frame in a shift (`MOMENT_FEEL` is off: they looked like lag). A view reads the positions it is given
+  inside `blended()` and never writes them back; whatever follows a person on the page (a tag, the prompt) is placed in there too.
 - **What runs every frame reads nothing from the page, writes only what changed and makes nothing new** (13 November 2026, the
   creator: "whenever we have incidents appearing, sometimes I see a lag for a bit"; README "Performance: the second pass"). The
   HUD's writes go through `put`, `putHTML`, `putFlag` and `putStyle`, a tag's through `tagText` and its kin; no `offsetWidth`,
@@ -394,6 +411,7 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 - `npm test` runs every `*-check.mjs` (about a minute and a half). Run the ones that cover what you changed, and the whole suite before a push.
 - `npm run format` (Prettier, 110 columns) before committing; the checks and the desktop `.cjs` files are covered.
 - `cd desktop && npm install && npm start` runs the Steam build in a window; `POOLPANIC_STEAM=0` leaves Steam out. See `desktop/README.md`.
+- `node tools/set-name.mjs "New Name"` renames the game (`dist/name.mjs`; `name-check.mjs` pins it). `node marketing/steam/store/build.mjs "No Running!" --exe NoRunning.exe --save NoRunning` builds the store texts to paste from `store/final/single`.
 
 ## Where to look
 
@@ -404,8 +422,10 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 | Every incident, how a shift picks them, the level table, the director proposal | `docs/incidents.md` |
 | The fun plan (14 November 2026, approved and built the same day: doors and day rules, a pick of perks, overtime, the last call), what each step became and what is still open | `docs/fun-plan.md`, README "The fun plan, built", `fun-check.mjs`, `tools/fun-report.mjs` |
 | The week: chapters, the director, cards, wishes, pay, the shop, Marina's scenes | `dist/week.mjs`, `dist/week-ui.mjs`, `dist/marina.mjs`, README "The week" |
-| The road to a Steam release, the build and upload, the achievements list | `desktop/README.md`, `desktop/steam/` |
-| The Steam store page: capsules, screenshots, clips, the cast posters (and Marina's poster-only model), copy, brand book, launch plan (and the tools that stage them) | `marketing/steam/` |
+| The road to a Steam release, step by step for the creator (24 December 2026): the submission kit | `marketing/steam/SUBMIT.md`, `marketing/steam/desk/` (a page of it all, to keep open beside Steamworks), `desktop/steam/checklist.md` |
+| The Steam build (release and reviewers' variant on Windows, the channel, the packed app tested), the upload, the achievements list | `desktop/README.md`, `desktop/scripts/`, `dist/channel.mjs`, `.github/workflows/steam-build.yml`, `steam-qa.yml`, `tools/qa/`, `desktop/steam/` |
+| The Steam store page: texts, capsules and icons, gameplay screenshots, clips, trailer, the cast posters (and Marina's poster-only model), brand book, launch plan (and the tools that film and stage them) | `marketing/steam/` (`store/`, `store-assets/`, `shots/gameplay/`, `clips/`, `trailer/`, `tools/capture`, `tools/trailer`, `.github/workflows/film.yml`) |
+| The game's name and logo | `dist/name.mjs`, `marketing/steam/tools/logo/` |
 | The investor deck (ten pages as a PDF: the mechanic, the loop, comparable games, the cast, the incidents, the venues, the work in numbers, the team, the release plan) | `marketing/deck/` (`node marketing/deck/build.cjs`) |
 | The character pipeline (Blender rigs, clips, grounding) | `tools/blender/README.md`, `tools/viewer/` (Anim Bench) |
 | The Godot test (one venue in Godot, a feel and look test) | `godot/README.md`, `godot/docs/` |

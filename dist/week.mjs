@@ -869,7 +869,7 @@ export const PERKS = {
     sim: { cramp: 0.5 },
   },
   tummy: {
-    icon: "🔔",
+    icon: "🚽",
     name: "Tummy alarm",
     text: "4 more seconds to send a queasy swimmer home",
     price: 25,
@@ -1047,7 +1047,7 @@ export const PERKS = {
     challenge: "saves",
   },
   carlfan: {
-    icon: "🟥",
+    icon: "💣",
     name: "Carl's fan club",
     text: "The cannonball man comes every shift. A red card tips $15 for the date",
     price: 30,
@@ -2636,6 +2636,9 @@ export function finishShift(save, shift, summary, stats = {}) {
     step: shift.step,
     tier: shift.tier,
     unlocked: save.unlocked > unlockedBefore ? save.unlocked : 0,
+    // (the Free Play difficulty this shift opened, if it did: the one the player reads, never a level number)
+    difficulty:
+      FREE_LEVELS.filter((l) => l.tier <= save.unlocked && l.tier > unlockedBefore).pop()?.name || "",
     surprise: shift.plan.surprise,
     finale: !!shift.finale,
     rule: shift.card?.rule || "regular",

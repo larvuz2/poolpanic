@@ -76,7 +76,10 @@ export function buildDiscoClub(w, venue) {
     ropes: null,
     pennants: null,
   });
-  const root = dressModel(w, D, { look, name: "discoclub", deckSet: "glassfloor" });
+  // (the caustics stay in the pool's box: the ground outside lies below the water's level too, 24 December 2026)
+  const P = venue.pool,
+    box = [-P.halfX - 0.05, P.halfX + 0.05, -P.halfZ - 0.05, P.halfZ + 0.05];
+  const root = dressModel(w, D, { look, name: "discoclub", deckSet: "glassfloor", caustics: box });
   liveParts(w, venue, root, info);
   // what moves to the beat: the game's own, round the model
   const ctx = { w, venue, rand: rngOf(71), beats: [] };

@@ -1,0 +1,80 @@
+{
+  "note": "format: marketing/steam/tools/trailer/film-job.mjs (a job = one recorded shift + the ranges of it to film; ids prefixed t- trailer, c- clips)",
+  "defaults": {
+    "level": "hard",
+    "fps": 60,
+    "size": "1920x1080",
+    "quality": "standard",
+    "warm": 2.5
+  },
+  "jobs": [
+    {
+      "pool": "club",
+      "seed": 3,
+      "force": "karen@8",
+      "id": "t-karen",
+      "ranges": [
+        {
+          "name": "karen",
+          "from": 12.033333333333333,
+          "to": 17.35
+        }
+      ],
+      "cams": {
+        "karen": {
+          "hud": false,
+          "clear": true,
+          "segs": [
+            {
+              "t0": 12.2,
+              "t1": 13.7,
+              "subject": "karen",
+              "rel": true,
+              "ease": true,
+              "a": {
+                "d": 3,
+                "h": 1.4,
+                "az": 50,
+                "look": 1.5,
+                "fov": 36,
+                "side": 0
+              },
+              "b": {
+                "d": 2.6,
+                "h": 1.4,
+                "az": 50,
+                "look": 1.5,
+                "fov": 36,
+                "side": 0
+              }
+            },
+            {
+              "t0": 13.7,
+              "t1": 14.7,
+              "subject": "coach",
+              "rel": true,
+              "ease": true,
+              "a": {
+                "d": 2.4,
+                "h": 1.3,
+                "az": -40,
+                "look": 1.3,
+                "fov": 36,
+                "side": 0
+              },
+              "b": {
+                "d": 2,
+                "h": 1.3,
+                "az": -40,
+                "look": 1.3,
+                "fov": 36,
+                "side": 0
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "requested": "2026-12-24T07:52:09.779Z"
+}

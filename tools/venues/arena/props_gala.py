@@ -12,8 +12,8 @@ the hall's floor and up in the boxes, never where a guest walks or waits:
 - the flamingo's memorial on its easel with a wreath of lilies in front of the left drape, the winner's lectern with its envelope
   in front of the right (AND THE WINNER IS…);
 - off the platform in the back right corner, the PRESS pen: a riser behind a velvet rope where three rubber ducks of the press
-  (a paparazzo, a reporter, one who only claps) wait with their flashes, and the POOL PANIC TV jib swinging its camera over the
-  corner; in the back left, the orchestra pit (THE POOL PANIC PHILHARMONIC, tonight THE CANNONBALL OVERTURE: empty chairs, music
+  (a paparazzo, a reporter, one who only claps) wait with their flashes, and the GALA TV jib swinging its camera over the
+  corner; in the back left, the orchestra pit (THE GRAND GALA PHILHARMONIC, tonight THE CANNONBALL OVERTURE: empty chairs, music
   stands, timpani, a gold harp, a tuba with a duck in its bell, the conductor's podium, a seal in a bow tie as the guest artist);
 - the ROYAL BOX in the middle of the far wall's boxes: a crimson canopy and a gold crown, two thrones, one of them empty with a
   bouquet of roses and a card on the rail: Reserved · M.;
@@ -275,7 +275,7 @@ o += bouquet(-0.25, 1.06, 0.15, r=0.12, n=7, colours=("rose",))
 add("stories", yawed(o, 13.3, -15.3, -0.25, "WinnersLectern"))
 
 # ================================================================================================================================
-# THE PRESS PEN off the platform in the back right corner, the POOL PANIC TV jib
+# THE PRESS PEN off the platform in the back right corner, the GALA TV jib
 # ================================================================================================================================
 PY0 = -0.2  # the riser's top: the ducks peer over the platform
 o = [b("PressRiser", 17.3, 21.6, HALL_Y, PY0, -16.0, -13.9, M["midnight"], 0.02), b("RiserTrim", 17.26, 21.64, PY0 - 0.06, PY0, -16.04, -13.86, M["gold"], 0.005)]

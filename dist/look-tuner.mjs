@@ -9,6 +9,7 @@
 // Only in dev mode (dev.mjs): with dev mode off the game draws as it always has. Nothing here touches the simulation. The values
 // are put to work by scene/look.mjs, just before the world is drawn.
 
+import { GAME_NAME } from "./name.mjs";
 export const LOOK_KEY = "pool-panic.look.v1";
 
 const pct = (v) => Math.round(v * 100) + "%";
@@ -511,7 +512,7 @@ export function installLookTuner({
 
 // What "Copy settings" puts on the clipboard: this venue's look over the game's own, every venue's, and every other venue's own.
 export function copyText(look, here) {
-  const lines = [`Pool Panic look · ${here.name} (${here.id})`];
+  const lines = [`${GAME_NAME} look · ${here.name} (${here.id})`];
   const show = (o) =>
     Object.entries(o)
       .map(([k, v]) => `${k}=${v}`)

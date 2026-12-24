@@ -196,11 +196,15 @@ import { lookBefore } from "./dist/scene/look.mjs";
   assert.match(scene, /undo\?\.\(\);/);
   assert.match(
     app,
-    /world\.lookSource = \(id\) => \(devMode\(\) && !testing \? lookTuner\.values\(id\) : LOOK_DEFAULTS\);/,
+    /world\.lookSource = \(id\) =>\s*\(devMode\(\) && !LOCKED && !testing \? lookTuner\.values\(id\) : LOOK_DEFAULTS\);/,
   );
-  assert.match(app, /e\.key === "F9" && devMode\(\)/);
+  assert.match(
+    app,
+    /e\.key === "F9" && devMode\(\) && !LOCKED/,
+    "no Look tuner in a Steam build (dist/channel.mjs)",
+  );
   assert.match(app, /\.\.\.\(lookNoAA \? \["noaa"\] : \[\]\)/);
-  assert.match(app, /accumulator = lookFreeze (\|\| world\.cinematic )?\? 0 :/);
+  assert.match(app, /if \(lookFreeze( \|\| world\.cinematic)?\) pacer\.hold\(t\);/);
   assert.match(html, /id="set-look"/);
   assert.match(
     css,

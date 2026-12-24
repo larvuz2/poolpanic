@@ -5,7 +5,7 @@ arena's plan, its palette and its tile sets. The plan is the game's own (plan.mj
 folder: build_all.sh runs it first): Splash Park's floor plan (RESORT_SPEC: the five lanes, the trampoline, the stations) on a
 tabletop 1.95 m over the hall's floor, the changing rooms' doors in the stage's wall (WALL_DOORS since 2 November 2026).
 
-THE POOL PANIC AWARDS, the season's last night, in a grand old domed arena: a terrazzo deck with brass strips, the pool in navy
+THE GRAND GALA AWARDS, the season's last night, in a grand old domed arena: a terrazzo deck with brass strips, the pool in navy
 and gold glass mosaic with an art deco band at its waterline, black marble coping; the stage's wall behind the deck in walnut, gold
 leaf and red velvet round the game's screens and marquee, the trophy on its plinth above them before a gold sunburst; grandstands
 in navy and gold with red velvet seats where the crowd sits in its evening clothes, theatre carpet on the hall's floor, damask walls

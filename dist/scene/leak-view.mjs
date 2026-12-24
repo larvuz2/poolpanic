@@ -25,6 +25,7 @@ import {
   LANDING,
   PLINTH,
   DRY,
+  SHELL,
 } from "../leak-plan.mjs";
 import { waterDrop, LEAK_TUNING } from "../incidents/leak.mjs";
 
@@ -192,8 +193,11 @@ export function buildLeakRoom(w, venue) {
   // The floor and the walls (none on the camera's side, no ceiling: the camera looks in from above and behind). The walls stand
   // a band beyond where the coach can go (`ROOM`, the plan's): the band is full of machinery (`dressRoom`), so the room's edge is
   // the tanks, boilers and railings, never an invisible wall.
+  // (the floor and the side walls run back to `SHELL.nearX`, behind the camera's farthest place: the room is never seen from
+  // beyond its edge, and what a view over a wall's top meets is dark wall, never the void: leak-camera-check.mjs)
   const V = VIS,
-    W = V.maxX - V.minX,
+    N = SHELL.nearX,
+    W = V.maxX - N,
     D = V.maxZ - V.minZ;
   const floorMat = new THREE.MeshStandardMaterial({
     color: textures.floor ? 0xd6d8d6 : 0x7b8387,
@@ -202,7 +206,11 @@ export function buildLeakRoom(w, venue) {
   });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set((V.minX + V.maxX) / 2, 0, (V.minZ + V.maxZ) / 2);
+  floor.position.set((N + V.maxX) / 2, 0, (V.minZ + V.maxZ) / 2);
+  // (its picture keeps its scale: the plane is longer, the picture repeats the more)
+  floor.geometry.attributes.uv.array.forEach(
+    (v, i, a) => i % 2 === 0 && (a[i] = (v * W) / (V.maxX - V.minX)),
+  );
   floor.receiveShadow = true;
   room.add(floor);
   const wallMat = new THREE.MeshStandardMaterial({
@@ -211,7 +219,9 @@ export function buildLeakRoom(w, venue) {
     roughness: 0.9,
   });
   const topMat = new THREE.MeshStandardMaterial({ color: 0x252b2f, roughness: 0.95 });
-  const H = ROOM.wall;
+  // (the walls rise to the shell's top, dark over their last 1.5 m: the camera on the landing stands above the plan's 6.4 m and
+  // looks along the wall, so what is over it is wall too, never the void; the picture keeps its scale)
+  const H = SHELL.tall - 1.5;
   const wall = (len, x, z, ry) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(len, H), wallMat);
     m.position.set(x, H / 2, z);
@@ -219,21 +229,24 @@ export function buildLeakRoom(w, venue) {
     m.receiveShadow = true;
     room.add(m);
     if (textures.wall)
-      m.geometry.attributes.uv.array.forEach((v, i, a) => i % 2 === 0 && (a[i] = v * (len / 3)));
+      m.geometry.attributes.uv.array.forEach(
+        (v, i, a) => (a[i] = i % 2 === 0 ? v * (len / 3) : (v * H) / ROOM.wall),
+      );
     // (the top of the wall in shadow, where a ceiling would be: the room's edge darker than its middle)
     const t = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.5), topMat);
-    t.position.set(x + Math.sin(ry) * 0.01, H - 0.75, z + Math.cos(ry) * 0.01);
+    t.position.set(x + Math.sin(ry) * 0.01, H + 0.75, z + Math.cos(ry) * 0.01);
     t.rotation.y = ry;
     room.add(t);
     return m;
   };
   wall(D, V.maxX, (V.minZ + V.maxZ) / 2, -Math.PI / 2); // the far wall
-  wall(V.maxX - V.minX, (V.minX + V.maxX) / 2, V.maxZ, Math.PI); // the right wall
-  wall(VIS_STEP - V.minX, (V.minX + VIS_STEP) / 2, ROOM.minZ, 0); // the left wall at the stairs
+  wall(V.maxX - N, (N + V.maxX) / 2, V.maxZ, Math.PI); // the right wall
+  wall(VIS_STEP - N, (N + VIS_STEP) / 2, ROOM.minZ, 0); // the left wall at the stairs
+  wall(D, N, (V.minZ + V.maxZ) / 2, Math.PI / 2); // the back wall, behind the camera
   wall(V.maxX - VIS_STEP, (VIS_STEP + V.maxX) / 2, V.minZ, 0); // the left wall beyond them, set back
   wall(ROOM.minZ - V.minZ, VIS_STEP, (ROOM.minZ + V.minZ) / 2, -Math.PI / 2); // (the step between them)
   // A kerb along the open side, so the floor does not end in a knife edge.
-  w.box(0.25, 0.35, D, CONCRETE, V.minX + 0.12, 0.17, (V.minZ + V.maxZ) / 2, 0.03, room);
+  w.box(0.25, 0.35, D, CONCRETE, N + 0.12, 0.17, (V.minZ + V.maxZ) / 2, 0.03, room);
   // The boxes of the plan: stairs and landing in concrete, the dry spots and machines as their models.
   for (const b of PLATFORMS) {
     const cx = (b.minX + b.maxX) / 2,
@@ -428,11 +441,11 @@ export function buildLeakRoom(w, venue) {
   fall.position.set(PLINTH.minX - 0.02, PLINTH.top / 2 + 0.02, TANK.maxZ + 0.38);
   fall.rotation.y = -Math.PI / 2;
   live.add(fall);
-  const N = 320,
-    seeds = new Float32Array(N * 3),
-    positions = new Float32Array(N * 3);
-  for (let i = 0; i < N * 3; i++) seeds[i] = (Math.sin(i * 91.7 + 3.1) * 43758.5453) % 1 || 0.5;
-  for (let i = 0; i < N * 3; i++) seeds[i] = Math.abs(seeds[i]);
+  const SPRAY_N = 320,
+    seeds = new Float32Array(SPRAY_N * 3),
+    positions = new Float32Array(SPRAY_N * 3);
+  for (let i = 0; i < SPRAY_N * 3; i++) seeds[i] = (Math.sin(i * 91.7 + 3.1) * 43758.5453) % 1 || 0.5;
+  for (let i = 0; i < SPRAY_N * 3; i++) seeds[i] = Math.abs(seeds[i]);
   const sprayGeo = new THREE.BufferGeometry();
   sprayGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   sprayGeo.setAttribute("seed", new THREE.BufferAttribute(seeds, 3));
@@ -490,8 +503,8 @@ const LANDING_TOP = LANDING.top,
 
 // The room as drawn: a band beyond the plan's walls (`ROOM`, where the coach can go) on the far side, the right and the left past
 // the stairs, full of machinery; the left wall at the stairs stays the plan's (the door is in it).
-const VIS = { minX: -1, maxX: 19.6, minZ: -10.6, maxZ: 10.6 },
-  VIS_STEP = 6;
+const VIS = { minX: -1, maxX: SHELL.farX, minZ: SHELL.leftZ, maxZ: SHELL.rightZ },
+  VIS_STEP = SHELL.stairX;
 // The scenery in the band: each a model at a place (the room's frame), its size in the model's own frame (x across, y up, z its
 // front-back), turned about y. View only: all of it is beyond the plan's walls, out of the coach's reach and out of the camera's
 // way. Drawn as one instanced mesh per model part (a few draw calls for all of it); a model not in (?nomodels, a check) is a box or

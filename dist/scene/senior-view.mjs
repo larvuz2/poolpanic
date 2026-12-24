@@ -13,41 +13,58 @@ export const CHAIR = { height: 0.94, turn: -Math.PI / 2, back: 0.16 };
 
 // What the rig plays for a senior: {seat: "sit" | "push" | null, stand: seconds into StandUp | null}, from the simulation alone.
 // Sitting down is StandUp backwards, so its time counts down.
+// (24 December 2026: every guest asked this every frame, twice, and got a new object, and a new list to look the status up in; now the
+// answers that say nothing are one frozen object, the two that say "sit" and "push" two more, and only a rise or a sit-down makes
+// one. Nobody changes what it returns: it is read.)
+const NO_SEAT = Object.freeze({ seat: null, stand: null }),
+  SITTING = Object.freeze({ seat: "sit", stand: null }),
+  PUSHED = Object.freeze({ seat: "push", stand: null });
 export function seatState(p, speed = 0) {
-  if (p.type !== "senior" || !p.wheelchair) return { seat: null, stand: null };
+  if (p.type !== "senior" || !p.wheelchair) return NO_SEAT;
   if (p.standUp > 0) return { seat: null, stand: SENIOR.stand - p.standUp };
   if (p.sitDown > 0) return { seat: null, stand: p.sitDown };
-  if (p.chairParked) return { seat: null, stand: null };
-  if (!["arriving", "queue", "exit"].includes(p.status)) return { seat: null, stand: null };
-  return { seat: speed > 0.25 ? "push" : "sit", stand: null };
+  if (p.chairParked) return NO_SEAT;
+  if (p.status !== "arriving" && p.status !== "queue" && p.status !== "exit") return NO_SEAT;
+  return speed > 0.25 ? PUSHED : SITTING;
 }
 export const seated = (p) => seatState(p).seat !== null;
 
+// (the stand-in's shapes and colours are made once for every chair: a venue taken down frees them, and they are sent again)
+let kit = null;
 function standIn(g) {
   // Two big wheels, two small ones, a seat and a back, in the model's colours: until the model is there.
-  const dark = new THREE.MeshStandardMaterial({ color: 0x2a2f33, roughness: 0.6 });
-  const teal = new THREE.MeshStandardMaterial({ color: 0x2f9e8f, roughness: 0.5 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0xc8ced3, metalness: 0.8, roughness: 0.3 });
+  kit ||= {
+    dark: new THREE.MeshStandardMaterial({ color: 0x2a2f33, roughness: 0.6 }),
+    teal: new THREE.MeshStandardMaterial({ color: 0x2f9e8f, roughness: 0.5 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0xc8ced3, metalness: 0.8, roughness: 0.3 }),
+    wheel: new THREE.TorusGeometry(0.3, 0.03, 8, 24),
+    caster: new THREE.CylinderGeometry(0.06, 0.06, 0.04, 12),
+    seat: new THREE.BoxGeometry(0.5, 0.06, 0.46),
+    back: new THREE.BoxGeometry(0.5, 0.42, 0.05),
+    bar: new THREE.BoxGeometry(0.56, 0.03, 0.62),
+  };
+  const { dark, teal, steel } = kit;
   for (const x of [-0.31, 0.31]) {
-    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.03, 8, 24), dark);
+    const wheel = new THREE.Mesh(kit.wheel, dark);
     wheel.rotation.y = Math.PI / 2;
     wheel.position.set(x, 0.3, -0.08);
     g.add(wheel);
-    const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 12), dark);
+    const caster = new THREE.Mesh(kit.caster, dark);
     caster.rotation.z = Math.PI / 2;
     caster.position.set(x * 0.8, 0.06, 0.32);
     g.add(caster);
   }
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.46), teal);
+  const seat = new THREE.Mesh(kit.seat, teal);
   seat.position.set(0, 0.49, 0.02);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.05), teal);
+  const back = new THREE.Mesh(kit.back, teal);
   back.position.set(0, 0.74, -0.22);
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.62), steel);
+  const bar = new THREE.Mesh(kit.bar, steel);
   bar.position.set(0, 0.42, 0.04);
   g.add(seat, back, bar);
 }
 
-function makeChair(w) {
+// A chair, not on the scene yet (`takeChair` puts it there; the warm-up shows one: scene/incident-view.mjs warmCast).
+export function chairObject() {
   const outer = new THREE.Group();
   const model = propModel("wheelchair", { height: CHAIR.height }, (g) => {
     g.rotation.y = -CHAIR.turn; // (the stand-in is built facing +z already; undo the turn the model needs)
@@ -58,6 +75,17 @@ function makeChair(w) {
   outer.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
+  return outer;
+}
+// Chairs made ahead, one a frame while a senior shift plays (scene.mjs makeAhead), six: the most seniors in chairs at once.
+export function stockChairs(w) {
+  const spare = (w.chairSpare ||= []);
+  if (spare.length >= 6) return false;
+  spare.push(chairObject());
+  return true;
+}
+function takeChair(w) {
+  const outer = w.chairSpare?.pop() || chairObject();
   w.scene.add(outer);
   return outer;
 }
@@ -70,7 +98,7 @@ export function syncWheelchairs(w, sim) {
     if (p.type !== "senior" || !p.wheelchair || p.status === "gone") continue;
     live.add(p.id);
     let chair = chairs.get(p.id);
-    if (!chair) chairs.set(p.id, (chair = makeChair(w)));
+    if (!chair) chairs.set(p.id, (chair = takeChair(w)));
     const at = p.chairParked ? p.chair : p,
       angle = (p.chairParked ? p.chair.angle : p.angle) || 0;
     chair.position.set(at.x - Math.sin(angle) * CHAIR.back, 0, at.z - Math.cos(angle) * CHAIR.back);
@@ -81,10 +109,14 @@ export function syncWheelchairs(w, sim) {
   for (const [id, chair] of chairs)
     if (!live.has(id)) {
       chair.removeFromParent();
+      w.chairSpare?.push(chair); // (kept for the next senior in a chair)
       chairs.delete(id);
     }
 }
 export function clearWheelchairs(w) {
-  for (const chair of w.wheelchairs?.values() || []) chair.removeFromParent();
+  for (const chair of w.wheelchairs?.values() || []) {
+    chair.removeFromParent();
+    w.chairSpare?.push(chair);
+  }
   w.wheelchairs?.clear();
 }

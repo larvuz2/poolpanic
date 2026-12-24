@@ -1,0 +1,412 @@
+{
+  "note": "what perf.yml measures: a push that changes this file starts it (tools/perf/perf-remote.sh sets base and requested, and sends tools/perf/patch.diff)",
+  "base": "c7f18bc157c2f9834736d7e6c5d285248d1daa04",
+  "requested": "2026-12-24T10:04:15.828Z",
+  "defaults": {
+    "level": "hard",
+    "seed": 11,
+    "hz": 60,
+    "size": "320x180",
+    "quality": "low",
+    "settle": 4,
+    "nodraw": true,
+    "repeats": 5
+  },
+  "jobs": [
+    {
+      "id": "j01",
+      "cases": [
+        {
+          "id": "club-late",
+          "pool": "club",
+          "from": 84,
+          "to": 137,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j02",
+      "cases": [
+        {
+          "id": "arena-late",
+          "pool": "arena",
+          "from": 84,
+          "to": 137,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j03",
+      "cases": [
+        {
+          "id": "wave-late",
+          "pool": "wave",
+          "from": 84,
+          "to": 137,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j04",
+      "cases": [
+        {
+          "id": "club-early",
+          "pool": "club",
+          "from": 4,
+          "to": 40,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j05",
+      "cases": [
+        {
+          "id": "arena-early",
+          "pool": "arena",
+          "from": 4,
+          "to": 40,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j06",
+      "cases": [
+        {
+          "id": "onsen-early",
+          "pool": "onsen",
+          "from": 4,
+          "to": 40,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j07",
+      "cases": [
+        {
+          "id": "roof-early",
+          "pool": "roof",
+          "from": 4,
+          "to": 40,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j08",
+      "cases": [
+        {
+          "id": "aquatic-leak",
+          "pool": "aquatic",
+          "force": "leak@12",
+          "from": 10,
+          "to": 44,
+          "ff": true
+        },
+        {
+          "id": "beach-shark",
+          "pool": "beach",
+          "force": "shark@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j09",
+      "cases": [
+        {
+          "id": "club-cramp",
+          "pool": "club",
+          "force": "cramp@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "arena-fish",
+          "pool": "arena",
+          "force": "fish@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "onsen-monkey",
+          "pool": "onsen",
+          "force": "monkey@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j10",
+      "cases": [
+        {
+          "id": "club-dog",
+          "pool": "club",
+          "force": "dog@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "arena-carl",
+          "pool": "arena",
+          "force": "carl@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "onsen-monkeys3",
+          "pool": "onsen",
+          "force": "monkeys3@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j11",
+      "cases": [
+        {
+          "id": "club-fish",
+          "pool": "club",
+          "force": "fish@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "arena-outage",
+          "pool": "arena",
+          "force": "outage@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "roof-selfie",
+          "pool": "roof",
+          "force": "selfie@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j12",
+      "cases": [
+        {
+          "id": "club-carl",
+          "pool": "club",
+          "force": "carl@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "arena-karen",
+          "pool": "arena",
+          "force": "karen@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j13",
+      "cases": [
+        {
+          "id": "club-outage",
+          "pool": "club",
+          "force": "outage@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "arena-poo",
+          "pool": "arena",
+          "force": "poo@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j14",
+      "cases": [
+        {
+          "id": "club-karen",
+          "pool": "club",
+          "force": "karen@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "arena-wee",
+          "pool": "arena",
+          "force": "wee@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j15",
+      "cases": [
+        {
+          "id": "club-poo",
+          "pool": "club",
+          "force": "poo@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "arena-leopard",
+          "pool": "arena",
+          "force": "carl@12",
+          "from": 10,
+          "to": 26,
+          "ff": true,
+          "man": "leopard"
+        }
+      ]
+    },
+    {
+      "id": "j16",
+      "cases": [
+        {
+          "id": "club-wee",
+          "pool": "club",
+          "force": "wee@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "lagoon-massage",
+          "pool": "lagoon",
+          "force": "massage@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j17",
+      "cases": [
+        {
+          "id": "club-leopard",
+          "pool": "club",
+          "force": "carl@12",
+          "from": 10,
+          "to": 26,
+          "ff": true,
+          "man": "leopard"
+        },
+        {
+          "id": "arena-massage",
+          "pool": "arena",
+          "force": "massage@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j18",
+      "cases": [
+        {
+          "id": "arena-cramp",
+          "pool": "arena",
+          "force": "cramp@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "wave-influencer",
+          "pool": "wave",
+          "force": "influencer@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "j19",
+      "cases": [
+        {
+          "id": "arena-dog",
+          "pool": "arena",
+          "force": "dog@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        },
+        {
+          "id": "arena-influencer",
+          "pool": "arena",
+          "force": "influencer@12",
+          "from": 10,
+          "to": 26,
+          "ff": true
+        }
+      ]
+    },
+    {
+      "id": "control",
+      "runs": [
+        "base",
+        "base",
+        "base",
+        "base",
+        "base"
+      ],
+      "cases": [
+        {
+          "id": "control-club-dog",
+          "pool": "club",
+          "force": "dog@12",
+          "from": 10,
+          "to": 26,
+          "ff": true,
+          "repeats": 0,
+          "seed": 11
+        },
+        {
+          "id": "control-arena-dog",
+          "pool": "arena",
+          "force": "dog@12",
+          "from": 10,
+          "to": 26,
+          "ff": true,
+          "repeats": 0,
+          "seed": 11
+        }
+      ]
+    }
+  ],
+  "patchRef": "76238d897fdab0addab2355c3868ff842b09f85b"
+}

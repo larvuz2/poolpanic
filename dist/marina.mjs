@@ -7,6 +7,7 @@
 // under it, and moves on when it ends. A scene with no video, or one whose video cannot play, shows its drawn panels (the
 // emoji placeholders below), so the game never waits on a missing file.
 
+import { GAME_NAME } from "./name.mjs";
 import { ART } from "./story.mjs";
 
 export const VIDEOS = {
@@ -14,9 +15,10 @@ export const VIDEOS = {
   // "date-icecream": "assets/video/marina/date-icecream.mp4",
 };
 
-const phone = (text, extra = []) => [
+// (the bubble sits in an empty part of the still, away from every face: `at` is chosen per picture)
+const phone = (text, extra = [], at = { x: 74, y: 14 }) => [
   { e: "📱", x: 50, y: 56, s: 30, a: "pulse" },
-  { b: text, x: 50, y: 26 },
+  { b: text, x: at.x, y: at.y },
   ...extra,
 ];
 
@@ -78,7 +80,7 @@ function invite(chapter) {
         { e: "💰", x: 50, y: 56, s: 22, a: "pulse" },
         { e: d.icon, x: 26, y: 40, s: 12, a: "float" },
         { e: "💌", x: 74, y: 42, s: 10, a: "float2" },
-        { b: `Date Fund: ${money(chapter.goal)} by Saturday`, x: 50, y: 18 },
+        { b: `Date Fund: ${money(chapter.goal)} by Saturday`, x: 21, y: 12 },
       ],
     },
   ];
@@ -95,7 +97,10 @@ function date(chapter, extra = {}) {
       img: ART.marinaReady,
       hold: 3600,
       text: `Saturday night. The Date Fund is full: ${money(chapter.goal)}!`,
-      layers: phone("I'm ready! Pick me up at eight 💖", [{ e: "🎉", x: 18, y: 30, s: 10, a: "float" }]),
+      layers: phone("I'm ready! Pick me up at eight 💖", [{ e: "🎉", x: 18, y: 30, s: 10, a: "float" }], {
+        x: 80,
+        y: 12,
+      }),
     },
     {
       bg: chapter.date.id === "ocean" ? "sea" : "dream",
@@ -140,7 +145,7 @@ function date(chapter, extra = {}) {
             text: "Monday comes round again: busier pools, a harder week, and Marina's already planning the next date…",
             layers: [
               { e: "📅", x: 50, y: 50, s: 20, a: "pulse" },
-              { b: "Same time next Sunday? 😘", x: 50, y: 20 },
+              { b: "Same time next Sunday? 😘", x: 74, y: 12 },
             ],
           },
   );
@@ -175,12 +180,12 @@ function ending() {
       img: ART.date.ocean,
       hold: 4600,
       text: "Marina sees the ocean for the very first time. She doesn't need the postcard any more.",
-      layers: [{ b: "It's even bluer than the pool! 🌊", x: 52, y: 22 }],
+      layers: [{ b: "It's even bluer than the pool! 🌊", x: 44, y: 10 }],
     },
     {
       bg: "night",
       hold: 9000,
-      text: "Pool Panic",
+      text: GAME_NAME,
       credits: CAST,
       layers: [],
     },
@@ -205,9 +210,11 @@ function raincheck(chapter, why) {
         why === "short"
           ? `Saturday night, and the Date Fund is short of ${money(chapter.goal)}. Game over: the next run starts again at week 1.`
           : "The week fell apart. Game over: the next run starts again at week 1.",
-      layers: phone("Rain check? I'll save the date for you 💛 Try again!", [
-        { e: "🌧️", x: 20, y: 30, s: 10, a: "float" },
-      ]),
+      layers: phone(
+        "Rain check? I'll save the date for you 💛 Try again!",
+        [{ e: "🌧️", x: 20, y: 30, s: 10, a: "float" }],
+        { x: 26, y: 18 },
+      ),
     },
   ];
 }

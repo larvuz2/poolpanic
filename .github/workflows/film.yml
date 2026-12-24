@@ -1,0 +1,78 @@
+# Films real shifts of the game on GitHub's runners (the trailer, the store clips): this machine's software drawing is too slow for a minute of 1080p at 60 fps.
+#
+# What starts it: a push to claude/** that changes marketing/steam/tools/capture/queue.json (the agents' film-remote.sh), or a manual run.
+# The queue is a list of jobs (marketing/steam/tools/trailer/film-job.mjs says the format): each job is one recorded shift of the game and the ranges of it to film.
+# A job plays the shift with the coach bot, films every range with the game's own camera and HUD in a real Chromium (Playwright, software drawing, the same rig
+# as marketing/steam/tools/capture/film.cjs), checks the frames, and uploads each range as a near-lossless H.264 chunk (4:4:4, BT.709) with the simulation's
+# events. At most 20 jobs run at once. It publishes nothing and touches no release.
+name: Film (real play)
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "marketing/steam/tools/capture/queue.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: |
+          node -e '
+            const q = JSON.parse(require("fs").readFileSync("marketing/steam/tools/capture/queue.json", "utf8"));
+            const ids = q.jobs.map((j) => j.id);
+            if (!ids.length || ids.length > 20) { console.error("the queue has " + ids.length + " jobs (1 to 20)"); process.exit(1); }
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, "matrix=" + JSON.stringify({ id: ids }) + "\n");
+          '
+  film:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright's Chromium (the version the rig is made with)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.63.0
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+          echo "PW_DIR=$RUNNER_TEMP/pw" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.63.0-${{ runner.os }}
+      - name: Install the browser
+        run: cd "$PW_DIR" && npx playwright install --with-deps chromium
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Film
+        run: node marketing/steam/tools/trailer/film-job.mjs marketing/steam/tools/capture/queue.json "${{ matrix.id }}" "$RUNNER_TEMP/out"
+      - name: Chunks
+        if: always()
+        run: ls -la "$RUNNER_TEMP/out" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film-${{ matrix.id }}
+          path: |
+            ${{ runner.temp }}/out/*.mkv
+            ${{ runner.temp }}/out/*.png
+            ${{ runner.temp }}/out/*.json
+            ${{ runner.temp }}/out/*.jpg
+          if-no-files-found: warn
+          retention-days: 7
+          compression-level: 0

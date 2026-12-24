@@ -4,7 +4,7 @@ it, black marble coping, a brass gutter grate; the basin (navy and gold glass mo
 broken round the gala's emblem on the floor: a rubber duck in a bow tie and a crown holding up the trophy), the ladders, the
 starting blocks (black marble, gold tops), the pennants' brass posts; the stage's wall along the back (walnut, gold-leaf frames
 round the game's screens, a crimson velvet pelmet, the niche over the screen where the trophy turns on its plinth before a gold
-sunburst, the poster, the nominees, the red carpet's photograph, THE POOL PANIC AWARDS); the hall's floor in theatre carpet; the
+sunburst, the poster, the nominees, the red carpet's photograph, THE GRAND GALA AWARDS); the hall's floor in theatre carpet; the
 far walls (midnight damask, gilded pilasters, a walnut dado, a row of opera boxes with velvet curtains and sconces, arched windows
 on the night outside); the grandstands on the far side and the far end (navy tiers, crimson velvet seats, gold sections and
 nosings, a walnut front with a brass rail where the game's ribbon scrolls); and, for the Coach Cam only (ceiling.glb), the roof (a
@@ -315,7 +315,7 @@ for x in DRAPES:
     for sx in (-1, 1):
         sw.append(sphere("RailFinial", 0.09, g(x + sx * 1.9, 5.56, FZ + 0.25), M["gold"], 10, 6))
 # the pictures on the wall high over the drapes and doors (the Coach Cam's mostly): the red carpet's photograph, the nominees, the
-# poster; gold frames; and THE POOL PANIC AWARDS over the niche
+# poster; gold frames; and THE GRAND GALA AWARDS over the niche
 for name, sign, cx_, cy_, w_, h_ in (("RedCarpet", "redcarpet", -12.9, 8.6, 3.2, 2.4), ("Nominees", "nominees", -7.0, 8.4, 4.4, 2.2), ("Poster", "poster", 7.6, 8.6, 2.1, 2.8), ("Programme", "programme", 12.3, 8.4, 1.6, 2.25)):
     sw += frame(name + "Frame", cx_, cy_, w_, h_, 0.16, M["gold"])
     sw.append(face(name, w_, h_, cx_, cy_, FZ + 0.025, 0.0, signmat(sign, 0.4)))

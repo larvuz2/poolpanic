@@ -89,7 +89,7 @@ const ARENA_HALL = {
   motes: 60,
   crest: {
     text: "GRAND GALA",
-    sub: "POOL PANIC · SEASON FINALE",
+    sub: "SEASON FINALE",
     bg: "#1b2a4a",
     fg: "#f2d58a",
     width: 10,
@@ -221,7 +221,7 @@ export function stage(ctx, { wall = true, trophyY = 1.2, trophyZ = TROPHY_Z } = 
       c.fillText("GRAND GALA", W / 2, H * 0.4, W * 0.9);
       c.fillStyle = "#fff6e4";
       c.font = "800 60px Arial";
-      c.fillText("POOL PANIC  ·  SEASON FINALE", W / 2, H * 0.72, W * 0.9);
+      c.fillText("SEASON FINALE", W / 2, H * 0.72, W * 0.9);
     },
     1024,
     400,
@@ -528,7 +528,12 @@ function ribbonTexture(w) {
       c.font = "900 44px Arial";
       c.textBaseline = "middle";
       c.fillStyle = "#f2d58a";
-      c.fillText("POOL PANIC  ★  GRAND GALA  ★  SEASON FINALE  ★", 10, H / 2);
+      // (one period fills the strip, so the repeat has no gap: the letters are spaced out to the texture's width)
+      const unit = "GRAND GALA  ★  SEASON FINALE  ★";
+      c.textAlign = "left";
+      if ("letterSpacing" in c)
+        c.letterSpacing = Math.max(0, (W - 20 - c.measureText(unit).width) / unit.length) + "px";
+      c.fillText(unit, 10, H / 2);
       c.fillStyle = "#e0513f";
       c.fillRect(0, 0, W, 5);
       c.fillRect(0, H - 5, W, 5);

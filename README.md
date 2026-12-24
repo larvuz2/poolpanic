@@ -1,6 +1,8 @@
-# Pool Panic
+# No Running!
 
 > A playful 3D swimming-pool management game: three lanes, then five, endless little disasters, one more shift.
+
+(The game was called Pool Panic until 24 December 2026, when the creator dropped the name: it is a live US trademark. The name is in one place, `dist/name.mjs`, and `node tools/set-name.mjs "New Name"` rewrites the files that cannot import it; `name-check.mjs` pins it. The repository, the public site's address (`poolpanic.netlify.app`), the save keys (`pool-panic.*`), the `POOLPANIC_*` environment variables and the Godot test keep the old name on purpose, and the dated notes below say "Pool Panic" where they tell what happened then.)
 
 This README is the project brief and agent onboarding guide. It combines the creator's direction with the implemented prototype as inspected on September 26, 2026, updated on September 27, 2026 for the chaos incidents, the Splash Park (then called the Riviera Splash Resort) and levels 11–15, and on September 29, 2026 for the campaign map, chunks and acts, mid-shift twists, drills and bookings, and again for levels 16–20, the Sunset Lagoon and Grand Gala Arena, VIP guests, the storm twist and the Coach Cam environments, on October 3, 2026 for Karen, and again that day for the goal of a Steam release, the desktop app, the achievements and the incident catalogue. Read it before changing the game. Descriptions marked as current refer to the code; proposed possibilities are not commitments or implemented features.
 
@@ -41,22 +43,25 @@ What follows from that for anyone working on the game:
 - **Stay a browser game too.** The same `dist/` runs in a browser (the free demo, the itch.io page, a friend's iPad) and in the desktop app. Nothing in the simulation or the scenes may depend on Steam; the Steam calls live behind `dist/platform.mjs` and do nothing without it.
 - **Know what only the creator can do.** The Steamworks account, the app fee, the app and depot ids, the store page and prices, and rights to the generated art are all theirs (`desktop/steam/checklist.md` has the whole road).
 
-**The Steam page kit (4 November 2026)** is in [`marketing/steam/`](marketing/steam/README.md): five capsule proposals at Steam's sizes
+**The Steam submission kit (24 December 2026)** is `marketing/steam/SUBMIT.md`: the whole road through Steamworks for the creator, step by step, with everything it pastes from: `store/` (the texts: edit `store/src`, build with `node marketing/steam/store/build.mjs "No Running!" --exe NoRunning.exe --save NoRunning`, paste from `store/final/single`), `store-assets/` (every capsule, library picture and icon at Valve's sizes, 20 achievement icon pairs), `shots/gameplay/` (ten real-play screenshots in upload order), `clips/`, `trailer/`, `desk/` (a page made from all of it, to keep open beside Steamworks) and the tools that film real play (`tools/capture`, `tools/trailer`, `.github/workflows/film.yml`). The first submission is Windows and single player only.
+
+**The Steam page kit (4 November 2026)**, the earlier work, is in [`marketing/steam/`](marketing/steam/README.md): five capsule proposals at Steam's sizes
 (GPT Image 2.5 art from the game's own characters, Carl rendered from `carl.glb`, the real logo laid on top), nineteen 1920×1080 screenshots
 staged in the real game (an incident forced, the simulation frozen, the camera placed, the interface hidden), ten 1170×260 looping
 clips for the About section (GIF and MP4, each under Steam's 5 MB), three posters of the whole cast (every character's real model
 with Coach Waters and Marina in the middle, as a party, the chaos and both at once; Marina's own model, made for them, stays out of
 `dist/`: she never appears on the deck), three short descriptions, the About section in Steam's BBCode, 20
 tags, a brand book (logo use, colours, type, voice, rules for pictures and clips) and a launch plan (Coming Soon page now, a demo in
-spring, the June 2027 Next Fest, launch after it). Its `index.html` is the review page; `tools/photo.cjs` stages and films more moments
-(one JSON a moment). Stage 4 can start on it as soon as the Steamworks app exists. No trailer yet, on purpose.
+spring, the June 2027 Next Fest, launch after it: the dates are still the creator's). Its `index.html` is the earlier review page, replaced by `SUBMIT.md` and `desk/`; `tools/photo.cjs` stages and films more moments
+(one JSON a moment). Stage 4 can start on it as soon as the Steamworks app exists. The trailer, made later, is in `marketing/steam/trailer/`.
 
 **The investor deck (19 November 2026)** is in [`marketing/deck/`](marketing/deck/README.md): ten 16:9 pages as a PDF, in the
 poster's style (the main mechanic, the loop, comparable games with their Steam headers and review counts, the cast, the 25
 incidents as stickers, the 14 venues from their intro cinematics, the work in numbers, the team of three at Phatty Acid, and the
-release plan), made by `node marketing/deck/build.cjs`. It carries the creator's new date: **the February 2027 Steam Next Fest**
-(22 February to 1 March; registration closes 10 January, the demo in review by 8 February), launch right after it, two months
-of polish from now; the kit's plan above still says June.
+release plan), made by `node marketing/deck/build.cjs`. It carries the creator's date of that day: **the February 2027 Steam Next Fest**
+(22 February to 1 March), launch right after it. **Valve cancelled that Next Fest**; the next is **14 to 21 June 2027** (registration closes
+25 April 2027; a game joins once, and only while it is unreleased), and the creator has not chosen yet between waiting for it and
+releasing earlier (`SUBMIT.md`, part F). The deck is left as it was until they choose.
 
 ## Project locations and repository relationship
 
@@ -589,7 +594,7 @@ three, over Steam.
   input waits for the host; its coach is drawn a little ahead meanwhile (`Predictor`, render only). Only input methods with plain
   arguments are accepted from a guest. A guest who drops leaves their coach standing; coming back (same name), they get the whole log and
   play it through in a second. Other builds are turned away at the door (`PROTOCOL`, the build's commit). A co-op shift never pauses
-  (the menu opens over it) and has no slow motion. Guidance toasts are the player's who pressed the key (`event.by`).
+  (the menu opens over it). Guidance toasts are the player's who pressed the key (`event.by`).
 - **Steam** (`desktop/steam.cjs` `createNet`, `desktop/preload.cjs` `desktop.steam.net`, `dist/steam-net.mjs`): lobbies through
   `steamworks.js` matchmaking (friends only, three), the overlay's invite, `GameLobbyJoinRequested` and `+connect_lobby`, messages over
   Steam's relayed P2P (reliable, JSON), sessions accepted only from the lobby's members and messages read only from them.
@@ -649,7 +654,7 @@ AAA", the calm before the storm; everything the menu had kept but sorted differe
   (`#menu-art`) is behind the menu: never the old menu's picture of the coach at his pool, and `?oldmenu` is gone (2 November 2026).
 - **Straight to the 3D menu** (2 November 2026, the creator: "whenever you open, let's go to the main menu… we don't ever show the
   old one"). The loader ("Filling the pool…") stays up until the menu's 3D stage has drawn its first frame (`revealGame` in app.mjs,
-  8 s at most): the three frames that warm the scene up draw the pool behind them, which a slow first launch (shaders compiling)
+  30 s from the page's start at the very most, and then the plain backdrop is put up first: never the pool, 24 December 2026): the three frames that warm the scene up draw the pool behind them, which a slow first launch (shaders compiling)
   used to show for a moment as a pool with its swimmers and no menu. Measured in the desktop app here (Electron, software drawing):
   the loader, then the menu over the Old Town Baths, nothing between.
 - **No first screen** (21 October 2026): CLICK TO ENTER is gone at the creator's word. The menu comes straight up and its music with it.
@@ -674,17 +679,17 @@ AAA", the calm before the storm; everything the menu had kept but sorted differe
 - **Settings** (from the menu, and from ⚙ in a shift): master, music and effects volumes (music and effects are now two mixes under the
   master; the shifts' songs and the disco's are music, everything else effects; heard as a slider moves), brightness (the exposure of
   every venue and of the menu), film grain (a fine moving grain over everything, 20% to start), graphics quality and on-screen controls
-  (moved here from Help), full screen, **Limit to 60 fps** (on by default since 3 November 2026: a 120 Hz or faster screen otherwise
+  (moved here from Help), full screen, **Limit frame rate** ("Limit to 60 fps" until 24 December 2026; on by default since 3 November 2026: a 120 Hz or faster screen otherwise
   draws every frame twice as often; "Performance", below), in dev mode the **Look tuner** (F9; "The Look tuner", below), reduce motion (Settings' choice or the system's), and the Coach Cam: its view on or off
   (since 30 October 2026, the creator: "a settings change to coach view so I can toggle in and out"; the same switch as the shift
   card's and V, `setCoachCam` in app.mjs: a shift under way changes view at once; still off at every launch), its mouse sensitivity
   and Invert Y. They are kept with the other preferences (`pool-panic.settings.v1`, which the desktop app already saves).
 - **Credits** roll by themselves (a wheel or a key takes over): a game by Gus Garza, Phatty Acid Generative Studios; made with Claude;
-  built on three.js, Blender, Electron and Steamworks, Meshy and Tripo, fal's image models, ElevenLabs, the two typefaces, and the
-  test and build tools; and the making of it in numbers, counted on 20 October 2026 from this machine's session logs and the
-  repository, so they are "at least": about 4.6 billion tokens read and written (most of them the conversation read again from cache),
-  11.6 million written by Claude, 12,186 tool calls, 10,796 replies, 128 messages from the creator, 181 commits, 43 pull requests,
-  about 82,000 lines of code, 55 checks, 65 models. The game is not made with Unity, so Unity is not credited.
+  built on three.js (MIT), Blender, Electron and Chromium, steamworks.js and the Steamworks SDK, Meshy and Tripo, GPT Image (OpenAI)
+  and Nano Banana (Google) through fal, ElevenLabs (music, sounds and the coaches' yelps) with Whisper checking that no coach says a word, and the two typefaces, then
+  where the licences are (since 24 December 2026: `dist/assets/LICENSES.txt`, with steamworks.js's and Electron's texts and a pointer to
+  three.js's, the fonts', `LICENSE.electron.txt` and `LICENSES.chromium.html` beside the program). The making of it in numbers, counted on 20 October
+  2026 and long out of date, is `.credits-stats`: it shows on the web and in tester builds and is hidden in both Steam builds (`LOCKED`, dist/channel.mjs). The game is not made with Unity, so Unity is not credited.
 - **FREE PLAY** (21 October 2026, `dist/free-ui.mjs`, the creator: "a similar screen to the coach locker, where we see all of the
   venues that we can choose to play in"): a window of every pool as a card, a picture of each taken from the game itself
   (`assets/menu/pools/`), the ones a run has worked at to play and the others locked (since 16 November 2026; the ones the ladder
@@ -695,10 +700,11 @@ AAA", the calm before the storm; everything the menu had kept but sorted differe
   in `pool-panic.free.v1`), and Play again plays it again. The cloud map of levels it replaces is still in the code, unused.
 - **Dev mode** (21 October 2026, the creator: "I need a dev mode so I can test out all of the venues", `dist/dev.mjs`): while it is
   on, FREE PLAY opens every pool, the Grand Gala Arena too, at every difficulty (its window says *DEV MODE*, the menu's FREE PLAY
-  says *13 pools · dev*); the run, the ladder and the coach's locker keep the player's real progress. A switch in Settings
+  says *15 pools · dev*); the run, the ladder and the coach's locker keep the player's real progress. A switch in Settings
   (Developer), saved with the settings; `?dev=1` or `?dev=0` in the address turns it on or off for one page. It is on by default for
-  now (`DEV_DEFAULT`), while the creator tests the venues: the release checklist (`desktop/steam/checklist.md`) says to turn it off
-  before the Steam build.
+  now (`DEV_DEFAULT`), while the creator tests the venues. **In a Steam build it is locked off** (24 December 2026, `dist/channel.mjs`): dev
+  mode, the Look tuner, playtest mode, reports and co-op stay off whatever `DEV_DEFAULT`, a save or an address says, and the reviewers'
+  variant has only the DEV menu.
 - **The Dev menu** (6 December 2026, `dist/dev-menu.mjs`, the creator: "a temporary menu option there called Dev… I just need to
   click something and play the level so I can test it out"): **temporary**, and tied to dev mode: a **DEV** item at the foot of the
   menu's column only while dev mode is on (`devUi.sync()` on every change of the settings), so turning dev mode off for the Steam
@@ -1030,6 +1036,7 @@ A lane assignment is a management action. Equipment pickup, handoff, cleanup, an
 | P / Escape | Pause behavior through the game's input/UI routing |
 | M | Toggle audio |
 | V | Switch between the overview and the Coach Cam (first-person view) during a shift |
+| Mouse wheel | Zoom the overview in and out (from 0.9 to 1.8 times; closer than the old 1.3 since 24 December 2026, to see the faces) |
 | Mouse / drag in the Coach Cam | Look around; with the mouse captured, click acts on what the crosshair is on. ← / → turn instead of strafing, and the wheel sets the field of view |
 | Touch controls | Movement and actions using the same gameplay intents |
 | ⚙ (top right) | The one menu: in a shift it pauses (back in, how to play, sound, full screen, the camera's zoom and reset, restart); elsewhere it is the settings. The other corner buttons (pause, help, sound, full screen, zoom) moved into it on 20 October 2026 |
@@ -1415,7 +1422,7 @@ club championship day:
   has the town's water tower, which is a giant rubber duck), white sills, cream roller blinds pulled down to wherever the last
   person left them (one in five hangs crooked), extract vents, a mosaic frieze and a red line under the eaves; the three clubs'
   banners (the Otters, the Seals, the Soggy Biscuits); concrete grandstands with moulded seats in blue, white and red where the
-  crowd sits, yellow nosings, a glass front; the press box with POOL PANIC TV and ON AIR.
+  crowd sits, yellow nosings, a glass front; the press box with CLUB CHAMPS TV and ON AIR.
 - **The meet**: the victory podium (a giant cup, bouquets, medals), the officials' table at sitting height (monitors, a starter's
   horn, a megaphone, stopwatches, a bell, the rule book, the 6.0 / 5.9 / 3.2 scorecards in a pot), the team bench (towels, kit bags,
   swim caps, a cooler and a rubber chicken nobody claims), a palm, **Splashy** the giant rubber duck in his swim cap and goggles on a
@@ -1737,7 +1744,7 @@ hour**, a 1930s ocean liner's glamour on a modern cruise ship.
 - **The ship**: the hull's sides with their balconies down to the sea, the lower deck aft with bollards, a capstan and two
   ventilator cowls; the superstructure's tiers stepping back, the **Lido Café**'s glass front (double doors, brass sconces, a
   scalloped striped awning, SUNSET BUFFET · SHRIMP TOWER), the cinema screen's frame with speaker stacks (the movie is the game's),
-  SAIL-AWAY CINEMA (TONIGHT: JAWS, WE'RE SORRY) and the BELLY FLOP CHAMPIONSHIP banner on the windscreen, PANIC OF THE SEAS, the
+  SAIL-AWAY CINEMA (TONIGHT: THE BIG SHARK, WE'RE SORRY) and the BELLY FLOP CHAMPIONSHIP banner on the windscreen, PANIC OF THE SEAS, the
   bridge with red and green navigation lights, the mast, radome and the halyards the game's signal flags hang from, the funnel
   raked aft with the line's crest and a brass whistle, the lifeboats on their davits (a gull's nest with two eggs on one), festoon
   lights along both rails.
@@ -1874,7 +1881,7 @@ above the city at golden hour, a five-star roof with a lot of nonsense at its ed
 
 **The Grand Gala Arena dressed for real** (2 November 2026, `dist/scene/arenaclub.mjs`; the creator: "Now do the same for the next
 venue!!!! same about of deal!"). The season finale, the last venue dressed, the same way, three.js only, its assets made by
-`tools/venues/arena/` with the shared kit: **THE POOL PANIC AWARDS**, the season's last night, in a grand old domed arena.
+`tools/venues/arena/` with the shared kit: **THE GRAND GALA AWARDS**, the season's last night, in a grand old domed arena. **No sign in any venue says the game's name** (24 December 2026, the game is being renamed: the Aquatic Centre's TV is CLUB CHAMPS TV, the Arena's poster and awards say SEASON FINALE and THE GRAND GALA AWARDS, the Aqua Disco's crest AQUA AEROBICS CLASS, the classic Community Pool's COMMUNITY POOL; `tools/venues/arena/namefree.py` repaints the fal pictures; PANIC OF THE SEAS is the ship's own name).
 - **No locker rooms**: the changing rooms' doors stand in the stage's wall at x ±10.7 since 2 November 2026 (`WALL_DOORS` in
   `ARENA`, as Splash Park's, the Sunset Lagoon's and the Aquatic Centre's: no locker walls or benches in its plan; the classic arena
   too, `changingDoors`), GENTLEMEN and LADIES, walnut leaves with a brass sunburst in stepped gold-leaf frames; the side screens
@@ -1892,7 +1899,7 @@ venue!!!! same about of deal!"). The season finale, the last venue dressed, the 
   pennants' posts.
 - **The stage's wall** round the game's screens: gold-leaf frames and a stepped crown, a crimson velvet pelmet with gold fringe, the
   drapes' rails; **the trophy's niche** over the main screen, where the game's trophy now turns on a Calacatta plinth before a gold
-  sunburst, lit by two spots (`TROPHY_AT`, `stage`'s `trophyY` and `trophyZ`); THE POOL PANIC AWARDS over it; the pictures up high.
+  sunburst, lit by two spots (`TROPHY_AT`, `stage`'s `trophyY` and `trophyZ`); THE GRAND GALA AWARDS over it; the pictures up high.
 - **The hall**: the carpet, the far walls in damask with gilded pilasters, a walnut dado, a row of **opera boxes** (gold-leaf
   fronts, velvet rails and curtains, sconces) and arched windows on the night; the grandstands in navy with crimson, gold and navy
   velvet seats where the crowd sits, gold nosings, a walnut front with a brass rail where the game's ribbon scrolls. The crowd is
@@ -1907,8 +1914,8 @@ venue!!!! same about of deal!"). The season finale, the last venue dressed, the 
   chaises and champagne stand (STRICTLY NO SPLASHING), four **confetti cannons** (DO NOT LOOK DOWN THE BARREL) with gold star
   balloons, the **flamingo's memorial** on its easel (IN MEMORIAM · FLAMINGO · 2019 – 2026 · SHE FLOATED), the winner's **lectern**
   (AND THE WINNER IS…, its envelope sealed), tonight's programme (8:15 Carl (unscheduled); 9:05 Panic); off the platform, the
-  **PRESS** pen of rubber ducks with their flashes (FLASH PHOTOGRAPHY ENCOURAGED) and the POOL PANIC TV jib, the **orchestra pit**
-  (THE POOL PANIC PHILHARMONIC, tonight THE CANNONBALL OVERTURE: a duck in the tuba, a seal in a bow tie as the guest artist), the
+  **PRESS** pen of rubber ducks with their flashes (FLASH PHOTOGRAPHY ENCOURAGED) and the GALA TV jib, the **orchestra pit**
+  (THE GRAND GALA PHILHARMONIC, tonight THE CANNONBALL OVERTURE: a duck in the tuba, a seal in a bow tie as the guest artist), the
   **ROYAL BOX** with one empty throne, a bouquet on it and a card on the rail: *Reserved · M.*, the **COACHES' TUNNEL** between the
   stands (WALK, DO NOT RUN. RUN IF IT'S CARL.). **The people in its pictures are our own characters** (GPT Image 2.5 Flare Edit,
   the coaches' pictures as references): **THE GRAND GALA** poster (Coach Waters in a tuxedo, the trophy over his head), **COACH OF
@@ -2787,10 +2794,21 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   points), crosser by the second (−1 happiness a second; one who runs out storms off); no new cramp starts once the water is under 60%
   (`startCramp`, rescue.mjs). The fix still has to be made for the water to
   come back (then it pays +40). The shift goes on meanwhile: guests keep arriving.
-- **The camera** (`followBelow` in `dist/scene.mjs`): a platformer's, close behind the coach and above him, looking down the way the
-  deck's camera looks (screen up is +x, so the controls mean the same), easing after him, its height following the floor more slowly
-  than his jumps. The room has no wall on the camera's side and no ceiling (a doll's house), so it never looks through one. Back on
-  the deck the overview's lens returns. The Coach Cam works down there too.
+- **The camera** (`followBelow` in `dist/scene.mjs`, its sum `belowRig` in `dist/leak-plan.mjs`): a platformer's, close behind the
+  coach and above him, looking down the way the deck's camera looks (screen up is +x, so the controls mean the same: it is never
+  turned, only the coach beyond the camera's clamp at the right wall turns it, 11.7 degrees at the most, less than before),
+  easing after him, its height following the floor more slowly than his jumps. **Near the left wall (the door, the stairs, the dry
+  floor) it stands to his right**, a smooth sidestep along z of 1.6 m with no turn, so the coach on the landing is in the left third
+  of the picture and the pipe, the island and the tank are ahead of him (24 December 2026: from the door the first view was an empty
+  navy left half, the camera standing outside the room's open side and above its walls). The shell round the room is closed: the floor and the side
+  walls run back to `SHELL.nearX` (9 m behind the open side), a back wall behind the camera, and the walls go on dark up to 12 m
+  (the camera on the landing stands above their 6.4 m and looks over them), so a picture's edge is the floor, a wall or dark wall,
+  never the void. `leak-camera-check.mjs` sweeps it: the camera at 7,131 places (every reachable spot on the plan standing,
+  mid-jump and on the pipe, at rest and running every way, in four window shapes), 96 rays along each picture's edge marched
+  through the shell: 596k of 3.2M saw the void before, none now (`--before` reruns the old camera and shell). While a coach is
+  down here the swimmers' and visitors' tags on the deck are not drawn (`updateBubbles`: this machine's coach, so in a crew it
+  follows where that coach is); the leak's own pointer and wheel stay. The Coach Cam works down there too. Back on the deck the
+  overview's lens returns.
 - **The look.** The room's concrete, stairs, pipes and lamps are merged meshes in batches of their own, hidden unless a coach is
   down there; the asset agent's models (`dist/assets/leak/*.glb`, loaded with the venue in `VENUE_LOADS`) are fitted to the plan's
   boxes, each with a code-built stand-in; the wall and floor pictures are freed with the venue. No light of its own: the venue's sun,
@@ -2827,15 +2845,39 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   hammering); not yet on the creator's machines. The bigger room's cost, seen from the dry floor: 70 draw calls and 373k triangles
   a frame against 68 and 344k before (the room's own meshes 108 and 231k against 87 and 176k).
 
+### View fixes of 24 December 2026 (the look check of every venue)
+
+- **The leak's camera and tags**: see "The leak" (the camera): the room's shell is closed and the camera sidesteps near the left wall;
+  no tag of the deck's people is drawn while this machine's coach is in the plant room.
+- **Sharkfin Beach's far crest** (`dist/scene/wave.mjs`, the water's fragment shader, only with `OPEN_SEA`): its foam noise was
+  stretched along the crest's trail and cut the white water into upright blocks that read as letters; the noise is now the same
+  scale both ways with a softer edge, and the whitecap is thinned by the coarse noise, never cut by it. The Wave Pool's own foam is
+  untouched (same program, the old numbers under `#else`).
+- **The Wave Pool's near palms** (`dist/scene/waveclub.mjs` `NEAR_CROWNS`): it was always so (the first commit of the dressed
+  venue, 1 November 2026, has the same fronds over the lower 40% of the picture when the coach stands on the near beach, where the
+  TUBE HUT and the fins are). The cut-out fronds above 2.5 m of the nine crowns along the near wall and its corners are taken out
+  of the model as it loads (`cutBaked`, as at Splash Park's corner palm), and so do their trunks (`NEAR_TRUNKS`: the matte columns found in the model's palm geometry, 17 of them); the potted plants stay.
+- **The streak card and the left column** (`dist/style.css` `.hud-rail`): the column clips what runs past its foot, and it clipped
+  the card's own pop (scaled 1.2 from its left edge, 270 px wide) and shake at the column's right edge. The column now has a margin
+  of padding round the cards (24 px left, 16 right, 12 top, the box taken out again), the streak card is at most 90% of the column
+  and pops to 1.1. Measured through the pop at 1280x720, 1920x1080, 2560x1440 and 1280x720 at 150%: the card's box stays 40 px
+  inside the column's right edge.
+- **Tags and the HUD** (`placeTags` in `dist/app.mjs`): a guest's tag that touches the coins, the clock, the pause button, the carried
+  item's box or a chip steps up above it when its guest is in the picture and is not drawn when the guest is behind the HUD or off
+  the screen. The boxes are measured in a ResizeObserver's callback (a size changes, the window changes), never in a frame. The
+  stamp over a tag is not handled.
+
+- **The Coach Cam's arms are the coach's own** (`dist/scene/coach-cam.mjs` `ARM_LOOKS`, 24 December 2026): a bare forearm in his skin (sampled from the hands of his own texture), a towelling sweatband in his shirt's trim, a short sleeve of his shirt at the elbow's end, thicker or thinner by coach; the three materials are the camera's own, set by `dress` when the coach changes (`sim.coach.look`, so in co-op each player sees their own). Hands' poses untouched.
+
 ## Incident moments: stings, the loud alert, and payoffs
 
 Chaos only feels funny when the player can read it, so every problem announces itself the same way, one thing at a time points to where to go next, and every save pays off.
 
 - **The column of messages** (21 October 2026, the creator: the messages under the scoreboard blocked the view and each other, the tutorial's tip over an incident's banner; "never block the central view"). Every message of a shift stands in one column on the left, under the logo, where the guests' cards used to be (`#hud-rail` in index.html, `.hud-rail` at the end of style.css), one under the other in this order: the big moment's result, the incident's sting, its banner with the current step, the guided first shift's tip, the streak, the toasts, the selected guest. It sits inside the strip the follow camera keeps clear on the left (`cameraBounds`: up to 300 px, 22% of a narrower window; the column ends 10 px short of it), so the coach is never under it and the middle of the view is the pool's alone; nothing keeps the top any more (5 November 2026: the coins and the clock are at the bottom corners). On a phone held upright the column runs across the top instead, under the scoreboard. The highlight replay hides it with the rest of the HUD.
-- **Stings.** When an incident starts or gets worse, a big sign slams in at the top of the column of messages and names it together with the action, e.g. "LOOSE DOG! Grab the treats · lead Biscuit out". The game slows down for a moment, the overview camera glides over to make room for the incident, and each incident has its own sound. The sign then shrinks away and the incident banner takes its place in the column, keeping the current step. Stings replace the warning toast they would duplicate.
-  - The first time a player meets an incident, the sting runs longer, the game nearly stops, and a one-line lesson explains how it works (a "NEW" tag marks it). Seen incidents are remembered per device in `localStorage` under `pool-panic.seen.v1`, so later stings are short.
+- **Stings.** When an incident starts or gets worse, a big sign slams in at the top of the column of messages and names it together with the action, e.g. "LOOSE DOG! Grab the treats · lead Biscuit out". The game does not slow down (it did until 24 December 2026: see "The game's clock", below), the overview camera glides over to make room for the incident, and each incident has its own sound. The sign then shrinks away and the incident banner takes its place in the column, keeping the current step. Stings replace the warning toast they would duplicate.
+  - The first time a player meets an incident, the sting stays up longer (4.5 s, since 24 December 2026: it was 3 s and the game nearly stopped for the first 1.7 of them; the game now runs, so the words stay instead), and a one-line lesson explains how it works (a "NEW" tag marks it). Seen incidents are remembered per device in `localStorage` under `pool-panic.seen.v1`, so later stings are short.
   - Incidents that sting: cramp, tummy trouble, the accident in the pool, fish kid, fish in the pool, loose dog, Cannonball Carl, Karen, a guest on the massage table, flickering lights, blackout, a daredevil waiting over a busy splash lane, the daredevil jumping anyway, and a crash. A clean jump into an empty lane is not an incident.
-  - Two incidents at once queue rather than stack. Reduced motion keeps the camera still and drops the bounce, but keeps the slow-down and the sign.
+  - Two incidents at once queue rather than stack. Reduced motion keeps the camera still and drops the bounce, but keeps the sign.
 - **The loud alert.** Of everything going on, only the most urgent problem is loud (nearest first on a tie). A marker sits over its *next* target, not just the problem: the life ring before the victim, the treats before the dog, the flashlight before the fuse box in a blackout. When that target is off screen or under the HUD, an arrow at the edge of the safe area points to it, with the distance. In the Coach Cam, a target behind the player puts the arrow on the side to turn toward, sliding down to "behind you". Urgency, highest first:
   1. someone in the water waiting for a ring;
   2. flickering lights;
@@ -2849,7 +2891,7 @@ Chaos only feels funny when the player can read it, so every problem announces i
   10. the dog and the accident cleanup;
   11. returning the fish.
 - **Fuses.** Timed threats drain a fuse on the incident banner: the flicker's seconds, the fish kid's and Carl's run to the edge, and a daredevil's patience. The fuse blinks red when it is nearly out.
-- **Payoffs.** Every save freezes the game for a beat (0.07–0.15 s). Confetti bursts from the spot, the crowd cheers, and a rubber stamp slams down with the points, replacing the usual "+points" pop. The stamps are: RESCUED!, GOOD CATCH!, ALL CLEAN!, SAVE!, GOT IT!, HAPPY KID!, GOOD DOG!, RED CARD!, LIGHTS ON!, STUCK IT! and PATCHED UP!.
+- **Payoffs.** Every save is a stamp: no freeze (a hit-stop of 0.07–0.15 s until 24 December 2026). Confetti bursts from the spot, the crowd cheers, and a rubber stamp slams down with the points, replacing the usual "+points" pop. The stamps are: RESCUED!, GOOD CATCH!, ALL CLEAN!, SAVE!, GOT IT!, HAPPY KID!, GOOD DOG!, RED CARD!, LIGHTS ON!, STUCK IT! and PATCHED UP!.
 
 How it is built:
 - **The simulation reports facts.** `incident(kind, where)` and `save(kind, where, points)` emit events. Each layer and each incident's `alert()` hook feeds `loudestAlert()`.
@@ -2857,11 +2899,11 @@ How it is built:
   - the sting and stamp text;
   - first sightings;
   - queueing;
-  - the time scale (slow motion and hit-stop);
+  - the time scale (slow motion and hit-stop, both written and both switched off: `MOMENT_FEEL`, 24 December 2026);
   - the edge-arrow geometry.
 - **The rest renders it.** The app draws everything. The world adds `focusMoment`, `screenPoint` and `burst`, and the audio engine adds `sting` and `cheer`.
 
-Slow motion and hit-stops slow the whole simulation, the shift clock included, so a sting never costs the player time. Menus always run at full speed.
+Since 24 December 2026 the game runs at full speed through every incident and every save: `timeScale` is 1 (`MOMENT_FEEL` in `dist/moments.mjs` keeps `slowMotion` and `hitStop` as two switches, off, with the reason, so either can come back). The creator had called the moment an incident arrives "lag" three times (4 and 13 November, 23 December), and it was exactly that: the simulation ticks in whole 1/60 s steps and nothing was drawn between two ticks, so at 0.4 speed the picture moved 24 times a second, at 0.18 eleven, and a hit-stop stood it still, every time something new came; no frame was slow, so the two performance passes never saw it. The sticker, the sting's words, the stamp, the sound, the camera's nudge and the confetti stay; a first sighting's words stay 4.5 s instead of 3. The highlight's replay keeps its own slow motion, labelled as one, now drawn between ticks (below). Menus always run at full speed.
 
 ## Timing and pause rules
 
@@ -2975,6 +3017,17 @@ From level 11 the club offers **three bookings** before every Act 2 shift: Regul
 Replay keeps the booking; Next shift asks again. Booked runs count toward the level's best score and stars like any other.
 
 ## Audio, accessibility, and feedback
+
+**Flashing lights and Reduce motion (24 December 2026, a safety matter).** Nothing in the game may flash more than three times in any
+one second over a large part of the screen. The power cut's flicker used to re-roll eleven times a second (up to four flashes in a second,
+measured); `dist/flicker.mjs` now holds it to a slow, uneven stutter, one dip at most in each 0.6 s slot (so at most two and a half flashes
+a second), its sound ticking on the same dips (`flickerTicks`). **Settings > Reduce motion ("Calmer lights and camera")** now reaches the whole
+scene (`world.reducedMotion` is the app's own switch, not only the system's): the flicker becomes a 3.2 s fade, the blackout dies down over
+1.5 s, a lightning strike in the dark a slow third-brightness glow (the thunder stays), the storm's sky has no bolts, the wave pool's alarm
+lamps and LED board hold steady, the fuse box's sparks stop crackling, the intro cinematic's strong shake and white cuts go, and every
+camera kick is skipped. All of it is the view's: the simulation's outage is not touched. `flash-check.mjs` plays a whole power cut through
+the real light code at 60 Hz, counts opposite changes of 10% of the brightest light in every second (the old flicker: 4 flashes; now 2.5; with
+Reduce motion 0.5) and reads the other sources from the code.
 
 Music is intended from the menu onward, subject to browser audio permissions: the desktop app plays at once; in a browser the first click or key unlocks Web Audio (the menu says so while it waits). The shifts' music and the effects are procedural; the menu's music and its buttons' sounds are recorded (ElevenLabs, `dist/assets/audio/`). Music and effects are two mixes under the master, with Settings' sliders (and since 4 November 2026 a whole mix under them: "Sound engineering" below). Selection, countdown, doors, jumping, landing, dash, service, rescue, and sanitation provide synchronized cues. Panic changes the musical arrangement. Muting must work across those states.
 
@@ -3122,7 +3175,8 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/guidance.mjs` | Shared world/HUD guidance state and pulse |
 | `tools/fun-report.mjs` | The fun report: the coach bots play whole runs taking doors and perks, and it prints what the loop's numbers do (stars, idle, pressure, the day a week is decided, deluxe dates, how alike two runs are, how many different pools a run sees and how big its crowds are; `--lost 3` plays as a coach who has lost runs). Run before and after anything that touches them |
 | `dist/incident-cards.mjs` | What needs the coach now, as the HUD shows it: one card an incident pending (its sticker, a name, one short line), the sticker and the line of each sting; pure |
-| `dist/moments.mjs` | Incident moments: sting and stamp text, first sightings, queueing, slow motion and hit-stop timing, edge-arrow geometry |
+| `dist/moments.mjs` | Incident moments: sting and stamp text, first sightings, queueing, slow motion and hit-stop timing (written, switched off by `MOMENT_FEEL`), edge-arrow geometry |
+| `dist/pace.mjs` | The game's clock (pure): the screen's rate measured from its frames, the frame limit counted in frames, ticks a drawn frame, drawing between ticks (`Smoother`, `TRACKS`) |
 | `dist/progression.mjs` | Record normalization (levels and drills), stars, unlocks and the `UNLOCK_ALL` playtest switch |
 | `dist/campaign.mjs` | Acts, chunks and the finale as a view over `SHIFTS`: zone progress, "you are here", level and drill states, panel icons. No DOM |
 | `dist/drills.mjs` | The six chunk drills (pure data) |
@@ -3150,7 +3204,7 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/scene/cruiseclub.mjs`, `dist/assets/cruise-club/`, `tools/venues/cruise/` | The Cruise Ship dressed for real ("The Cruise Ship dressed for real", above): the Lido Deck at golden hour, its photographic materials, the kraken, the Lido Bar, the hot tub, the stations, the stories at the edge of play, the superstructure, the funnel, the lifeboats, its own painted sky, in the ship's rolling frame (`dressModel`'s `frame`), round what moves (scene/cruise.mjs), from the game's own plan (`plan.mjs`); the classic ship stands in until it loads |
 | `dist/scene/roofclub.mjs`, `dist/assets/roof-club/`, `tools/venues/roof/` | The Rooftop Pool dressed for real ("The Rooftop Pool dressed for real", above): the Sky Pool of Hotel Vertigo, its photographic materials, the emblem on the pool's floor, the Sky Bar, the DJ, the cabanas, the window cleaner's cradle, the phone net, the pigeons, the posters with our characters, round what moves (scene/rooftop.mjs), from the game's own plan (`plan.mjs`); the classic roof stands in until it loads |
 | `dist/scene/diveclub.mjs`, `dist/assets/dive-club/`, `tools/venues/dive/` | The Jumping Pool dressed for real ("The Jumping Pool dressed for real", above): the Splashworth Country Club, its photographic materials, the walrus on the pool's floor, the diving stations, the hot tub, the hedges and the clubhouse, the CHICKEN-OUT ZONE, the judges, the SPLASH-O-METER, the Hall of Fame and the portraits with our characters, round what moves (scene/dive.mjs), from the game's own plan (`plan.mjs`); the classic pool stands in until it loads |
-| `dist/scene/arenaclub.mjs`, `dist/assets/arena-club/`, `tools/venues/arena/` | The Grand Gala Arena dressed for real ("The Grand Gala Arena dressed for real", above): THE POOL PANIC AWARDS, its photographic materials, the duck with the trophy on the pool's floor, the stage's wall with the trophy's niche and the doors, the opera boxes, the grandstands, the champagne bar, the ice swan, the press pen, the orchestra, the royal box and the pictures with our characters, round what moves (scene/arena.mjs), from the game's own plan (`plan.mjs`); the classic arena stands in until it loads |
+| `dist/scene/arenaclub.mjs`, `dist/assets/arena-club/`, `tools/venues/arena/` | The Grand Gala Arena dressed for real ("The Grand Gala Arena dressed for real", above): THE GRAND GALA AWARDS, its photographic materials, the duck with the trophy on the pool's floor, the stage's wall with the trophy's niche and the doors, the opera boxes, the grandstands, the champagne bar, the ice swan, the press pen, the orchestra, the royal box and the pictures with our characters, round what moves (scene/arena.mjs), from the game's own plan (`plan.mjs`); the classic arena stands in until it loads |
 | `dist/scene/aquaticclub.mjs`, `dist/assets/aquatic/`, `tools/venues/aquatic/` | The Aquatic Centre dressed for real ("The Aquatic Centre dressed for real", above): the hall round the game's board, clocks, flags and crowd; the scripts that make it; the classic hall stands in until it loads |
 | `dist/scene/crowd-models.mjs`, `dist/assets/crowd/`, `tools/blender/crowd_bake.py` | The crowd of Meshy spectators (`ModelCrowd`): five bodies baked sitting and cheering, 450 triangles a pose, instanced, each shirt its own colour; the dressed Aquatic Centre's stands |
 | `dist/scene/officials.mjs`, `dist/assets/models/official-*.glb` | The Aquatic Centre's Chief Judge and Starter, seated at the officials' table on their clips (JudgeWatch, StarterGlare) |
@@ -3163,7 +3217,8 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/week.mjs`, `dist/week-ui.mjs`, `dist/marina.mjs` | The week (pure: chapters and their goals, the pool ladder and the week's draw, the bands of difficulty and the smoothed levels, the incident director, cards, wishes, pay, perks out of the Date Fund, the coach's gear, the save and what lasts across runs), its screens (the menu card, the shift picker, the shop, the week on the results, the coach's locker) and Marina's scenes (the invite, the date with a new pool, the story's ending and its credits, the rain check; stills, and the videos that replace them) |
 | `dist/gfx.mjs` | How hard the game drives the graphics on a device (pure): the quality the player chose in Help (Auto, Low, Medium, Standard, High, Ultra) and a 60 fps cap on a touch device with WebKit. The pixel budget, the governor and the crash tiers are still in the module but off since 16 October 2026 (only the played hunt draws at tier 2) |
 | `dist/hunt/lunch-rush.json` | The shift that crashed an iPad, as the recorder kept it: what `?bisect=shift` plays back in every test (`replay-check.mjs` plays it through) |
-| `dist/platform.mjs`, `dist/achievements.mjs` | The game's side of Steam: a bridge to the desktop app that does nothing in a browser (achievements, rich presence, quit), and the fifteen achievements as pure rules (what earns each, kept on the device, told to Steam when it is there) |
+| `dist/platform.mjs`, `dist/achievements.mjs` | The game's side of Steam: a bridge to the desktop app that does nothing in a browser (achievements, rich presence, quit), and the twenty achievements as pure rules (what earns each, kept on the device, told to Steam when it is there) |
+| `dist/name.mjs`, `dist/channel.mjs`, `tools/set-name.mjs`, `tools/qa/` | The game's name in one place and the command that renames it (`name-check.mjs`); the build's channel (`steam`, `steam-review`, `desktop-test`, the web) that locks the developer features in a Steam build; the Windows tester that plays the packed app (`tools/qa/README.md`, `.github/workflows/steam-qa.yml`) |
 | `desktop/` | The Steam build: an Electron window around `dist/`, the Steam calls, the progress file for Steam Cloud, packing and SteamPipe scripts, and the notes for Steamworks. Its own README says how to run and build it |
 | `docs/incidents.md` | Every incident, how a shift picks them today, the level-by-level table and the proposed director |
 | `dist/scene/menu-stage.mjs`, `dist/title.mjs` | The main menu's 3D stage (the Old Town Baths before the doors open: the painted wall, the deck, the mirrored pool, the coach pacing, the doors opening on START) and the title screen around it (the guests behind the doors, the buttons' sounds, Settings, Credits, the tips, START's LOADING %) |
@@ -3306,13 +3361,34 @@ time, back to the menu between venues (`renderer.info`, the processes' memory, t
    this machine, lower in every one).
 4. **The crowd draws only the pose each spectator is in** (scene/crowd-models.mjs). The other pose used to be drawn shrunk to nothing,
    every triangle still processed: the Grand Gala Arena 617k → 426k triangles a frame, the Aquatic Centre 556k → 403k.
-5. **Limit to 60 fps**, a Settings switch on by default (`cap60`, `frameCap` in app.mjs, beside the touch WebKit's own cap): a 120 Hz
+5. **Limit to 60 fps** (since 24 December 2026 "Limit frame rate", counted in frames: "The game's clock", below), a Settings switch on by default (`cap60`, `frameCap` in app.mjs, beside the touch WebKit's own cap): a 120 Hz
    Mac or a 144 Hz monitor drew twice the frames the game needs. Worked out, not measured: this machine's screen is 60 Hz.
 
 Three more would pay but change the look, so they are the creator's to choose: no antialiasing on a high-DPI screen (−31% drawing time
 at the Aquatic Centre), lighter shadows (almost the whole venue is drawn again for the sun's shadow map each frame; −20% with none),
 and a Retina pixel ratio of 1.5 instead of 1.7 (half the pixels measured −29%). Not measured here: real frame rates on the creator's
 Mac and Windows PC. The report with its charts is the "Pool Panic Performance Pass" page.
+
+### The game's clock (24 December 2026)
+
+The creator said it a third time: "whenever we have incidents… I see a lag for a bit". The two passes above had found everything that costs a frame; this one found that the lag was not a slow frame at all but an **uneven picture**, and made the clock itself (`dist/pace.mjs`, pure, `pace-check.mjs`) smooth on every screen.
+
+**What was uneven, and by how much** (a guest walking at a steady pace, steps from picture to picture, in a made-up clock with real-looking jitter; the check prints the table):
+- *Slow motion and hit-stops.* `slow` 0.4 for 0.45 s, a first sighting 0.18 for 1.25 s, and a 0.07 to 0.15 s freeze for every save: the picture moved 24 times a second, or 11, or stood still, at the very moment something came. **Out of play** (`MOMENT_FEEL`, README "Incident moments").
+- *Ticks and frames never met.* One tick is drawn as it is, so a screen at 72, 75, 90, 100, 144 or 165 Hz showed a step of 0, 1 or 2 ticks (up to ±100% of the step); a 60 Hz screen's frame times (16.2, 17.1 ms) put a frame with no tick and then one with two now and then, the commonest "stutter" of all.
+- *The limit drew at 37.5 fps on a 75 Hz screen* (it skipped a frame when less than 13.67 ms had passed), 45 on a 90 Hz one (the Steam Deck OLED), 50 on a 100 Hz, 55 on a 165 Hz.
+- *A stall was made up in a lurch* (the frame after a 200 ms stall ran several ticks at once, and the next was long too).
+
+**The clock now** (`FrameRate`, `FrameLimit`, `Pacer`, `Smoother`):
+1. *The screen's rate is measured from the animation frames themselves* (a median and a slow average of the last intervals: a hitch, a window dragged to another screen, 59.94 Hz and a screen that varies its rate are all within it).
+2. *The limit is counted in frames*: every nth, n the largest whole number that still gives 58 a second (60→60, 75→75, 90→90, 100→100, 120→60, 144→72, 165→82.5, 240→60), so the drawn frames are evenly spaced; a new n is taken only after it has held for 45 frames. Off draws every frame of the screen.
+3. *Even ticks.* On a screen whose drawn frames come every k/60 s ("locked": 60, 120, 180, 240 Hz with the limit on, also 59.94) a frame is drawn on its last tick and runs as many ticks as its own time is nearest to (exactly k at the screen's own beat; one dropped frame is two ticks, which is where things really are), the part of a step an odd frame leaves over carried so ticks and time agree within 1% over a minute on a PC that cannot keep up; only a stall is forgiven (no frame runs more than 4 ticks, nothing is made up in a lurch).
+4. *Drawing between ticks* on every other rate and for the highlight's slow motion: the world is drawn between its last two ticks, one tick behind (at most 16.7 ms between a key and the picture there; none on a locked screen, which is the common case and costs nothing). `Smoother` keeps the place each moving thing had at the tick before (`TRACKS`: guests with their pose values, the coaches and a crew's, the plant room's pendulum, the dog, Karen, Carl and the other visitors, the loose fish, the shark, the snow monkeys, the lost tubes, the waves, the ship's roll, slosh and loungers, the shift's own clock), and for the length of `world.sync`, `world.render`, the tags and the alert puts the in-between values into the simulation's own objects and the exact originals back in a `finally`; nothing is made per frame; a step over a metre (a teleport, a respawn, a bounce through a door) and a pose value that jumps are not smoothed; angles take the short way round; statuses and timers that only count are never touched. A frame's own time (`worldDt`: the camera's ease, the water's clock) is made of ticks, never of the screen's jitter.
+5. *The coach's own turn* eased 0.3 a frame (faster the more frames the screen drew); it is 0.3 a tick now.
+
+**Proof the simulation is unchanged**: `pace-check.mjs` plays every pool (15 of them) for 45 s of a shift with the coach bot, once plain and once with a capture before every tick and a blend and restore after it at a random alpha (digested before and after: every number, string and flag of the whole simulation): the same hash at every tick and the same state at the end. Co-op: a guest captures before each tick it plays and blends by its clock's remainder; a host plays as a single player does.
+
+**What only a real screen can tell**: that it looks and feels better (this machine's drawing is software and 2 frames a second, so only the count of ticks, steps and blends is measured here, exactly), the true jitter of Chromium's frame stamps on the Mac and the Windows PC, and Steam's overlay and a mixed-rate pair of screens in full screen. The log says what the clock settled on: a `pace` line ("144 Hz screen, every 2 frames drawn, between ticks"), and `hitch` lines as before.
 
 ### Performance: the second pass (13 November 2026)
 
@@ -3377,6 +3453,258 @@ drawing; the sting, its sound and the new tag's one layout are the rest), not fi
 later. Not measured, as ever: the creator's Mac and Windows PC. Whether the lag they see is gone is theirs to say, and the `hitch`
 lines are there to say what is left. Checked by `perf-check.mjs` (sections 6 to 12).
 
+### Performance: the third pass, the page, the sound and the log (24 December 2026)
+
+The creator, a third time: "this lag should never happen in the app" (the Mountain Hot Springs, when incidents come). This part is
+everything in a frame that is not the 3D picture. Measured in Chromium under software drawing (counts and Chromium's own trace; times
+on this machine mean little). What was found:
+
+1. **The launch on a slow, clean PC.** The loader came off after 8 s whatever happened, so a first start that compiled shaders for
+   longer showed the pool with its swimmers behind the menu. Now it comes off only when the menu's stage has drawn (or the plain
+   backdrop is really up: no stage); the cap is 30 s from the page's start, and at the cap the stage is dropped first. The loader's
+   spinner and words run on the compositor, and a line (`First start: getting the pools ready…`) comes up by itself after 5 s
+   (an opacity animation with a delay: no script needed). The launch is told in the log, in order, as `launch` lines with the time
+   since the page began: scripts run, models fetched, the 3D world built, the menu's stage built, each of the venue's warm-up frames,
+   the stage's first frame, the loader off and why. Here (software drawing): world 1.0 s, stage built 1.7 s, warm-up frames 2.2 s +
+   0.03 + 0.01, the stage's first frame 0.9 s. What the first menu frame does not need (the dog, the fin station, thirteen carried
+   props, the week's next pool) loads behind it, one step at a time when the page is idle (`behind`, `runBehindMenu`); START runs
+   what is left at once. `launch-check.mjs`.
+2. **Forced layouts when something happens.** A streak's tier, a broken streak, the Date Fund's bump and a team's ring played their
+   animation again by reading `offsetWidth` between two class changes: the page's style and layout worked out inside the frame of the
+   save. `restartClass` removes the class and puts it back at the next frame.
+3. **A guest's tag was parsed from HTML for every arrival**; it is cloned from one parsed tag now.
+4. **The coach's prompt was shown and hidden again every frame** (two attribute changes a frame while nothing was near, each working
+   its style out again); its `hidden` is written once.
+5. **The map's three clouds drifted all through a shift**, invisible (opacity 0), three animations restyled each frame and three
+   layers kept: paused out of the menu (`body:not(.menu) .map-sky`).
+6. **Stickers were fetched but not decoded**; each was decoded when its first sticker or sting was painted. They are now decoded
+   and kept behind the menu, three at a time when idle (`warmStickers`).
+7. **Sound.** Every take of the recorded effects (229 files, about 41 MB decoded) is fetched and decoded when the audio starts, the
+   menu's two songs and ambience (about 88 MB decoded) behind the menu: nothing else is decoded in play except the shift's ambience
+   bed (a 20 s recording, 3.4 MB decoded) and its swimmers' layer, which used to start decoding on the shift's first frames; they are
+   now asked for while the doors open (`audio.warmBed`, from `start`). Decoded sound held: about 130 MB, of which the menu's songs
+   are two thirds (the first song is only for the launch: left in memory, because freeing it would be a garbage collection in play).
+   An incident's sting makes a few dozen sound nodes in one frame (read, not timed); the voice limits hold (`sound-mix-check.mjs`).
+8. **The film grain's layer** (a full-screen layer blended over the picture every frame, at 3% by default) is hidden when Settings
+   puts it at nothing. At its default it is left as it is: the look is the creator's.
+9. **Log and saves.** The crash log writes its session (42 KB normal, 187 KB in a playtest, 0.2 / 1.0 ms to make as text) every two
+   seconds when the page is idle, 250 ms at the latest; a new error is saved at once. The desktop app's copy of the saves now looks
+   every two seconds when the page is idle too, so a change waits at most 3 s instead of 2 s (a power cut loses at most the changes
+   of the last 3 s; a closing window keeps its own last copy). The diary (`trace`) costs 3 µs and 0.13 KB a frame; it is left alone.
+   A Steam build has no tester log and posts nothing; it keeps the local crash log, the diary and the `hitch` lines.
+
+Left alone, and why: the page's per-frame style recalculation and layout (about one of each a frame, 0.3 and 0.15 ms here) come from
+the tags, the prompt and the alert following things on screen; moving them to transforms would change how text is drawn. The
+filters and shadows of the HUD are small and still. Checked by `hud-perf-check.mjs` and `launch-check.mjs`. Not measured: a real
+graphics card, a 4K screen, the desktop app's disk.
+
+### Performance: nothing made when something arrives (24 December 2026)
+
+The heart of it, and the creator's own case: the hot springs with their monkeys, "a lag sometimes where we spawn some of the incidents".
+Found with a rig that plays a recorded shift frame by frame and counts what each frame sends and makes (`tools/perf/`, its README; it ran
+all pools on GitHub's machines). Before: 59 of 76 guests who walked in had a 1024 px picture and 580 KB of shapes sent to the card in their
+first frame, in twelve pools of fourteen; one or two shaders were made about six seconds into every shift; the frame an incident arrived in
+cost 8 to 17 times an ordinary one; and at 60 Hz a frame came with nothing moved about every second and a half. After, over 31 cases in 14
+pools: frames with nothing moved 427 to 0, a guest's picture and shapes in their first frame none, shaders after the shift's start none.
+
+1. **Bodies are made ahead** (`makeAhead`, the stocks in swimmer-models.mjs, onsen-view.mjs, senior-view.mjs, scene.mjs's particles): a few
+   of each swimmer, kid, senior with their chair, monkey, Karen's words, one at a time in frames with time to spare (judged by what the frame
+   has cost so far); an arrival takes one and shows it. A spare is in none of the lists the game picks from: the first version left the
+   warm-up's guests in `clickables`, unseen, taking the clicks of the lanes behind them (found by an independent reading, not by a player).
+2. **A shift's models are in before it starts.** START asks for everything the shift can show (`shiftLoads`: Karen, the dog, the cannonball
+   man, the fish kid, the star, the venue's own people, the props, the fin station, what the coach carries) and the doors wait for it, 10 s at
+   most. A wait longer than a third of a second says *Filling the pool…* (`#pool-loading`, `whenVenue`): before, a slow disk left the light
+   through the doors standing with nothing on it. What still comes late (a failing disk) is compiled and sent far under the floor, never seen
+   (`admitLate`), and the warm-up waits 2.5 s for it (`holdWarmUp`).
+3. **The warm-up draws the shift as it is.** Shown hidden things add lights, and a shader is made for a number of lights; so after the
+   all-shown drawing it draws twice more as the shift really is (three.js draws the shadows with the lights of the frame before), with a plane
+   of every cut-out material. `renderer.compile` starts all the shaders together first, so the driver can work on several at once.
+4. **A guest's shadow had the wrong material for up to two seconds.** The characters' own depth material (the second pass, 8b) was handed out
+   by the look over the scene every two seconds, so each newcomer was drawn with three.js's shared one until then: a shader made in the middle
+   of play the first time, and that shared material worked out again twice a frame. It is given at the first shadow now (an accessor on
+   `SkinnedMesh` and `InstancedMesh`, scene.mjs), whoever made the thing. Looked for in all fifteen pools, 30 s of play each, started as a
+   player starts them: no shader made after the start in any.
+5. **The monkey's way** (`onsenRoute`): the walk round the springs asked a hundred corners twice whether a line was clear, sampling each with
+   sines. It skips what cannot matter and remembers what each destination sees: 0.57 ms to 0.18, and the same path to the last digit over
+   30,000 pairs (`onsen-route-check.mjs`, `--long` for all of them).
+6. **Sounds are put together between frames** (`audio.defer`, `later`): the sting, the cheer and every effect are made one sound per task,
+   under 30 ms late. So is the log's count of the scene, which walks all of it.
+   **A body's outline is not worked out as it walks in.** To sort what it draws, three.js asks a character on a skeleton for the sphere round it at
+   its first draw, and works it out bone by bone for every corner of the body: 4 ms for the dog, 16 for Karen. A visitor or a coach, who is never
+   left out of the picture by it, takes its shape's own (`computeBoundingSphere`, scene.mjs). And the next spare is not made in the third of a
+   second after someone came (`newcomer`).
+7. **Models are never joined with the furniture** (`batchStatic`). With the models in first, the Rooftop's twenty glasses were models when the
+   venue was built, their shapes in packed numbers; joining them stopped the shift from starting. Models, characters and a prop's stand-in are
+   left out now, which also ended an old fault: Sharkfin Beach drew its lifeguard's hut twice, the plain one inside the model.
+8. **The page's young memory is larger in the desktop app** (`--min-semi-space-size=32`, desktop/main.cjs): in the same 24 s of the hot springs it
+   is collected 5 times instead of about 70, a quarter of the time in all, for about 50 MB more memory.
+
+On this machine (software drawing, the script's time only) the monkey's frame went from 54.7 ms (16.6 times the usual) to 22.4 (3.6 times)
+and the dog's at the Community Pool from 55 to 33 before points 4 to 6; what is left in it is the sting, the sounds and the monkey's first
+steps, code met for the first time. Checked by `spawn-check.mjs`, `perf-check.mjs` (8b, 8c), `ordinary-frame-check.mjs`. **What only a real
+machine can say:** GitHub's Macs have a graphics device, but its frames jump by hundreds of milliseconds by themselves, so nothing could be
+read from them; the creator's own log (`hitch`, `pace` and `venue` lines) is the test.
+
+### Performance: the graphics card and a weak PC (24 December 2026)
+
+**Which card (desktop app).** A Windows laptop with two cards runs a Chromium app on the weak built-in one unless told, and the page's
+`powerPreference: "high-performance"` is only a request that Windows' own per-program setting may outrank. `desktop/main.cjs` now sets
+Electron's `force_high_performance_gpu` (its documented switch: "force using discrete GPU when there are multiple GPUs available"; Chromium's
+own `force-high-performance-gpu` is in the same binary, both are set) **on Windows only** (`lib.gpuSwitches`): a Mac has one card or already
+gets the discrete one asked for by the page, Linux's drivers choose by their own variables, and with one card the switch does nothing. The
+Steam overlay's switches (`in-process-gpu`, `disable-direct-composition`) are another list; the graphics process then runs inside the main one, and whether the card choice still holds there is for a two-card laptop with the overlay on to show. `POOLPANIC_GPU=default` (not
+in a Steam build) leaves it to the system, `low` asks for the built-in one. After the window opens the log says **which card and driver the
+game draws with and whether a second card exists** (`app.getGPUInfo("complete")`, `lib.describeGpus`: "Graphics: drawing with … driver …
+[ANGLE …]; a second card exists: …"). Only a laptop with two cards can show that the switch picked the right one: ask for the log line.
+
+**What a pool asks of the card** (1366×768 on a screen with a pixel ratio of 1, the busiest moment of a Hard shift forty seconds in, six
+guests: each further guest adds about 10,000 triangles to the main pass and as many to the shadow pass; counted with `renderer.info`,
+a probe of our own, the pools not listed were not counted). Software drawing (SwiftShader, 640×360, other work on the machine) is a stand-in
+that only ranks: Low = 1.
+
+| pool | draw calls main + shadow | triangles main + shadow | transparent | materials | textures (MB, all mipmapped) | software time Low : Medium : Standard |
+| --- | --- | --- | --- | --- | --- | --- |
+| Community Pool | 210 + 105 | 359 k + 329 k | 24 | 156 | 93 | 1 : 1.8 : 5.2 |
+| Splash Park | 236 + 113 | 366 k + 316 k | 26 | 176 | 113 | 1 : 2.3 : 3.4 |
+| Mountain Hot Springs | 136 + 67 | 284 k + 271 k | 25 | 109 | 83 | 1 : 3.4 : 4.2 |
+| Cruise Ship | 337 + 163 | 248 k + 219 k | 40 | 191 | 151 | 1 : 1.9 : 3.0 |
+| Senior Aqua Fit | 346 + 249 | 261 k + 234 k | 50 | 163 | 106 | 1 : 2.1 : 2.8 |
+| Rooftop Pool | 263 + 117 | 244 k + 175 k | 54 | 221 | 143 | 1 : 1.6 : 2.9 |
+
+Every pool has one shadow-casting light (the sun, 54 m square), four to six point lights, one spot, two directional and two hemisphere
+lights per pixel. **The shadow pass is 42 to 49% of a Standard frame's triangles and about a third of its draw calls**; a guest is about 10,400
+triangles and is drawn in both passes. Every picture has mipmaps; nothing is kept twice. Low saves the whole shadow pass, the shadow lookups
+in every lit pixel and the multisampling; Medium keeps the shadows at 1024 and (new) draws them every second frame, so its average
+frame has half the shadow-pass work (measured: 237 draw calls, then 149, then 237…).
+
+**Low and Medium after this.** Low's budget is 1.1 million drawing pixels (before, a 1080p screen was drawn whole at Low, 2.07 million): a
+1366×768 laptop is drawn whole, 1080p at 73% of its pixels, softer. Medium's shadow map is updated every second frame (`shadowEvery`). The
+picture of Standard and above is as it was. A settled estimate for an Intel UHD 620 at 1366×768 (about 400 GFLOPS peak, shared memory), from
+pixels, passes and triangles, not from a test: **Low about 45 to 60 frames a second** (1.05 million pixels, one pass, about 250 to 380
+thousand triangles, 150 to 340 draw calls), **Medium about 35 to 45**, **Standard about 25 to 35** (four-times multisampling, a 2048 shadow
+map and its soft filter). Sureness: low to middling, a factor of 1.5 either way; the real card decides, and the store page's minimum
+should be written only after Low is played on one.
+
+**The offer after a slow shift** (`gfx.mjs` `FrameWatch`, `lighterAdvice`, `app.mjs` `offerLighter`, `gfx-check.mjs`). The automatic
+resolution governor stays gone. The page keeps the gaps between the screen's animation frames while a shift is played (so the game's own
+frame limit and a 75 Hz screen's skipped draws never read as slow; the first five seconds, gaps over 250 ms and a hidden page are left
+out). When at least 20 one-second windows were counted and 60% of them ran under 45 frames a second, the results say: "That shift ran
+at about 34 pictures a second. Try lighter graphics?" with **Lighter graphics** (the next level down is saved in Settings and takes
+effect as any new quality does, back on the menu) and **Keep it as it is** (never asked again). Once per level whatever the answer.
+Only in the desktop app, never in co-op, in the lessons or in a hunt. The key `pool-panic.gfxadvice.v1` is mirrored with the saves.
+
+**What Auto is.** Auto is Standard, in the desktop app and in a browser: it never changes by itself, before or during a shift. What
+changes is what the player is told: Settings says "Auto: Standard graphics" or the name of the level in use, and a shift that ran slowly
+is followed by the one-line offer above. A player who accepts has chosen Medium (or Low, a second time) in Settings' own words.
+
+### Performance: the ordinary frame (24 December 2026)
+
+The fourth look, and the one that is not about an arrival: what a frame costs when nothing comes in, in script and in the garbage it
+leaves, which is what a slow laptop misses its time on when a busy frame lands (30 guests, four incidents). Measured here with the
+game's own tools (`tools/perf/`: `sync-alloc.mjs`, `scene-audit.mjs`, `frame-diff.mjs`, `run.mjs --profile`), in Chromium under
+software drawing: bytes, objects and draw calls are exact anywhere, times are this machine's script and only for comparing two trees.
+
+**Where a frame goes** (a busy Expert shift in the Community Pool, 7 guests, a CPU profile of 960 frames): of a frame's script (15 ms
+median here) the drawing call is 77%, three's own JavaScript 7.2 ms and the WebGL calls 6.0 ms (software drawing: what a card's
+driver does with them is what this machine cannot say), `world.sync` 11% (1.9 ms: the coach 39%, his rig, face, camera and prompts; the
+guests 28%, two thirds of it their mixers, `AnimationMixer.update`, which interpolates and writes 72 tracks for each guest each frame;
+the incidents' views 8%). The simulation's tick is 0.2 to 0.35 ms.
+
+What was done, each with its count:
+
+1. **The mixers' tracks that say nothing** (`scene/clip-prune.mjs`). Every clip of the five swimmers, the cannonball men, the fish kid
+   and the six coaches has a position, a rotation and a scale track for every bone: 72 for 24 bones (80 with a belly's four). Every
+   scale is 1 and every position but the hips' is the bone's rest position to a ten-thousandth of a centimetre, so about 47 of the 72
+   write into the bones the numbers they already have. They are taken out when the file is loaded (only a track at rest in *every* clip
+   of the file, so a blend has nothing to lose: the hips' travel, the bellies' jiggle and the fish kid's bucket mount stay). A
+   swimmer's 14 clips go from 1008 tracks to 350 (72 to 25 a clip), Carl and the leopard man's from 717 to 273, the fish kid's from 804
+   to 283, Coach Waters' (and Rivers', Storm's, Fontaine's) from 1152 to 400, Brooks' and Marsh's from 1278 to 487. Thirty guests' mixers
+   for one frame: 0.279 ms to 0.128 ms (−54%, Node, same machine), every bone's world matrix after 2100 frames the same to 2·10⁻⁶ of
+   the file's centimetres. It takes garbage out too: three's interpolants box a number for each value they read (`[three evaluate]` is
+   the biggest maker of bytes in a frame).
+2. **A guest need not be stepped every frame** (`SwimmerRig.thin`, `PoolWorld.thinFor`). A guest standing in the queue (the idle or
+   the head-scratch clip, nothing posing its limbs, not the one the player picked nor the one the guide points at, never the coach) has
+   its mixer run every second frame, alternating, the time not run owed to the next run; a guest more than 8 m outside the picture's
+   frustum (a long evening shadow's length) is not stepped at all, and is stepped at once, with the time it missed (a second at most),
+   when it comes back; a new rig is never thinned in its first four frames (never a guest in the model's bind pose). Off in the Coach
+   Cam, the intro, the plant room and on the ship (`?nothin` turns it off for a comparison). `scene-audit.mjs` says how many are which
+   (`rigThin`).
+3. **A guest's skinned mesh has a bound of its own** (`bounded` in swimmer-models.mjs): all the models' meshes were marked never to be
+   culled (their bind pose's sphere is wrong in a clip), so a guest outside the picture was still skinned, sent to the card (a bone
+   texture) and drawn twice (the picture and the shadow). The five swimmers now have the bind pose's sphere grown by half; the largest
+   reach of any vertex in any of their 14 clips is 1.12 of the bind sphere (`ordinary-frame-check.mjs` sweeps every clip and fails if one
+   gets within a quarter of the edge). The cannonball men dive under the floor (1.9) and stay uncullable; the warm-up draws all, culled
+   or not, as it does for everything hidden. In the overview camera the picture holds nearly every guest, so this is for the wide pools.
+4. **Garbage a frame.** `sync-alloc.mjs` samples the heap every 512 bytes through 900 frames after 1500 warm ones (what a long shift's
+   frame makes once the engine has made the hot functions fast), the simulation stepping beside it: `world.sync` alone made
+   **34.1, 47.8 and 39.9 KB a frame** in the Community Pool, the Kids Pool and the Aquatic Centre; it makes **19.5, 29.4 and 25.2 KB**
+   (−43%, −39%, −37%). Gone: the coach's face made a new set of numbers, five lists and a closure for each eye each frame (it eases the
+   same numbers in place now, bit for bit: the check hashes every bone of his face through 3000 frames); the follow camera made a
+   dozen vectors, a raycaster, a plane, a list of points and a place on screen for each of them (`FOLLOW`); each guest made the
+   rig's arguments, a spread of its seat state, the place it stood last frame and a closure for each limb; `seatState` and `bumpLean` return one
+   shared object for the guests they say nothing of; the lane glows filtered the guests for each lane every frame; the loose props'
+   `bump` called `Math.hypot` (which returns a new number each call) for every pair of props and made a list for each touching one; the
+   crowds made a list of two for every spectator; `stockRigs` looked through both lists of models every frame to find them stocked; a
+   set was made for the guests' ids each frame; the loudest problem's list was sorted and the coach's face read it every frame (now every
+   twentieth of a second).
+5. **Drawn for nothing.** The lane (and spring) glows, the dog's two door beacons and the fuse box's sparks have an opacity of nothing
+   when they show nothing, and were drawn: a transparent draw call each, every frame. `visible` follows them now. Draw calls in the
+   frame drawn after 24 s of a shift, before and after: Community Pool 122 to 117, Kids Pool 107 to 104, Aquatic Centre 202 to 195, Hot
+   Springs 86 to 80, Wave Pool 134 to 131, Rooftop 181 to 178 (`scene-audit.mjs` lists what else is drawn at nothing: the near-zero scale
+   of the carried props' meshes, 1.2·10⁻⁴, is their file's unit, not nothing).
+6. **The same picture.** `frame-diff.mjs` draws the same frame (the shift's 24th second, a fixed clock and `Math.random`, the 3D
+   picture alone) from the tree before and after, in six pools, and compares pixel by pixel; looked at side by side too. Pixels that
+   differ by more than 6/255: Wave Pool 0, Kids Pool 0, Aquatic Centre 1, Community Pool 8 (largest 39), Hot Springs 20 (largest 18): a
+   queueing guest's pose is one frame old on the frames its mixer skips, and the bones are 10⁻⁶ cm from where they were. The Rooftop's
+   265 (largest 95) are its neon sign's random flicker: the same tree run twice differs by 268.
+7. **What it came to, in script** (the game's own, 1500 warm frames and then 900, `sync-alloc.mjs`, this machine, one run each: read
+   as ratios): `world.sync` and the simulation's tick together, Community Pool 0.84 to 0.67 ms a frame, Kids Pool 1.63 to 0.84, Aquatic
+   Centre 1.13 to 0.93; and in a CPU profile of eight seconds of an Expert shift in the Community Pool (`run.mjs --profile`, the
+   machine alone, before the engine has made the hot functions fast): script per frame median 6.1 to 5.2 ms, 95th 13.2 to 10.7, 99th
+   19.2 to 15.3, `world.sync` 1.37 to 1.18 ms.
+
+**Left alone, and why.** *Freezing what never moves*: the scenes are 660 to 1190 objects, a third to a half of them hidden, 250 to 500
+that never move in a shift; `scene.updateMatrixWorld` for the whole scene is 60 to 130 µs a frame, and freezing every static root would
+save 28 to 80 µs of it (`scene-audit.mjs matrixUs`, measured by doing it in a page that is thrown away): too little for what a frozen
+thing that should move would cost (the walk cannot be cut for a root without knowing every writer of every node under it). *The simulation*:
+its tick is 0.2 to 0.35 ms, `resolveDeck` makes 3 to 6.6 KB and `collectInteractions` 2 to 3 KB a frame, `sim.nearestInteraction` is
+asked twice a frame (the coach's halo, the prompt); not touched, the order of its sums is the replay's. *three's own garbage*: the
+uniform uploads (`setValueM4`, `setValueV3f`, `setValueM3`) make about 45 KB a frame at 130 draws, a quarter of all the heap
+allocated; it follows the number of objects drawn, not our code. The game's script alone (simulation 18 to 27 KB, sync 20 to 29 KB) is
+still 2.5 to 3.4 MB a second, not under 0.5: the three's mixers' boxed numbers, the deck physics and the interaction lists are what is left.
+
+Checked by `ordinary-frame-check.mjs` (fast, Node). **What a real machine must tell:** the frame's script time on a Mac and a Windows
+PC with 30 guests (half the mixers' bytes and calls are gone, the share of the frame is not known), whether the half-rate queue is seen
+(`?nothin` to compare), and the garbage collector's pauses (`hitch` lines).
+
+### The first ten minutes of a Steam reviewer: Esc, the pause menu, the way out (24 December 2026)
+
+A tester played the packed build on Windows and found what a Valve reviewer meets first. Fixed, and kept by `esc-check.mjs`,
+`desktop-check.mjs` and a Chromium probe (the frames at 1280×720, 1280×800, 1366×768 and 1093×614):
+
+- **Esc never paused.** The pause menu opened during Esc's own key press, and the browser's default action for that same press closed
+  the window that had just opened. `onShortcut` stops the default (`e.preventDefault()`) before `pause()`; the same branch serves
+  the shift, the countdown and co-op. The other keys that open a window (the highlight's skip, the intro's skip, the story's Esc) already
+  stopped it. Proved with real key presses in Chromium: Esc opens, stays open, Esc closes, ten rounds in a row.
+- **The pause menu fits.** On a window 820 px wide or more it is two columns, the venue and its star targets on the left, the buttons
+  on the right: BACK IN (first, focused), How to play, Settings, then Sound, Full screen and the camera's zoom as one row of small
+  buttons, then Restart, **Main menu** and Quit to desktop, all in sight at 1280×720 (menu 386 px tall) and 1093×614. A tall narrow
+  window gets the single column it had.
+- **Main menu** leaves the shift as quitting does: the shift does not count, the day stays to be played again, the same
+  `returnMenu` as the results' "Back to the menu" (what a pick of a door or a lesson's tip wrote is already saved when it starts).
+  One line under the buttons says so where it matters (the week: "This shift does not count: the day waits to be played again";
+  the overtime; a lesson "starts again next time"); none in free play. Never in co-op (Leave the crew is there).
+- **Other windows**: Settings' Done and Help's "I've got this" were 200 to 1,400 px below the fold; they are pinned to the window's
+  bottom edge when it scrolls. Credits, the locker, FREE PLAY, PLAY WITH FRIENDS, the day's screen, the results (with the pick and
+  the lighter-graphics offer), the gift, the crash window and the story had their main button in sight at all four sizes already.
+- **The desktop app no longer ends without a word when its data folder cannot be written** (`folderWritable` in main.cjs: the
+  single-instance lock lives in the folder, and a lock that cannot be taken looks like "already running"): a system message names
+  the folder ("Your progress cannot be saved. Check that the folder can be written to."), and the game plays on from a temporary
+  folder, saving nothing that lasts; if that fails too, it leaves after OK.
+- **QUIT is logged at the click** (`quit` crumb in the game's log, "Quit asked by the page" in the app's `main.log`, and "The app
+  has quit N ms after QUIT was asked"); the window goes out of sight at once, so the seconds the page and the graphics process take
+  to stop are not a game that seems to hang. Nothing else waits there (the three-second guard only runs after the last window closed).
+
 ### The Look tuner (3 November 2026)
 
 For the art pass, the creator asked for "a developer sidebar… a lot of sliders that alter the materials, the textures, and the
@@ -3424,9 +3752,11 @@ the desktop app's saves). With dev mode off (`DEV_DEFAULT`, before the Steam rel
 
 On 4 October 2026 a scheduled Claude session was set up to read the creator's devices' crash reports and write them up (`docs/crash-watch.md` keeps the whole brief). It was **stopped on 5 October at the creator's request**: they would rather say when they are playing and sync the bugs live than pay for checks nobody needs (a run is paid for again in the whole conversation, which grows at every wake: about 10 to 40 cents a run, and rising). What stays, and is the way to work now: the game sends its crash log by itself in a playtest, the creator says when they are playing, and `tools/crash-triage.mjs` (`node tools/crash-triage.mjs CODE`: each launch of a device is a crash, an error, a stuck incident, a flag, a test of the crash hunt, or clean; what has been dealt with is named by a token such as `muu6aara97:c`, which `--issue 22` reads from the `handled:` lines, by the repo's owner, of the public log issue "Crash triage log") sorts what has come in. A tab killed 38 to 55 s after the go with no error is the known 45-second crash above and is only counted; a hunt run (`?bisect=shift`) is read together, with each test's outcome. The device code is per address (the preview, the public site and a desktop build each show their own). Checked on 4 October 2026: the session read the log and the real service, wrote a comment, pushed a branch and asked for a phone ping; the routine woke it by itself, in recreated containers too once the command made its own clone. Never checked: a real crash going through it (none arrived), and whether the phone buzzes. `crash-triage-check.mjs` reads reports made by the real crash log through a fake service.
 
-**The logo (15 October 2026).** The creator's Pool Panic logo (yellow letters, navy outline, splashes), with its background taken out (fal's Bria background removal, run by the creator), cropped and kept as `dist/assets/brand/logo.webp` (640×371, 55 kB). It is the top bar's brand, top left on the map and in every shift (70 px high on a desktop, 44 on a phone), and in the top-left corner of every story scene. The week card on the map starts below it.
+**The logo (15 October 2026; new on 24 December 2026).** The first logo was the creator's Pool Panic one. The game's logo is now **NO RUNNING!**: vector art built by code (`marketing/steam/tools/logo/`, its README), yellow letters with a navy outline and splashes, a "no running" sign as the O, kept as `dist/assets/brand/logo.webp` (640 wide). In the main menu it is gently alive (`dist/logo-idle.mjs`: 44 layers in `dist/assets/brand/logo-idle/`, moved by `transform` and `opacity` only, the still when Reduce motion is on; `logo-idle-check.mjs`). It is the top bar's brand, top left on the map and in every shift (70 px high on a desktop, 44 on a phone), and in the top-left corner of every story scene. The week card on the map starts below it.
 
 ### The story and the Ocean Fund
+
+*(Since 24 December 2026 the story the game tells is the week's: `INTRO` says Coach Waters looks after the town's pools, Marina has never seen the ocean, and a date costs money: six shifts a week fill the Date Fund by Sunday. The pay and the $1,500 below are the first campaign's, kept in `story.mjs` for old saves and the checks.)*
 
 Coach Waters wants to take Marina to the ocean and has to earn the trip. The very first launch opens with a short, skippable cinematic (four scenes, about 15 seconds, click / Enter / Space for the next scene, **Skip** or Esc to leave) before anything can be played. It is not shown again, but the 🌊 pill in the top bar (menu), Help → "Watch the story again", or `?story` replay it.
 
@@ -3440,9 +3770,10 @@ Coach Waters wants to take Marina to the ocean and has to earn the trip. The ver
 `desktop/` is the Steam build: the same `dist/` in an Electron window (Chromium inside, so no browser quirks), served from the player's disk with no network. `desktop/README.md` says how to run it (`cd desktop && npm install && npm start`), pack it (`npm run pack:win`, `pack:mac`, `pack:linux`, each on its own system, as a folder Steam can patch file by file) and upload it with SteamCMD; `desktop/steam/checklist.md` is the whole road to a release, including what only the creator can do on Valve's side; `desktop/steam/achievements.md` is what to type into Steamworks for the achievements.
 
 - **Not a fork.** Nothing in the simulation or the scenes knows about it. The game talks to the desktop app through `dist/platform.mjs` (`window.desktop`, which only exists there; every call is a no-op in a browser), and the Steam calls sit behind `desktop/steam.cjs`, a wrapper that cannot throw: no Steam client, no native module or an unknown achievement all end in "no", and the game plays the same without Steam.
-- **Saves.** The game keeps progress in the browser's storage, which no cloud can sync. In the desktop app the preload script copies the player's keys (records, story, settings, achievements; never the crash log) to `saves/progress.json` when they change (written atomically, the previous file kept as `progress.previous.json`) and puts them back before the game starts. The file wins, so a newer one from Steam Cloud is used. The Auto-Cloud settings are in `desktop/README.md`.
-- **Achievements.** `dist/achievements.mjs` holds fifteen, earned from the saves the simulation already reports (rescues, the fish, the dog, Carl, Karen, the breaker, first aid) and from stars and the Ocean Fund. They are kept on the device and shown as a toast in any browser; in the desktop app each is also unlocked in Steam. Steamworks needs each name entered by hand (`desktop/steam/achievements.md`).
+- **Saves.** The game keeps progress in the browser's storage, which no cloud can sync. In the desktop app the preload script copies the player's progress (records, story, week, coach, achievements; never the crash log) to `saves/<Steam id>/progress.json` when it changes (written atomically, the previous file kept as `progress.previous.json`) and puts it back before the game starts. The file wins, so a newer one from Steam Cloud is used. **One folder per Steam account, and no settings in the Cloud** (24 December 2026, both asked by Valve's Cloud page): without Steam the last account's folder is used, or `saves/local/`; when another account starts the game the page's storage is emptied of the last one's progress first; an older single `saves/progress.json` is moved, once, to the account that plays; volumes, graphics, full screen and the Look tuner's values are this computer's and live in `machine.json` beside the folder. QUIT and the window's X write a last copy before the window goes, and the app is gone at most four seconds later whatever the page does. The Auto-Cloud settings are in `desktop/README.md`.
+- **Achievements.** `dist/achievements.mjs` holds twenty, earned from the saves the simulation already reports (rescues, the fish, the dog, Carl, Karen, the breaker, first aid) and from stars and the Ocean Fund. They are kept on the device and shown as a toast in any browser; in the desktop app each is also unlocked in Steam. Steamworks needs each name entered by hand (`desktop/steam/achievements.md`).
 - **The window.** Esc is the game's pause, which has a **Quit to desktop** button in the desktop app; F11 or Alt+Enter toggles full screen. The page has no Node (`sandbox`, `contextIsolation`), can reach only `app://game/`, links leave only to GitHub and Steam, and its Content-Security-Policy allows nothing from the network. If the window's process dies it is reloaded (so the game's own crash dialog can say what happened), at most three times a minute, then left alone with a message.
+- **The Steam build (24 December 2026).** `.github/workflows/steam-build.yml` makes the release build and the reviewers' variant (the same with the DEV menu on) for Windows, checks them and starts them on a clean runner (`desktop/README.md`, "The Steam build"; `desktop/scripts/`; the channel is `dist/channel.mjs`); `steam-qa.yml` and `tools/qa` play the packed app with real input. Windows only and single player only for the first submission. `marketing/steam/SUBMIT.md` is the creator's road through Steamworks.
 - **Test builds (5 October 2026).** The desktop app is what the creator tests on their own Mac and Windows PC, because Steam players run it and not a browser. `npm run pack:tester:win|mac|linux` make a **tester build**: the same packed folder with a `tester.json` beside the game, which turns playtest mode on and lets the app post the game's log to the report service (the sandboxed page cannot talk to anything but its own files, so the preload gives it `window.desktop.sendReport` and the main process posts the text, to a fixed https address, only for the game's own window, at most the service's own size limit; `dist/report-send.mjs` `canSend` and `bridgeFetch`, `desktop/lib.cjs` `readTester`). The Steam build (`pack:win|mac|linux`) has no such file and posts nothing: a flag or an environment variable can only make a tester build from the source folder, never from a packed app. `.github/workflows/desktop-test-build.yml` makes the three tester builds (Windows; macOS for Apple chips and Intel, signed ad hoc; Linux) on every push to `main` or a working branch that changes `dist/` or `desktop/`, and replaces one rolling pre-release, `desktop-latest`, with their zips; the creator downloads one there (`desktop/README.md`, "Test it on your Mac or Windows PC"). Run here, as far as this sandbox goes (a virtual screen, software drawing): from the source with `--tester` the game started in playtest mode and its log reached a fake report service on this machine every three to four seconds while a shift was played, while the page itself could not post (its Content-Security-Policy); a packed Linux tester build started as a tester build in playtest mode (with its network cut, so it posted nothing). The Windows and macOS builds, and what CI makes of them, are unverified until the first run.
 - **Verified here:** the packaged Linux app starts, plays a shift, writes the progress file and, with the browser's storage deleted, restores from it; the real `steamworks.js` loads and falls back with no Steam client; the wrapper against a fake `steamworks.js`; `desktop-check.mjs` and `achievements-check.mjs` (no Electron needed). **Not verified** (it needs a machine with Steam): the overlay, a real unlock, Cloud, the Steam Deck, the Windows and macOS builds. `desktop/steam.config.json` uses Valve's test app 480 (Spacewar) until the game has an app id of its own.
 
@@ -3492,7 +3823,7 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node interplay-check.mjs` | Incidents colliding: goggles vs the fish net, early fish return, kid during a rescue, cramps mid-flip, second crash ring, healed victims rejoining, breaker race |
 | `node moments-check.mjs` | Incident moments: every incident and save reported through real game flows, loud-alert targets and ranking, first sightings, sting queueing, slow motion and hit-stop timing, banner fuses, edge arrows (and behind-you), the camera nudge |
 | `node hunt-check.mjs` | The crash hunt: the URL switches (`nomodels` included), the plan, surviving the crashes it hunts (a test left running counts as a crash), verdicts, damaged saves; the shift plan (the numbers a test hands the switches, its unclear tests and its repeat); the played plan (one suspect out per test, a shift that ends too soon counting nothing) |
-| `node achievements-check.mjs` | The fifteen achievements: what earns each, the saves that map to them, kept once and remembered, unknown names from a newer save ignored, every one named in `desktop/steam/achievements.md`, and the game's bridge doing nothing in a browser and passing calls on in the desktop app (a call that throws included) |
+| `node achievements-check.mjs` | The twenty achievements: what earns each, the saves that map to them, kept once and remembered, unknown names from a newer save ignored, every one named in `desktop/steam/achievements.md`, and the game's bridge doing nothing in a browser and passing calls on in the desktop app (a call that throws included) |
 | `node desktop-check.mjs` | The desktop app without Electron (tester builds: the only build that posts, to a fixed address, never a packed Steam build; the CI that makes the test downloads, tester builds only and one job that writes): which file an `app://game/` address means (climbs, encoded slashes, backslashes, NUL bytes, other hosts and schemes refused), file types, what the save file may hold (the crash log never), which links may leave, where a window may reappear, the Steam wrapper against a fake `steamworks.js` (no module, no Steam, unknown names, a throwing call), and the settings that keep the window locked down and an upload from going live by itself |
 | `node story-check.mjs` | The story: pay and payouts, sanitised saves, a fund that cannot be farmed, Marina's texts, well-formed scenes, the cinematic player against a fake dialog |
 | `node trace-check.mjs` | The shift's diary: a whole cramp rescue read as a story (cramp, ring, dive, swim, handoff, climb, bench) from the real simulation, an ordinary shift quiet, looking changing nothing, events saying what they carry, every incident's stages in order (the short and the verbose diary, a `describe` that throws costing one line), a stage that goes on being said to be waiting at 25 and 50 seconds (a pause is not waiting), the pool, lane, storm and gear, the plan and the pulse, and the scene's footprint counting shared geometry once |
@@ -3541,6 +3872,13 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node cinematic-check.mjs` | The intro cinematic: three shots in about five seconds in every venue (the coach's in front of him, the sweep low on the deck), the venues' own beats (the snow monkey, Valentina, the DJ and the bartender close up, the Jumping Pool's crane from low to high, the coach out of them), the world's camera and the coach's acting while it runs, the overview's lens back after (by itself or skipped), the shift held, the skip and the Settings switch, never in co-op, the Coach Cam or a replay |
 | `node fun-check.mjs` | The fun plan of 14 November 2026: the third star's pay; the day's doors (a later pool swaps the two days, never two days running, every rule fits its pool) and what each day rule makes of a shift; the pick (one free with a catch, six slots, a build that lasts the run) and what a build pays; overtime, the carry, a deluxe date and Marina's gift; a veteran's Monday; the challenges and the scrapbook; an endless week's conditions; the last call, making it up, the golden guest, the perks the simulation reads, the director's hold, breath and fill, the crossovers; a built shift played the same twice and a bot through a week of doors and picks; the page wired to it |
 | `node stickers-check.mjs` | The HUD of 13 November 2026: 25 stickers with their pictures, made by the tool from the game's own characters; a sticker and one line for every sting; one card an incident pending (three at once, the rescue first), a name and one short line that never names a key, in bot-played shifts in all 14 venues; the page with the stickers' row and card and no banner, status box or steps; no lane buttons, the chips that are left, and in every venue a place to click that glows softly while a waiting guest is selected and answers the mouse. |
+| `node pace-check.mjs` | The game's clock: the limit counted in frames at every screen rate (60 to 240 Hz, with jitter), the rate measured from the frames, exactly k ticks a frame on a locked screen, steps even (under 2%) at every other rate, a dropped frame, a stall, a pause and a hidden page forgiven, the in-between values exact and restored (also when the draw throws), and every pool played with them on keeping the same hash at every tick |
+| `node spawn-check.mjs` | Nothing made when something arrives: the stocks of bodies made ahead and what a spare may not be in (the lists of what can be clicked, over ten shifts), the warm-up leaving everything as it was, late models never seen, the props asked for before the shift, a body whose model fails given a plain one, the walk planner's budget |
+| `node onsen-route-check.mjs` | The walk round the hot springs: the quick planner gives the old one's path, number for number (3,000 pairs; `--long` 30,000) |
+| `node ordinary-frame-check.mjs` | A frame when nothing happens: the clips' tracks that say nothing taken out with every bone where it was, guests off screen stepped less, the coach's face the same to the bit, the crowds sent in thirds, the screens redrawn twelve times a second |
+| `node hud-perf-check.mjs` | The page in a frame: no size asked of the page in a shift's frame, animations started again without a layout, one tag parsed for all |
+| `node launch-check.mjs` | The loader: off only when the menu is really drawn (30 s at most), the launch told in the log, what can wait loading behind the menu |
+| `node esc-check.mjs` | Esc in a shift opens the pause menu and the same key press never closes it |
 | `node perf-check.mjs` | Performance, kept from coming back: a venue's every texture, shader picture and skeleton freed with it; venues loaded when played; no layout read per frame; the crowd drawing one pose; and the second pass: the cues' pulse set where something pulses, a picture on the card sharpened there (the cast's before the first frame), flat see-through things in one pass, a shadow material each for the characters and the crowd, the tags, alert, prompt and HUD reading nothing from the page and writing only changes, the log's housekeeping between frames, the hitch line, nothing made new by the deck's contacts and the loose props. |
 | `node loose-check.mjs` | Loose props: a kit in every venue on free deck by the walls, apart, clear of the stations, the same places each time; a ball kicked away, a pot rocking at a walk and falling over at a run, a jump clearing a board, a guest strolling past toppling nothing, a new shift putting everything back, the cruise's chairs and balls sliding with the roll, the simulation untouched |
 | `node swimmer-model-check.mjs` | The swimmer models (stand-in skeletons): the choice and its switch, who gets which look, the clip rules (walk and run by foot speed with hysteresis, swim, scratch, panic) and each model's own ground speeds, the poses laid over the clips (arm and leg directions, easing), the swap in the scene and back, the Panic clip and its fallbacks, the VIP crown (and no sash) and daredevil star and cape riding on the head and chest bones, the type disc, queasy tint and a model that breaks being dropped; the cannonball men: the Cannonball clip followed through the incident, the swim in the water, and the crowd's panic (swimmers held upright in the water, the queue hopping) with the models and with the classic swimmers |
