@@ -223,4 +223,4 @@ jobs:
           & steamcmd/steamcmd.exe +login $env:STEAM_BUILD_USER +run_app_build "$PWD/kit/upload/app_build.vdf" +quit
           if ($LASTEXITCODE -ne 0) { throw "steamcmd failed ($LASTEXITCODE)" }
 # First run on a real Windows machine: 24 December 2026.
-# Last asked for: 2026-12-24 04:23 UTC (close via WM_CLOSE script, spaces diagnostics)
+# Last asked for: 2026-12-24 04:32 UTC (robocopy for the spaces test, a 3 s guard on quitting)
