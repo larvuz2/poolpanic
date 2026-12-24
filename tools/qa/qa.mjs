@@ -443,7 +443,7 @@ async function s06() {
   ])
     await run(n, h);
   // the save after a kill: still there, still readable; the next start finds the progress
-  const saves = join(data, "saves", "progress.json");
+  const saves = join(data, "saves", "local", "progress.json"); // (no Steam client here: the "local" folder; desktop/README.md "Steam Cloud")
   let parsed = null;
   try {
     parsed = JSON.parse(readFileSync(saves, "utf8"));
@@ -538,8 +538,8 @@ async function s03(slice, variant) {
   if (variant !== "review") {
     const { createRequire } = await import("node:module");
     const lib = createRequire(import.meta.url)(resolve(dir, "resources/app/lib.cjs"));
-    mkdirSync(join(data, "saves"), { recursive: true });
-    writeFileSync(join(data, "saves", "progress.json"), lib.buildSaveFile(ALL_UNLOCKED));
+    mkdirSync(join(data, "saves", "local"), { recursive: true });
+    writeFileSync(join(data, "saves", "local", "progress.json"), lib.buildSaveFile(ALL_UNLOCKED));
   }
   const g = new Game({ dir, out: OUT, data });
   try {
@@ -827,8 +827,8 @@ async function s08a() {
     ],
   ]) {
     const d = newDataDir("bad");
-    mk(join(d, "saves"), { recursive: true });
-    wf(join(d, "saves", "progress.json"), content);
+    mk(join(d, "saves", "local"), { recursive: true });
+    wf(join(d, "saves", "local", "progress.json"), content);
     await run("save-" + name, { data: d }, async (g) => {
       await g.click("#wk-go");
       await sleep(5000);

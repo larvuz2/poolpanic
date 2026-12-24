@@ -33,17 +33,24 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
     bot.s = s;
     bot.helper = false;
   }
-  const meta = { pool, levelId, seed, known, force: force ? `${force.kind}@${force.at}` : null, idle };
+  const meta = { pool, levelId, seed, known, force: force ? `${force.kind}@${force.at}` : null, idle, forcedList: [] };
   const rec = new Recorder(s, { level: shift.tier, seed, week: { config: shift.config, perks: shift.perks || {} }, booking: null, meta, hacks: { noCramps: true } }, { inputs: 1e6 });
-  const forceState = force ? { kind: force.kind, at: force.at, held: false } : null;
-  const editList = edits.map(([sec, js]) => [Math.round(sec * 60), js]);
+  // (`force` may be one { kind, at } or a list: the incidents one after another, each started the first tick it can from its time)
+  const forceStates = (force ? [].concat(force) : []).map((f) => ({ kind: f.kind, at: f.at, held: false }));
+  const editList = edits.map(([sec, js]) => [Math.round(sec * 60), js]).sort((a, b) => a[0] - b[0]);
   const done = [];
   const snaps = {};
   const tick = s.tick;
   s.tick = (dt) => {
     // (the dev menu's forced incident, through forceStep: started once, the first tick it can, recorded as an input)
-    if (forceState && !forceState.done && forceStep(s, forceState) && !meta.forced) meta.forced = { ok: true, tick: rec.ticks, at: +s.time.toFixed(2) };
-    if (forceState?.done && !forceState.ok && !meta.forced) meta.forced = { ok: false, tick: rec.ticks };
+    for (const fs of forceStates) {
+      if (fs.done) continue;
+      if (forceStep(s, fs)) {
+        const o = { kind: fs.kind, ok: true, tick: rec.ticks, at: +s.time.toFixed(2) };
+        meta.forcedList.push(o);
+        if (!meta.forced) meta.forced = o;
+      } else if (fs.done && !fs.ok) meta.forcedList.push({ kind: fs.kind, ok: false, tick: rec.ticks });
+    }
     while (editList.length && editList[0][0] <= rec.ticks) {
       const [tk, js] = editList.shift();
       new Function("s", js)(s);
@@ -51,7 +58,7 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
     }
     const k = rec.ticks;
     const res = tick.call(s, dt);
-    if (dump && k >= dump[0] && k <= dump[1]) snaps[k] = JSON.stringify({ co: s.coach, sc: s.score, p: s.people.map((q) => [q.id, q.x, q.z, q.status]), v: (s.visitors || []).map((q) => [q.id, q.x, q.z]) });
+    if (dump && k >= dump[0] && k <= dump[1]) snaps[k] = JSON.stringify({ co: s.coach, sc: s.score, tm: s.time, at: s.arrivalTime, np: s.people.length, nv: (s.visitors || []).length, p: s.people.map((q) => [q.id, q.x, q.z, q.status]), v: (s.visitors || []).map((q) => [q.id, q.x, q.z]) });
     return res;
   };
   const near = s.nearestInteraction.bind(s);

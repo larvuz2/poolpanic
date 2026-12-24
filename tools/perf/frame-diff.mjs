@@ -6,7 +6,7 @@
 // `--at` is seconds of play drawn frame by frame (the shift's clock, countdown included); `--ff` seconds before it are only simulated.
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { readFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, extname, join } from "node:path";
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -54,7 +54,7 @@ try {
   });
   await p.addInitScript({ path: join(HERE, "probe.js") });
   await p.addInitScript(() => (window.__perf.hold = true));
-  await p.goto(`http://127.0.0.1:${port}/?debug&dev=1&nocine${query}`);
+  await p.goto(`http://127.0.0.1:${port}/?debug&dev=1&nocine&nosound${query}`);
   await p.evaluate(() => (window.__perf.hold = false));
   await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 240000 });
   await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 180000, polling: 500 });
@@ -80,6 +80,18 @@ try {
       const P = window.__pool,
         X = window.__perf;
       window.__fixedNow = null;
+      // (the game's own clock has run since the page loaded, as many frames as the loading took: the scene is shown a clock of ours, the same in every run;
+      // nothing of the page moves on its own either: the film grain and the HUD's pulses are CSS animations)
+      const style = document.createElement("style");
+      style.textContent = "*{animation:none!important;transition:none!important}";
+      document.head.appendChild(style);
+      let k = 0;
+      const sync = P.world.sync.bind(P.world);
+      // (the camera's look at a new incident, `moment`, is set from the game's real clock and the loading's timing: left out, so the camera is the coach's alone)
+      P.world.sync = (sim, t, dt, real) => {
+        P.world.moment = null;
+        return sync(sim, 500 + k++ / 60, dt, real);
+      };
       let seed = 12345;
       Math.random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
       // the simulation alone up to `at` minus the drawn frames, then the frame function with a clock of its own
@@ -93,13 +105,17 @@ try {
       }
       for (const p of P.sim.people) if (p.status !== "gone") guests++;
       const w = P.world;
-      return { simTime: P.sim.time, clock: +w.clock.toFixed(4), guests, camera: w.camera.position.toArray().map((x) => +x.toFixed(4)), calls: w.renderer.info.render.calls, tris: w.renderer.info.render.triangles };
+      // (the 3D picture alone, taken in the same task as it is drawn: the page's own screenshot waits for the compositor, which software drawing
+      // does not give in a heavy venue, and would put the HUD's real-time animations in the picture)
+      P.world.render();
+      const shot = w.renderer.domElement.toDataURL("image/png");
+      return { shot, simTime: P.sim.time, clock: +w.clock.toFixed(4), guests, camera: w.camera.position.toArray().map((x) => +x.toFixed(4)), calls: w.renderer.info.render.calls, tris: w.renderer.info.render.triangles };
     },
     [at, frames],
   );
-  console.error(JSON.stringify(info));
-  await p.waitForTimeout(500);
-  await p.screenshot({ path: out });
+  const { shot, ...rest } = info;
+  console.error(JSON.stringify(rest));
+  writeFileSync(out, Buffer.from(shot.split(",")[1], "base64"));
 } finally {
   await b.close().catch(() => {});
   srv.close();

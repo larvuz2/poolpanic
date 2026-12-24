@@ -1,7 +1,7 @@
 # Measures the game's smoothness on GitHub's machines (24 December 2026): for each job of tools/perf/queue.json, the untouched game (queue.base) and
 # the patched one (tools/perf/patch.diff applied to it) are played on the SAME machine, one after the other, twice each in the order
 # base, patch, patch, base, with the rig in tools/perf (the same files for both); a last job merges every job's numbers into one before/after table.
-# What starts it: a push to claude/** that changes tools/perf/queue.json (tools/perf/perf-remote.sh), or a manual run. At most 20 jobs at once. It has no
+# What starts it: a push to claude/** that changes tools/perf/queue.json (tools/perf/perf-remote.sh), or a manual run. At most 8 jobs at once (so that filming goes on beside it). It has no
 # write permission, no secret and publishes nothing.
 name: Performance (before and after)
 
@@ -21,6 +21,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
+      n: ${{ steps.m.outputs.n }}
+      macmatrix: ${{ steps.m.outputs.macmatrix }}
+      macn: ${{ steps.m.outputs.macn }}
     steps:
       - uses: actions/checkout@v4
       - id: m
@@ -28,16 +31,19 @@ jobs:
           node -e '
             const q = JSON.parse(require("fs").readFileSync("tools/perf/queue.json", "utf8"));
             const ids = q.jobs.map((j) => j.id);
-            if (!ids.length || ids.length > 20) { console.error("the queue has " + ids.length + " jobs (1 to 20)"); process.exit(1); }
-            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, "matrix=" + JSON.stringify({ id: ids }) + "\n");
+            const mac = ((q.mac || {}).jobs || []).map((j) => j.id);
+            if (ids.length > 20 || mac.length > 8 || (!ids.length && !mac.length)) { console.error("the queue has " + ids.length + " jobs (0 to 20) and " + mac.length + " Mac jobs (0 to 8)"); process.exit(1); }
+            const o = process.env.GITHUB_OUTPUT, f = require("fs");
+            f.appendFileSync(o, "matrix=" + JSON.stringify({ id: ids.length ? ids : ["none"] }) + "\nn=" + ids.length + "\nmacmatrix=" + JSON.stringify({ id: mac.length ? mac : ["none"] }) + "\nmacn=" + mac.length + "\n");
           '
   measure:
     needs: plan
+    if: needs.plan.outputs.n != '0'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 25
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 8
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
@@ -69,8 +75,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
   merge:
-    needs: measure
-    if: always()
+    needs: [plan, measure]
+    if: always() && needs.plan.outputs.n != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -93,4 +99,61 @@ jobs:
           path: |
             perf-results/table.md
             perf-results/runs.md
+          retention-days: 14
+  # The same cases on a real graphics card (24 December 2026): GitHub's Apple-chip Macs have a Metal device. The game is played in real time with its own frame loop
+  # (no stepping, no stub of the drawing, sound off) in a headed Chromium on the card; the job is void if the browser says it draws in software.
+  measure-mac:
+    needs: plan
+    if: needs.plan.outputs.macn != '0'
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: ${{ fromJSON(needs.plan.outputs.macmatrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright's Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.63.0
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+          echo "PW_DIR=$RUNNER_TEMP/pw" >> "$GITHUB_ENV"
+          cd "$RUNNER_TEMP/pw" && npx playwright install chromium
+      - name: The two trees (the untouched game and the patched one)
+        run: node tools/perf/job.mjs prepare --queue tools/perf/queue.json --section mac --work "$RUNNER_TEMP/trees"
+      - name: Measure on the card (base, patch, patch, base)
+        run: node tools/perf/job.mjs measure --queue tools/perf/queue.json --section mac --job "${{ matrix.id }}" --work "$RUNNER_TEMP/trees" --out "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-${{ matrix.id }}
+          path: ${{ runner.temp }}/out/*.json
+          if-no-files-found: warn
+          retention-days: 14
+  merge-mac:
+    needs: [plan, measure-mac]
+    if: always() && needs.plan.outputs.macn != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: mac-results
+          pattern: mac-*
+          merge-multiple: true
+      - name: The real-card table
+        run: node tools/perf/merge-real.mjs mac-results | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-table
+          path: mac-results/real-table.md
           retention-days: 14

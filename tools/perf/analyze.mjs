@@ -325,14 +325,16 @@ export function summarize(res, outPrefix) {
   S.slowFrames = { count: slowFrames.length, perMinute: r1(slowFrames.length / Math.max(0.1, (play.length * dtMs) / 60000)), worst: slowFrames.sort((a, b) => b.script - a.script).slice(0, 14).map((x) => ({ ...x, row: undefined, profile: prof(x.row) })) };
   // arrivals and their ten seconds
   const arrivals = arrivalsOf(rows);
-  if (meta.forced?.ok) {
-    const ix = rows.findIndex((r) => r.tk >= meta.forced.tick + 1 && r.phase !== "boot");
-    if (ix >= 0) arrivals.unshift({ row: ix, kind: "FORCED " + (meta.force || "").split("@")[0], frame: rows[ix].i, tk: rows[ix].tk, forced: true });
+  for (const f of meta.forcedList?.length ? meta.forcedList : meta.forced ? [{ ...meta.forced, kind: (meta.force || "").split("@")[0] }] : []) {
+    if (!f.ok) continue;
+    const ix = rows.findIndex((r) => r.tk >= f.tick + 1 && r.phase !== "boot");
+    if (ix >= 0) arrivals.unshift({ row: ix, kind: "FORCED " + f.kind, frame: rows[ix].i, tk: rows[ix].tk, forced: true });
   }
   S.arrivals = [];
+  const firstAfterBoot = rows.findIndex((r) => r.phase !== "boot");
   for (const a of arrivals) {
     const r = rows[a.row];
-    if (r.phase === "boot" || r.phase === "pre") continue;
+    if (r.phase === "boot" || (r.phase === "pre" && a.row - firstAfterBoot < 30) || a.row - firstAfterBoot < 30) continue;
     const win = [];
     for (let j = a.row; j < rows.length && rows[j].t - r.t <= 10000; j++) win.push(rows[j]);
     const worst = win.reduce((m, x) => (x.script > m.script ? x : m), win[0]);
@@ -346,7 +348,20 @@ export function summarize(res, outPrefix) {
     });
   }
   S.stageMedians = Object.fromEntries(Object.entries(stageMed).map(([k, v]) => [k, r2(v)]));
-  S.profileTop = P && res.clock && play.length ? windowProfile(P, res.clock, play[0].w0, play[play.length - 1].w1, 16) : null;
+  // (the profile over the frames' own script time only: the waits between frames, where the rig and the browser work, are left out)
+  if (P && res.clock && play.length) {
+    const own = new Map(),
+      leaf = new Map();
+    let tot = 0;
+    for (const r of play) {
+      const w = windowProfile(P, res.clock, r.w0, r.w1, 1e6);
+      tot += w.totalMs;
+      for (const o of w.owners) own.set(o.fn, (own.get(o.fn) || 0) + o.ms);
+      for (const o of w.leaves) leaf.set(o.fn, (leaf.get(o.fn) || 0) + o.ms);
+    }
+    const t = (m) => [...m.entries()].sort((x, y) => y[1] - x[1]).slice(0, 16).map(([fn, ms]) => ({ fn, ms: r2(ms) }));
+    S.profileTop = { totalMs: r2(tot), owners: t(own), leaves: t(leaf) };
+  } else S.profileTop = null;
   S.series = { script: rows.map((r) => r1(r.script)), ticks: rows.map((r) => r.ticks).join(""), phase: rows.map((r) => r.phase[0]).join("") };
   S.causes = causesOf(S, res);
   return S;
@@ -405,4 +420,112 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const f = process.argv[2];
   const res = JSON.parse(readFileSync(f, "utf8"));
   printSummary(summarize(res, f.replace(/\.json$/, "")));
+}
+
+// ---- real time on a real card (run.mjs --real): frames as the player's screen shows them
+// A frame's cost is what the player waits for: the gap since the last animation frame, or the callback's own script if that is longer.
+export function summarizeReal(res, outPrefix) {
+  const d = res.dump;
+  const F = d.frames.slice(0, -1).filter((f) => f.t > 0);
+  const rows = [];
+  let drawn = 0;
+  for (let i = 0; i < F.length; i++) {
+    const f = F[i],
+      prev = F[i - 1];
+    if (f.drew > 0) drawn++;
+    rows.push({ i: f.i, t: f.t, gap: prev ? f.t - prev.t : 0, script: f.script, drew: f.drew, ticks: f.ticks, tk: f.tk, sig: f.sig, stages: f.stages || {}, prog: f.prog, tex: f.tex, geo: f.geo, calls: f.calls, w0: f.w0, w1: f.w1, heap: f.heap, boot: drawn <= 6 });
+  }
+  const play = rows.filter((r) => !r.boot && r.gap > 0);
+  const gaps = play.map((r) => r.gap);
+  const medGap = median(gaps);
+  const spanMin = play.length ? (play[play.length - 1].t - play[0].t) / 60000 : 0;
+  const cost = (r) => Math.max(r.gap, r.script);
+  const over = (ms) => play.filter((r) => cost(r) > ms).length;
+  // the display's rate: the median gap of the frames drawn; the frames the game drew (not skipped by its own frame limit)
+  const drawnRows = play.filter((r) => r.drew > 0);
+  const drawnGaps = [];
+  for (let i = 1; i < drawnRows.length; i++) drawnGaps.push(drawnRows[i].t - drawnRows[i - 1].t);
+  const S = {
+    kind: "real",
+    meta: { ...res.meta, outPrefix: outPrefix ? outPrefix.split("/").pop() : "" },
+    gpu: res.gpu,
+    frames: { all: rows.length, play: play.length, drawn: drawnRows.length },
+    displayHz: r1(1000 / Math.max(0.001, medGap)),
+    drawnHz: r1(1000 / Math.max(0.001, median(drawnGaps))),
+    medianGapMs: r2(medGap),
+    medianScriptMs: r2(median(play.map((r) => r.script))),
+    p95GapMs: r2(pct(gaps, 95)),
+    p99GapMs: r2(pct(gaps, 99)),
+    over20PerMin: r1(over(20) / Math.max(0.01, spanMin)),
+    over33PerMin: r1(over(33) / Math.max(0.01, spanMin)),
+    over50PerMin: r1(over(50) / Math.max(0.01, spanMin)),
+    playMinutes: r2(spanMin),
+    drift: res.drift || null,
+    longTasks: res.dump.longTasks.length,
+    loafs: res.dump.loafs.slice(0, 20),
+    hitch: res.hitch || [],
+    errors: [...(res.errors || []), ...(res.dump.errors || [])].slice(0, 6),
+  };
+  const what = (i) => {
+    // what happened in the frame at row index i: arrivals (signature changes), programs, pictures, geometry, stages
+    const r = rows[i],
+      p = rows[i - 1];
+    const out = [];
+    if (r.sig && p?.sig) {
+      if (r.sig[0] > p.sig[0]) out.push(r.sig[4] > p.sig[4] ? "VIP arrives" : "guest arrives");
+      if (r.sig[1] > p.sig[1]) out.push("visitor arrives");
+      if (r.sig[2] !== p.sig[2]) out.push("incident " + r.sig[2]);
+      if (r.sig[3] > p.sig[3]) out.push("monkey arrives");
+      if (r.sig[5] > p.sig[5]) out.push("rescue");
+      if (r.sig[6] > p.sig[6]) out.push("cleanup");
+      if (r.sig[7] !== p.sig[7] && r.sig[7]) out.push("big moment " + r.sig[7]);
+      if (r.sig[10] > p.sig[10]) out.push("last call");
+    }
+    if (p && r.prog > p.prog) out.push(`${r.prog - p.prog} program(s) linked`);
+    if (p && r.tex > p.tex) out.push(`${r.tex - p.tex} picture(s) sent`);
+    if (p && r.geo > p.geo) out.push(`${r.geo - p.geo} geometries`);
+    return out;
+  };
+  const stageTop = (r) => Object.entries(r.stages).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(", ");
+  const idxOf = new Map(rows.map((r, i) => [r.i, i]));
+  const worst = [...play].sort((a, b) => cost(b) - cost(a)).slice(0, 5);
+  S.worstFive = worst.map((r) => {
+    const i = idxOf.get(r.i);
+    return { at: r1(r.tk / 60), gapMs: r1(r.gap), scriptMs: r1(r.script), stages: stageTop(r), what: what(i).concat(i + 1 < rows.length ? what(i + 1).map((x) => "next frame: " + x) : []), longTask: res.dump.longTasks.some((t) => t.start <= r.w0 + 1 && t.start + t.dur >= r.w0) };
+  });
+  // the arrivals: the incidents forced (their tick), the ones the signature shows, guests; each with the worst frame within half a second after it
+  const arrivals = [];
+  for (const f of res.meta.forcedList || []) if (f.ok) arrivals.push({ kind: "incident " + f.kind, tk: f.tick + 1 });
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i],
+      p = rows[i - 1];
+    if (r.boot || !r.sig || !p.sig) continue;
+    if (r.sig[0] > p.sig[0]) arrivals.push({ kind: r.sig[4] > p.sig[4] ? "vip" : r.sig[9] > p.sig[9] ? "golden guest" : "guest", tk: r.tk });
+    if (r.sig[3] > p.sig[3]) arrivals.push({ kind: "monkey", tk: r.tk });
+    if (r.sig[1] > p.sig[1]) arrivals.push({ kind: "visitor", tk: r.tk });
+  }
+  S.arrivals = [];
+  for (const a of arrivals) {
+    const ix = rows.findIndex((r) => r.tk >= a.tk);
+    if (ix < 1 || rows[ix].boot) continue;
+    const win = [];
+    for (let j = ix; j < rows.length && rows[j].t - rows[ix].t <= 500; j++) win.push(rows[j]);
+    const w = win.reduce((m, x) => (cost(x) > cost(m) ? x : m), win[0]);
+    const k = idxOf.get(w.i);
+    S.arrivals.push({ kind: a.kind, at: r1(a.tk / 60), worstMs: r1(cost(w)), gapMs: r1(w.gap), scriptMs: r1(w.script), stages: stageTop(w), what: what(k), progs: (win[win.length - 1].prog || 0) - (rows[ix - 1].prog || 0), pics: (win[win.length - 1].tex || 0) - (rows[ix - 1].tex || 0) });
+  }
+  const byKind = {};
+  for (const a of S.arrivals) {
+    const key = /^incident|monkey|visitor/.test(a.kind) ? "incident" : "guest";
+    (byKind[key] ||= []).push(a.worstMs);
+  }
+  S.arrivalWorst = Object.fromEntries(Object.entries(byKind).map(([k, v]) => [k, { n: v.length, median: r1(median(v)), worst: r1(Math.max(...v)) }]));
+  S.series = { gap: rows.map((r) => r1(r.gap)), script: rows.map((r) => r1(r.script)) };
+  return S;
+}
+export function printReal(S) {
+  console.log(`\n== REAL ${S.meta.pool} ${S.meta.force || ""} on ${S.gpu?.renderer} ==`);
+  console.log(`display ${S.displayHz} Hz (drawn ${S.drawnHz}), median frame ${S.medianGapMs} ms (script ${S.medianScriptMs}), p99 ${S.p99GapMs}; over 20/33/50 ms per minute: ${S.over20PerMin}/${S.over33PerMin}/${S.over50PerMin} (${S.playMinutes} min)`);
+  for (const w of S.worstFive) console.log(`  worst ${w.gapMs} ms @${w.at}s script ${w.scriptMs} [${w.stages}] ${w.what.join("; ")}`);
+  console.log("  arrival worst:", JSON.stringify(S.arrivalWorst), "drift", !!S.drift, "hitch lines", S.hitch.length);
 }

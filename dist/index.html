@@ -252,6 +252,7 @@
       <div id="loading" class="loading">
         <span class="loader"></span>
         <p>Filling the pool…</p>
+        <small class="loading-note">First start: getting the pools ready…</small>
       </div>
       <!-- Settings (20 October 2026): from the menu and from the ⚙ menu in a shift. Saved with the other preferences
            (pool-panic.settings.v1); the sound is heard as a slider moves. -->
@@ -306,7 +307,9 @@
             ><span>Full screen</span><input type="checkbox" id="set-fullscreen" /><i aria-hidden="true"></i
           ></label>
           <label class="set-check"
-            ><span>Limit to 60 fps <small>(cooler and quieter on a 120 Hz or faster screen)</small></span
+            ><span
+              >Limit frame rate
+              <small>(about 60 a second: cooler and quieter on a 120 Hz or faster screen)</small></span
             ><input type="checkbox" id="set-cap60" /><i aria-hidden="true"></i
           ></label>
           <label class="set-check"
@@ -580,33 +583,48 @@
         </p>
         <button class="primary" data-close>I've got this ↗</button>
       </dialog>
-      <dialog id="pause-dialog" class="modal small-modal settings-modal" aria-labelledby="pause-title">
+      <dialog
+        id="pause-dialog"
+        class="modal small-modal settings-modal pause-modal"
+        aria-labelledby="pause-title"
+      >
         <div class="eyebrow" id="pause-eyebrow">TAKE A BREATHER</div>
         <h2 id="pause-title">TAKE FIVE.</h2>
-        <div id="pause-shift" class="pause-shift" hidden>
-          <div class="pause-venue"><b id="pause-venue"></b><small id="pause-tag"></small></div>
-          <div id="pause-goals" class="pause-goals"></div>
-        </div>
-        <button id="resume" class="primary">BACK IN ▶</button>
-        <div class="settings-list">
-          <button id="help" class="setting">
-            <i aria-hidden="true">?</i><span>How to play</span><kbd>H</kbd></button
-          ><button id="sound" class="setting">
-            <i aria-hidden="true">♫</i><span id="sound-label">Sound: on</span><kbd>M</kbd></button
-          ><button id="pause-settings" class="setting">
-            <i aria-hidden="true">⚙</i><span>Settings</span></button
-          ><button id="fullscreen" class="setting">
-            <i aria-hidden="true">⛶</i><span>Full screen</span>
-          </button>
-          <div id="camera-row" class="setting camera-row">
-            <i aria-hidden="true">⌖</i><span>Camera</span
-            ><button id="zoom-out" aria-label="Zoom out" title="Zoom out · −">−</button
-            ><button id="zoom-in" aria-label="Zoom in" title="Zoom in · +">+</button
-            ><button id="reset-view" aria-label="Reset camera" title="Reset camera">Reset</button>
+        <div class="pause-cols">
+          <div class="pause-left">
+            <div id="pause-shift" class="pause-shift" hidden>
+              <div class="pause-venue"><b id="pause-venue"></b><small id="pause-tag"></small></div>
+              <div id="pause-goals" class="pause-goals"></div>
+            </div>
+          </div>
+          <div class="pause-right">
+            <button id="resume" class="primary">BACK IN ▶</button>
+            <div class="settings-list">
+              <button id="help" class="setting">
+                <i aria-hidden="true">?</i><span>How to play</span><kbd>H</kbd></button
+              ><button id="pause-settings" class="setting">
+                <i aria-hidden="true">⚙</i><span>Settings</span>
+              </button>
+              <div class="pause-quick">
+                <button id="sound" class="setting">
+                  <i aria-hidden="true">♫</i><span id="sound-label">Sound: on</span><kbd>M</kbd></button
+                ><button id="fullscreen" class="setting">
+                  <i aria-hidden="true">⛶</i><span>Full screen</span>
+                </button>
+                <div id="camera-row" class="setting camera-row">
+                  <i aria-hidden="true">⌖</i><span>Camera</span
+                  ><button id="zoom-out" aria-label="Zoom out" title="Zoom out · −">−</button
+                  ><button id="zoom-in" aria-label="Zoom in" title="Zoom in · +">+</button
+                  ><button id="reset-view" aria-label="Reset camera" title="Reset camera">Reset</button>
+                </div>
+              </div>
+            </div>
+            <button id="restart" class="secondary">Restart this shift</button
+            ><button id="main-menu" class="secondary" hidden>Main menu</button
+            ><button id="quit-game" class="text-btn" hidden>Quit to desktop</button>
+            <p id="pause-note" class="pause-note" hidden></p>
           </div>
         </div>
-        <button id="restart" class="secondary">Restart this shift</button
-        ><button id="quit-game" class="text-btn" hidden>Quit to desktop</button>
       </dialog>
       <dialog id="crash-dialog" class="modal crash-modal" aria-labelledby="crash-title">
         <div id="crash-eyebrow" class="eyebrow">CRASH REPORT</div>
@@ -875,6 +893,11 @@
         <div class="result-grid" id="result-stats"></div>
         <p id="result-tip"></p>
         <div class="result-actions">
+          <div id="gfx-offer" class="gfx-offer" hidden>
+            <span id="gfx-offer-text"></span>
+            <button id="gfx-offer-yes" class="secondary"></button>
+            <button id="gfx-offer-no" class="secondary"></button>
+          </div>
           <button id="watch-highlight" class="secondary highlight-btn" hidden>🎬 Watch the highlight</button>
           <button id="next-level" class="primary" hidden>Next shift →</button
           ><button id="play-again" class="secondary">Replay this level ↻</button

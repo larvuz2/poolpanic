@@ -208,7 +208,7 @@ export class Game {
   }
   readSaves() {
     try {
-      return JSON.parse(readFileSync(join(this.dataDir, "saves", "progress.json"), "utf8"));
+      return JSON.parse(readFileSync(join(this.dataDir, "saves", "local", "progress.json"), "utf8"));
     } catch {
       return null;
     }

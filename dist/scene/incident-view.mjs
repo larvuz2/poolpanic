@@ -2,10 +2,17 @@
 // Every method is a pure view of simulation state; cosmetic motion never feeds back into gameplay.
 import { syncWetSpots, mopObject } from "./wet-view.mjs";
 import { THREE, COLORS } from "./kit.mjs";
-import { character, dogObject } from "./actors.mjs";
+import { character, dogObject, fillClassic } from "./actors.mjs";
 import { CARL_TUNING } from "../incidents/carl.mjs";
-import { attachSwimmerModel, dropSwimmerModel } from "./swimmer-models.mjs";
-import { held, phoneObject, snapFlash } from "./roof-view.mjs";
+import {
+  attachSwimmerModel,
+  dropSwimmerModel,
+  setQueasy,
+  warmGuests,
+  warmSides,
+  modelWanted,
+} from "./swimmer-models.mjs";
+import { held, phoneObject, snapFlash, glassObject, shakerObject } from "./roof-view.mjs";
 import { loadDog, dogReady, attachDogModel, dropDogModel, dogClip, playDog } from "./dog-model.mjs";
 import { swimModel } from "./fish-model.mjs";
 import { figurePose } from "./figure-pose.mjs";
@@ -33,6 +40,8 @@ import {
 import { carriedModel, loadProp, propAsked, propReady, CARRY_PROPS } from "./prop-models.mjs";
 import { itemGlow, GLOW } from "./item-glow.mjs";
 import { hammerObject } from "./leak-view.mjs";
+import { warmTubes } from "./river-view.mjs";
+import { chairObject } from "./senior-view.mjs";
 import { flickerLevel, lightningLevel } from "../flicker.mjs";
 
 const hash = (n) => {
@@ -56,6 +65,7 @@ export class IncidentView {
     w.scene.add(this.fishShadow);
     this.lastDart = 0;
     this.puddles = new Map();
+    this.puddleGeo = new THREE.CircleGeometry(1, 28); // (made now, so the warm-up draws the real one)
     this.puddleMat = new THREE.MeshStandardMaterial({
       color: 0x8fd8e6,
       transparent: true,
@@ -203,7 +213,11 @@ export class IncidentView {
     if (w.medkitRack) w.medkitRack.visible = !(sim.coaches || [sim.coach]).some((c) => c.carry === "medkit");
     const leading = sim.dog?.stage === "following";
     const pulse = 0.5 + 0.5 * Math.sin(time * 4);
-    for (const b of this.doorBeacons) b.material.opacity = leading ? 0.35 + pulse * 0.35 : 0;
+    // (a beacon that is not lit is not drawn: it was, at an opacity of nothing, a transparent draw call each, every frame; 24 December 2026)
+    for (const b of this.doorBeacons) {
+      b.material.opacity = leading ? 0.35 + pulse * 0.35 : 0;
+      b.visible = !!leading;
+    }
     if (this.wave) {
       this.wave.t += dt;
       const t = this.wave.t / 1.4;
@@ -285,26 +299,28 @@ export class IncidentView {
         g = null;
       }
       if (!g) {
+        const asked =
+          v.kind === "kid" ? { ...v, figure: "kid" } : v.kind === "influencer" ? influencerLook(v) : v;
         g =
           v.kind === "dog"
-            ? dogObject(this.w)
+            ? dogObject(this.w, { bare: !this.w.headless && !!dogReady() })
             : v.kind === "karen"
               ? karenObject(this.w, v)
               : v.kind === "influencer"
-                ? character(this.w, influencerLook(v))
-                : character(this.w, v);
+                ? character(this.w, influencerLook(v), { bare: modelWanted(asked) })
+                : character(this.w, v, {
+                    bare: (v.kind === "carl" || v.kind === "kid") && modelWanted(asked),
+                  });
         g.userData.visitorKind = v.kind;
         // The cannonball man is a model (Carl or the leopard man, swimmer-models.mjs) when it is loaded, and so is the fish kid
         // (with his bucket); else the classic ones.
         if (v.kind === "carl" || v.kind === "kid" || v.kind === "influencer")
           try {
-            attachSwimmerModel(
-              g,
-              v.kind === "kid" ? { ...v, figure: "kid" } : v.kind === "influencer" ? influencerLook(v) : v,
-            );
+            attachSwimmerModel(g, asked);
           } catch (error) {
             console.error(error);
             dropSwimmerModel(g);
+            fillClassic(this.w, g, v.kind === "influencer" ? influencerLook(v) : v);
           }
         // Clicking a visitor walks the coach over (or acts, when already in reach).
         g.userData.hit.userData = { kind: "visitor", id: v.id };
@@ -334,7 +350,10 @@ export class IncidentView {
   warmCast() {
     const w = this.w,
       cast = [],
-      again = () => (w.warmPending = true);
+      // A model that comes after the warm-up (a slow disk, a first launch) is never drawn by a second warm-up in play: it is
+      // prepared by itself, its shaders compiled in the background and its pictures sent one a frame, and shown once for two
+      // frames out of sight (scene.mjs `admitLate`). 24 December 2026.
+      late = (make) => w.admitLate(make);
     const tryAdd = (make) => {
       try {
         const g = make();
@@ -344,22 +363,63 @@ export class IncidentView {
       }
     };
     tryAdd(() => {
-      const g = dogObject(w);
-      if (!w.headless && !attachDogModel(g)) loadDog().then((t) => t && again());
+      const g = dogObject(w, { bare: !w.headless && !!dogReady() });
+      if (!w.headless && !attachDogModel(g))
+        loadDog().then(
+          (t) =>
+            t &&
+            late(() => {
+              const d = dogObject(w, { bare: true });
+              attachDogModel(d);
+              return d;
+            }),
+        );
       return g;
     });
     for (const kind of ["carl", "kid"])
       tryAdd(() => {
         const v = { id: -1, kind, type: kind, carl: kind === "carl", skin: 1, x: 0, z: 0, angle: 0 };
-        const g = character(w, v);
-        attachSwimmerModel(g, kind === "kid" ? { ...v, figure: "kid" } : v);
+        const asked = kind === "kid" ? { ...v, figure: "kid" } : v;
+        const g = character(w, v, { bare: modelWanted(asked) });
+        attachSwimmerModel(g, asked);
         return g;
       });
     tryAdd(() => character(w, { type: "karen", skin: 0 }));
+    // (a guest of each of the models that are loaded, so the first of each to arrive mid-shift sends nothing to the graphics
+    // card: the first, a VIP in a queasy green, wears the crown and the tint; a child of the Kids Pool has a shader of its own;
+    // 24 December 2026)
+    tryAdd(() => warmSides());
+    // (the first look's guest is a VIP, in the crown; a second of it is queasy, in the green tint made for it)
+    const guests = warmGuests();
+    w.warmedLooks = new Set(guests.map((p) => p.warmId));
+    for (const [p, extra] of [
+      ...guests.map((p, i) => [p, { vip: i === 0 }]),
+      ...guests.slice(0, 1).map((p) => [p, { queasy: true }]),
+    ])
+      tryAdd(() => {
+        const look = { ...p, ...extra };
+        const g = character(w, look, { bare: modelWanted(look) });
+        attachSwimmerModel(g, look);
+        if (extra.queasy) setQueasy(g, true);
+        return g;
+      });
+    if (w.venue.kids)
+      tryAdd(() => {
+        const child = { id: -1, type: "child", figure: "kid", tint: 3, skin: 1 };
+        const g = character(w, child, { bare: modelWanted(child) });
+        attachSwimmerModel(g, child);
+        return g;
+      });
+    tryAdd(() => {
+      const dare = { id: -1, type: "daredevil", skin: 2 };
+      const g = character(w, dare, { bare: modelWanted(dare) });
+      attachSwimmerModel(g, dare);
+      return g;
+    });
     // (the influencer: a guest's model with the phone and its flash, scene/roof-view.mjs)
     tryAdd(() => {
       const v = { id: -1, kind: "influencer", status: "posing", skin: 2, x: 0, z: 0, angle: 0 };
-      const g = character(w, influencerLook(v));
+      const g = character(w, influencerLook(v), { bare: modelWanted(influencerLook(v)) });
       attachSwimmerModel(g, influencerLook(v));
       const phone = held(w, g, "phone", phoneObject);
       if (phone?.userData.flash) phone.userData.flash.visible = true;
@@ -368,7 +428,7 @@ export class IncidentView {
     if (!w.headless) {
       const karen = karenWarmCopy();
       if (karen) cast.push(karen);
-      else loadKaren().then((gltf) => gltf && again());
+      else loadKaren().then((gltf) => gltf && late(() => karenWarmCopy()));
     }
     tryAdd(() => {
       const g = new THREE.Group();
@@ -377,12 +437,22 @@ export class IncidentView {
       g.add(w.decal(w.glowMap, 0.9, 0.9, 0xfff1b0, 0.7, true));
       return g;
     });
+    // (one of each kind of particle the effects throw: splashes, sparkles, fireworks, confetti, so their shapes and materials are
+    // sent to the graphics card now; 24 December 2026)
+    tryAdd(() => w.warmParticles());
+    // (the river's and the wave pool's tubes in each of their colours, Senior Aqua Fit's wheelchair)
+    if (w.venue.river || w.venue.waves) tryAdd(() => warmTubes(w));
+    if (w.venue.seniors) tryAdd(() => chairObject());
+    // (the margarita glass and the cocktail shaker of the Rooftop Pool and the Cruise Ship)
+    tryAdd(() => {
+      const g = new THREE.Group();
+      g.add(glassObject(), shakerObject());
+      return g;
+    });
     // (one of every carried item, their models' pictures sent to the graphics card before the first is picked up; one still on its
     // way asks for another warm-up when it is in)
     if (!w.headless) {
-      for (const name of CARRY_PROPS)
-        if (propAsked(name) && !propReady(name)) loadProp(name).then((t) => t && again());
-      tryAdd(() => {
+      const carried = () => {
         const g = new THREE.Group();
         for (const kind of [
           "fins",
@@ -401,10 +471,36 @@ export class IncidentView {
         g.add(this.carryModel("medkit"), this.carryModel("flashlight"));
         itemGlow(THREE, g, w.glowLook || GLOW); // (its shaders and pictures too)
         return g;
-      });
+      };
+      for (const name of CARRY_PROPS)
+        if (propAsked(name) && !propReady(name))
+          loadProp(name).then(
+            (t) =>
+              t &&
+              late(() => {
+                // (only this one prop, in its place as the coach holds it: not the whole set again)
+                const kind = name.replace(/^carry-/, "");
+                return w.carryObject(kind) || this.carryModel(kind);
+              }),
+          );
+      tryAdd(carried);
     }
     for (const extra of w.warmExtras || []) tryAdd(extra);
     return cast;
+  }
+  // A model that came after the warm-up (a slow disk): one guest of it, as the warm-up would have shown, for `admitLate`.
+  lateGuests() {
+    const w = this.w;
+    return warmGuests()
+      .filter((p) => !w.warmedLooks?.has(p.warmId))
+      .map((p) => {
+        w.warmedLooks?.add(p.warmId);
+        return () => {
+          const g = character(w, p, { bare: modelWanted(p) });
+          attachSwimmerModel(g, p);
+          return g;
+        };
+      });
   }
   dropVisitor(id, g) {
     this.w.clickables = this.w.clickables.filter((x) => x !== g.userData.hit);
@@ -528,6 +624,7 @@ export class IncidentView {
     } catch (error) {
       console.error(error); // the classic kid from here on
       dropSwimmerModel(g);
+      fillClassic(this.w, g, v);
     }
   }
 
@@ -715,6 +812,7 @@ export class IncidentView {
       // A failing model must not stop the shift: this is the classic Carl from here on.
       console.error(error);
       dropSwimmerModel(g);
+      fillClassic(this.w, g, v);
     }
   }
   syncPuddles(sim) {
@@ -795,6 +893,7 @@ export class IncidentView {
       // (the sparks stay small, and steady with Reduce motion)
       const beat = Math.floor(time * 6);
       w.fuseSparks.material.opacity = stormy ? (calm ? 0.5 : hash(beat) * 0.95) : 0;
+      w.fuseSparks.visible = !!stormy; // (not drawn when it shows nothing)
       w.fuseLight.intensity = stormy ? (calm ? 2 : hash(beat + 3) * 4) : 0;
     }
     if (w.fuseLever)

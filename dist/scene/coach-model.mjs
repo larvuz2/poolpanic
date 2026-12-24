@@ -15,6 +15,7 @@
 // while something urgent goes unanswered. His face (coach-face.mjs) is posed after the clips, every frame.
 import { CARRY_PLACES } from "./carry-places.mjs";
 import { THREE } from "./kit.mjs";
+import { pruneRestTracks } from "./clip-prune.mjs";
 import { CoachFace, coachMood } from "./coach-face.mjs";
 
 export const COACH_KEY = "pool-panic.coach.v1";
@@ -285,6 +286,7 @@ async function loadCoachFile(url, who) {
       import("../assets/SkeletonUtils.js"),
     ]);
     const gltf = await new GLTFLoader().loadAsync(url);
+    pruneRestTracks(gltf.scene, gltf.animations); // (the tracks that write what the bones already have: a mixer's work for nothing)
     const clips = {};
     for (const clip of gltf.animations) clips[clip.name] = clip;
     const missing = REQUIRED.map((key) => CLIPS[key]).filter((name) => !clips[name]);

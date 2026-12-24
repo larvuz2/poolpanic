@@ -589,7 +589,7 @@ three, over Steam.
   input waits for the host; its coach is drawn a little ahead meanwhile (`Predictor`, render only). Only input methods with plain
   arguments are accepted from a guest. A guest who drops leaves their coach standing; coming back (same name), they get the whole log and
   play it through in a second. Other builds are turned away at the door (`PROTOCOL`, the build's commit). A co-op shift never pauses
-  (the menu opens over it) and has no slow motion. Guidance toasts are the player's who pressed the key (`event.by`).
+  (the menu opens over it). Guidance toasts are the player's who pressed the key (`event.by`).
 - **Steam** (`desktop/steam.cjs` `createNet`, `desktop/preload.cjs` `desktop.steam.net`, `dist/steam-net.mjs`): lobbies through
   `steamworks.js` matchmaking (friends only, three), the overlay's invite, `GameLobbyJoinRequested` and `+connect_lobby`, messages over
   Steam's relayed P2P (reliable, JSON), sessions accepted only from the lobby's members and messages read only from them.
@@ -649,7 +649,7 @@ AAA", the calm before the storm; everything the menu had kept but sorted differe
   (`#menu-art`) is behind the menu: never the old menu's picture of the coach at his pool, and `?oldmenu` is gone (2 November 2026).
 - **Straight to the 3D menu** (2 November 2026, the creator: "whenever you open, let's go to the main menu… we don't ever show the
   old one"). The loader ("Filling the pool…") stays up until the menu's 3D stage has drawn its first frame (`revealGame` in app.mjs,
-  8 s at most): the three frames that warm the scene up draw the pool behind them, which a slow first launch (shaders compiling)
+  30 s from the page's start at the very most, and then the plain backdrop is put up first: never the pool, 24 December 2026): the three frames that warm the scene up draw the pool behind them, which a slow first launch (shaders compiling)
   used to show for a moment as a pool with its swimmers and no menu. Measured in the desktop app here (Electron, software drawing):
   the loader, then the menu over the Old Town Baths, nothing between.
 - **No first screen** (21 October 2026): CLICK TO ENTER is gone at the creator's word. The menu comes straight up and its music with it.
@@ -674,7 +674,7 @@ AAA", the calm before the storm; everything the menu had kept but sorted differe
 - **Settings** (from the menu, and from ⚙ in a shift): master, music and effects volumes (music and effects are now two mixes under the
   master; the shifts' songs and the disco's are music, everything else effects; heard as a slider moves), brightness (the exposure of
   every venue and of the menu), film grain (a fine moving grain over everything, 20% to start), graphics quality and on-screen controls
-  (moved here from Help), full screen, **Limit to 60 fps** (on by default since 3 November 2026: a 120 Hz or faster screen otherwise
+  (moved here from Help), full screen, **Limit frame rate** ("Limit to 60 fps" until 24 December 2026; on by default since 3 November 2026: a 120 Hz or faster screen otherwise
   draws every frame twice as often; "Performance", below), in dev mode the **Look tuner** (F9; "The Look tuner", below), reduce motion (Settings' choice or the system's), and the Coach Cam: its view on or off
   (since 30 October 2026, the creator: "a settings change to coach view so I can toggle in and out"; the same switch as the shift
   card's and V, `setCoachCam` in app.mjs: a shift under way changes view at once; still off at every launch), its mouse sensitivity
@@ -2867,10 +2867,10 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
 Chaos only feels funny when the player can read it, so every problem announces itself the same way, one thing at a time points to where to go next, and every save pays off.
 
 - **The column of messages** (21 October 2026, the creator: the messages under the scoreboard blocked the view and each other, the tutorial's tip over an incident's banner; "never block the central view"). Every message of a shift stands in one column on the left, under the logo, where the guests' cards used to be (`#hud-rail` in index.html, `.hud-rail` at the end of style.css), one under the other in this order: the big moment's result, the incident's sting, its banner with the current step, the guided first shift's tip, the streak, the toasts, the selected guest. It sits inside the strip the follow camera keeps clear on the left (`cameraBounds`: up to 300 px, 22% of a narrower window; the column ends 10 px short of it), so the coach is never under it and the middle of the view is the pool's alone; nothing keeps the top any more (5 November 2026: the coins and the clock are at the bottom corners). On a phone held upright the column runs across the top instead, under the scoreboard. The highlight replay hides it with the rest of the HUD.
-- **Stings.** When an incident starts or gets worse, a big sign slams in at the top of the column of messages and names it together with the action, e.g. "LOOSE DOG! Grab the treats · lead Biscuit out". The game slows down for a moment, the overview camera glides over to make room for the incident, and each incident has its own sound. The sign then shrinks away and the incident banner takes its place in the column, keeping the current step. Stings replace the warning toast they would duplicate.
-  - The first time a player meets an incident, the sting runs longer, the game nearly stops, and a one-line lesson explains how it works (a "NEW" tag marks it). Seen incidents are remembered per device in `localStorage` under `pool-panic.seen.v1`, so later stings are short.
+- **Stings.** When an incident starts or gets worse, a big sign slams in at the top of the column of messages and names it together with the action, e.g. "LOOSE DOG! Grab the treats · lead Biscuit out". The game does not slow down (it did until 24 December 2026: see "The game's clock", below), the overview camera glides over to make room for the incident, and each incident has its own sound. The sign then shrinks away and the incident banner takes its place in the column, keeping the current step. Stings replace the warning toast they would duplicate.
+  - The first time a player meets an incident, the sting stays up longer (4.5 s, since 24 December 2026: it was 3 s and the game nearly stopped for the first 1.7 of them; the game now runs, so the words stay instead), and a one-line lesson explains how it works (a "NEW" tag marks it). Seen incidents are remembered per device in `localStorage` under `pool-panic.seen.v1`, so later stings are short.
   - Incidents that sting: cramp, tummy trouble, the accident in the pool, fish kid, fish in the pool, loose dog, Cannonball Carl, Karen, a guest on the massage table, flickering lights, blackout, a daredevil waiting over a busy splash lane, the daredevil jumping anyway, and a crash. A clean jump into an empty lane is not an incident.
-  - Two incidents at once queue rather than stack. Reduced motion keeps the camera still and drops the bounce, but keeps the slow-down and the sign.
+  - Two incidents at once queue rather than stack. Reduced motion keeps the camera still and drops the bounce, but keeps the sign.
 - **The loud alert.** Of everything going on, only the most urgent problem is loud (nearest first on a tie). A marker sits over its *next* target, not just the problem: the life ring before the victim, the treats before the dog, the flashlight before the fuse box in a blackout. When that target is off screen or under the HUD, an arrow at the edge of the safe area points to it, with the distance. In the Coach Cam, a target behind the player puts the arrow on the side to turn toward, sliding down to "behind you". Urgency, highest first:
   1. someone in the water waiting for a ring;
   2. flickering lights;
@@ -2884,7 +2884,7 @@ Chaos only feels funny when the player can read it, so every problem announces i
   10. the dog and the accident cleanup;
   11. returning the fish.
 - **Fuses.** Timed threats drain a fuse on the incident banner: the flicker's seconds, the fish kid's and Carl's run to the edge, and a daredevil's patience. The fuse blinks red when it is nearly out.
-- **Payoffs.** Every save freezes the game for a beat (0.07–0.15 s). Confetti bursts from the spot, the crowd cheers, and a rubber stamp slams down with the points, replacing the usual "+points" pop. The stamps are: RESCUED!, GOOD CATCH!, ALL CLEAN!, SAVE!, GOT IT!, HAPPY KID!, GOOD DOG!, RED CARD!, LIGHTS ON!, STUCK IT! and PATCHED UP!.
+- **Payoffs.** Every save is a stamp: no freeze (a hit-stop of 0.07–0.15 s until 24 December 2026). Confetti bursts from the spot, the crowd cheers, and a rubber stamp slams down with the points, replacing the usual "+points" pop. The stamps are: RESCUED!, GOOD CATCH!, ALL CLEAN!, SAVE!, GOT IT!, HAPPY KID!, GOOD DOG!, RED CARD!, LIGHTS ON!, STUCK IT! and PATCHED UP!.
 
 How it is built:
 - **The simulation reports facts.** `incident(kind, where)` and `save(kind, where, points)` emit events. Each layer and each incident's `alert()` hook feeds `loudestAlert()`.
@@ -2892,11 +2892,11 @@ How it is built:
   - the sting and stamp text;
   - first sightings;
   - queueing;
-  - the time scale (slow motion and hit-stop);
+  - the time scale (slow motion and hit-stop, both written and both switched off: `MOMENT_FEEL`, 24 December 2026);
   - the edge-arrow geometry.
 - **The rest renders it.** The app draws everything. The world adds `focusMoment`, `screenPoint` and `burst`, and the audio engine adds `sting` and `cheer`.
 
-Slow motion and hit-stops slow the whole simulation, the shift clock included, so a sting never costs the player time. Menus always run at full speed.
+Since 24 December 2026 the game runs at full speed through every incident and every save: `timeScale` is 1 (`MOMENT_FEEL` in `dist/moments.mjs` keeps `slowMotion` and `hitStop` as two switches, off, with the reason, so either can come back). The creator had called the moment an incident arrives "lag" three times (4 and 13 November, 23 December), and it was exactly that: the simulation ticks in whole 1/60 s steps and nothing was drawn between two ticks, so at 0.4 speed the picture moved 24 times a second, at 0.18 eleven, and a hit-stop stood it still, every time something new came; no frame was slow, so the two performance passes never saw it. The sticker, the sting's words, the stamp, the sound, the camera's nudge and the confetti stay; a first sighting's words stay 4.5 s instead of 3. The highlight's replay keeps its own slow motion, labelled as one, now drawn between ticks (below). Menus always run at full speed.
 
 ## Timing and pause rules
 
@@ -3168,7 +3168,8 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/guidance.mjs` | Shared world/HUD guidance state and pulse |
 | `tools/fun-report.mjs` | The fun report: the coach bots play whole runs taking doors and perks, and it prints what the loop's numbers do (stars, idle, pressure, the day a week is decided, deluxe dates, how alike two runs are, how many different pools a run sees and how big its crowds are; `--lost 3` plays as a coach who has lost runs). Run before and after anything that touches them |
 | `dist/incident-cards.mjs` | What needs the coach now, as the HUD shows it: one card an incident pending (its sticker, a name, one short line), the sticker and the line of each sting; pure |
-| `dist/moments.mjs` | Incident moments: sting and stamp text, first sightings, queueing, slow motion and hit-stop timing, edge-arrow geometry |
+| `dist/moments.mjs` | Incident moments: sting and stamp text, first sightings, queueing, slow motion and hit-stop timing (written, switched off by `MOMENT_FEEL`), edge-arrow geometry |
+| `dist/pace.mjs` | The game's clock (pure): the screen's rate measured from its frames, the frame limit counted in frames, ticks a drawn frame, drawing between ticks (`Smoother`, `TRACKS`) |
 | `dist/progression.mjs` | Record normalization (levels and drills), stars, unlocks and the `UNLOCK_ALL` playtest switch |
 | `dist/campaign.mjs` | Acts, chunks and the finale as a view over `SHIFTS`: zone progress, "you are here", level and drill states, panel icons. No DOM |
 | `dist/drills.mjs` | The six chunk drills (pure data) |
@@ -3352,13 +3353,34 @@ time, back to the menu between venues (`renderer.info`, the processes' memory, t
    this machine, lower in every one).
 4. **The crowd draws only the pose each spectator is in** (scene/crowd-models.mjs). The other pose used to be drawn shrunk to nothing,
    every triangle still processed: the Grand Gala Arena 617k → 426k triangles a frame, the Aquatic Centre 556k → 403k.
-5. **Limit to 60 fps**, a Settings switch on by default (`cap60`, `frameCap` in app.mjs, beside the touch WebKit's own cap): a 120 Hz
+5. **Limit to 60 fps** (since 24 December 2026 "Limit frame rate", counted in frames: "The game's clock", below), a Settings switch on by default (`cap60`, `frameCap` in app.mjs, beside the touch WebKit's own cap): a 120 Hz
    Mac or a 144 Hz monitor drew twice the frames the game needs. Worked out, not measured: this machine's screen is 60 Hz.
 
 Three more would pay but change the look, so they are the creator's to choose: no antialiasing on a high-DPI screen (−31% drawing time
 at the Aquatic Centre), lighter shadows (almost the whole venue is drawn again for the sun's shadow map each frame; −20% with none),
 and a Retina pixel ratio of 1.5 instead of 1.7 (half the pixels measured −29%). Not measured here: real frame rates on the creator's
 Mac and Windows PC. The report with its charts is the "Pool Panic Performance Pass" page.
+
+### The game's clock (24 December 2026)
+
+The creator said it a third time: "whenever we have incidents… I see a lag for a bit". The two passes above had found everything that costs a frame; this one found that the lag was not a slow frame at all but an **uneven picture**, and made the clock itself (`dist/pace.mjs`, pure, `pace-check.mjs`) smooth on every screen.
+
+**What was uneven, and by how much** (a guest walking at a steady pace, steps from picture to picture, in a made-up clock with real-looking jitter; the check prints the table):
+- *Slow motion and hit-stops.* `slow` 0.4 for 0.45 s, a first sighting 0.18 for 1.25 s, and a 0.07 to 0.15 s freeze for every save: the picture moved 24 times a second, or 11, or stood still, at the very moment something came. **Out of play** (`MOMENT_FEEL`, README "Incident moments").
+- *Ticks and frames never met.* One tick is drawn as it is, so a screen at 72, 75, 90, 100, 144 or 165 Hz showed a step of 0, 1 or 2 ticks (up to ±100% of the step); a 60 Hz screen's frame times (16.2, 17.1 ms) put a frame with no tick and then one with two now and then, the commonest "stutter" of all.
+- *The limit drew at 37.5 fps on a 75 Hz screen* (it skipped a frame when less than 13.67 ms had passed), 45 on a 90 Hz one (the Steam Deck OLED), 50 on a 100 Hz, 55 on a 165 Hz.
+- *A stall was made up in a lurch* (the frame after a 200 ms stall ran several ticks at once, and the next was long too).
+
+**The clock now** (`FrameRate`, `FrameLimit`, `Pacer`, `Smoother`):
+1. *The screen's rate is measured from the animation frames themselves* (a median and a slow average of the last intervals: a hitch, a window dragged to another screen, 59.94 Hz and a screen that varies its rate are all within it).
+2. *The limit is counted in frames*: every nth, n the largest whole number that still gives 58 a second (60→60, 75→75, 90→90, 100→100, 120→60, 144→72, 165→82.5, 240→60), so the drawn frames are evenly spaced; a new n is taken only after it has held for 45 frames. Off draws every frame of the screen.
+3. *Even ticks.* On a screen whose drawn frames come every k/60 s ("locked": 60, 120, 180, 240 Hz with the limit on, also 59.94) a frame is drawn on its last tick and runs as many ticks as its own time is nearest to (exactly k at the screen's own beat; one dropped frame is two ticks, which is where things really are), the part of a step an odd frame leaves over carried so ticks and time agree within 1% over a minute on a PC that cannot keep up; only a stall is forgiven (no frame runs more than 4 ticks, nothing is made up in a lurch).
+4. *Drawing between ticks* on every other rate and for the highlight's slow motion: the world is drawn between its last two ticks, one tick behind (at most 16.7 ms between a key and the picture there; none on a locked screen, which is the common case and costs nothing). `Smoother` keeps the place each moving thing had at the tick before (`TRACKS`: guests with their pose values, the coaches and a crew's, the plant room's pendulum, the dog, Karen, Carl and the other visitors, the loose fish, the shark, the snow monkeys, the lost tubes, the waves, the ship's roll, slosh and loungers, the shift's own clock), and for the length of `world.sync`, `world.render`, the tags and the alert puts the in-between values into the simulation's own objects and the exact originals back in a `finally`; nothing is made per frame; a step over a metre (a teleport, a respawn, a bounce through a door) and a pose value that jumps are not smoothed; angles take the short way round; statuses and timers that only count are never touched. A frame's own time (`worldDt`: the camera's ease, the water's clock) is made of ticks, never of the screen's jitter.
+5. *The coach's own turn* eased 0.3 a frame (faster the more frames the screen drew); it is 0.3 a tick now.
+
+**Proof the simulation is unchanged**: `pace-check.mjs` plays every pool (15 of them) for 45 s of a shift with the coach bot, once plain and once with a capture before every tick and a blend and restore after it at a random alpha (digested before and after: every number, string and flag of the whole simulation): the same hash at every tick and the same state at the end. Co-op: a guest captures before each tick it plays and blends by its clock's remainder; a host plays as a single player does.
+
+**What only a real screen can tell**: that it looks and feels better (this machine's drawing is software and 2 frames a second, so only the count of ticks, steps and blends is measured here, exactly), the true jitter of Chromium's frame stamps on the Mac and the Windows PC, and Steam's overlay and a mixed-rate pair of screens in full screen. The log says what the clock settled on: a `pace` line ("144 Hz screen, every 2 frames drawn, between ticks"), and `hitch` lines as before.
 
 ### Performance: the second pass (13 November 2026)
 
@@ -3422,6 +3444,252 @@ With these, the frame an incident begins in costs about twice an ordinary frame 
 drawing; the sting, its sound and the new tag's one layout are the rest), not five to ten times, and nothing follows it a second
 later. Not measured, as ever: the creator's Mac and Windows PC. Whether the lag they see is gone is theirs to say, and the `hitch`
 lines are there to say what is left. Checked by `perf-check.mjs` (sections 6 to 12).
+
+### Performance: the third pass, the page, the sound and the log (24 December 2026)
+
+The creator, a third time: "this lag should never happen in the app" (the Mountain Hot Springs, when incidents come). This part is
+everything in a frame that is not the 3D picture. Measured in Chromium under software drawing (counts and Chromium's own trace; times
+on this machine mean little). What was found:
+
+1. **The launch on a slow, clean PC.** The loader came off after 8 s whatever happened, so a first start that compiled shaders for
+   longer showed the pool with its swimmers behind the menu. Now it comes off only when the menu's stage has drawn (or the plain
+   backdrop is really up: no stage); the cap is 30 s from the page's start, and at the cap the stage is dropped first. The loader's
+   spinner and words run on the compositor, and a line (`First start: getting the pools ready…`) comes up by itself after 5 s
+   (an opacity animation with a delay: no script needed). The launch is told in the log, in order, as `launch` lines with the time
+   since the page began: scripts run, models fetched, the 3D world built, the menu's stage built, each of the venue's warm-up frames,
+   the stage's first frame, the loader off and why. Here (software drawing): world 1.0 s, stage built 1.7 s, warm-up frames 2.2 s +
+   0.03 + 0.01, the stage's first frame 0.9 s. What the first menu frame does not need (the dog, the fin station, thirteen carried
+   props, the week's next pool) loads behind it, one step at a time when the page is idle (`behind`, `runBehindMenu`); START runs
+   what is left at once. `launch-check.mjs`.
+2. **Forced layouts when something happens.** A streak's tier, a broken streak, the Date Fund's bump and a team's ring played their
+   animation again by reading `offsetWidth` between two class changes: the page's style and layout worked out inside the frame of the
+   save. `restartClass` removes the class and puts it back at the next frame.
+3. **A guest's tag was parsed from HTML for every arrival**; it is cloned from one parsed tag now.
+4. **The coach's prompt was shown and hidden again every frame** (two attribute changes a frame while nothing was near, each working
+   its style out again); its `hidden` is written once.
+5. **The map's three clouds drifted all through a shift**, invisible (opacity 0), three animations restyled each frame and three
+   layers kept: paused out of the menu (`body:not(.menu) .map-sky`).
+6. **Stickers were fetched but not decoded**; each was decoded when its first sticker or sting was painted. They are now decoded
+   and kept behind the menu, three at a time when idle (`warmStickers`).
+7. **Sound.** Every take of the recorded effects (229 files, about 41 MB decoded) is fetched and decoded when the audio starts, the
+   menu's two songs and ambience (about 88 MB decoded) behind the menu: nothing else is decoded in play except the shift's ambience
+   bed (a 20 s recording, 3.4 MB decoded) and its swimmers' layer, which used to start decoding on the shift's first frames; they are
+   now asked for while the doors open (`audio.warmBed`, from `start`). Decoded sound held: about 130 MB, of which the menu's songs
+   are two thirds (the first song is only for the launch: left in memory, because freeing it would be a garbage collection in play).
+   An incident's sting makes a few dozen sound nodes in one frame (read, not timed); the voice limits hold (`sound-mix-check.mjs`).
+8. **The film grain's layer** (a full-screen layer blended over the picture every frame, at 3% by default) is hidden when Settings
+   puts it at nothing. At its default it is left as it is: the look is the creator's.
+9. **Log and saves.** The crash log writes its session (42 KB normal, 187 KB in a playtest, 0.2 / 1.0 ms to make as text) every two
+   seconds when the page is idle, 250 ms at the latest; a new error is saved at once. The desktop app's copy of the saves now looks
+   every two seconds when the page is idle too, so a change waits at most 3 s instead of 2 s (a power cut loses at most the changes
+   of the last 3 s; a closing window keeps its own last copy). The diary (`trace`) costs 3 µs and 0.13 KB a frame; it is left alone.
+   A Steam build has no tester log and posts nothing; it keeps the local crash log, the diary and the `hitch` lines.
+
+Left alone, and why: the page's per-frame style recalculation and layout (about one of each a frame, 0.3 and 0.15 ms here) come from
+the tags, the prompt and the alert following things on screen; moving them to transforms would change how text is drawn. The
+filters and shadows of the HUD are small and still. Checked by `hud-perf-check.mjs` and `launch-check.mjs`. Not measured: a real
+graphics card, a 4K screen, the desktop app's disk.
+
+### Performance: nothing made when something arrives (24 December 2026)
+
+The heart of it, and the creator's own case: the hot springs with their monkeys, "a lag sometimes where we spawn some of the incidents".
+Found with a rig that plays a recorded shift frame by frame and counts what each frame sends and makes (`tools/perf/`, its README; it ran
+all pools on GitHub's machines). Before: 59 of 76 guests who walked in had a 1024 px picture and 580 KB of shapes sent to the card in their
+first frame, in twelve pools of fourteen; one or two shaders were made about six seconds into every shift; the frame an incident arrived in
+cost 8 to 17 times an ordinary one; and at 60 Hz a frame came with nothing moved about every second and a half. After, over 31 cases in 14
+pools: frames with nothing moved 427 to 0, a guest's picture and shapes in their first frame none, shaders after the shift's start none.
+
+1. **Bodies are made ahead** (`makeAhead`, the stocks in swimmer-models.mjs, onsen-view.mjs, senior-view.mjs, scene.mjs's particles): a few
+   of each swimmer, kid, senior with their chair, monkey, Karen's words, one at a time in frames with time to spare (judged by what the frame
+   has cost so far); an arrival takes one and shows it. A spare is in none of the lists the game picks from: the first version left the
+   warm-up's guests in `clickables`, unseen, taking the clicks of the lanes behind them (found by an independent reading, not by a player).
+2. **A shift's models are in before it starts.** START asks for everything the shift can show (`shiftLoads`: Karen, the dog, the cannonball
+   man, the fish kid, the star, the venue's own people, the props, the fin station, what the coach carries) and the doors wait for it, 10 s at
+   most. What still comes late (a failing disk) is compiled and sent far under the floor, never seen (`admitLate`), and the warm-up waits
+   2.5 s for it (`holdWarmUp`).
+3. **The warm-up draws the shift as it is.** Shown hidden things add lights, and a shader is made for a number of lights; so after the
+   all-shown drawing it draws twice more as the shift really is (three.js draws the shadows with the lights of the frame before), with a plane
+   of every cut-out material. `renderer.compile` starts all the shaders together first, so the driver can work on several at once.
+4. **A guest's shadow had the wrong material for up to two seconds.** The characters' own depth material (the second pass, 8b) was handed out
+   by the look over the scene every two seconds, so each newcomer was drawn with three.js's shared one until then: a shader made in the middle
+   of play the first time, and that shared material worked out again twice a frame. It is given at the first shadow now (an accessor on
+   `SkinnedMesh` and `InstancedMesh`, scene.mjs), whoever made the thing. Looked for in all fifteen pools, 30 s of play each, started as a
+   player starts them: no shader made after the start in any.
+5. **The monkey's way** (`onsenRoute`): the walk round the springs asked a hundred corners twice whether a line was clear, sampling each with
+   sines. It skips what cannot matter and remembers what each destination sees: 0.57 ms to 0.18, and the same path to the last digit over
+   30,000 pairs (`onsen-route-check.mjs`, `--long` for all of them).
+6. **Sounds are put together between frames** (`audio.defer`): a sting's few dozen nodes are made one sound per task, under 30 ms late.
+7. **Models are never joined with the furniture** (`batchStatic`). With the models in first, the Rooftop's twenty glasses were models when the
+   venue was built, their shapes in packed numbers; joining them stopped the shift from starting. Models, characters and a prop's stand-in are
+   left out now, which also ended an old fault: Sharkfin Beach drew its lifeguard's hut twice, the plain one inside the model.
+8. **The page's young memory is larger in the desktop app** (`--min-semi-space-size=32`, desktop/main.cjs): in the same 24 s of the hot springs it
+   is collected 5 times instead of about 70, a quarter of the time in all, for about 50 MB more memory.
+
+On this machine (software drawing, the script's time only) the monkey's frame went from 54.7 ms (16.6 times the usual) to 22.4 (3.6 times)
+and the dog's at the Community Pool from 55 to 33 before points 4 to 6; what is left in it is the sting, the sounds and the monkey's first
+steps, code met for the first time. Checked by `spawn-check.mjs`, `perf-check.mjs` (8b, 8c), `ordinary-frame-check.mjs`. **What only a real
+machine can say:** GitHub's Macs have a graphics device, but its frames jump by hundreds of milliseconds by themselves, so nothing could be
+read from them; the creator's own log (`hitch`, `pace` and `venue` lines) is the test.
+
+### Performance: the graphics card and a weak PC (24 December 2026)
+
+**Which card (desktop app).** A Windows laptop with two cards runs a Chromium app on the weak built-in one unless told, and the page's
+`powerPreference: "high-performance"` is only a request that Windows' own per-program setting may outrank. `desktop/main.cjs` now sets
+Electron's `force_high_performance_gpu` (its documented switch: "force using discrete GPU when there are multiple GPUs available"; Chromium's
+own `force-high-performance-gpu` is in the same binary, both are set) **on Windows only** (`lib.gpuSwitches`): a Mac has one card or already
+gets the discrete one asked for by the page, Linux's drivers choose by their own variables, and with one card the switch does nothing. The
+Steam overlay's switches (`in-process-gpu`, `disable-direct-composition`) are another list; the graphics process then runs inside the main one, and whether the card choice still holds there is for a two-card laptop with the overlay on to show. `POOLPANIC_GPU=default` (not
+in a Steam build) leaves it to the system, `low` asks for the built-in one. After the window opens the log says **which card and driver the
+game draws with and whether a second card exists** (`app.getGPUInfo("complete")`, `lib.describeGpus`: "Graphics: drawing with … driver …
+[ANGLE …]; a second card exists: …"). Only a laptop with two cards can show that the switch picked the right one: ask for the log line.
+
+**What a pool asks of the card** (1366×768 on a screen with a pixel ratio of 1, the busiest moment of a Hard shift forty seconds in, six
+guests: each further guest adds about 10,000 triangles to the main pass and as many to the shadow pass; counted with `renderer.info`,
+a probe of our own, the pools not listed were not counted). Software drawing (SwiftShader, 640×360, other work on the machine) is a stand-in
+that only ranks: Low = 1.
+
+| pool | draw calls main + shadow | triangles main + shadow | transparent | materials | textures (MB, all mipmapped) | software time Low : Medium : Standard |
+| --- | --- | --- | --- | --- | --- | --- |
+| Community Pool | 210 + 105 | 359 k + 329 k | 24 | 156 | 93 | 1 : 1.8 : 5.2 |
+| Splash Park | 236 + 113 | 366 k + 316 k | 26 | 176 | 113 | 1 : 2.3 : 3.4 |
+| Mountain Hot Springs | 136 + 67 | 284 k + 271 k | 25 | 109 | 83 | 1 : 3.4 : 4.2 |
+| Cruise Ship | 337 + 163 | 248 k + 219 k | 40 | 191 | 151 | 1 : 1.9 : 3.0 |
+| Senior Aqua Fit | 346 + 249 | 261 k + 234 k | 50 | 163 | 106 | 1 : 2.1 : 2.8 |
+| Rooftop Pool | 263 + 117 | 244 k + 175 k | 54 | 221 | 143 | 1 : 1.6 : 2.9 |
+
+Every pool has one shadow-casting light (the sun, 54 m square), four to six point lights, one spot, two directional and two hemisphere
+lights per pixel. **The shadow pass is 42 to 49% of a Standard frame's triangles and about a third of its draw calls**; a guest is about 10,400
+triangles and is drawn in both passes. Every picture has mipmaps; nothing is kept twice. Low saves the whole shadow pass, the shadow lookups
+in every lit pixel and the multisampling; Medium keeps the shadows at 1024 and (new) draws them every second frame, so its average
+frame has half the shadow-pass work (measured: 237 draw calls, then 149, then 237…).
+
+**Low and Medium after this.** Low's budget is 1.1 million drawing pixels (before, a 1080p screen was drawn whole at Low, 2.07 million): a
+1366×768 laptop is drawn whole, 1080p at 73% of its pixels, softer. Medium's shadow map is updated every second frame (`shadowEvery`). The
+picture of Standard and above is as it was. A settled estimate for an Intel UHD 620 at 1366×768 (about 400 GFLOPS peak, shared memory), from
+pixels, passes and triangles, not from a test: **Low about 45 to 60 frames a second** (1.05 million pixels, one pass, about 250 to 380
+thousand triangles, 150 to 340 draw calls), **Medium about 35 to 45**, **Standard about 25 to 35** (four-times multisampling, a 2048 shadow
+map and its soft filter). Sureness: low to middling, a factor of 1.5 either way; the real card decides, and the store page's minimum
+should be written only after Low is played on one.
+
+**The offer after a slow shift** (`gfx.mjs` `FrameWatch`, `lighterAdvice`, `app.mjs` `offerLighter`, `gfx-check.mjs`). The automatic
+resolution governor stays gone. The page keeps the gaps between the screen's animation frames while a shift is played (so the game's own
+frame limit and a 75 Hz screen's skipped draws never read as slow; the first five seconds, gaps over 250 ms and a hidden page are left
+out). When at least 20 one-second windows were counted and 60% of them ran under 45 frames a second, the results say: "That shift ran
+at about 34 pictures a second. Try lighter graphics?" with **Lighter graphics** (the next level down is saved in Settings and takes
+effect as any new quality does, back on the menu) and **Keep it as it is** (never asked again). Once per level whatever the answer.
+Only in the desktop app, never in co-op, in the lessons or in a hunt. The key `pool-panic.gfxadvice.v1` is mirrored with the saves.
+
+**What Auto is.** Auto is Standard, in the desktop app and in a browser: it never changes by itself, before or during a shift. What
+changes is what the player is told: Settings says "Auto: Standard graphics" or the name of the level in use, and a shift that ran slowly
+is followed by the one-line offer above. A player who accepts has chosen Medium (or Low, a second time) in Settings' own words.
+
+### Performance: the ordinary frame (24 December 2026)
+
+The fourth look, and the one that is not about an arrival: what a frame costs when nothing comes in, in script and in the garbage it
+leaves, which is what a slow laptop misses its time on when a busy frame lands (30 guests, four incidents). Measured here with the
+game's own tools (`tools/perf/`: `sync-alloc.mjs`, `scene-audit.mjs`, `frame-diff.mjs`, `run.mjs --profile`), in Chromium under
+software drawing: bytes, objects and draw calls are exact anywhere, times are this machine's script and only for comparing two trees.
+
+**Where a frame goes** (a busy Expert shift in the Community Pool, 7 guests, a CPU profile of 960 frames): of a frame's script (15 ms
+median here) the drawing call is 77%, three's own JavaScript 7.2 ms and the WebGL calls 6.0 ms (software drawing: what a card's
+driver does with them is what this machine cannot say), `world.sync` 11% (1.9 ms: the coach 39%, his rig, face, camera and prompts; the
+guests 28%, two thirds of it their mixers, `AnimationMixer.update`, which interpolates and writes 72 tracks for each guest each frame;
+the incidents' views 8%). The simulation's tick is 0.2 to 0.35 ms.
+
+What was done, each with its count:
+
+1. **The mixers' tracks that say nothing** (`scene/clip-prune.mjs`). Every clip of the five swimmers, the cannonball men, the fish kid
+   and the six coaches has a position, a rotation and a scale track for every bone: 72 for 24 bones (80 with a belly's four). Every
+   scale is 1 and every position but the hips' is the bone's rest position to a ten-thousandth of a centimetre, so about 47 of the 72
+   write into the bones the numbers they already have. They are taken out when the file is loaded (only a track at rest in *every* clip
+   of the file, so a blend has nothing to lose: the hips' travel, the bellies' jiggle and the fish kid's bucket mount stay). A
+   swimmer's 14 clips go from 1008 tracks to 350 (72 to 25 a clip), Carl and the leopard man's from 717 to 273, the fish kid's from 804
+   to 283, Coach Waters' (and Rivers', Storm's, Fontaine's) from 1152 to 400, Brooks' and Marsh's from 1278 to 487. Thirty guests' mixers
+   for one frame: 0.279 ms to 0.128 ms (−54%, Node, same machine), every bone's world matrix after 2100 frames the same to 2·10⁻⁶ of
+   the file's centimetres. It takes garbage out too: three's interpolants box a number for each value they read (`[three evaluate]` is
+   the biggest maker of bytes in a frame).
+2. **A guest need not be stepped every frame** (`SwimmerRig.thin`, `PoolWorld.thinFor`). A guest standing in the queue (the idle or
+   the head-scratch clip, nothing posing its limbs, not the one the player picked nor the one the guide points at, never the coach) has
+   its mixer run every second frame, alternating, the time not run owed to the next run; a guest more than 8 m outside the picture's
+   frustum (a long evening shadow's length) is not stepped at all, and is stepped at once, with the time it missed (a second at most),
+   when it comes back; a new rig is never thinned in its first four frames (never a guest in the model's bind pose). Off in the Coach
+   Cam, the intro, the plant room and on the ship (`?nothin` turns it off for a comparison). `scene-audit.mjs` says how many are which
+   (`rigThin`).
+3. **A guest's skinned mesh has a bound of its own** (`bounded` in swimmer-models.mjs): all the models' meshes were marked never to be
+   culled (their bind pose's sphere is wrong in a clip), so a guest outside the picture was still skinned, sent to the card (a bone
+   texture) and drawn twice (the picture and the shadow). The five swimmers now have the bind pose's sphere grown by half; the largest
+   reach of any vertex in any of their 14 clips is 1.12 of the bind sphere (`ordinary-frame-check.mjs` sweeps every clip and fails if one
+   gets within a quarter of the edge). The cannonball men dive under the floor (1.9) and stay uncullable; the warm-up draws all, culled
+   or not, as it does for everything hidden. In the overview camera the picture holds nearly every guest, so this is for the wide pools.
+4. **Garbage a frame.** `sync-alloc.mjs` samples the heap every 512 bytes through 900 frames after 1500 warm ones (what a long shift's
+   frame makes once the engine has made the hot functions fast), the simulation stepping beside it: `world.sync` alone made
+   **34.1, 47.8 and 39.9 KB a frame** in the Community Pool, the Kids Pool and the Aquatic Centre; it makes **19.5, 29.4 and 25.2 KB**
+   (−43%, −39%, −37%). Gone: the coach's face made a new set of numbers, five lists and a closure for each eye each frame (it eases the
+   same numbers in place now, bit for bit: the check hashes every bone of his face through 3000 frames); the follow camera made a
+   dozen vectors, a raycaster, a plane, a list of points and a place on screen for each of them (`FOLLOW`); each guest made the
+   rig's arguments, a spread of its seat state, the place it stood last frame and a closure for each limb; `seatState` and `bumpLean` return one
+   shared object for the guests they say nothing of; the lane glows filtered the guests for each lane every frame; the loose props'
+   `bump` called `Math.hypot` (which returns a new number each call) for every pair of props and made a list for each touching one; the
+   crowds made a list of two for every spectator; `stockRigs` looked through both lists of models every frame to find them stocked; a
+   set was made for the guests' ids each frame; the loudest problem's list was sorted and the coach's face read it every frame (now every
+   twentieth of a second).
+5. **Drawn for nothing.** The lane (and spring) glows, the dog's two door beacons and the fuse box's sparks have an opacity of nothing
+   when they show nothing, and were drawn: a transparent draw call each, every frame. `visible` follows them now. Draw calls in the
+   frame drawn after 24 s of a shift, before and after: Community Pool 122 to 117, Kids Pool 107 to 104, Aquatic Centre 202 to 195, Hot
+   Springs 86 to 80, Wave Pool 134 to 131, Rooftop 181 to 178 (`scene-audit.mjs` lists what else is drawn at nothing: the near-zero scale
+   of the carried props' meshes, 1.2·10⁻⁴, is their file's unit, not nothing).
+6. **The same picture.** `frame-diff.mjs` draws the same frame (the shift's 24th second, a fixed clock and `Math.random`, the 3D
+   picture alone) from the tree before and after, in six pools, and compares pixel by pixel; looked at side by side too. Pixels that
+   differ by more than 6/255: Wave Pool 0, Kids Pool 0, Aquatic Centre 1, Community Pool 8 (largest 39), Hot Springs 20 (largest 18): a
+   queueing guest's pose is one frame old on the frames its mixer skips, and the bones are 10⁻⁶ cm from where they were. The Rooftop's
+   265 (largest 95) are its neon sign's random flicker: the same tree run twice differs by 268.
+7. **What it came to, in script** (the game's own, 1500 warm frames and then 900, `sync-alloc.mjs`, this machine, one run each: read
+   as ratios): `world.sync` and the simulation's tick together, Community Pool 0.84 to 0.67 ms a frame, Kids Pool 1.63 to 0.84, Aquatic
+   Centre 1.13 to 0.93; and in a CPU profile of eight seconds of an Expert shift in the Community Pool (`run.mjs --profile`, the
+   machine alone, before the engine has made the hot functions fast): script per frame median 6.1 to 5.2 ms, 95th 13.2 to 10.7, 99th
+   19.2 to 15.3, `world.sync` 1.37 to 1.18 ms.
+
+**Left alone, and why.** *Freezing what never moves*: the scenes are 660 to 1190 objects, a third to a half of them hidden, 250 to 500
+that never move in a shift; `scene.updateMatrixWorld` for the whole scene is 60 to 130 µs a frame, and freezing every static root would
+save 28 to 80 µs of it (`scene-audit.mjs matrixUs`, measured by doing it in a page that is thrown away): too little for what a frozen
+thing that should move would cost (the walk cannot be cut for a root without knowing every writer of every node under it). *The simulation*:
+its tick is 0.2 to 0.35 ms, `resolveDeck` makes 3 to 6.6 KB and `collectInteractions` 2 to 3 KB a frame, `sim.nearestInteraction` is
+asked twice a frame (the coach's halo, the prompt); not touched, the order of its sums is the replay's. *three's own garbage*: the
+uniform uploads (`setValueM4`, `setValueV3f`, `setValueM3`) make about 45 KB a frame at 130 draws, a quarter of all the heap
+allocated; it follows the number of objects drawn, not our code. The game's script alone (simulation 18 to 27 KB, sync 20 to 29 KB) is
+still 2.5 to 3.4 MB a second, not under 0.5: the three's mixers' boxed numbers, the deck physics and the interaction lists are what is left.
+
+Checked by `ordinary-frame-check.mjs` (fast, Node). **What a real machine must tell:** the frame's script time on a Mac and a Windows
+PC with 30 guests (half the mixers' bytes and calls are gone, the share of the frame is not known), whether the half-rate queue is seen
+(`?nothin` to compare), and the garbage collector's pauses (`hitch` lines).
+
+### The first ten minutes of a Steam reviewer: Esc, the pause menu, the way out (24 December 2026)
+
+A tester played the packed build on Windows and found what a Valve reviewer meets first. Fixed, and kept by `esc-check.mjs`,
+`desktop-check.mjs` and a Chromium probe (the frames at 1280×720, 1280×800, 1366×768 and 1093×614):
+
+- **Esc never paused.** The pause menu opened during Esc's own key press, and the browser's default action for that same press closed
+  the window that had just opened. `onShortcut` stops the default (`e.preventDefault()`) before `pause()`; the same branch serves
+  the shift, the countdown and co-op. The other keys that open a window (the highlight's skip, the intro's skip, the story's Esc) already
+  stopped it. Proved with real key presses in Chromium: Esc opens, stays open, Esc closes, ten rounds in a row.
+- **The pause menu fits.** On a window 820 px wide or more it is two columns, the venue and its star targets on the left, the buttons
+  on the right: BACK IN (first, focused), How to play, Settings, then Sound, Full screen and the camera's zoom as one row of small
+  buttons, then Restart, **Main menu** and Quit to desktop, all in sight at 1280×720 (menu 386 px tall) and 1093×614. A tall narrow
+  window gets the single column it had.
+- **Main menu** leaves the shift as quitting does: the shift does not count, the day stays to be played again, the same
+  `returnMenu` as the results' "Back to the menu" (what a pick of a door or a lesson's tip wrote is already saved when it starts).
+  One line under the buttons says so where it matters (the week: "This shift does not count: the day waits to be played again";
+  the overtime; a lesson "starts again next time"); none in free play. Never in co-op (Leave the crew is there).
+- **Other windows**: Settings' Done and Help's "I've got this" were 200 to 1,400 px below the fold; they are pinned to the window's
+  bottom edge when it scrolls. Credits, the locker, FREE PLAY, PLAY WITH FRIENDS, the day's screen, the results (with the pick and
+  the lighter-graphics offer), the gift, the crash window and the story had their main button in sight at all four sizes already.
+- **The desktop app no longer ends without a word when its data folder cannot be written** (`folderWritable` in main.cjs: the
+  single-instance lock lives in the folder, and a lock that cannot be taken looks like "already running"): a system message names
+  the folder ("Your progress cannot be saved. Check that the folder can be written to."), and the game plays on from a temporary
+  folder, saving nothing that lasts; if that fails too, it leaves after OK.
+- **QUIT is logged at the click** (`quit` crumb in the game's log, "Quit asked by the page" in the app's `main.log`, and "The app
+  has quit N ms after QUIT was asked"); the window goes out of sight at once, so the seconds the page and the graphics process take
+  to stop are not a game that seems to hang. Nothing else waits there (the three-second guard only runs after the last window closed).
 
 ### The Look tuner (3 November 2026)
 
@@ -3589,6 +3857,13 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node cinematic-check.mjs` | The intro cinematic: three shots in about five seconds in every venue (the coach's in front of him, the sweep low on the deck), the venues' own beats (the snow monkey, Valentina, the DJ and the bartender close up, the Jumping Pool's crane from low to high, the coach out of them), the world's camera and the coach's acting while it runs, the overview's lens back after (by itself or skipped), the shift held, the skip and the Settings switch, never in co-op, the Coach Cam or a replay |
 | `node fun-check.mjs` | The fun plan of 14 November 2026: the third star's pay; the day's doors (a later pool swaps the two days, never two days running, every rule fits its pool) and what each day rule makes of a shift; the pick (one free with a catch, six slots, a build that lasts the run) and what a build pays; overtime, the carry, a deluxe date and Marina's gift; a veteran's Monday; the challenges and the scrapbook; an endless week's conditions; the last call, making it up, the golden guest, the perks the simulation reads, the director's hold, breath and fill, the crossovers; a built shift played the same twice and a bot through a week of doors and picks; the page wired to it |
 | `node stickers-check.mjs` | The HUD of 13 November 2026: 25 stickers with their pictures, made by the tool from the game's own characters; a sticker and one line for every sting; one card an incident pending (three at once, the rescue first), a name and one short line that never names a key, in bot-played shifts in all 14 venues; the page with the stickers' row and card and no banner, status box or steps; no lane buttons, the chips that are left, and in every venue a place to click that glows softly while a waiting guest is selected and answers the mouse. |
+| `node pace-check.mjs` | The game's clock: the limit counted in frames at every screen rate (60 to 240 Hz, with jitter), the rate measured from the frames, exactly k ticks a frame on a locked screen, steps even (under 2%) at every other rate, a dropped frame, a stall, a pause and a hidden page forgiven, the in-between values exact and restored (also when the draw throws), and every pool played with them on keeping the same hash at every tick |
+| `node spawn-check.mjs` | Nothing made when something arrives: the stocks of bodies made ahead and what a spare may not be in (the lists of what can be clicked, over ten shifts), the warm-up leaving everything as it was, late models never seen, the props asked for before the shift, a body whose model fails given a plain one, the walk planner's budget |
+| `node onsen-route-check.mjs` | The walk round the hot springs: the quick planner gives the old one's path, number for number (3,000 pairs; `--long` 30,000) |
+| `node ordinary-frame-check.mjs` | A frame when nothing happens: the clips' tracks that say nothing taken out with every bone where it was, guests off screen stepped less, the coach's face the same to the bit, the crowds sent in thirds, the screens redrawn twelve times a second |
+| `node hud-perf-check.mjs` | The page in a frame: no size asked of the page in a shift's frame, animations started again without a layout, one tag parsed for all |
+| `node launch-check.mjs` | The loader: off only when the menu is really drawn (30 s at most), the launch told in the log, what can wait loading behind the menu |
+| `node esc-check.mjs` | Esc in a shift opens the pause menu and the same key press never closes it |
 | `node perf-check.mjs` | Performance, kept from coming back: a venue's every texture, shader picture and skeleton freed with it; venues loaded when played; no layout read per frame; the crowd drawing one pose; and the second pass: the cues' pulse set where something pulses, a picture on the card sharpened there (the cast's before the first frame), flat see-through things in one pass, a shadow material each for the characters and the crowd, the tags, alert, prompt and HUD reading nothing from the page and writing only changes, the log's housekeeping between frames, the hitch line, nothing made new by the deck's contacts and the loose props. |
 | `node loose-check.mjs` | Loose props: a kit in every venue on free deck by the walls, apart, clear of the stations, the same places each time; a ball kicked away, a pot rocking at a walk and falling over at a run, a jump clearing a board, a guest strolling past toppling nothing, a new shift putting everything back, the cruise's chairs and balls sliding with the roll, the simulation untouched |
 | `node swimmer-model-check.mjs` | The swimmer models (stand-in skeletons): the choice and its switch, who gets which look, the clip rules (walk and run by foot speed with hysteresis, swim, scratch, panic) and each model's own ground speeds, the poses laid over the clips (arm and leg directions, easing), the swap in the scene and back, the Panic clip and its fallbacks, the VIP crown (and no sash) and daredevil star and cape riding on the head and chest bones, the type disc, queasy tint and a model that breaks being dropped; the cannonball men: the Cannonball clip followed through the incident, the swim in the water, and the crowd's panic (swimmers held upright in the water, the queue hopping) with the models and with the classic swimmers |

@@ -202,7 +202,7 @@ for (const [id, shots] of Object.entries(VENUE_SHOTS))
     html = readFileSync("dist/index.html", "utf8"),
     title = readFileSync("dist/title.mjs", "utf8"),
     scene = readFileSync("dist/scene.mjs", "utf8");
-  assert.match(app, /accumulator = lookFreeze \|\| world\.cinematic \? 0 :/);
+  assert.match(app, /if \(lookFreeze \|\| world\.cinematic\) pacer\.hold\(t\);/);
   assert.match(
     app,
     /settings\.cinematics !== false &&\s*\(!week \|\| weekUi\?\.cinematicDue\?\.\(week\.pool\) !== false\) &&\s*!coop &&\s*world\.viewMode !== "coach" &&\s*!replayRun &&\s*!dev &&\s*!tuning\.has\("nocine"\)/,

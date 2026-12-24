@@ -16,6 +16,7 @@
 // one-shot Cannonball, which the world sync plays frame by frame as the incident goes (figure-pose.mjs). Only the one the level
 // has is loaded, when the level starts.
 import { THREE } from "./kit.mjs";
+import { pruneRestTracks } from "./clip-prune.mjs";
 import { TYPES, swimmerLook } from "../sim.mjs";
 
 export const SWIMMER_KEY = "pool-panic.swimmers.v1";
@@ -290,11 +291,14 @@ const va = new THREE.Vector3();
 
 // The orientation of `node` in the frame of `top`, from the local rotations on the way down (the bones are posed by the
 // mixer, so this is where they are now).
+const CHAIN = []; // (the bones on the way down, one list for every call: it was a new one for each limb of each guest each frame)
 function relative(node, top, out) {
   out.identity();
-  const chain = [];
+  const chain = CHAIN;
+  chain.length = 0;
   for (let n = node; n && n !== top; n = n.parent) chain.push(n);
   for (let i = chain.length - 1; i >= 0; i--) out.multiply(chain[i].quaternion);
+  chain.length = 0;
   return out;
 }
 
@@ -333,8 +337,24 @@ function measure(scene) {
   };
 }
 
+// A guest's skinned mesh is drawn only when it is on screen (24 December 2026: all were drawn, and their skeletons stepped and sent to the
+// card, wherever they stood). Three's own sphere is of the bind pose; a sphere of its own, the pose's grown by half, holds every vertex of
+// every clip of the five swimmers (the largest reach of any clip is 1.12 of the rest sphere's radius, measured by sweeping every clip of the five
+// swimmers, every third vertex, 25 times a clip: review/bounds.mjs of 24 December 2026, not in the tree), and the clones take it (SkinnedMesh.copy). The cannonball men's figures dive under the floor in
+// their clip (1.9) and stay as they were. `measure` has put the scene's matrices right.
+export const BOUNDS_GROWTH = 1.5;
+export function bounded(scene) {
+  scene.updateMatrixWorld(true);
+  scene.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    o.computeBoundingSphere();
+    o.boundingSphere.radius *= BOUNDS_GROWTH;
+    o.frustumCulled = true;
+  });
+}
 // For checks: stand-ins {id: {scene, clips, clone}} (a scene with the bones named as the real ones).
 export function useSwimmerTemplates(list) {
+  stockedAt = -1;
   templates.clear();
   for (const look of SWIMMERS) {
     const t = list?.[look.id];
@@ -342,6 +362,7 @@ export function useSwimmerTemplates(list) {
   }
 }
 export function useFigureTemplates(list) {
+  stockedAt = -1;
   figures.clear();
   for (const look of FIGURES) {
     const t = list?.[look.id];
@@ -355,6 +376,7 @@ async function fetchTemplate(look, base, required) {
     import("../assets/SkeletonUtils.js"),
   ]);
   const gltf = await new GLTFLoader().loadAsync(base + look.file);
+  pruneRestTracks(gltf.scene, gltf.animations); // (the tracks that write what the bones already have: a mixer's work for nothing)
   const clips = {};
   for (const clip of gltf.animations) clips[clip.name] = clip;
   const missing = required.map((key) => CLIPS[key]).filter((name) => !clips[name]);
@@ -364,7 +386,9 @@ async function fetchTemplate(look, base, required) {
     o.castShadow = true;
     o.frustumCulled = false; // a skinned mesh's bounds are those of its bind pose
   });
-  return { scene: gltf.scene, clips, clone, look, ...measure(gltf.scene) };
+  const made = { scene: gltf.scene, clips, clone, look, ...measure(gltf.scene) };
+  if (SWIMMERS.includes(look)) bounded(gltf.scene);
+  return made;
 }
 // Fetch and parse the five models once. A model that does not load is left out (and with none, the classic swimmers play).
 export async function loadSwimmerModels(base = new URL("../assets/", import.meta.url).href) {
@@ -425,6 +449,7 @@ export const wantsModel = (p) => !!p.figure || (!!TYPES[p.type] && !p.carl && !p
 
 // ---- the clips -----------------------------------------------------------------------------------------------------
 
+let RIGS = 0; // (the rigs made so far)
 const RATED = new Set(["run", "walk", "swim", "carryRun", "carryWalk"]); // the clips played at a rate that follows the speed
 
 // Chooses the clip from what the swimmer is doing, and lays the classic poses over the clips where the game asks for one.
@@ -447,6 +472,13 @@ export class SwimmerRig {
     this.idleFor = Math.random() * 5; // so a queue does not scan and scratch in step
     this.scratchAfter = SwimmerRig.scratchDelay();
     this.weights = { arms: 0, legs: 0 };
+    // How often the scene wants the mixer run (24 December 2026): 0 every frame, 1 every second frame (a guest standing in a queue, whose
+    // pose is a few degrees of breathing), 2 not at all (far outside the picture and its shadows). The time not run is owed to the next
+    // run, which plays it. Never the coach's (his rig is the CoachRig), never one that is selected, posed or read.
+    this.thin = 0;
+    this.owed = 0;
+    this.lived = 0; // (frames stepped: a rig is never thinned in its first few, so no guest is ever drawn in the model's bind pose)
+    this.flip = (RIGS++ & 1) === 1; // (so the guests who skip a frame are not all the same frames; no random number for it)
     this.to("idle", 0);
     const idle = actions.idle.getClip?.();
     if (idle) actions.idle.time = Math.random() * idle.duration;
@@ -584,6 +616,16 @@ export class SwimmerRig {
     // The rate follows smoothly; the idles play as they are.
     this.rate += (rate - this.rate) * Math.min(1, dt * 12);
     if (RATED.has(this.current)) this.actions[this.current].setEffectiveTimeScale(this.rate);
+    if (this.lived < 5) this.lived++;
+    if (this.thin && this.lived > 4) {
+      this.owed = Math.min(1, this.owed + dt);
+      if (this.thin > 1 || (this.flip = !this.flip)) return; // (the bones keep what they had: the pose layer waits for the mixer's frame too)
+      dt = this.owed;
+      this.owed = 0;
+    } else if (this.owed) {
+      dt += this.owed;
+      this.owed = 0;
+    }
     this.mixer.update(dt);
     if (this.body && puppet && classic) this.pose(dt, puppet, classic);
   }
@@ -591,7 +633,8 @@ export class SwimmerRig {
   // pose does not snap on.
   pose(dt, puppet, classic) {
     const { top, bones, template } = this.body;
-    for (const key of ["arms", "legs"]) {
+    for (let k = 0; k < 2; k++) {
+      const key = k === 0 ? "arms" : "legs";
       const w = (this.weights[key] += ((puppet[key] ? 1 : 0) - this.weights[key]) * Math.min(1, dt * 14));
       if (w < 0.01) continue;
       for (let i = 0; i < 2; i++) {
@@ -600,8 +643,14 @@ export class SwimmerRig {
         const parent = relative(first.parent, top, qa).invert();
         qb.setFromEuler(classic[key][i].rotation).multiply(template.hang[key][i]);
         first.quaternion.slerp(parent.multiply(qb), w);
-        for (const bone of key === "arms" ? [limb.fore, limb.hand] : [limb.leg, limb.foot, limb.toe])
-          bone.quaternion.slerp(template.rest[bone.name], w);
+        if (key === "arms") {
+          limb.fore.quaternion.slerp(template.rest[limb.fore.name], w);
+          limb.hand.quaternion.slerp(template.rest[limb.hand.name], w);
+        } else {
+          limb.leg.quaternion.slerp(template.rest[limb.leg.name], w);
+          limb.foot.quaternion.slerp(template.rest[limb.foot.name], w);
+          limb.toe.quaternion.slerp(template.rest[limb.toe.name], w);
+        }
       }
     }
   }
@@ -700,6 +749,99 @@ function dressChild(model, p) {
   });
 }
 
+// The mixer's actions for a model: one for each clip the swimmer plays. Making them binds every track of the clip to its bone
+// (a few milliseconds a guest, more the first time), which is why they are made ahead of the guest (`stockRigs`).
+function makeActions(mixer, t, look) {
+  const actions = {};
+  const used = new Set();
+  for (const [key, own] of Object.entries(CLIPS)) {
+    const name = look.alias?.[key] || own; // (a senior's walk is the stooped one)
+    if (!t.clips[name]) continue;
+    // (Two keys on one clip, a senior's idle and head scratch both the stooped stand, need two actions: a copy of the clip.)
+    const action = mixer.clipAction(used.has(name) ? t.clips[name].clone() : t.clips[name]);
+    used.add(name);
+    if (
+      key === "scratch" ||
+      key === "cannonball" ||
+      key === "dump" ||
+      key === "standUp" ||
+      key === "tubeBoard"
+    ) {
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+    }
+    actions[key] = action;
+  }
+  return actions;
+}
+// Rigs made ahead (24 December 2026, the creator: "the lag when we spawn some of the incidents"): a model's clone, its mixer and
+// its actions, as a guest gets them, made one a frame while nothing else is going on and kept on the model's template until a
+// guest (a swimmer, Carl, the fish kid, a VIP, Marco) takes it. A spare is as new as one made on the spot: nothing has touched
+// it, and a guest who leaves gives its skeleton back as before (never back to the stock). `want` rigs of each of the five
+// swimmers, one of each other model that is loaded (a figure is asked for by the level that needs it). One is made per call, so
+// a frame pays for at most one (1 to 4 ms); false when everything is stocked.
+const STOCK = 3;
+// (24 December 2026: asked for every frame, it looked through both lists of models even when all were stocked, making a list of lists and
+// a record for each of the thirteen models: 35 µs and 1 KB a frame for nothing. Once everything is found stocked it says so at once, until a guest
+// takes a rig (`taken`) or a model comes or goes.)
+let taken = 0,
+  stockedAt = -1;
+export function stockRigs(want = STOCK) {
+  const sig = taken * 4096 + templates.size * 64 + figures.size;
+  if (want === STOCK && sig === stockedAt) return false;
+  for (const group of [templates, figures])
+    for (const [id, t] of group) {
+      const target = group === templates ? want : id === "kid" ? 6 : 1; // (the Kids Pool's children all wear the kid's model)
+      if ((t.spares ||= []).length >= target) continue;
+      const mixerModel = t.clone(t.scene);
+      const mixer = new THREE.AnimationMixer(mixerModel);
+      t.spares.push({ model: mixerModel, mixer, actions: makeActions(mixer, t, t.look || { id }) });
+      return true;
+    }
+  if (want === STOCK) stockedAt = sig;
+  return false;
+}
+// Whether `attachSwimmerModel(group, p)` will dress this guest in a model (so the classic body need not be built: actors.mjs `bare`).
+export const modelWanted = (p, choice = activeSwimmerChoice()) =>
+  choice === "models" && wantsModel(p) && !!lookFor(p);
+// One guest of each model that is loaded, as the shift's warm-up shows them (scene.mjs warmShaders, incident-view.mjs warmCast):
+// the five swimmers, and every figure (Carl, the leopard man, the fish kid, Marco, a senior...). A model's pictures go to the
+// graphics card, and its shader is compiled, the first time one is drawn, and a venue taken down frees them (`disposeScene`), so
+// without this the first guest of each of the five to arrive mid-shift would send its pictures then: one hitch for each.
+export function warmGuests() {
+  const list = [];
+  const have = SWIMMERS.filter((look) => templates.has(look.id));
+  have.forEach((look, i) => list.push({ id: -1, type: "beginner", skin: i, warmId: look.id }));
+  for (const look of FIGURES)
+    if (figures.has(look.id)) list.push({ id: -1, type: "beginner", figure: look.id, warmId: look.id });
+  return list;
+}
+// A body in each side its materials can be drawn with, for the shift's warm-up (24 December 2026): a program is made for each side
+// (front, back, both: the lit one and the shadow's depth one), and a model whose material is two-sided (hair, a cloak) first drawn
+// mid-shift made the shadow's skinned depth program there. A copy of the first loaded model, its materials copied, one for each.
+export function warmSides() {
+  const t = templates.values().next().value || figures.values().next().value;
+  if (!t) return null;
+  const group = new THREE.Group();
+  for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) {
+    const copy = t.clone(t.scene);
+    copy.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+      for (const m of [].concat(o.material)) m.side = side;
+      o.castShadow = true;
+    });
+    group.add(copy);
+  }
+  return group;
+}
+// How many rigs stand ready (for a check).
+export const rigsReady = () => {
+  let n = 0;
+  for (const group of [templates, figures]) for (const t of group.values()) n += t.spares?.length || 0;
+  return n;
+};
+
 // Swaps the look of a character() group built as a swimmer: the classic parts stay (hidden, still posed by the rest of
 // the game), the model goes in beside them, and the little things that sit on a body (the sore eyes, the bandage, a VIP's
 // crown and sash, a daredevil's star and cape) are moved onto it. Returns the rig, or null when the classic swimmer is
@@ -710,7 +852,10 @@ export function attachSwimmerModel(group, p, choice = activeSwimmerChoice()) {
   if (!look) return null;
   const t = templateFor(look.id);
   const u = group.userData;
-  const model = t.clone(t.scene);
+  // (the model, its mixer and every clip's action are made ahead, a frame at a time: `stockRigs`; one is made now only when none is ready)
+  const spare = t.spares?.pop() || null;
+  if (spare) taken++;
+  const model = spare?.model || t.clone(t.scene);
   const trimmings = new Set([u.carry, u.f, u.crown, u.sash, u.star, u.cape, u.kidBucket]);
   u.classic = u.root.children.filter((child) => !trimmings.has(child));
   for (const part of u.classic) part.visible = false;
@@ -789,27 +934,8 @@ export function attachSwimmerModel(group, p, choice = activeSwimmerChoice()) {
     foot: names[side.foot],
     toe: names[side.toe],
   }));
-  const mixer = new THREE.AnimationMixer(model);
-  const actions = {};
-  const used = new Set();
-  for (const [key, own] of Object.entries(CLIPS)) {
-    const name = look.alias?.[key] || own; // (a senior's walk is the stooped one)
-    if (!t.clips[name]) continue;
-    // (Two keys on one clip, a senior's idle and head scratch both the stooped stand, need two actions: a copy of the clip.)
-    const action = mixer.clipAction(used.has(name) ? t.clips[name].clone() : t.clips[name]);
-    used.add(name);
-    if (
-      key === "scratch" ||
-      key === "cannonball" ||
-      key === "dump" ||
-      key === "standUp" ||
-      key === "tubeBoard"
-    ) {
-      action.setLoop(THREE.LoopOnce, 1);
-      action.clampWhenFinished = true;
-    }
-    actions[key] = action;
-  }
+  const mixer = spare?.mixer || new THREE.AnimationMixer(model);
+  const actions = spare?.actions || makeActions(mixer, t, look);
   u.rig = new SwimmerRig(mixer, actions, look, { top: model, bones, template: t });
   if (look.bucket && u.kidBucket) attachBucket(u, model, look);
   u.lastAt = null;

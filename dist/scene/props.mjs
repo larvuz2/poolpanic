@@ -451,7 +451,7 @@ export function fishNetObject(w) {
   hoop.rotation.y = Math.PI / 2;
   hoop.position.set(0, 0, 2.3);
   const bag = new THREE.Mesh(
-    new THREE.ConeGeometry(0.4, 0.75, 10, 3, true),
+    w.geo("net-bag", () => new THREE.ConeGeometry(0.4, 0.75, 10, 3, true)), // (one shape for every net, 24 December 2026)
     new THREE.MeshBasicMaterial({ color: 0xc9eadb, wireframe: true, transparent: true, opacity: 0.75 }),
   );
   bag.rotation.x = Math.PI;
@@ -489,14 +489,16 @@ export function fishObject(w, scale = 1) {
   tail.name = "fish-tail";
   tail.position.set(0, 0, -0.44);
   body.add(tail);
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  shape.lineTo(-0.34, -0.42);
-  shape.lineTo(0.02, -0.26);
-  shape.lineTo(0.34, -0.42);
-  shape.closePath();
   const fin = new THREE.Mesh(
-    new THREE.ShapeGeometry(shape),
+    w.geo("fish-fin", () => {
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+      shape.lineTo(-0.34, -0.42);
+      shape.lineTo(0.02, -0.26);
+      shape.lineTo(0.34, -0.42);
+      shape.closePath();
+      return new THREE.ShapeGeometry(shape);
+    }),
     new THREE.MeshStandardMaterial({ color: 0xf49a52, side: THREE.DoubleSide, roughness: 0.4 }),
   );
   fin.rotation.x = Math.PI / 2;
@@ -577,7 +579,7 @@ export function flashlightObject(w) {
   w.cyl(0.07, 0.07, 0.42, 0xf4c849, 0, 0, 0, g, 10).rotation.x = Math.PI / 2;
   w.cyl(0.12, 0.08, 0.14, 0x2c4f59, 0, 0, 0.27, g, 12).rotation.x = Math.PI / 2;
   const lens = new THREE.Mesh(
-    new THREE.CircleGeometry(0.1, 16),
+    w.geo("flashlight-lens", () => new THREE.CircleGeometry(0.1, 16)),
     new THREE.MeshBasicMaterial({ color: 0xfff6c8 }),
   );
   lens.position.z = 0.345;

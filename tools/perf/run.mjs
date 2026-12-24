@@ -56,6 +56,7 @@ const val = (n, d) => (A.indexOf("--" + n) >= 0 ? A[A.indexOf("--" + n) + 1] : d
 
 export async function runCase(opt) {
   const { chromium } = loadPlaywright();
+  if (opt.real) opt.light = true; // (a real card is measured with no GL hooks: the probe's own work is not in the numbers)
   const [W, H] = (opt.size || "640x360").split("x").map(Number);
   const hz = Number(opt.hz || 60),
     dtMs = 1000 / hz;
@@ -67,8 +68,11 @@ export async function runCase(opt) {
   let run = null;
   const server = await serve(opt.page ? dirname(resolve(opt.page)) : join(ROOT, "dist"), port);
   const b = await chromium.launch({
-    headless: true,
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--hide-scrollbars", "--enable-precise-memory-info", "--js-flags=--expose-gc"],
+    // (--real: the machine's own graphics card, a window on its desktop, sound off; anything else: software drawing, no window)
+    headless: !opt.real || !!opt.soft, // (--soft: the real-time path on software drawing, to test it where there is no card)
+    args: opt.real && !opt.soft
+      ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--enable-precise-memory-info", "--disable-renderer-backgrounding", "--disable-background-timer-throttling"]
+      : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--hide-scrollbars", "--enable-precise-memory-info", "--js-flags=--expose-gc"],
   });
   // the shift is recorded INSIDE this browser (record-core.mjs): the same engine's floating point as the playback (Node's differs in the last digit)
   if (isGame) {
@@ -78,9 +82,11 @@ export async function runCase(opt) {
     const json = await rp.evaluate(
       async (o) => {
         const m = await import("/__root/tools/perf/record-core.mjs");
-        const force = o.force ? { kind: o.force.split("@")[0], at: Number(o.force.split("@")[1] ?? 3) } : null;
-        const hand = force && m.EDITS[force.kind];
-        const r = m.playShift({ pool: o.pool, levelId: o.level, seed: o.seed, idle: o.idle, force: hand ? null : force, edits: hand ? [[force.at, m.EDITS[force.kind]]] : [], stop: o.stop, dump: o.dump });
+        // "kind@s,kind@s": the incidents in order; a hand-made moment (EDITS: a monkey) is an edit at its time, the rest are forced the dev menu's way
+        const list = (o.force ? o.force.split(",") : []).map((x) => ({ kind: x.split("@")[0], at: Number(x.split("@")[1] ?? 3) }));
+        const edits = list.filter((f) => m.EDITS[f.kind]).map((f) => [f.at, m.EDITS[f.kind]]);
+        const force = list.filter((f) => !m.EDITS[f.kind]);
+        const r = m.playShift({ pool: o.pool, levelId: o.level, seed: o.seed, idle: o.idle, force: force.length ? force : null, edits, stop: o.stop, dump: o.dump });
         r.record.meta.force = o.force;
         return JSON.stringify(r.record);
       },
@@ -116,6 +122,20 @@ export async function runCase(opt) {
     await p.addInitScript(() => (window.__perf.hold = true));
     const url = isGame ? `http://127.0.0.1:${port}/?debug&dev=1&nocine${opt.query || ""}` : `http://127.0.0.1:${port}/${opt.page ? opt.page.split("/").pop() : ""}`;
     await p.goto(url);
+    if (opt.real && !opt.soft) {
+      // the card must be a real one: a software renderer voids the job (nothing is measured)
+      const gpu = await p.evaluate(() => {
+        const g = document.createElement("canvas").getContext("webgl2");
+        const e = g && g.getExtension("WEBGL_debug_renderer_info");
+        return g ? { renderer: e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?", vendor: e ? g.getParameter(e.UNMASKED_VENDOR_WEBGL) : "?" } : { renderer: "no webgl2" };
+      });
+      result.gpu = gpu;
+      log("graphics:", JSON.stringify(gpu));
+      if (/swiftshader|software|llvmpipe|softpipe|no webgl2|basic render/i.test(gpu.renderer + " " + gpu.vendor)) {
+        writeFileSync(out + ".void.json", JSON.stringify({ void: true, gpu }));
+        throw new Error("VOID: the browser draws in software (" + gpu.renderer + ")");
+      }
+    }
     if (isGame) {
       // (the page boots on its own clock: frames are held, the loader is not)
       await p.evaluate(() => (window.__perf.hold = false));
@@ -153,6 +173,14 @@ export async function runCase(opt) {
           const rig = (window.__rig = { ticks: 0, next: 0, drift: null, checks: new Map(run.checks), edits: (run.edits || []).slice(), snaps: {}, dump: dump || null });
           const orig = { setMovement: s.setMovement.bind(s), tick: s.tick.bind(s) };
           rig.doTick = () => {
+            rig.feeding = true;
+            try {
+              rig.tickInner();
+            } finally {
+              rig.feeding = false;
+            }
+          };
+          rig.tickInner = () => {
             if (run.hacks?.noCramps) for (const p of s.people) p.crampAt = Infinity;
             while (rig.next < run.inputs.length && run.inputs[rig.next][0] <= rig.ticks) {
               const [, name, ...args] = run.inputs[rig.next++];
@@ -163,7 +191,7 @@ export async function runCase(opt) {
             }
             while (rig.edits.length && rig.edits[0][0] <= rig.ticks) new Function("s", rig.edits.shift()[1])(s);
             orig.tick(1 / 60);
-            if (rig.dump && rig.ticks >= rig.dump[0] && rig.ticks <= rig.dump[1]) rig.snaps[rig.ticks] = JSON.stringify({ co: s.coach, sc: s.score, c: [s.coach.x, s.coach.z], p: s.people.map((q) => [q.id, q.x, q.z, q.status]), v: (s.visitors || []).map((q) => [q.id, q.x, q.z]) });
+            if (rig.dump && rig.ticks >= rig.dump[0] && rig.ticks <= rig.dump[1]) rig.snaps[rig.ticks] = JSON.stringify({ co: s.coach, sc: s.score, tm: s.time, at: s.arrivalTime, np: s.people.length, nv: (s.visitors || []).length, c: [s.coach.x, s.coach.z], p: s.people.map((q) => [q.id, q.x, q.z, q.status]), v: (s.visitors || []).map((q) => [q.id, q.x, q.z]) });
             rig.ticks++;
             X.ticks = (X.ticks | 0) + 1;
             const want = rig.checks.get(rig.ticks);
@@ -171,7 +199,8 @@ export async function runCase(opt) {
           };
           // (the page's own frame sets the keyboard's vector, (0, 0), before every tick, which would cancel a movement the record holds for
           // several ticks without logging it again: the page's setMovement does nothing, the record's goes through `orig`)
-          s.setMovement = () => {};
+          // (the simulation's own calls inside a tick, `clearInput` among them, still reach it: only the page's, outside doTick, are dropped)
+          s.setMovement = (...a) => (rig.feeding ? orig.setMovement(...a) : undefined);
           s.tick = () => rig.doTick();
           X.world = P.world;
           X.tickAbs = () => rig.ticks;
@@ -241,6 +270,20 @@ export async function runCase(opt) {
     }
     const maxFrames = Number(opt.maxFrames || 40000);
     let lastPrint = Date.now();
+    if (opt.real) {
+      // real time: the page's own frames at the screen's own rate, nothing stepped, nothing stubbed; wait for the shift's end (or `to`)
+      await p.evaluate(() => {
+        window.__perf.phase = "play";
+        window.__perf.release();
+      });
+      const t0 = Date.now();
+      for (;;) {
+        await p.waitForTimeout(500);
+        const st = await p.evaluate(() => ({ tick: window.__rig.ticks, mode: window.__pool.mode, status: window.__pool.sim.status }));
+        if (st.tick >= to * 60 || st.status === "ended" || st.mode === "results" || Date.now() - t0 > (to + 120) * 1000 * 1.5) break;
+      }
+      frames = await p.evaluate(() => window.__perf.frames.length);
+    } else
     for (;;) {
       clock += dtMs;
       const t0 = Date.now();
@@ -254,7 +297,7 @@ export async function runCase(opt) {
           const last = X.frames[X.frames.length - 1];
           return { drew: last.drew, tick: window.__rig ? window.__rig.ticks : 0, mode: window.__pool?.mode, status: window.__pool?.sim?.status };
         },
-        [clock, drawnFrames >= 2, from, to, !isGame],
+        [clock, drawnFrames >= 6, from, to, !isGame],
       );
       frames++;
       if (st.drew > 0) drawnFrames++;
@@ -271,8 +314,10 @@ export async function runCase(opt) {
       if (frames >= maxFrames) break;
     }
     // a frame after the last, for the last one's counters
-    await p.evaluate((t) => window.__perf.step(t), clock + dtMs);
-    cdpRows.push(await metricsOf());
+    if (!opt.real) {
+      await p.evaluate((t) => window.__perf.step(t), clock + dtMs);
+      cdpRows.push(await metricsOf());
+    }
     const dump = await p.evaluate(() => window.__perf.close());
     let profile = null;
     if (profiling) {
@@ -283,16 +328,23 @@ export async function runCase(opt) {
       const hp = (await cdp.send("HeapProfiler.stopSampling")).profile;
       const owners = new Map();
       let total = 0;
-      const walk = (n, game) => {
+      // (every allocation by the function that made it: three's own functions named too, with the game function that called them; 24 December 2026)
+      const walk = (n, game, lib) => {
         const cf = n.callFrame;
-        const isG = cf.url && /^https?:\/\/127\.0\.0\.1/.test(cf.url) && !/\/assets\/(three|GLTF|Skeleton|BufferGeo|Rounded)|probe\.js/.test(cf.url);
-        const g = isG ? `${cf.functionName || "(anonymous)"} ${cf.url.replace(/^https?:\/\/[^/]+\//, "")}:${cf.lineNumber + 1}` : game;
+        const url = cf.url || "";
+        const isG = /^https?:\/\/127\.0\.0\.1/.test(url) && !/\/assets\/(three|GLTF|Skeleton|BufferGeo|Rounded)|probe\.js/.test(url);
+        const isLib = /\/assets\/(three|SkeletonUtils)/.test(url);
+        const g = isG ? `${cf.functionName || "(anonymous)"} ${url.replace(/^https?:\/\/[^/]+\//, "")}:${cf.lineNumber + 1}` : game;
+        const l = isLib ? `${cf.functionName || "(anonymous)"}:${cf.lineNumber + 1}` : isG ? null : lib;
         total += n.selfSize;
-        if (n.selfSize) owners.set(g || "(browser)", (owners.get(g || "(browser)") || 0) + n.selfSize);
-        for (const c of n.children) walk(c, g);
+        if (n.selfSize) {
+          const k = (l ? "[three " + l + "] ← " : "") + (g || "(browser)");
+          owners.set(k, (owners.get(k) || 0) + n.selfSize);
+        }
+        for (const c of n.children) walk(c, g, l);
       };
-      walk(hp.head, null);
-      result.heapAlloc = { totalMB: total / 1048576, top: [...owners.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([fn, b]) => ({ fn, kb: Math.round(b / 1024) })) };
+      walk(hp.head, null, null);
+      result.heapAlloc = { totalMB: total / 1048576, top: [...owners.entries()].sort((a, b) => b[1] - a[1]).slice(0, 70).map(([fn, b]) => ({ fn, kb: Math.round(b / 1024) })) };
     }
     const drift = isGame ? await p.evaluate(() => window.__rig.drift) : null;
     if (opt.dump) result.refSnaps = run.snaps;
@@ -303,6 +355,7 @@ export async function runCase(opt) {
       const ext = g && g.getExtension("WEBGL_debug_renderer_info");
       return { renderer: ext ? g.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "?", info: window.__pool ? { calls: window.__pool.world.renderer.info.render.calls, tris: window.__pool.world.renderer.info.render.triangles, programs: window.__pool.world.renderer.info.programs?.length, textures: window.__pool.world.renderer.info.memory.textures, geometries: window.__pool.world.renderer.info.memory.geometries } : null };
     });
+    if (opt.real) result.hitch = await p.evaluate(() => { try { return String(window.__pool.crashlog.report()).split("\n").filter((l) => /hitch|pace|frame rate|limit/i.test(l)).slice(0, 80); } catch (e) { return ["(no log: " + e.message + ")"]; } });
     Object.assign(result, { dump, cdp: cdpRows, drift, gl, errors: errs.slice(0, 10), frames, wallS: (Date.now() - startWall) / 1000, profileFile: profile ? out.split("/").pop() + ".cpuprofile" : null, window: { from, to, settle } });
     if (opt.keepopen) await new Promise(() => {});
   } finally {
@@ -316,11 +369,17 @@ export async function runCase(opt) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const names = ["pool", "level", "seed", "force", "from", "to", "settle", "hz", "size", "profile", "port", "page", "query", "out", "stop", "quality", "frames", "loadwait", "maxFrames", "dump"];
   const opt = Object.fromEntries(names.filter((n) => val(n) !== undefined).map((n) => [n, val(n)]));
-  for (const n of ["idle", "ff", "heap", "light", "first", "pace", "keepopen", "quiet"]) if (flag(n)) opt[n] = true;
+  for (const n of ["idle", "ff", "heap", "real", "soft", "light", "first", "pace", "keepopen", "quiet"]) if (flag(n)) opt[n] = true;
   // (a first differing tick and field, from --dump A-B)
   opt.out ||= join(HERE, "out", `${opt.pool || "club"}-${(opt.force || "none").replace("@", "-")}`);
   const r = await runCase(opt);
-  const { summarize, printSummary } = await import("./analyze.mjs");
+  const { summarize, printSummary, summarizeReal, printReal } = await import("./analyze.mjs");
+  if (opt.real) {
+    const S = summarizeReal(r, opt.out);
+    writeFileSync(opt.out + ".summary.json", JSON.stringify(S));
+    printReal(S);
+    process.exit(r.drift ? 3 : 0);
+  }
   if (r.snaps && r.refSnaps) {
     const ks = Object.keys(r.snaps).map(Number).sort((a, b) => a - b);
     for (const k of ks)
@@ -328,6 +387,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
         const a = JSON.parse(r.refSnaps[k]),
           b = JSON.parse(r.snaps[k]);
         const f = [];
+        for (const x of ["sc", "tm", "at", "np", "nv"]) if (a[x] !== b[x]) f.push(`${x}: ${a[x]} vs ${b[x]}`);
         for (const key of Object.keys(a.co)) if (JSON.stringify(a.co[key]) !== JSON.stringify(b.co[key])) f.push(`coach.${key}: ${JSON.stringify(a.co[key])} vs ${JSON.stringify(b.co[key])}`);
         a.p.forEach((q, i) => JSON.stringify(q) !== JSON.stringify(b.p[i]) && f.push(`person ${JSON.stringify(q)} vs ${JSON.stringify(b.p[i])}`));
         console.error(`FIRST DIFFERENCE at tick ${k} (record vs page):\n  ` + f.slice(0, 8).join("\n  "));

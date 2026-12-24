@@ -303,7 +303,7 @@ const standIn = () => {
   const app = readFileSync("dist/app.mjs", "utf8");
   assert.match(
     app,
-    /function loadFishKid\(s\) \{[^}]*"models"[^}]*\n\s*loadFigure\("kid"\);\n\s*loadFishModel\(\);/,
+    /function loadFishKid\(s\) \{[\s\S]*?"models"[\s\S]*?fetching\.push\(loadFigure\("kid"\)\);\n\s*fetching\.push\(loadFishModel\(\)\);/,
     "a shift that can have the fish incident fetches the fish with the kid, and ?swimmers=classic neither",
   );
 }

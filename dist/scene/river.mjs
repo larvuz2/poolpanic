@@ -1523,8 +1523,16 @@ export function parrots(ctx) {
     b.mac = macawModel(b.kind);
     if (!b.mac) return;
     b.g.add(b.mac.model);
-    b.classic.visible = false;
-    w.warmPending = true; // (drawn once before it is seen: scene.mjs warmShaders)
+    // (before the shift's warm-up it is drawn there; after it, never a second warm-up in play: the bird is prepared by itself and the
+    // classic one flies till then, 24 December 2026)
+    if (w.warmPending) b.classic.visible = false;
+    else {
+      b.mac.model.visible = false;
+      w.prepare(b.mac.model).then(() => {
+        b.mac.model.visible = true;
+        b.classic.visible = false;
+      });
+    }
   };
   w.macaws = birds; // (for the checks)
   for (const b of birds) dress(b);

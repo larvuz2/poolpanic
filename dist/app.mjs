@@ -2,7 +2,7 @@ import { GAME_NAME, GAME_NAME_UPPER } from "./name.mjs";
 import { LOCKED, coopEnabled, supportLine } from "./channel.mjs"; // (first: a Steam build's address is scrubbed before any other module reads it)
 import { loadProp, CARRY_PROPS } from "./scene/prop-models.mjs";
 import { loadLeakModels, leakDoorTransit } from "./scene/leak-view.mjs";
-import { screenMovement } from "./spatial.mjs";
+import { screenMovement, VENUES } from "./spatial.mjs";
 import {
   normalizeRecords,
   starsFor,
@@ -78,6 +78,7 @@ import { cannonballMan } from "./incidents/carl.mjs";
 import { PoolAudio } from "./audio.mjs";
 import { CoachInput } from "./input.mjs";
 import { MomentDirector, edgeArrow } from "./moments.mjs";
+import { FrameLimit, Pacer, Smoother, STEP } from "./pace.mjs";
 import { installCrashLog, describeGpu } from "./crashlog-hooks.mjs";
 import { Tracer, describeEvent, isNoisy, crowdSummary } from "./trace.mjs";
 import { footprint, surfaceMB } from "./scene/footprint.mjs";
@@ -116,6 +117,7 @@ import { CoopGuest, Predictor } from "./net.mjs";
 import { coachInfo } from "./crew.mjs";
 import { snapshotFor } from "./sound-mix.mjs";
 import { loadDog } from "./scene/dog-model.mjs";
+import { loadKaren } from "./scene/karen-view.mjs";
 import { loadFinStation } from "./scene/fin-station.mjs";
 import { loadMacaws } from "./scene/macaws.mjs";
 import { pendingInvite } from "./steam-net.mjs";
@@ -132,6 +134,10 @@ import {
   QUALITY_CHOICES,
   qualityOf,
   readQuality,
+  FrameWatch,
+  lighterAdvice,
+  readAdvice,
+  writeAdvice,
 } from "./gfx.mjs";
 import { installWeek } from "./week-ui.mjs";
 import { passMark } from "./week.mjs";
@@ -159,6 +165,7 @@ import {
 } from "./story.mjs";
 const $ = (id) => document.getElementById(id),
   audio = new PoolAudio();
+audio.defer = true; // (a sound is built between two frames, not in the frame of what makes it)
 // The window's size, read once and again after it changes: asked in a frame, after the frame's own writes to the page, it can
 // make the browser lay the page out there and then (the tags, the alert and the coach's prompt all place themselves by it).
 const win = { w: 0, h: 0 };
@@ -296,7 +303,6 @@ let coverage = null,
 let highlights = null,
   clip = null; // {player, live (the ended shift), reopen, clock} while the highlight plays
 let input,
-  accumulator = 0,
   sim,
   world,
   menuStage = null, // the menu's 3D stage (scene/menu-stage.mjs): drawn instead of the venue while the menu is up
@@ -472,7 +478,7 @@ function targetLabel(d) {
   if (d.kind === "clutter") return "Dropped gear · E";
   return "";
 }
-// Incident moments: stings, hit-stops and the loud alert. The first sighting of each incident is remembered per
+// Incident moments: stings, stamps and the loud alert (no slow motion nor hit-stop since 24 December 2026). The first sighting of each incident is remembered per
 // device, so its one-line lesson only shows once.
 let seenIncidents = [];
 try {
@@ -487,6 +493,13 @@ const moments = new MomentDirector({
   },
 });
 const seconds = () => performance.now() / 1000;
+// A CSS animation played again: the class comes off now and goes back on at the next frame (24 December 2026). It used to read
+// `offsetWidth` between the two, which made the browser work out the style and layout of the whole page inside the frame an incident,
+// a save or a streak began in.
+function restartClass(el, name) {
+  el.classList.remove(name);
+  requestAnimationFrame(() => el.classList.add(name));
+}
 // A sticker's picture (assets/hud/stickers/, tools/hud/stickers.mjs); the incident's emoji stands in if the file is not there.
 function stickerImage(key, fallback = "❗") {
   const img = document.createElement("img");
@@ -499,7 +512,20 @@ function stickerImage(key, fallback = "❗") {
   return img;
 }
 // (fetched once the game is up, so the first incident's sticker is on screen with its sting)
-const warmStickers = () => STICKERS.forEach((key) => (new Image().src = stickerUrl(key)));
+// Every sticker is fetched AND decoded behind the menu, three at a time when the page is idle, and the decoded picture is kept: a
+// sticker made for an incident then shows at once, with no fetch, no decode and no empty frame (24 December 2026; before, the
+// pictures were only fetched, so each was decoded when its first sticker or sting was painted, and could be dropped from memory).
+const stickerPool = new Map();
+function warmStickers(from = 0) {
+  for (const key of STICKERS.slice(from, from + 3)) {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = stickerUrl(key);
+    stickerPool.set(key, img);
+    img.decode?.().catch(() => stickerPool.delete(key));
+  }
+  if (from + 3 < STICKERS.length) whenIdle(() => warmStickers(from + 3), 2000);
+}
 let stingAnimation = null,
   viewClock = 0,
   alertKey = "";
@@ -553,7 +579,7 @@ function hideMoments() {
   $("stamps").replaceChildren();
   alertKey = "";
 }
-// A save: hit-stop (in the director), confetti and a cheer, and a rubber stamp slammed onto the spot.
+// A save: confetti and a cheer, and a rubber stamp slammed onto the spot (a hit-stop too, in the director, when its switch is on).
 function showPayoff(pay) {
   if (!pay) return;
   const big = pay.tier > 1,
@@ -598,7 +624,8 @@ function showPayoff(pay) {
 }
 // The loud alert: the most urgent problem gets a marker over its next target, or an arrow at the edge of the safe
 // area when that target is off screen (or behind the Coach Cam).
-let markerHalf = 0;
+let markerHalf = 0,
+  markerWatch = null;
 function updateAlert() {
   const marker = $("alert-marker"),
     arrow = $("alert-arrow"),
@@ -625,7 +652,7 @@ function updateAlert() {
     alertKey = key;
     put(part(el, "b"), a.icon);
     put(part(el, "span:not(.alert-chip)"), label);
-    markerHalf = 0; // (its words changed: measured again below)
+    // (its words changed: the observer below hands over the new width after the browser's own layout; until then the last one stands)
   }
   if (edge) {
     // The label sits below the badge (above it on the bottom edge) and hugs the screen edge it is near.
@@ -646,8 +673,20 @@ function updateAlert() {
       over = tag && tag._w && tag._p?.seen.hidden === false ? tag : null,
       look = "alert-marker" + tone;
     if (marker.className !== look) marker.className = look;
-    // (its own width is measured when its words change, not every frame)
-    if (!markerHalf) markerHalf = marker.offsetWidth / 2 + 6;
+    // (its own width comes from a ResizeObserver, after the browser's layout, never asked for in a frame: 24 December 2026; the
+    // first frame guesses from the words' length)
+    markerWatch ||=
+      typeof ResizeObserver === "function"
+        ? new ResizeObserver((entries) => {
+            const w = entries[entries.length - 1].borderBoxSize?.[0]?.inlineSize;
+            if (w >= 1) markerHalf = w / 2 + 6;
+          })
+        : { none: true };
+    if (!markerWatch.watching && !markerWatch.none) {
+      markerWatch.watching = true;
+      markerWatch.observe(marker);
+    }
+    if (!markerHalf) markerHalf = 24 + label.length * 3.4;
     putStyle(
       marker,
       "left",
@@ -657,6 +696,7 @@ function updateAlert() {
   }
 }
 const bubbles = new Map();
+let tagSizes = null; // (the tags' ResizeObserver, `tagWatch`: declared here, where `clearBubbles` may already ask for it at launch)
 let stationLabels = [];
 const STATION_LABEL_NEAR = 6,
   HUD_TOP = 4;
@@ -730,9 +770,7 @@ function renderFund(bump = false) {
     );
   }
   if (bump && !reducedMotion.matches) {
-    pill.classList.remove("bump");
-    void pill.offsetWidth;
-    pill.classList.add("bump");
+    restartClass(pill, "bump");
   }
 }
 // Play the intro or the ending. The intro's last scene shows the fund as it stands.
@@ -1499,7 +1537,7 @@ function showPlaytest() {
     ptResume = sim.status;
     input.clear();
     sim.clearInput();
-    accumulator = 0;
+    resetPace();
     sim.status = "paused";
     audio.playing = false;
     mode = "playtest";
@@ -1811,7 +1849,7 @@ function snag() {
     resumeState = sim.status;
     input?.clear();
     sim.clearInput?.();
-    accumulator = 0;
+    resetPace();
     sim.status = "paused";
     mode = "paused";
     audio.playing = false;
@@ -1928,28 +1966,55 @@ function renderLaneControls(venue) {
 const forcedMan = ["carl", "leopard"].includes(params.get("cannonball")) ? params.get("cannonball") : null;
 // A shift with a Cannonball incident has its cannonball man (Carl or the leopard man, by the level) as a model: it is fetched
 // while the shift begins, long before the incident, and the classic Carl plays if it is not there in time.
+// (Each of these three returns what it fetches, for `world.holdWarmUp`: the shift's warm-up waits for its models, so none comes
+// after it and has to be drawn in the middle of play, 24 December 2026.)
 function loadCannonballMan(s) {
-  if (activeSwimmerChoice() !== "models" || !s.config.chaos?.some((e) => e.kinds.includes("carl"))) return;
-  loadFigure(cannonballMan(s.config, s.level).id);
+  if (activeSwimmerChoice() !== "models" || !s.config.chaos?.some((e) => e.kinds.includes("carl"))) return [];
+  return [loadFigure(cannonballMan(s.config, s.level).id)];
 }
 // The same for the fish kid and his bucket (about 1.5 MB): a shift that can have the fish incident fetches them as it begins.
 function loadFishKid(s) {
+  const fetching = [];
   // (The Kids Pool's children all wear his model: fetched as the shift begins there, whatever the incidents.)
-  if (activeSwimmerChoice() === "models" && s.venue.kids) loadFigure("kid");
+  if (activeSwimmerChoice() === "models" && s.venue.kids) fetching.push(loadFigure("kid"));
   // (And the Jumping Pool's two big divers, Carl and the leopard man, who come to dive there: dive.mjs.)
   if (activeSwimmerChoice() === "models" && s.venue.dive)
-    for (const id of ["carl", "leopard"]) loadFigure(id);
+    for (const id of ["carl", "leopard"]) fetching.push(loadFigure(id));
   // (And Senior Aqua Fit's four seniors, about 4.5 MB together, fetched as a shift there begins.)
-  if (activeSwimmerChoice() === "models" && s.venue.seniors) for (const id of SENIOR_LOOKS) loadFigure(id);
-  if (activeSwimmerChoice() !== "models" || !s.config.chaos?.some((e) => e.kinds.includes("fish"))) return;
-  loadFigure("kid");
-  loadFishModel(); // (and the fish he lets go: scene/fish-model.mjs)
+  if (activeSwimmerChoice() === "models" && s.venue.seniors)
+    for (const id of SENIOR_LOOKS) fetching.push(loadFigure(id));
+  if (activeSwimmerChoice() !== "models" || !s.config.chaos?.some((e) => e.kinds.includes("fish")))
+    return fetching;
+  fetching.push(loadFigure("kid"));
+  fetching.push(loadFishModel()); // (and the fish he lets go: scene/fish-model.mjs)
+  return fetching;
 }
 // And a star guest (the Aquatic Centre's Marco): his model is fetched as the shift begins; until it is there he is a swimmer like
 // any other (the classic figure, then the model once loaded).
 function loadStar(s) {
-  if (activeSwimmerChoice() !== "models" || !s.config.star) return;
-  loadFigure(s.config.star.id);
+  if (activeSwimmerChoice() !== "models" || !s.config.star) return [];
+  return [loadFigure(s.config.star.id)];
+}
+// Everything a shift can show is asked for when the shift is chosen, not when it has begun (24 December 2026, the creator: "this lag
+// should never happen in the app"): the cannonball man, the fish kid and the venue's own people, the star, the props, Karen, the dog,
+// the fin station and what the coach carries. START (or the day's pool, in free play) asks; the doors' LOADING waits for what they
+// fetched (10 s at most, `whenVenue` below), the shift's warm-up draws them, and the 2.5 s hold and `admitLate` stay as the net for a
+// disk that fails. `s` is a shift's `{config, level, venue}`: a simulation, or what will be one.
+function shiftLoads(s) {
+  return [
+    ...loadCannonballMan(s),
+    ...loadFishKid(s),
+    ...loadStar(s),
+    ...(s.venue.props || ["mop", "mop-bucket"]).map((name) => loadProp(name)),
+    ...(tuning.has("nomodels")
+      ? []
+      : [loadKaren(), loadDog(), loadFinStation(), ...CARRY_PROPS.map((name) => loadProp(name))]),
+  ];
+}
+// The shift that START is about to begin, before its simulation exists: what `shiftLoads` reads of it.
+function shiftToBe(week) {
+  const config = week?.config || SHIFTS[level - 1] || {};
+  return { config, level: week ? week.tier : level, venue: VENUES[config.venue || "club"] || VENUES.club };
 }
 // Begin the shift the map has selected: a level (with a booking from Splash Park on) or a chunk's drill.
 // The week (week.mjs, week-ui.mjs) is the main game: `week` is the shift it built (its blueprint tier, its config with the director's
@@ -2024,8 +2089,25 @@ function prefetchNextPool() {
 }
 function start(bookingId = null, week = null) {
   if (doorsOpening) return;
+  runBehindMenu(true); // (what was waiting behind the menu is wanted now: the dog, the props, the fin station)
   // (the shift's venue loads now, if it is not in yet: loadVenue)
-  const venue = loadVenue(week?.config?.venue || SHIFTS[level - 1]?.venue || "club");
+  let venue = loadVenue(week?.config?.venue || SHIFTS[level - 1]?.venue || "club");
+  // (and its models: the doors wait for them too, 10 s at most)
+  if (!tuning.has("nomodels") && !testing) {
+    const began = performance.now();
+    const models = Promise.race([
+      Promise.all(shiftLoads(shiftToBe(week)).map((p) => Promise.resolve(p).catch(() => null))),
+      new Promise((r) => setTimeout(r, 10000)),
+    ]);
+    const mine = { done: false };
+    mine.promise = Promise.all([venue?.promise, models]).then((v) => {
+      mine.done = true;
+      crashlog.crumb("venue", "the shift's models in after " + Math.round(performance.now() - began) + " ms");
+      return v[0];
+    });
+    venue = mine;
+  }
+  audio.warmBed(week?.config?.venue || SHIFTS[level - 1]?.venue || "club"); // (its ambience decoded before the shift, not in it)
   if (mode === "menu" && menuStage?.ready && !reducedMotion.matches && !testing) {
     document.querySelectorAll("dialog[open]").forEach((d) => d.close());
     document.activeElement?.blur();
@@ -2138,7 +2220,7 @@ function startNow(bookingId = null, week = null) {
   clearTimeout(toastTimer);
   $("toast").hidden = true;
   input?.clear();
-  accumulator = 0;
+  resetPace();
   document.activeElement?.blur();
   document.querySelectorAll("dialog[open]").forEach((d) => d.close());
   const drill = !week && selected.kind === "drill" ? DRILLS[selected.id] : null;
@@ -2178,10 +2260,8 @@ function startNow(bookingId = null, week = null) {
   // what is played, not what is asked)
   if (coop) coop.session.attach(sim);
   if (playtest) beginPlaytestShift(drill);
-  loadCannonballMan(sim);
-  loadFishKid(sim);
-  loadStar(sim);
-  for (const name of sim.venue.props || ["mop", "mop-bucket"]) loadProp(name);
+  // (the shift's warm-up, the first frame, waits for these: a model that came after it would be drawn for the first time mid-play)
+  world.holdWarmUp(shiftLoads(sim));
   richPresence(
     week?.free
       ? "Free play · " + week.place
@@ -2194,6 +2274,8 @@ function startNow(bookingId = null, week = null) {
   weekUi?.hideMenu();
   sim.start({ countdown: true });
   mode = "countdown";
+  frameWatch.reset();
+  watchFrom = 0;
   // The intro cinematic, before the countdown (scene/intro-cinematic.mjs): the shift waits until it is over or skipped. Not in
   // co-op (the crew's machines start together), the Coach Cam, a replay, or when Settings has it off.
   // (in a run, a pool's cinematic plays the first time the pool comes, not every shift: the fun plan, "the reward's feel")
@@ -2257,11 +2339,11 @@ function renderQuality() {
       ? `Held back after a shift stopped the browser (${gfx.plan.says}).`
       : chosen === "auto"
         ? isDesktop()
-          ? "Auto: Standard."
+          ? "Auto: Standard graphics. If a shift runs slowly the game will offer a lighter level after it, never change it by itself."
           : "Auto: Standard, lighter on phones and tablets."
         : chosen === "ultra"
           ? "Ultra draws more pixels than the screen has: for strong graphics cards."
-          : "";
+          : qualityOf(chosen).name + " graphics.";
   $("quality-reset").hidden = !capped || qualityPending;
 }
 // The On-screen controls row of Help: the walk pad and the Dash, Jump and Interact buttons. Auto shows them on a touch screen; On shows them
@@ -2304,6 +2386,7 @@ function applySettings(s = settings) {
   world?.setBrightness?.(s.brightness / 100);
   if (menuStage) menuStage.brightness = s.brightness / 100;
   document.documentElement.style.setProperty("--grain", grainOpacity(s));
+  $("grain").hidden = grainOpacity(s) === 0; // (at nothing there is no layer over the picture to blend: 24 December 2026)
   if (world?.coachCam) {
     world.coachCam.lookScale = s.sensitivity / 100;
     world.coachCam.invertY = s.invertY;
@@ -2373,7 +2456,7 @@ function returnMenu() {
   crashlog.crumb("menu", "back to the map");
   audio.panic = false;
   input?.clear();
-  accumulator = 0;
+  resetPace();
   document.querySelectorAll("dialog[open]").forEach((d) => d.close());
   mode = "menu";
   moments.reset();
@@ -2664,7 +2747,7 @@ function pause() {
   resumeState = sim.status;
   input.clear();
   sim.clearInput();
-  accumulator = 0;
+  resetPace();
   sim.status = "paused";
   mode = "paused";
   audio.playing = false;
@@ -2695,7 +2778,21 @@ function menuLook(paused) {
   $("resume").innerHTML = paused ? "BACK IN ▶" : "Close";
   $("restart").hidden = !paused && !coop;
   $("restart").textContent = coop ? "Leave the crew" : restartLabel;
+  // Main menu: out of a shift as quitting leaves it (nothing from the shift counts, the day waits), never in co-op (Leave the crew).
+  $("main-menu").hidden = !paused || coop;
+  const note = $("pause-note"),
+    said = paused && !coop ? mainMenuNote() : "";
+  note.textContent = said;
+  note.hidden = !said;
   $("camera-row").hidden = !paused && !coop;
+}
+// What leaving to the main menu means for what is being played, in one line (only where it matters).
+function mainMenuNote() {
+  if (sim?.config?.tutorial) return "The lesson starts again next time.";
+  if (freeChoice || !weekShift) return "";
+  return weekShift.overtime
+    ? "This shift does not count: your overtime is still waiting."
+    : "This shift does not count: the day waits to be played again.";
 }
 function resume() {
   if (mode !== "paused") return closeSettings();
@@ -2714,7 +2811,7 @@ function showHelp() {
     helpResumeState = sim.status;
     input.clear();
     sim.clearInput();
-    accumulator = 0;
+    resetPace();
     sim.status = "paused";
     audio.playing = false;
     mode = "help";
@@ -2954,7 +3051,7 @@ function finish() {
   releaseMouse();
   input.clear();
   sim.clearInput();
-  accumulator = 0;
+  resetPace();
   mode = "results";
   audio.playing = false;
   logState();
@@ -3819,7 +3916,9 @@ function updateContext() {
     floater.classList.toggle("in-reach", ready);
   }
   const firstPerson = world.viewMode === "coach";
-  putFlag($("coach-prompt"), "hidden", !active);
+  // (the prompt's `hidden` is written once a frame, at its end: until 24 December 2026 it was shown here and hidden again below, two
+  // attribute changes a frame, each one working the prompt's style out again, while nothing was near)
+  if (!active) putFlag($("coach-prompt"), "hidden", true);
   putFlag($("touch-controls"), "hidden", !active);
   putFlag($("crosshair"), "hidden", !active || !firstPerson);
   if (!active) return;
@@ -3889,7 +3988,10 @@ function updateContext() {
     );
 }
 function clearBubbles() {
-  for (const b of bubbles.values()) b.remove();
+  for (const b of bubbles.values()) {
+    tagWatch().unobserve(b);
+    b.remove();
+  }
   bubbles.clear();
 }
 // Writing to the page only what changed (13 November 2026). The HUD's update runs eight times a second, the coach's prompt and
@@ -3980,6 +4082,20 @@ function tagHidden(b, parts, hidden) {
   b.hidden = hidden;
   if (!hidden) parts.resize = true;
 }
+// The tags' sizes, as the browser lays them out (borderBoxSize: the layout size, as offsetWidth said, whatever transform is on them).
+function tagWatch() {
+  return (tagSizes ||=
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver((entries) => {
+          for (const e of entries) {
+            const box = e.borderBoxSize?.[0];
+            if (!box || box.inlineSize < 1) continue; // (a hidden tag is 0 wide: its last size stands)
+            e.target._w = Math.round(box.inlineSize);
+            e.target._h = Math.round(box.blockSize);
+          }
+        })
+      : { observe() {}, unobserve() {} });
+}
 // The tags to place this frame (shown ones only), with where their guest is on screen.
 const tagQueue = [];
 function queueTag(b, screen) {
@@ -3993,10 +4109,12 @@ function placeTags(tagTop) {
   for (let i = 0; i < tagQueue.length; i++) {
     const b = tagQueue[i],
       parts = b._p;
-    if (parts.resize || !b._w) {
-      parts.resize = false;
-      b._w = b.offsetWidth;
-      b._h = b.offsetHeight;
+    // The size comes from the tags' ResizeObserver (`tagWatch`), which hands it over after the browser's own layout: asking the
+    // page for it here laid the whole page out inside the frame a guest or an incident arrived in (24 December 2026). Until its first
+    // answer a guess from the text's length stands; the tag is placed by its centre, so a better size moves nothing but the clamps.
+    if (!b._w) {
+      b._w = Math.min(220, 44 + 7.5 * b.textContent.length);
+      b._h = 44;
     }
   }
   const view = windowSize(),
@@ -4090,6 +4208,18 @@ function hudBoxes() {
   }
   return hudRects;
 }
+// A guest's tag, made once and cloned for each who comes (24 December 2026: parsing its HTML at every arrival was a cost of that frame).
+let tagBlank = null;
+function tagTemplate() {
+  if (!tagBlank) {
+    tagBlank = document.createElement("button");
+    tagBlank.type = "button";
+    tagBlank.className = "bubble";
+    tagBlank.innerHTML =
+      '<span class="rescue-marker" hidden>🛟</span><div class="ring" hidden><b></b><span class="team"></span></div><div class="face"><span class="type-icon"></span><span class="type-label"></span><span class="mood-icon"></span></div><div class="hp"><i></i></div><span class="stomach-meter" hidden><i></i><b></b></span><span class="label-name"></span>';
+  }
+  return tagBlank;
+}
 const TAG_OUT = new Set(["exit", "enter", "evacuating", "panic", "recovering"]),
   TAG_PICKABLE = new Set(["queue", "swim", "injured"]),
   tagIds = new Set();
@@ -4159,12 +4289,9 @@ function updateBubbles() {
     ids.add(p.id);
     let b = bubbles.get(p.id);
     if (!b) {
-      b = document.createElement("button");
-      b.type = "button";
-      b.className = "bubble";
+      b = tagTemplate().cloneNode(true); // (parsed once: a guest's arrival is not an HTML parse)
+      tagWatch().observe(b);
       b.dataset.swimmer = String(p.id);
-      b.innerHTML =
-        '<span class="rescue-marker" hidden>🛟</span><div class="ring" hidden><b></b><span class="team"></span></div><div class="face"><span class="type-icon"></span><span class="type-label"></span><span class="mood-icon"></span></div><div class="hp"><i></i></div><span class="stomach-meter" hidden><i></i><b></b></span><span class="label-name"></span>';
       $("world-labels").appendChild(b);
       bubbles.set(p.id, b);
     }
@@ -4333,6 +4460,7 @@ function updateBubbles() {
         '<div class="ring" hidden><b></b><span class="team"></span></div><div class="face"><span class="type-icon"></span><span class="type-label"></span></div><div class="hp"><i></i></div>';
       $("world-labels").appendChild(b);
       bubbles.set(v.id, b);
+      tagWatch().observe(b);
     }
     const parts = tagParts(b),
       screen = world.project(v.x, v.kind === "dog" ? 1.4 : v.kind === "kid" ? 1.5 : 2.3, v.z),
@@ -4385,6 +4513,7 @@ function updateBubbles() {
         '<div class="ring" hidden><b></b><span class="team"></span></div><div class="face"><span class="type-icon"></span><span class="type-label"></span></div><div class="hp" hidden><i></i></div>';
       $("world-labels").appendChild(b);
       bubbles.set(id, b);
+      tagWatch().observe(b);
     }
     const parts = tagParts(b),
       screen = world.project(tag.x, tag.y ?? 2.3, tag.z),
@@ -4410,6 +4539,7 @@ function updateBubbles() {
   if (bubbles.size !== ids.size)
     for (const [id, b] of bubbles)
       if (!ids.has(id)) {
+        tagWatch().unobserve(b);
         b.remove();
         bubbles.delete(id);
       }
@@ -4466,9 +4596,7 @@ function teamWheel(ring, team) {
   ring.classList.toggle("team-2", team.length >= 2);
   ring.classList.toggle("team-3", team.length >= 3);
   if (team.length > before && team.length > 1) {
-    ring.classList.remove("team-pop");
-    void ring.offsetWidth; // (restart the animation)
-    ring.classList.add("team-pop");
+    restartClass(ring, "team-pop");
   }
 }
 // ---- the highlight replay (Phase 3, highlight.mjs) --------------------------------------------------------------------
@@ -4482,6 +4610,7 @@ function bestClip() {
 }
 // The results' button (and, for a really good clip, the clip itself, once, as the card opens).
 function offerHighlight() {
+  offerLighter();
   const best = bestClip(),
     b = $("watch-highlight");
   b.hidden = !best;
@@ -4511,6 +4640,7 @@ function playHighlight(best) {
   $("replay-state").textContent = "⏪ REWINDING…";
   $("replay-fill").style.width = "0%";
   sim = player.sim;
+  resetPace();
   world.resetActors();
   setTimeout(() => {
     document.addEventListener("keydown", skipHighlight, { capture: true });
@@ -4589,9 +4719,12 @@ function replayFrame(dt) {
     }
     return;
   }
+  // (the clip's time: `dt` is even (pace.mjs) and the slow motion round the moment is a share of it; the world is drawn between the clip's
+  // last two ticks, `clip.clock` of the next, so the slow motion moves at the screen's rate and not the clip's 60 steps a second)
   c.clock += dt * p.speed();
-  while (c.clock >= 1 / 60 && !p.done) {
-    c.clock -= 1 / 60;
+  while (c.clock >= STEP - 1e-9 && !p.done) {
+    c.clock = Math.max(0, c.clock - STEP);
+    smoother.capture(p.sim);
     p.step();
     // The clip's sounds and splashes (not its toasts or stings).
     for (const e of p.sim.events) {
@@ -4624,6 +4757,7 @@ function stopHighlight() {
   document.removeEventListener("keydown", skipHighlight, { capture: true });
   document.removeEventListener("pointerdown", skipHighlight, { capture: true });
   sim = c.live;
+  resetPace();
   world.resetActors();
   mode = "results";
   document.body.classList.remove("replaying");
@@ -4635,9 +4769,7 @@ function stopHighlight() {
 let streakNote = null; // {text, until} while the badge shows a break
 function streakTierUp(e) {
   const badge = $("combo");
-  badge.classList.remove("tier-up");
-  void badge.offsetWidth;
-  badge.classList.add("tier-up");
+  restartClass(badge, "tier-up");
   if (Number.isFinite(e.x)) {
     points({ x: e.x, z: e.z, text: e.name + " ×" + e.mult, tone: "good streak-word" });
     if (!reducedMotion.matches) world.burst(e.x, e.z, e.mult >= 2);
@@ -4689,9 +4821,8 @@ function streakBroken(e) {
     until: performance.now() + 2600,
   };
   const badge = $("combo");
-  badge.classList.remove("tier-up", "broken");
-  void badge.offsetWidth;
-  badge.classList.add("broken");
+  badge.classList.remove("tier-up");
+  restartClass(badge, "broken");
 }
 function points(e) {
   const p = world.project(e.x, 1.4, e.z),
@@ -4988,9 +5119,51 @@ let warmFrames = 3;
 let revealing = false,
   bootFrames = 0,
   menuDrawn = false;
-function revealGame() {
+// The launch, in order, in the log (24 December 2026, the creator's wish that a slow first start never shows the pool): each part's time
+// since the page began, so a report from a slow clean PC says where the seconds went. `launch` lines: scripts and models fetched, the
+// 3D world built, the menu's stage built, the venue's warm-up frames, the stage's first frame, the loader off and why.
+let launchLast = 0;
+function launchCrumb(what) {
+  const now = Math.round(performance.now());
+  crashlog.crumb("launch", what + " · at " + now + " ms (+" + (now - launchLast) + ")");
+  launchLast = now;
+}
+// What the first menu frame does not need loads behind it, one small step at a time (the dog, the fin station, the coaches' props,
+// the week's next pool), each when the page is idle; a shift started before they are done runs what is left at once (`start`).
+const behindMenu = [];
+let menuUp = false;
+function behind(step) {
+  if (!menuUp) behindMenu.push(step);
+  else whenIdle(step, 3000);
+}
+function runBehindMenu(all = false) {
+  menuUp = true;
+  while (behindMenu.length) {
+    const step = behindMenu.shift();
+    if (all) {
+      try {
+        step();
+      } catch (e) {
+        crashlog.error("behind-menu", e);
+      }
+    } else
+      whenIdle(
+        () => {
+          try {
+            step();
+          } catch (e) {
+            crashlog.error("behind-menu", e);
+          }
+        },
+        3000 + behindMenu.length * 250,
+      );
+  }
+}
+function revealGame(why = "the menu's stage drew its first frame") {
   revealing = false;
   $("loading").hidden = true;
+  launchCrumb("loader off: " + why);
+  runBehindMenu();
 }
 // The frame-rate cap (gfx.mjs: 60 on a touch device with WebKit, whose 120 Hz screen would ask for twice the drawing), the governor that
 // lowers the resolution while the frames of a shift are slow (off since 16 October 2026: `gfx.plan.govern`), and the mark a shift
@@ -5028,11 +5201,103 @@ const putAway = () => {
 };
 document.addEventListener("visibilitychange", () => document.hidden && putAway());
 window.addEventListener("pagehide", putAway);
-// The frame-rate cap: the device's (gfx.mjs, a touch WebKit) or Settings' "Limit to 60 fps" (on by default, 3 November 2026).
+// The frame limit: the device's (gfx.mjs, a touch WebKit) or Settings' "Limit frame rate" (on by default, 3 November 2026; "Limit to 60 fps" until 24 December 2026). Since 24
+// December 2026 it is counted in the screen's own frames (pace.mjs FrameLimit): every nth, n the largest whole number that still
+// gives 58 a second, so the drawn frames are evenly spaced (it was a time test: 75 Hz was drawn at 37.5 fps, 90 Hz at 45, 165 Hz at 55).
 let frameCap = 60;
+// The game's clock (pace.mjs): which frames are drawn, how many ticks a drawn frame runs, and where between its last two ticks the
+// world is drawn on a screen whose rate is not a whole number of ticks. `resetPace` at a shift's start, a pause and a stop.
+const frameLimit = new FrameLimit(),
+  pacer = new Pacer(),
+  smoother = new Smoother();
+let paceNote = 0;
+function resetPace() {
+  pacer.reset();
+  smoother.clear();
+}
+// Puts the simulation's in-between values in for what `draw` reads, and its own back after, whatever happens (pace.mjs Smoother).
+function blended(alpha, draw) {
+  try {
+    if (alpha >= 0) smoother.blend(sim, alpha);
+    draw();
+  } finally {
+    smoother.restore();
+  }
+}
+// What the screen delivered while a shift was played (gfx.mjs FrameWatch), for the one line the results may say about lighter graphics.
+// Raw animation-frame gaps, so the game's own frame limit never reads as slow; the shift's first five seconds (the warm-up, models
+// arriving) are left out.
+const frameWatch = new FrameWatch();
+let watchFrom = 0,
+  lastRaf = 0;
+function watchFrames(t) {
+  if (mode === "playing" && lastRaf) {
+    if (!watchFrom) watchFrom = t;
+    else if (t - watchFrom > 5000) frameWatch.frame(t - lastRaf, document.hidden);
+  }
+  lastRaf = t;
+}
+// After a shift: "That shift ran at about 34 pictures a second. Try lighter graphics?" (desktop app only, never in co-op, a
+// replay, the lessons or a hunt; once per level, never again after a keep). It changes nothing by itself: Lighter graphics is
+// the Settings choice made for the player, and takes effect when the menu is back (as any new quality does).
+function offerLighter() {
+  const box = $("gfx-offer");
+  if (!box) return;
+  box.hidden = true;
+  let advice = null;
+  try {
+    advice = lighterAdvice({
+      summary: frameWatch.summary(),
+      level: gfx.plan.level,
+      desktop: isDesktop(),
+      coop: !!coop,
+      guided: !!sim.config.tutorial,
+      hunt: testing || !!huntStep || playHunt,
+      state: readAdvice(crashStorage),
+    });
+  } catch (e) {
+    crashlog.error("gfx:advice", e);
+  }
+  const seen = frameWatch.summary();
+  if (seen.windows >= 20)
+    crashlog.crumb(
+      "gfx",
+      `shift ran ${seen.slow}/${seen.windows} seconds under 45 fps (about ${seen.fps})` +
+        (advice ? ", offered " + advice.to : ""),
+    );
+  if (!advice) return;
+  writeAdvice(crashStorage, advice.from, "shown"); // (asked once per level, whatever the answer or none)
+  showLighterOffer(advice);
+}
+function showLighterOffer(advice) {
+  const box = $("gfx-offer");
+  $("gfx-offer-text").textContent = advice.text;
+  const yes = $("gfx-offer-yes"),
+    no = $("gfx-offer-no");
+  yes.textContent = advice.yes;
+  no.textContent = advice.no;
+  yes.hidden = no.hidden = false;
+  yes.onclick = () => {
+    writeAdvice(crashStorage, advice.from, "lighter");
+    settings.quality = advice.to;
+    saveSettings();
+    crashlog.crumb("gfx", "lighter graphics taken after a slow shift: " + advice.to);
+    qualityPending = true;
+    renderQuality();
+    $("gfx-offer-text").textContent = advice.done;
+    yes.hidden = no.hidden = true;
+  };
+  no.onclick = () => {
+    writeAdvice(crashStorage, advice.from, "keep");
+    crashlog.crumb("gfx", "kept " + advice.from + " after a slow shift");
+    box.hidden = true;
+  };
+  box.hidden = false;
+}
 function animate(t) {
-  const cap = gfx.plan.fpsCap || frameCap;
-  if (cap && lastDrawn && t - lastDrawn < 1000 / cap - 3) {
+  watchFrames(t);
+  frameLimit.limit = !!(gfx.plan.fpsCap || frameCap);
+  if (!frameLimit.frame(t)) {
     requestAnimationFrame(animate);
     return;
   }
@@ -5042,6 +5307,23 @@ function animate(t) {
     crashlog.error("frame:gfx", e);
   }
   lastDrawn = t;
+  // (what the clock settled on, in the log: the screen's rate, how many of its frames make one drawn, whether it is locked to ticks)
+  const paceKey = frameLimit.stride * 16 + pacer.locked + (frameLimit.limit ? 8 : 0);
+  if (paceKey !== paceNote && frameLimit.rate.count >= 10) {
+    paceNote = paceKey;
+    const every = frameLimit.stride === 1 ? "every frame" : "every " + frameLimit.stride + " frames",
+      ticks = pacer.locked
+        ? pacer.locked + (pacer.locked > 1 ? " ticks" : " tick") + " a frame"
+        : "between ticks";
+    crashlog.crumb(
+      "pace",
+      Math.round(frameLimit.rate.hz * 10) / 10 +
+        " Hz screen, " +
+        (frameLimit.limit ? every : "no limit") +
+        " drawn, " +
+        ticks,
+    );
+  }
   try {
     frame(t);
     if (failing.loop) failing.loop = 0;
@@ -5081,17 +5363,29 @@ function frame(t) {
   const began = performance.now(),
     gap = previous ? t - previous : 0;
   for (const name in stageMs) stageMs[name] = 0;
-  if (revealing && ++bootFrames > 4 && (mode !== "menu" || !menuStage?.ready || menuDrawn)) revealGame();
+  if (revealing && ++bootFrames > 4 && (mode !== "menu" || !menuStage?.ready || menuDrawn))
+    revealGame(
+      menuDrawn ? undefined : mode !== "menu" ? "a shift began" : "the plain backdrop (no 3D stage)",
+    );
   const covered = mode === "menu" && warmFrames-- <= 0;
   if (!covered) cueFrame(t);
   if (previous) crashlog.frame(t - previous);
   const dt = Math.min((t - previous) / 1000 || 0.016, 0.06),
-    // Incident stings slow the game down and saves freeze it for a beat; menus always run at full speed.
+    // (Incident stings and saves no longer slow the game or freeze it: moments.mjs MOMENT_FEEL, off since 24 December 2026, so this
+    // is 1; with a switch back on it is the share of real time the game runs at.)
     speed = mode === "playing" && !coop ? moments.timeScale(seconds()) : 1;
   previous = t;
-  viewClock += dt * speed;
+  // What the frame draws: the time the world's animations and the camera move on (made of ticks, never of the screen's jitter, so it is
+  // even where the screen is), and how far between the simulation's last two ticks (0 to 1; -1: as it is, a screen whose frames fall
+  // on ticks). pace.mjs.
+  let worldDt = dt,
+    alpha = -1;
+  if (mode !== "playing" && mode !== "countdown" && mode !== "replay") pacer.hold(t);
   if (mode === "replay") {
-    if (!stage("replay", () => replayFrame(dt))) return stopHighlight();
+    pacer.plan(t);
+    if (!stage("replay", () => replayFrame(pacer.dt || dt))) return stopHighlight();
+    worldDt = pacer.dt || dt;
+    if (clip && clip.player.tick >= clip.player.from) alpha = Math.min(1, clip.clock / STEP);
   } else if (mode === "playing" || mode === "countdown") {
     // Fixed substeps keep congestion stable even on lower frame rates. The simulation is the one stage that stops
     // the shift at once when it throws: what it holds may no longer be sound.
@@ -5108,8 +5402,19 @@ function frame(t) {
       const movement = replayRun ? null : moveVector();
       if (movement) sim.setMovement(movement.x, movement.z);
       if (coop?.session instanceof CoopGuest) {
-        // A guest plays the host's ticks as they come (net.mjs), its own coach drawn a little ahead.
-        coop.session.advance(dt);
+        // A guest plays the host's ticks as they come (net.mjs), its own coach drawn a little ahead. (Each tick it plays leaves the
+        // state before it for the draw to blend from, `clock` being how far it is into the next.)
+        const guest = coop.session;
+        if (!guest.paced) {
+          guest.paced = true;
+          const step = guest.step.bind(guest);
+          guest.step = () => {
+            smoother.capture(guest.sim);
+            step();
+          };
+        }
+        guest.advance(dt);
+        alpha = Math.max(0, Math.min(1, guest.clock));
         const n = Math.max(1, Math.hypot(movement?.x || 0, movement?.z || 0));
         world.drawAhead = coop.predictor.update(
           dt,
@@ -5120,13 +5425,20 @@ function frame(t) {
       } else {
         // (the Look tuner's "Freeze the shift": nothing moves on while the look is judged)
         // (and the intro cinematic: the shift waits for it, scene/intro-cinematic.mjs)
-        accumulator = lookFreeze || world.cinematic ? 0 : Math.min(0.12, accumulator + dt * speed);
-        while (accumulator >= 1 / 60) {
+        if (lookFreeze || world.cinematic) pacer.hold(t);
+        else pacer.plan(t, speed);
+        // The ticks of the frame: exactly k on a screen whose frames come every k/60 s, else as many as the time asks, the world
+        // drawn between the last two (the state before the last is kept, pace.mjs).
+        const n = pacer.ticks;
+        for (let i = 0; i < n; i++) {
+          if (pacer.interpolating && i === n - 1) smoother.capture(sim);
           if (replayRun) feedReplay();
           else devLeak();
-          sim.tick(1 / 60);
-          accumulator -= 1 / 60;
+          sim.tick(STEP);
         }
+        if (n && !pacer.interpolating) smoother.invalidate();
+        if (pacer.interpolating) alpha = pacer.alpha;
+        if (pacer.dt > 0) worldDt = pacer.dt;
       }
     });
     if (!ok) return snag();
@@ -5145,8 +5457,11 @@ function frame(t) {
         menuStage.update(dt);
         menuStage.render(world.renderer);
       });
-      if (drawn) menuDrawn = true;
-      else if (failing.menu > 30) dropMenuStage();
+      if (drawn) {
+        if (!menuDrawn)
+          launchCrumb("the menu's stage drew its first frame, in " + Math.round(stageMs.menu) + " ms");
+        menuDrawn = true;
+      } else if (failing.menu > 30) dropMenuStage();
     }
     sim.time += dt;
     for (const p of sim.people) {
@@ -5162,21 +5477,33 @@ function frame(t) {
       }
     }
   }
+  viewClock += worldDt;
   if (!covered) {
     // (The crash hunt's two last suspects: `nosync` leaves the 3D scene alone, neither updated nor drawn, `norender` updates it
     // and draws nothing. The simulation, the page and the sound go on in both.)
-    if (!tuning.has("nosync"))
-      stage("scene", () => {
-        world.sync(sim, viewClock, dt * speed, dt);
-        if (world.incidentView.consumeLightning()) audio.effect("thunder");
-      });
-    if (!tuning.has("nosync") && !tuning.has("norender")) stage("render", () => world.render());
-    if (!tuning.has("nosync")) stage("tags", updateBubbles);
+    // The scene and the tags see the simulation between its last two ticks (`blended`); everything else reads it as it is.
+    blended(alpha, () => {
+      if (!tuning.has("nosync"))
+        stage("scene", () => {
+          world.sync(sim, viewClock, worldDt, speed === 1 ? worldDt : dt);
+          if (world.incidentView.consumeLightning()) audio.effect("thunder");
+        });
+      if (!tuning.has("nosync") && !tuning.has("norender")) stage("render", () => world.render());
+      if (!tuning.has("nosync")) stage("tags", updateBubbles);
+    });
+    if (revealing && mode === "menu")
+      launchCrumb(
+        "venue warm-up frame " + bootFrames + " drawn in " + Math.round(performance.now() - began) + " ms",
+      );
   }
   stage("sound", soundFrame);
   if (mode === "replay") return; // (the highlight: no HUD, no tags, no log of its own)
-  stage("context", updateContext);
-  stage("alert", updateAlert);
+  // (the E prompt under the coach's feet follows his drawn body between two ticks, like the tags and the alert: on a 75, 144 or 165 Hz
+  // screen it stepped 5 to 7 px behind it, 24 December 2026; the prompt's words read nothing the blend would change)
+  blended(alpha, () => {
+    stage("context", updateContext);
+    stage("alert", updateAlert);
+  });
   if (!covered) {
     uiClock += dt;
     if (uiClock > 0.12) {
@@ -5310,9 +5637,19 @@ function bind() {
   $("settings").onclick = openMenu;
   $("pause-btn").onclick = openMenu;
   $("resume").onclick = resume;
+  $("main-menu").onclick = () => {
+    if (mode !== "paused" || coop) return;
+    crashlog.crumb("menu", "main menu asked from the pause menu at " + Math.round(sim.time) + " s");
+    $("pause-dialog").close();
+    returnMenu();
+  };
   if (isDesktop()) {
     $("quit-game").hidden = false; // (a window needs a way out that is not the keyboard)
-    $("quit-game").onclick = quitGame;
+    $("quit-game").onclick = () => {
+      crashlog.crumb("quit", "quit asked from the pause menu"); // (the click's moment: read against the window's X)
+      crashlog.flush?.(true);
+      quitGame();
+    };
   }
   $("restart").onclick = () =>
     coop
@@ -5484,7 +5821,10 @@ function bind() {
       }
       if (key === "+" || key === "=") world.zoomBy(1.08);
       if (key === "-") world.zoomBy(1 / 1.08);
-      if (mode === "countdown" && key === "escape") {
+      // (Esc opens the pause menu, and the same key press then asked the browser to close the window that had just opened: the
+      // default is stopped, or the menu was gone before anyone saw it, 24 December 2026)
+      if (key === "escape" && (mode === "countdown" || mode === "playing")) {
+        e.preventDefault();
         pause();
         return;
       }
@@ -5513,7 +5853,6 @@ function bind() {
       if (key === "x") sim.tidy();
       if (key === "q") sim.mop();
       if (key === "g") sim.assist();
-      if (key === "escape") pause();
     },
   });
   // The window's own full screen (F11, Alt+Enter) while Settings is open: its switch follows.
@@ -5607,6 +5946,7 @@ try {
   // Coach Waters' model and the five swimmers' are fetched first, together (a few seconds at most; without them the classic
   // coach and swimmers play, and a swimmer model that arrives later is used from the next swimmer on).
   const began = performance.now();
+  launchCrumb("the page's scripts have run, the boot begins");
   const fetching = [];
   if (activeChoice() === "panic") fetching.push(loadCoachModel());
   // The swimmers load behind the menu (START says LOADING % until they are in), except for a trial or a hunt, which wait for
@@ -5616,12 +5956,15 @@ try {
   // The loose dog behind the menu too (4 November 2026), so a shift's warm-up (scene.mjs warmShaders) finds him in and nothing
   // is loaded or compiled when he turns up mid-shift. (Karen is not loaded for the menu: the first shift's warm-up fetches her,
   // incident-view.mjs warmCast, and draws her once she is in, long before she can come.)
-  if (!tuning.has("nomodels")) loadDog();
+  if (!tuning.has("nomodels")) behind(() => loadDog());
+  // (and Karen, 24 December 2026: her model was fetched by the first shift's warm-up and so came in after it, to be drawn in a
+  // second warm-up in the middle of play)
+  if (!tuning.has("nomodels")) behind(() => loadKaren());
   // (the fin station every pool puts by its pool's lower-left corner, the classic table until it has loaded: scene/fin-station.mjs)
-  if (!tuning.has("nomodels")) loadFinStation();
+  if (!tuning.has("nomodels")) behind(() => loadFinStation());
   // (what the coaches carry, behind the menu too: thirteen small Meshy models, scene/prop-models.mjs CARRY_PROPS; the code-built
   // items stand in until they are in, and for ?nomodels)
-  if (!tuning.has("nomodels")) for (const name of CARRY_PROPS) loadProp(name);
+  if (!tuning.has("nomodels")) for (const name of CARRY_PROPS) behind(() => loadProp(name));
   if (swimmersLoading && waitForSwimmers) fetching.push(swimmersLoading);
   // The Community Pool as the Harbourside (scene/harbourside.mjs): a few MB, behind the menu like the swimmers; the classic pool
   // stands in until it is in (and for ?nomodels, the crash hunt's switch for every model). START waits for it with the swimmers.
@@ -5639,7 +5982,7 @@ try {
     // (built at once when the world is behind the menu; a shift already running keeps its pool, the next one has the new)
     if (model && world && sim && mode === "menu") syncVenue(sim);
     // The other dressed venues load when a shift there is chosen (loadVenue), and the week's next pool behind the menu.
-    prefetchNextPool();
+    behind(prefetchNextPool);
   });
   if (fetching.length) {
     await Promise.race([Promise.all(fetching), new Promise((resolve) => setTimeout(resolve, 6000))]);
@@ -5664,7 +6007,11 @@ try {
           " ms (behind the menu)",
       ),
     );
+  launchCrumb(
+    "models fetched (the coach" + (swimmersLoading && waitForSwimmers ? ", the swimmers" : "") + ")",
+  );
   world = new PoolWorld($("world"), pick);
+  launchCrumb("the 3D world built");
   // (the scene reads Reduce motion from the same place as the page: Settings' switch, or the system's on Auto)
   world.reducedMotion = reducedMotion;
   hearWorld();
@@ -5711,6 +6058,7 @@ try {
         ]),
       );
       crashlog.crumb("menu", "3D stage ready in " + Math.round(performance.now() - began) + " ms");
+      launchCrumb("the menu's stage built");
     } catch (e) {
       crashlog.error("menu-stage", e);
       loading
@@ -5731,7 +6079,13 @@ try {
     fullscreen: toggleFullscreen,
     isFullscreen: () =>
       globalThis.desktop?.isFullscreen ? globalThis.desktop.isFullscreen() : !!document.fullscreenElement,
-    quit: isDesktop() ? quitGame : null,
+    quit: isDesktop()
+      ? () => {
+          crashlog.crumb("quit", "quit asked from the main menu"); // (the click's moment, against the window's X)
+          crashlog.flush?.(true);
+          quitGame();
+        }
+      : null,
     build:
       BUILD.commit === "dev"
         ? ""
@@ -5776,8 +6130,17 @@ try {
   updateUI();
   syncVenue(sim);
   revealing = true; // (the loader comes off after the first frames: revealGame)
-  prefetchNextPool();
-  setTimeout(() => revealing && revealGame(), 8000);
+  behind(prefetchNextPool);
+  // Never the pool behind the menu (README "Straight to the 3D menu"): the loader waits for the stage's first frame however long a
+  // clean machine's shaders take, 30 s from the page's start at the very most, and then the plain backdrop is made really up first.
+  setTimeout(
+    () => {
+      if (!revealing) return;
+      if (!menuDrawn && menuStage) dropMenuStage();
+      revealGame("30 s passed, the plain backdrop instead of the stage");
+    },
+    Math.max(1000, 30000 - performance.now()),
+  );
   if (window.__boot) window.__boot.ready = true;
   renderFund();
   if (playtest)
@@ -5859,6 +6222,10 @@ try {
       get moments() {
         return moments;
       },
+      // (the game's clock: pace.mjs; for tests and the log)
+      get pace() {
+        return { limit: frameLimit, pacer, smoother };
+      },
       get audio() {
         return audio;
       },
@@ -5874,6 +6241,7 @@ try {
       get crashlog() {
         return crashlog;
       },
+      showLighterOffer, // (the results' lighter-graphics row, for the frames of its place)
       // (how long each stage of the last frame took, ms: `stage`)
       stageMs,
       get story() {

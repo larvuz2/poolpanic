@@ -662,6 +662,7 @@
       P.held.push(cb);
       return P.held.length;
     }
+    if (P.live) return realRaf((t) => runFrame([cb], t));
     return realRaf(cb);
   };
   window.cancelAnimationFrame = ((orig) => (id) => {
@@ -716,8 +717,28 @@
   }
   // one frame: called by the driver with the clock `t` (ms). Returns the frame's own numbers (the counters go in the row).
   P.step = function (t, extra) {
+    return runFrame(P.held.splice(0), t, extra);
+  };
+  // live mode (real time, the browser's own animation frames): every callback is timed as its own frame; callbacks of the same frame time are one row
+  P.live = false;
+  P.release = function () {
+    P.hold = false;
+    P.live = true;
+    for (const cb of P.held.splice(0)) realRaf((t) => runFrame([cb], t));
+  };
+  function runFrame(cbs, t, extra) {
+    const last = P.frames[P.frames.length - 1];
+    if (P.live && last && last.t === t && !extra) {
+      const b0 = now();
+      for (const cb of cbs) {
+        try {
+          cb(t);
+        } catch (e) {}
+      }
+      last.script += now() - b0;
+      return last.script;
+    }
     const row = { i: ++P.frame, t, phase: P.phase, snap: KEYS.map((k) => C[k]), heap: mem(), w0: now() };
-    const cbs = P.held.splice(0);
     const rf0 = P.world?.renderer?.info?.render?.frame;
     const before = now();
     row.n = cbs.length;
@@ -743,9 +764,16 @@
     row.motion = motion();
     if (P.signature) row.sig = P.signature();
     if (extra) row.extra = extra;
+    const inf = P.world?.renderer?.info;
+    if (inf) {
+      row.prog = inf.programs ? inf.programs.length : 0;
+      row.tex = inf.memory.textures;
+      row.geo = inf.memory.geometries;
+      row.calls = inf.render.calls;
+    }
     P.frames.push(row);
     return row.script;
-  };
+  }
   P.close = function () {
     P.frames.push({ i: ++P.frame, t: -1, phase: "end", snap: KEYS.map((k) => C[k]), heap: mem(), w0: now(), w1: now(), script: 0, n: 0, ticks: 0 });
     try {

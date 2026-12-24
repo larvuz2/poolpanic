@@ -612,7 +612,9 @@ const monkey = (s, until) => {
   const m = monkey(s, until);
   Object.assign(m, { stage: "soak", inSpring: m.spring, x: m.water.x, z: m.water.z, moving: false });
   frames(3);
-  const drawn = [...w.scene.children].find((o) => o.userData?.stand && Math.abs(o.position.x - m.x) < 1e-6);
+  const drawn = [...w.scene.children].find(
+    (o) => o.userData?.stand && o.visible && Math.abs(o.position.x - m.x) < 1e-6,
+  );
   assert.ok(drawn, "the monkey is drawn");
   assert.ok(
     drawn.position.y < -0.3 && drawn.position.y > -0.6,
@@ -620,7 +622,9 @@ const monkey = (s, until) => {
   );
   m.stage = "gone";
   frames(2);
-  assert.ok(!drawn.parent, "gone when it has gone");
+  // (a monkey that has gone is not thrown away: it goes back to the pool of monkeys made with the venue, hidden, 24 December 2026)
+  assert.equal(drawn.visible, false, "gone when it has gone");
+  assert.ok(drawn.parent, "and kept for the next, nothing is made when a monkey comes");
 }
 
 console.log(

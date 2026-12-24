@@ -67,7 +67,7 @@ for (const id of [
 ])
   assert.match(app, new RegExp("\\n  " + id + ": \\["), "the " + id + " venue is loaded on demand");
 assert.ok(!/loadSplashPark\(\)\s*\.then/.test(app), "the venues no longer load one after another at launch");
-assert.match(app, /const venue = loadVenue\(week\?\.config\?\.venue/);
+assert.match(app, /let venue = loadVenue\(week\?\.config\?\.venue/);
 assert.match(app, /whenVenue\(venue, \(\) => \{/);
 
 // 4) No layout read per frame.
@@ -193,7 +193,17 @@ assert.match(bodyOf(app, "function cueFrame(t)"), /host\.el\.querySelector\(host
     ghost = new THREE.SkinnedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
   for (const m of [body, other, leaves, ghost]) (m.add(new THREE.Bone()), m.bind(new THREE.Skeleton([bone])));
   world.scene.add(ghost); // (casts no shadow)
-  world.tendScene();
+  // (at once, with no look over the scene first: a guest who has just come in is drawn with it in their very first frame; until 24 December
+  // 2026 they were given it up to two seconds later, and three.js made a shader for them in the middle of play)
+  const coloured = cast(
+    new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial(), 4),
+  );
+  coloured.setColorAt(0, new THREE.Color(1, 0, 0));
+  assert.equal(
+    coloured.customDepthMaterial?.name,
+    "shadow:coloured",
+    "a crowd with colours has another shader: a material of its own",
+  );
   assert.equal(body.customDepthMaterial?.name, "shadow:skinned");
   assert.equal(other.customDepthMaterial, body.customDepthMaterial, "one for all the characters");
   assert.equal(crowdMesh.customDepthMaterial?.name, "shadow:instanced");
@@ -205,11 +215,54 @@ assert.match(bodyOf(app, "function cueFrame(t)"), /host\.el\.querySelector\(host
     "a cut-out material keeps the depth material three.js makes for it",
   );
   assert.equal(ghost.customDepthMaterial, undefined);
+  ghost.castShadow = true;
+  assert.equal(ghost.customDepthMaterial?.name, "shadow:skinned", "and once it casts one it has it");
+  ghost.castShadow = false;
   assert.equal(
     body.customDepthMaterial.depthPacking,
     THREE.RGBADepthPacking,
     "the same shader as three.js's own",
   );
+}
+
+// 8c) The furniture that shares a material is joined into one shape when a venue is built (`batchStatic`), models from files never: since a
+// shift's models are in before its venue is built (24 December 2026), the Rooftop's glasses were models by then, their shapes in packed
+// numbers, and joining them stopped the shift from starting; a character or a prop that is swapped later must stay by itself as well.
+{
+  const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, { headless: true });
+  const stands = (o, parent = world.scene) => (parent.add(o), o),
+    pair = (make, parent) => [stands(make(), parent), stands(make(), parent)];
+  const wood = new THREE.MeshStandardMaterial(),
+    glass = new THREE.MeshStandardMaterial(),
+    skin = new THREE.MeshStandardMaterial(),
+    tin = new THREE.MeshStandardMaterial();
+  const packed = () => {
+    const g = new THREE.BufferGeometry(),
+      numbers = new THREE.InterleavedBuffer(new Int16Array(3 * 4 * 4), 4);
+    g.setAttribute("position", new THREE.InterleavedBufferAttribute(numbers, 3, 0, true));
+    g.setAttribute("normal", new THREE.InterleavedBufferAttribute(numbers, 3, 0, true));
+    return g;
+  };
+  const planks = pair(() => new THREE.Mesh(new THREE.BoxGeometry(), wood)),
+    glasses = pair(() => new THREE.Mesh(packed(), glass)),
+    people = pair(() => new THREE.SkinnedMesh(new THREE.BoxGeometry(), skin)),
+    holder = stands(new THREE.Group());
+  holder.userData.prop = { name: "mop" };
+  const props = pair(() => new THREE.Mesh(new THREE.BoxGeometry(), tin), holder);
+  world.batchStatic();
+  assert.ok(
+    planks.every((m) => !m.parent),
+    "two planks of one wood are one shape now",
+  );
+  for (const [what, list] of Object.entries({
+    "a packed model": glasses,
+    "a character": people,
+    "a prop's model": props,
+  }))
+    assert.ok(
+      list.every((m) => m.parent),
+      what + " is never joined with the furniture",
+    );
 }
 
 // 9) The tags over the guests, the alert and the coach's prompt: nothing about them is read from the page in a frame, and
@@ -238,12 +291,9 @@ assert.match(bodyOf(app, "function cueFrame(t)"), /host\.el\.querySelector\(host
   }
   assert.ok(!/querySelector/.test(tags), "a tag's parts are found once (tagParts), not every frame");
   assert.ok(!/offsetWidth|offsetHeight/.test(tags), "the tags are measured in placeTags only");
-  assert.match(
-    place,
-    /if \(parts\.resize \|\| !b\._w\) \{\n\s+parts\.resize = false;\n\s+b\._w = b\.offsetWidth;/,
-  );
-  assert.equal(alert.match(/offsetWidth/g).length, 1, "the alert's marker is measured when its words change");
-  assert.match(alert, /if \(!markerHalf\) markerHalf = marker\.offsetWidth \/ 2 \+ 6;/);
+  // (24 December 2026: sizes come from ResizeObservers, no read of the page in a frame; hud-perf-check.mjs)
+  assert.match(place, /if \(!b\._w\) \{/, "a tag's size is guessed until the observer's first answer");
+  assert.doesNotMatch(alert, /offsetWidth/, "the alert's marker is not measured in a frame");
   assert.match(
     tags,
     /tagHidden\(b, parts, hidden\);\n\s+\/\/[^\n]*\n\s+if \(hidden\) continue;/,
