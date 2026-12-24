@@ -163,6 +163,11 @@ const node = (...a) => spawnSync(process.execPath, a, { encoding: "utf8" });
   assert.match(main, /The app has quit/, "the app logs when it quits");
   assert.match(
     main,
+    /Quitting took more than 3 s: leaving now/,
+    "a slow shutdown never leaves a closed game running",
+  );
+  assert.match(
+    main,
     /const DEV = !LOCKED && /,
     "no developer tools in a Steam build, whatever POOLPANIC_DEV says",
   );
@@ -189,7 +194,7 @@ const node = (...a) => spawnSync(process.execPath, a, { encoding: "utf8" });
     /if \(!saved \|\| typeof saved !== "object"\) state\.fullscreen = true/,
     "the first start is full screen",
   );
-  assert.match(main, /app\.on\("window-all-closed", \(\) => app\.quit\(\)\)/, "closing the window quits");
+  assert.match(main, /app\.on\("window-all-closed", \(\) => \{\s*app\.quit\(\);/, "closing the window quits");
   assert.match(main, /on\("desktop:quit", \(\) => app\.quit\(\)\)/, "and the page's QUIT works");
   assert.match(
     main,

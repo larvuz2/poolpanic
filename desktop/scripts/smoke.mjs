@@ -83,7 +83,16 @@ if (spaces) {
   envPlace = { POOLPANIC_DATA: dataDir };
   packed = join(base, "Pack Folder");
   mkdirSync(base, { recursive: true });
-  cpSync(folder, packed, { recursive: true });
+  if (win) {
+    // (robocopy: it copes with any characters in a path and any number of files; exit codes below 8 are a success)
+    const r = spawnSync(
+      "robocopy",
+      [folder, packed, "/E", "/NFL", "/NDL", "/NJH", "/NJS", "/NP", "/R:1", "/W:1"],
+      { encoding: "utf8" },
+    );
+    if (r.status >= 8) problems.push(`robocopy failed (${r.status}): ${(r.stdout + r.stderr).slice(-300)}`);
+  } else cpSync(folder, packed, { recursive: true });
+  if (!existsSync(packed)) problems.push(`the copy of the packed folder is not at ${packed}`);
   // (the program is looked up before the folder is locked)
   exeFound = [join(packed, name.slug + ".exe"), join(packed, name.slug)].find(existsSync);
   if (win) {
@@ -273,7 +282,8 @@ async function start(label) {
     for (const f of readdirSync(out))
       copyFileSync(join(out, f), join(shots, (overlay ? "overlay-" : "") + f));
   }
-  return { quitMs, found: found.map((p) => (label ? `[${label}] ` : "") + p), smoke, log, output };
+  const quitLog = log.split("\n").filter((l) => /being closed|is quitting|has quit|Quitting took/.test(l));
+  return { quitMs, quitLog, found: found.map((p) => (label ? `[${label}] ` : "") + p), smoke, log, output };
 }
 
 let first = { log: "", output: "", smoke: null };
@@ -315,6 +325,7 @@ console.log(
       ok: problems.length === 0,
       problems,
       quitMs: first.quitMs,
+      quitLog: first.quitLog,
       smoke: first.smoke,
       steamLog: first.log
         .split("\n")

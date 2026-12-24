@@ -557,7 +557,15 @@ if (started.restart || !app.requestSingleInstanceLock()) {
     );
     app.on("activate", () => BrowserWindow.getAllWindows().length === 0 && createWindow());
   });
-  app.on("window-all-closed", () => app.quit());
+  app.on("window-all-closed", () => {
+    app.quit();
+    // A slow shutdown (a graphics process that will not stop, a machine that is busy) must never leave a game that was closed still running: the
+    // progress was saved as the page went (preload.cjs, pagehide), so after three seconds the app leaves for good.
+    setTimeout(() => {
+      log("Quitting took more than 3 s: leaving now");
+      app.exit(0);
+    }, 3000).unref();
+  });
   app.on("before-quit", () => {
     log("The app is quitting");
     rememberWindow();
