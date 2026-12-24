@@ -1,6 +1,6 @@
 {NAME} is a single-player comedy time-management game (Windows 64-bit, mouse and keyboard, English). There is no account, login or server to test.
 
-HOW TO START: press Play in Steam. The 3D main menu appears at once. Press START. The first shift is a guided one-minute lesson at the Community Pool; click a waiting swimmer, then click the lane where they belong. The game continues with six shifts a week (Monday to Saturday), a date on Sunday, and four weeks to the ending.
+HOW TO START: press Play in Steam. The 3D main menu appears at once. Press START. The first shift is a short guided lesson (about a minute and a half) at the Community Pool; click a waiting swimmer, then click the lane where they belong. The game continues with six shifts a week (Monday to Saturday), a date on Sunday, and four weeks to the ending.
 
 HOW TO QUIT: the main menu has QUIT; in a shift press Esc for the pause menu, then "Quit to desktop". F11 or Alt+Enter toggles full screen.
 

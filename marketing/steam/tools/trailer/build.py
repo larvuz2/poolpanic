@@ -28,22 +28,22 @@ def frames_of(name):
     d = os.path.join(WORK, "x-animatic" if animatic else "x", name); os.makedirs(d, exist_ok=True)
     src = os.path.join(CH, name + ".mkv")
     fps = eval(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", src]).decode().strip())
-    if not glob.glob(d + "/*.png"):
+    if not glob.glob(d + "/*.jpg"):
         vf = "scale=in_range=tv:in_color_matrix=bt709:out_range=full:out_color_matrix=bt709,format=rgb24" + (",scale=%d:%d:flags=area" % (W, H) if animatic else "")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vf", vf, d + "/%05d.png"], check=True)
-    cache[name] = (sorted(glob.glob(d + "/*.png")), fps)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vf", vf, "-q:v", "1", "-pix_fmt", "yuvj444p", d + "/%05d.jpg"], check=True)
+    cache[name] = (sorted(glob.glob(d + "/*.jpg")), fps)
     return cache[name]
 out = 0
 def emit(path_or_img, n=1):
     global out
     for _ in range(n):
-        dst = os.path.join(seq, "%05d.png" % out)
+        dst = os.path.join(seq, "%05d.jpg" % out)
         if isinstance(path_or_img, str):
             im = Image.open(path_or_img).convert("RGB")
             if im.size != (W, H): im = im.resize((W, H), Image.LANCZOS)
-            im.save(dst, compress_level=1)
+            im.save(dst, quality=97, subsampling=0)
         else:
-            path_or_img.save(dst, compress_level=1)
+            path_or_img.save(dst, quality=97, subsampling=0)
         out += 1
 total = F(E["totalBeats"])
 tl = sorted(E["timeline"], key=lambda t: t["beat"])

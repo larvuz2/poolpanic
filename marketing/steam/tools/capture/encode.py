@@ -21,7 +21,7 @@ sh("-i", loop, *cs, "-c:v", "libx264", "-crf", "20", "-preset", "slow", "-movfla
 sh("-i", loop, "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "34", "-an", base + ".webm")
 limit = float(os.environ.get("GIF_MAX", "2.1")) * 1e6
 # (flat colours: no dithering is smaller and cleaner; fewer frames and colours until it fits)
-for gfps, colors, dither in [(15, 128, "none"), (15, 96, "none"), (12, 96, "none"), (12, 64, "none"), (10, 64, "none"), (10, 48, "none"), (8, 48, "none"), (8, 32, "none")]:
+for gfps, colors, dither in [(15, 128, "none"), (15, 96, "none"), (12, 96, "none"), (12, 64, "none"), (10, 64, "none"), (10, 48, "none"), (8, 48, "none"), (8, 32, "none"), (6, 32, "none"), (6, 24, "none")]:
     sh("-i", loop, "-vf", f"fps={gfps},palettegen=max_colors={colors}:stats_mode=diff", base + "-pal.png")
     sh("-i", loop, "-i", base + "-pal.png", "-lavfi", f"fps={gfps}[x];[x][1:v]paletteuse=dither={dither}:diff_mode=rectangle", "-loop", "0", base + ".gif")
     if os.path.getsize(base + ".gif") <= limit:
