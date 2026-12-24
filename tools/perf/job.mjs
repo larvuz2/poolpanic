@@ -16,7 +16,14 @@ const cmd = A[0];
 const val = (n, d) => (A.indexOf("--" + n) >= 0 ? A[A.indexOf("--" + n) + 1] : d);
 const queue0 = JSON.parse(readFileSync(resolve(val("queue", join(ROOT, "tools/perf/queue.json"))), "utf8"));
 // (--section mac: the queue's `mac` part, the real-card jobs of perf.yml: its own defaults and jobs, the same base)
-const queue = val("section") ? { ...queue0, ...queue0[val("section")], defaults: queue0[val("section")].defaults, jobs: queue0[val("section")].jobs } : queue0;
+const queue = val("section")
+  ? {
+      ...queue0,
+      ...queue0[val("section")],
+      defaults: queue0[val("section")].defaults,
+      jobs: queue0[val("section")].jobs,
+    }
+  : queue0;
 const work = resolve(val("work", "/tmp/perf-trees"));
 const sh = (c, args, cwd = ROOT) => execFileSync(c, args, { cwd, stdio: ["ignore", "inherit", "inherit"] });
 
@@ -117,21 +124,20 @@ export function slim(S) {
     warmAgain: S.warmAgain.length,
     slowFrames: { count: S.slowFrames.count, perMinute: S.slowFrames.perMinute },
     slowRuns: S.slowRuns.length,
-    arrivals: S.arrivals
-      .filter((a) => a.forced || a.ratio > 1.3)
-      .slice(0, 12)
-      .map((a) => ({
-        kind: a.kind,
-        at: a.at,
-        near: a.near,
-        ratio: a.ratio,
-        worst10: a.worst10,
-        worst10Ratio: a.worst10Ratio,
-        progLinks: a.progLinks,
-        combos: a.combos,
-        texBig: a.texBig,
-        bufKB: a.bufKB,
-      })),
+    arrivals: S.arrivals.slice(0, 160).map((a) => ({
+      kind: a.kind,
+      forced: a.forced,
+      at: a.at,
+      near: a.near,
+      ratio: a.ratio,
+      extraMs: a.extraMs,
+      worst10: a.worst10,
+      worst10Ratio: a.worst10Ratio,
+      sent: a.sent,
+      stages: a.stagesAtArrival,
+      profile: a.profile ? { owners: a.profile.owners.slice(0, 5), leaves: a.profile.leaves.slice(0, 4) } : undefined,
+    })),
+    stageMedians: S.stageMedians,
     causes: S.causes.slice(0, 20),
     drift: S.drift,
   };

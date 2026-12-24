@@ -1318,8 +1318,8 @@ function trackedGameFiles() {
   assert.match(main, /Your progress cannot be saved\. Check that the folder can be written to\./);
   assert.match(
     main,
-    /but nothing you do this time will be kept\./,
-    "the words are true: the temporary folder is not a save",
+    /but your progress this time may be lost\./,
+    "the words are true: the temporary folder is read again while it is there, and it is not a save",
   );
   assert.match(
     main,

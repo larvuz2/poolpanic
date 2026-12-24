@@ -84,13 +84,13 @@ export async function runCase(opt) {
         const m = await import("/__root/tools/perf/record-core.mjs");
         // "kind@s,kind@s": the incidents in order; a hand-made moment (EDITS: a monkey) is an edit at its time, the rest are forced the dev menu's way
         const list = (o.force ? o.force.split(",") : []).map((x) => ({ kind: x.split("@")[0], at: Number(x.split("@")[1] ?? 3) }));
-        const edits = list.filter((f) => m.EDITS[f.kind]).map((f) => [f.at, m.EDITS[f.kind]]);
+        const edits = list.filter((f) => m.EDITS[f.kind]).map((f) => [f.at, m.EDITS[f.kind], f.kind]);
         const force = list.filter((f) => !m.EDITS[f.kind]);
-        const r = m.playShift({ pool: o.pool, levelId: o.level, seed: o.seed, idle: o.idle, force: force.length ? force : null, edits, stop: o.stop, dump: o.dump });
+        const r = m.playShift({ pool: o.pool, levelId: o.level, seed: o.seed, idle: o.idle, force: force.length ? force : null, edits, stop: o.stop, dump: o.dump, man: o.man });
         r.record.meta.force = o.force;
         return JSON.stringify(r.record);
       },
-      { pool: opt.pool || "club", level: opt.level || "hard", seed: Number(opt.seed || 7), idle: !!opt.idle, force: f, stop: Number(opt.stop || 1e9), dump: opt.dump ? opt.dump.split("-").map(Number) : null },
+      { pool: opt.pool || "club", level: opt.level || "hard", seed: Number(opt.seed || 7), idle: !!opt.idle, force: f, stop: Number(opt.stop || 1e9), man: opt.man || null, dump: opt.dump ? opt.dump.split("-").map(Number) : null },
     );
     await rp.close();
     run = JSON.parse(json);
@@ -120,7 +120,7 @@ export async function runCase(opt) {
         }, opt.quality);
     }
     await p.addInitScript(() => (window.__perf.hold = true));
-    const url = isGame ? `http://127.0.0.1:${port}/?debug&dev=1&nocine${opt.query || ""}` : `http://127.0.0.1:${port}/${opt.page ? opt.page.split("/").pop() : ""}`;
+    const url = isGame ? `http://127.0.0.1:${port}/?debug&dev=1&nocine${opt.man ? "&cannonball=" + opt.man : ""}${opt.query || ""}` : `http://127.0.0.1:${port}/${opt.page ? opt.page.split("/").pop() : ""}`;
     await p.goto(url);
     if (opt.real && !opt.soft) {
       // the card must be a real one: a software renderer voids the job (nothing is measured)
@@ -170,7 +170,8 @@ export async function runCase(opt) {
             s = P.sim;
           window.__fixedNow = null;
           const { stateHash } = await import("/replay.mjs");
-          const rig = (window.__rig = { ticks: 0, next: 0, drift: null, checks: new Map(run.checks), edits: (run.edits || []).slice(), snaps: {}, dump: dump || null });
+          const onsenMod = await import("/onsen.mjs");
+          const rig = (window.__rig = { helpers: { spawnMonkey: onsenMod.spawnMonkey }, ticks: 0, next: 0, drift: null, checks: new Map(run.checks), edits: (run.edits || []).slice(), snaps: {}, dump: dump || null });
           const orig = { setMovement: s.setMovement.bind(s), tick: s.tick.bind(s) };
           rig.doTick = () => {
             rig.feeding = true;
@@ -189,7 +190,7 @@ export async function runCase(opt) {
               else if (name === "setMovement") orig.setMovement(...args);
               else s[name](...args);
             }
-            while (rig.edits.length && rig.edits[0][0] <= rig.ticks) new Function("s", rig.edits.shift()[1])(s);
+            while (rig.edits.length && rig.edits[0][0] <= rig.ticks) new Function("s", "h", rig.edits.shift()[1])(s, rig.helpers);
             orig.tick(1 / 60);
             if (rig.dump && rig.ticks >= rig.dump[0] && rig.ticks <= rig.dump[1]) rig.snaps[rig.ticks] = JSON.stringify({ co: s.coach, sc: s.score, tm: s.time, at: s.arrivalTime, np: s.people.length, nv: (s.visitors || []).length, c: [s.coach.x, s.coach.z], p: s.people.map((q) => [q.id, q.x, q.z, q.status]), v: (s.visitors || []).map((q) => [q.id, q.x, q.z]) });
             rig.ticks++;
@@ -211,7 +212,7 @@ export async function runCase(opt) {
             try {
               const sy = s.activeSystems ? s.activeSystems().map((x) => x.key) : [];
               const m = s.onsen ? s.onsen.monkeys.filter((q) => q.stage !== "gone").length : 0;
-              return [s.people.length, (s.visitors || []).length, sy.join("+"), m, s.people.filter((q) => q.vip).length, s.rescue ? 1 : 0, s.cleanup ? 1 : 0, s.big?.stage || "", s.status, s.people.filter((q) => q.golden).length, s.inLastCall?.() ? 1 : 0];
+              return [s.people.length, (s.visitors || []).length, sy.join("+"), m, s.people.filter((q) => q.vip).length, s.rescue ? 1 : 0, s.cleanup ? 1 : 0, s.big?.stage || "", s.status, s.people.filter((q) => q.golden).length, s.inLastCall?.() ? 1 : 0, s.people.filter((q) => q.stomachWarning).length];
             } catch {
               return null;
             }
@@ -288,16 +289,17 @@ export async function runCase(opt) {
       clock += dtMs;
       const t0 = Date.now();
       const st = await p.evaluate(
-        ([t, bootDone, from, to, planted]) => {
+        ([t, bootDone, from, to, planted, nodraw]) => {
           const X = window.__perf;
           const tick = window.__rig ? window.__rig.ticks : 0;
           X.phase = !bootDone ? "boot" : tick < from * 60 ? "pre" : "play";
+          X.nodraw = !!nodraw && bootDone;
           if (planted && window.__plantStep) window.__plantStep(X.frame + 1, X);
           X.step(t);
           const last = X.frames[X.frames.length - 1];
           return { drew: last.drew, tick: window.__rig ? window.__rig.ticks : 0, mode: window.__pool?.mode, status: window.__pool?.sim?.status };
         },
-        [clock, drawnFrames >= 6, from, to, !isGame],
+        [clock, drawnFrames >= 6, from, to, !isGame, !!opt.nodraw],
       );
       frames++;
       if (st.drew > 0) drawnFrames++;
@@ -367,9 +369,9 @@ export async function runCase(opt) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const names = ["pool", "level", "seed", "force", "from", "to", "settle", "hz", "size", "profile", "port", "page", "query", "out", "stop", "quality", "frames", "loadwait", "maxFrames", "dump"];
+  const names = ["pool", "level", "seed", "force", "from", "to", "settle", "hz", "size", "profile", "port", "page", "query", "out", "stop", "quality", "frames", "loadwait", "maxFrames", "dump", "man"];
   const opt = Object.fromEntries(names.filter((n) => val(n) !== undefined).map((n) => [n, val(n)]));
-  for (const n of ["idle", "ff", "heap", "real", "soft", "light", "first", "pace", "keepopen", "quiet"]) if (flag(n)) opt[n] = true;
+  for (const n of ["idle", "ff", "heap", "nodraw", "real", "soft", "light", "first", "pace", "keepopen", "quiet"]) if (flag(n)) opt[n] = true;
   // (a first differing tick and field, from --dump A-B)
   opt.out ||= join(HERE, "out", `${opt.pool || "club"}-${(opt.force || "none").replace("@", "-")}`);
   const r = await runCase(opt);

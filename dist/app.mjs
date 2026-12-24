@@ -2077,9 +2077,17 @@ function loadVenue(id) {
   return venueLoads.get(id);
 }
 // `then` at once when the venue is in (or has nothing to load), else when it is, 15 s at most (the classic look plays after that).
+// A wait a player would notice (a slow disk: the light through the doors stood there with nothing on it) says so after a third of a
+// second, with the loader's own face.
 function whenVenue(load, then) {
   if (!load || load.done) return then();
-  Promise.race([load.promise, new Promise((r) => setTimeout(r, 15000))]).then(then);
+  const note = $("pool-loading"),
+    late = setTimeout(() => (note.hidden = false), 350);
+  Promise.race([load.promise, new Promise((r) => setTimeout(r, 15000))]).then(() => {
+    clearTimeout(late);
+    note.hidden = true;
+    then();
+  });
 }
 // The pool of the week's next shift, fetched behind the menu so its START is as quick as the Community Pool's.
 function prefetchNextPool() {
@@ -2095,8 +2103,15 @@ function start(bookingId = null, week = null) {
   // (and its models: the doors wait for them too, 10 s at most)
   if (!tuning.has("nomodels") && !testing) {
     const began = performance.now();
+    // (START never fails for a model: what cannot be asked for now is asked for when the shift is there)
+    let wanted = [];
+    try {
+      wanted = shiftLoads(shiftToBe(week));
+    } catch (error) {
+      crashlog.error("start", error);
+    }
     const models = Promise.race([
-      Promise.all(shiftLoads(shiftToBe(week)).map((p) => Promise.resolve(p).catch(() => null))),
+      Promise.all(wanted.map((p) => Promise.resolve(p).catch(() => null))),
       new Promise((r) => setTimeout(r, 10000)),
     ]);
     const mine = { done: false };

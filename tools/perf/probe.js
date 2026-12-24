@@ -166,6 +166,11 @@
       const [ci, ii] = COUNT[name];
       wrap(name, (orig) =>
         function (mode) {
+          // (--nodraw: after the warm-up the draw is counted and not made, so a software card never blocks the page and a frame's script time is the game's own)
+          if (P.nodraw) {
+            drawn(this, mode, arguments[ci], ii < 0 ? 1 : arguments[ii]);
+            return undefined;
+          }
           const r = orig.apply(this, arguments);
           drawn(this, mode, arguments[ci], ii < 0 ? 1 : arguments[ii]);
           return r;
@@ -460,6 +465,27 @@
   if (!P.light) {
     if (window.WebGL2RenderingContext) hookGL(WebGL2RenderingContext.prototype, 2);
     if (window.WebGLRenderingContext) hookGL(WebGLRenderingContext.prototype, 1);
+    // the multi-draw extension's calls (three's batched meshes) are held back by --nodraw too
+    const gx = (proto) => {
+      const orig = proto.getExtension;
+      proto.getExtension = function (name) {
+        const e = orig.apply(this, arguments);
+        if (e && /multi_draw/.test(name) && !e.__perfHooked) {
+          e.__perfHooked = true;
+          for (const k of Object.keys(Object.getPrototypeOf(e)).concat(Object.getOwnPropertyNames(Object.getPrototypeOf(e)))) {
+            const f = e[k];
+            if (typeof f === "function" && /^multiDraw/.test(k))
+              e[k] = function () {
+                C.draws++;
+                if (P.nodraw) return undefined;
+                return f.apply(this, arguments);
+              };
+          }
+        }
+        return e;
+      };
+    };
+    if (window.WebGL2RenderingContext) gx(WebGL2RenderingContext.prototype);
     const gc = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type) {
       const r = gc.apply(this, arguments);

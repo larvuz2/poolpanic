@@ -629,7 +629,7 @@ if (UNSAVED_FROM) {
   } else
     dialog.showErrorBox(
       GAME.name,
-      message + "\n\nThe game will start now, but nothing you do this time will be kept.",
+      message + "\n\nThe game will start now, but your progress this time may be lost.",
     );
 }
 if (started.restart || !app.requestSingleInstanceLock()) {

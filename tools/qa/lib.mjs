@@ -110,8 +110,10 @@ class Cdp {
     this.id = 0;
     this.pending = new Map();
     this.events = [];
+    this.listeners = [];
     ws.onmessage = (m) => {
       const d = JSON.parse(m.data);
+      if (d.method) for (const l of this.listeners) l(d.method, d.params || {});
       if (d.method) {
         const a = d.params || {};
         let line = null;
@@ -327,6 +329,88 @@ export class Game {
       120000,
     );
   }
+
+  // ---- round 2: the drawing switched off, and a hand on the running shift (no change in the build) ----------------------------------------
+  // Draw calls return at once unless globalThis.__qaDraw is true; everything else (page, clock, simulation, saves, sound) stays real.
+  async drawOff() {
+    const src = `(()=>{if(globalThis.__qaWrapped)return;globalThis.__qaWrapped=true;globalThis.__qaDraw=false;
+      const names=['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements'];
+      for(const C of [globalThis.WebGL2RenderingContext,globalThis.WebGLRenderingContext]){if(!C)continue;for(const f of names){const o=C.prototype[f];if(!o)continue;C.prototype[f]=function(...a){return globalThis.__qaDraw?o.apply(this,a):undefined}}}
+      const ge=WebGL2RenderingContext.prototype.getExtension;
+      WebGL2RenderingContext.prototype.getExtension=function(n){const e=ge.call(this,n);if(e&&/multi_draw/.test(String(n))&&!e.__qa){let o=e;const seen=new Set();while(o&&o!==Object.prototype){for(const k of Object.getOwnPropertyNames(o)){if(/^multiDraw/.test(k)&&!seen.has(k)){seen.add(k);const f=e[k];if(typeof f==='function')e[k]=function(...a){return globalThis.__qaDraw?f.apply(this,a):undefined}}}o=Object.getPrototypeOf(o)}e.__qa=true}return e};
+    })()`;
+    await this.cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: src });
+    await this.eval(src);
+    this.drawIsOff = true;
+  }
+  // The running module's variables through the debugger: stop in the first line of frame(), read them with getters, let it go.
+  async reach() {
+    const cdp = this.cdp;
+    const text = await this.eval("fetch('/app.mjs').then(r=>r.text())", 60000);
+    const idx = text.split("\n").findIndex((l) => /^function frame\(t\) \{/.test(l));
+    if (idx < 0) throw new Error("function frame(t) not found in app.mjs");
+    await cdp.send("Debugger.enable");
+    const paused = new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error("the debugger never paused in frame()")), 90000);
+      cdp.listeners.push((m, p) => {
+        if (m === "Debugger.paused" && !this._got) {
+          clearTimeout(t);
+          res(p);
+        }
+      });
+    });
+    const bp = await cdp.send("Debugger.setBreakpointByUrl", { urlRegex: "app\\.mjs$", lineNumber: idx + 1 });
+    const p = await paused;
+    this._got = true;
+    const r = await cdp.send("Debugger.evaluateOnCallFrame", {
+      callFrameId: p.callFrames[0].callFrameId,
+      expression:
+        "globalThis.__qa = { get sim(){return sim}, get mode(){return mode}, get world(){return world}, get week(){return weekUi}, get audio(){return audio} }; 1",
+    });
+    await cdp.send("Debugger.removeBreakpoint", { breakpointId: bp.breakpointId });
+    await cdp.send("Debugger.resume");
+    await cdp.send("Debugger.disable");
+    this._got = false;
+    if (r.exceptionDetails) throw new Error("reach: " + JSON.stringify(r.exceptionDetails).slice(0, 300));
+    return true;
+  }
+  // A picture with the drawing on for four frames
+  async pic(name, opts = {}) {
+    if (this.drawIsOff)
+      await this.eval(
+        `globalThis.__qaDraw=true;new Promise(r=>{let n=0;const f=()=>{++n>=4?r():requestAnimationFrame(f)};requestAnimationFrame(f)})`,
+        180000,
+      ).catch(() => {});
+    const f = await this.shot(name, opts);
+    if (this.drawIsOff) await this.eval("globalThis.__qaDraw=false").catch(() => {});
+    return f;
+  }
+  // The page's own sorter (NOT the coach bot): sends each waiting guest to a lane by their skill, in the pools that have plain lanes
+  async sorter(on = true) {
+    await this
+      .eval(`(()=>{clearInterval(globalThis.__qaSort);if(!${on})return;globalThis.__qaSort=setInterval(()=>{try{const q=globalThis.__qa;if(!q||q.mode!=='playing')return;const s=q.sim;const v=s.venue;
+      if(v.roof||v.onsen||v.dive||v.river||v.waves||v.cruise)return;
+      for(const p of s.people.filter(p=>p.status==='queue'&&!(p.finsFirst&&!p.hasFins))){s.select(p.id);
+        if(v.kids){s.assign(s.poolLane());}else if(v.class){s.assign([...s.lanes.keys()].sort((a,b)=>s.occupancy(a)-s.occupancy(b))[0]);}
+        else{const n=s.lanes.length;const five=n>=5;const m=five?{beginner:0,aqua:1,intermediate:2,advanced:Math.min(4,n-1)}:{beginner:0,aqua:0,intermediate:1,advanced:n-1};s.assign(Math.min(n-1,m[p.type]??0));}}
+      s.selected=null}catch(e){globalThis.__qaSortErr=String(e)}},400)})()`);
+  }
+  async rate(seconds = 10) {
+    return this.eval(
+      `new Promise(r=>{const q=globalThis.__qa;const t0=performance.now(),s0=q?.sim?.time??0;let n=0;const f=()=>{n++;if(performance.now()-t0<${seconds * 1000})requestAnimationFrame(f);else r({fps:+(n/${seconds}).toFixed(1),simSeconds:+((q?.sim?.time??0)-s0).toFixed(2),wallSeconds:+((performance.now()-t0)/1000).toFixed(2)})};requestAnimationFrame(f)})`,
+      120000,
+    );
+  }
+  async mem() {
+    return this
+      .eval(`(()=>{const q=globalThis.__qa;const m=performance.memory||{};let info=null;try{const r=q.world.renderer||q.world.scene?.renderer;info=r?.info?{geometries:r.info.memory.geometries,textures:r.info.memory.textures,programs:r.info.programs?.length}:null}catch(e){}
+      return {heapMB:+(m.usedJSHeapSize/1048576||0).toFixed(1),info}})()`);
+  }
+  async state() {
+    return this.eval(
+      `(()=>{const q=globalThis.__qa;if(!q)return null;try{const s=q.sim;return {mode:q.mode,time:+(s?.time??0).toFixed(1),status:s?.status,score:s?.score,level:s?.level,people:s?.people?.length}}catch(e){return {err:String(e)}}})()`,
+    );
+  }
   async clickAt(cx, cy, opts = {}) {
     if (WIN) {
       const g = await this.geometry();
@@ -387,6 +471,7 @@ export class Game {
   // card), and with `screen: true` also a grab of the real screen where the window is, to see the window's frame and anything outside the page
   async shot(name, { screen = false } = {}) {
     const file = join(this.out, `${name}.png`);
+    mkdirSync(dirname(file), { recursive: true });
     try {
       const r = await this.cdp.send("Page.captureScreenshot", { format: "png" }, 60000);
       writeFileSync(file, Buffer.from(r.data, "base64"));

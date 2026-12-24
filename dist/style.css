@@ -6284,6 +6284,16 @@ body.doors .fp-back {
 .door-flash.out {
   transition: opacity 0.9s ease;
 }
+/* (over the light through the doors, as it is; `.countdown ~ .loading` is the launch's own) */
+.pool-loading {
+  z-index: 71;
+  animation: pool-loading-in 0.25s ease;
+}
+@keyframes pool-loading-in {
+  from {
+    opacity: 0;
+  }
+}
 .grain {
   position: absolute;
   inset: -40px;

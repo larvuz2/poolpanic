@@ -8,6 +8,7 @@ import { Game, Report, WIN, sleep, now, newDataDir, badLines, BANNED } from "./l
 
 const args = process.argv.slice(2);
 const scenario = args[0];
+if (/^2/.test(scenario || "")) await import("./qa2.mjs"); // round 2 (drawing off, a hand on the shift): qa2.mjs
 const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
 const TWIN = opt("--twin") && resolve(opt("--twin"));
 const REVIEW = opt("--review") && resolve(opt("--review"));

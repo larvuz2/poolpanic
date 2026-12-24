@@ -69,6 +69,39 @@ for (const id of [
 assert.ok(!/loadSplashPark\(\)\s*\.then/.test(app), "the venues no longer load one after another at launch");
 assert.match(app, /let venue = loadVenue\(week\?\.config\?\.venue/);
 assert.match(app, /whenVenue\(venue, \(\) => \{/);
+// (a wait the player would notice says so, over the light through the doors, and is gone when the shift begins; a quick one never shows)
+{
+  const source = app.match(/function whenVenue\(load, then\) \{[\s\S]*?\n\}\n/)[0];
+  const note = { hidden: true },
+    timers = new Map();
+  let id = 0,
+    begun = 0;
+  const later = (f, ms) => (timers.set(++id, { f, ms }), id);
+  const whenVenue = new Function("$", "setTimeout", "clearTimeout", source + "return whenVenue;")(
+    (name) => (assert.equal(name, "pool-loading"), note),
+    later,
+    (n) => timers.delete(n),
+  );
+  whenVenue({ done: true }, () => begun++);
+  assert.equal(begun, 1, "a venue that is in: at once");
+  assert.equal(timers.size, 0);
+  let arrive;
+  whenVenue({ done: false, promise: new Promise((r) => (arrive = r)) }, () => begun++);
+  const wait = [...timers.values()].find((t) => t.ms < 1000);
+  assert.ok(wait.ms >= 200 && wait.ms <= 500, "the note comes after a moment, not at once");
+  assert.ok(note.hidden && begun === 1);
+  wait.f();
+  assert.equal(note.hidden, false, "a slow disk is said");
+  arrive();
+  await new Promise((r) => setImmediate(r));
+  assert.ok(note.hidden && begun === 2, "the note goes and the shift begins");
+  const html = read("dist/index.html"),
+    css = read("dist/style.css");
+  assert.match(html, /id="pool-loading" class="loading pool-loading" role="status" hidden/);
+  const z = (name) => Number(css.match(new RegExp("\\n\\." + name + " \\{[^}]*?z-index: (\\d+)"))[1]);
+  assert.ok(z("pool-loading") > z("door-flash"), "over the light through the doors");
+  assert.match(app, /wanted = shiftLoads\(shiftToBe\(week\)\);\s*\} catch/, "START never fails for a model");
+}
 
 // 4) No layout read per frame.
 assert.ok(

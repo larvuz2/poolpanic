@@ -40,10 +40,10 @@ jobs:
     needs: plan
     if: needs.plan.outputs.n != '0'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 12
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
@@ -91,7 +91,7 @@ jobs:
           merge-multiple: true
       - name: The before and after table
         run: |
-          node tools/perf/merge.mjs perf-results | tee -a "$GITHUB_STEP_SUMMARY"
+          node tools/perf/merge.mjs perf-results | tee -a "$GITHUB_STEP_SUMMARY" || true
           node tools/perf/table.mjs perf-results --out perf-results/runs.md --title "Every run" > /dev/null || true
       - uses: actions/upload-artifact@v4
         with:

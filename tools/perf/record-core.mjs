@@ -12,6 +12,7 @@ const { freePlayShift } = await import("../../dist/week.mjs");
 const { PoolSimulation } = await import("../../dist/sim.mjs");
 const { Recorder, stateHash } = await import("../../dist/replay.mjs");
 const { forceStep } = await import("../../dist/dev-menu.mjs");
+const { spawnMonkey } = await import("../../dist/onsen.mjs");
 const { CoachBot } = await import("../../check-bot.mjs");
 
 export const CHECK_EVERY = 60;
@@ -23,10 +24,19 @@ export function applyHacks(s, hacks) {
 export const EDITS = {
   // a snow monkey at the Mountain Hot Springs now (onsen.mjs spawnMonkey picks a free spring), as the director would
   monkey: "if (s.onsen) s.onsen.nextMonkey = 0;",
+  // three snow monkeys in one tick (the springs they pick are the venue's own stream's)
+  monkeys3: "if (s.onsen) { h.spawnMonkey(s); h.spawnMonkey(s); h.spawnMonkey(s); }",
+  // the rooftop's selfie at the edge now
+  selfie: "if (s.roof) s.roof.selfieIn = 0;",
+  // a tummy ache now: a swimmer who is going to be sick gets the warning at once (poo, or a wee)
+  poo: "const q = s.people.find((p) => p.status === 'swim' && !p.sick && !p.problem); if (q) { q.sick = true; q.sickKind = 'poo'; q.stomachDelay = 0; }",
+  wee: "const q = s.people.find((p) => p.status === 'swim' && !p.sick && !p.problem); if (q) { q.sick = true; q.sickKind = 'pee'; q.stomachDelay = 0; }",
 };
 
-export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, idle = false, force = null, edits = [], dump = null }) {
+export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, idle = false, force = null, edits = [], dump = null, man = null }) {
   const shift = freePlayShift(pool, levelId, seed, known);
+  // (man: "carl" or "leopard", which cannonball man comes, as `?cannonball=` gives the page)
+  if (man) shift.config = { ...shift.config, cannonball: man };
   const s = new PoolSimulation(shift.tier, seed, { config: shift.config, booking: shift.booking, perks: shift.perks });
   const bot = idle ? null : new CoachBot(shift.tier, seed, { sim: null, config: shift.config, perks: shift.perks });
   if (bot) {
@@ -37,7 +47,7 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   const rec = new Recorder(s, { level: shift.tier, seed, week: { config: shift.config, perks: shift.perks || {} }, booking: null, meta, hacks: { noCramps: true } }, { inputs: 1e6 });
   // (`force` may be one { kind, at } or a list: the incidents one after another, each started the first tick it can from its time)
   const forceStates = (force ? [].concat(force) : []).map((f) => ({ kind: f.kind, at: f.at, held: false }));
-  const editList = edits.map(([sec, js]) => [Math.round(sec * 60), js]).sort((a, b) => a[0] - b[0]);
+  const editList = edits.map(([sec, js, name]) => [Math.round(sec * 60), js, name]).sort((a, b) => a[0] - b[0]);
   const done = [];
   const snaps = {};
   const tick = s.tick;
@@ -52,9 +62,10 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
       } else if (fs.done && !fs.ok) meta.forcedList.push({ kind: fs.kind, ok: false, tick: rec.ticks });
     }
     while (editList.length && editList[0][0] <= rec.ticks) {
-      const [tk, js] = editList.shift();
-      new Function("s", js)(s);
-      done.push([tk, js]);
+      const [tk, js, name] = editList.shift();
+      new Function("s", "h", js)(s, { spawnMonkey });
+      done.push([tk, js, name]);
+      if (name) meta.forcedList.push({ kind: name, ok: true, tick: tk });
     }
     const k = rec.ticks;
     const res = tick.call(s, dt);

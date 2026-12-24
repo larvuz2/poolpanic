@@ -90,6 +90,7 @@ export function arrivalsOf(rows) {
     if (b[6] > a[6]) add("cleanup");
     if (b[7] !== a[7] && b[7]) add("big:" + b[7]);
     if (b[10] > a[10]) add("last call");
+    if ((b[11] || 0) > (a[11] || 0)) add("tummy ache");
   }
   return out;
 }
@@ -344,6 +345,7 @@ export function summarize(res, outPrefix) {
     S.arrivals.push({
       kind: a.kind, forced: !!a.forced, at: tkToS(a.tk), frame: a.frame, script: r1(r.script), near: r1(near.script), ratio: r1(near.script / Math.max(0.01, med)), extraMs: r1(near.script - med), worst10: r1(worst.script), worst10Ratio: r1(worst.script / Math.max(0.01, med)), worstAt: tkToS(worst.tk), worstWhy: stageWhy(worst),
       progLinks: w("progLinks"), combos: w("combos"), texBig: w("texBig"), texKPix: Math.round(w("texPix") / 1000), bufKB: Math.round(w("bufBytes") / 1024), forced10: w("forcedN"), ticks: win.map((x) => x.ticks).slice(0, 40).join(""),
+      sent: { programs: sum(rows.slice(a.row, a.row + 3).map((x) => x.c.progLinks || 0)), combos: sum(rows.slice(a.row, a.row + 3).map((x) => x.c.combos || 0)), picturesKB: Math.round(sum(rows.slice(a.row, a.row + 3).map((x) => x.c.texBytes || 0)) / 1024), bigPictures: sum(rows.slice(a.row, a.row + 3).map((x) => x.c.texBig || 0)), geometryKB: Math.round(sum(rows.slice(a.row, a.row + 3).map((x) => x.c.bufBytes || 0)) / 1024) },
       stagesAtArrival: near.stages, profile: a.forced || near.script > Math.max(1.3 * med, med + 4) ? prof(near) : null,
     });
   }
