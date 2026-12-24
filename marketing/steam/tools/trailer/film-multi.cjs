@@ -115,7 +115,9 @@ const log = (...a) => !quiet && console.error(...a);
     log("shift started in the page");
     // The rig: the simulation's own methods, driven by the record.
     const info = await p.evaluate(
-      async ([run, hold]) => {
+      async ([runJson, hold]) => {
+        // (the record goes in as text: Playwright's evaluate arguments change the last digit of some numbers and turn undefined into null)
+        const run = JSON.parse(runJson);
         const P = window.__pool,
           s = P.sim;
         window.__fixedNow = null;
@@ -172,7 +174,7 @@ const log = (...a) => !quiet && console.error(...a);
         if (hold.noSlowmo) P.moments.timeScale = () => 1;
         return { level: s.level, seed: s.seed, venue: s.venue.id, status: s.status };
       },
-      [run, { edits, noSlowmo: !flag("slowmo"), dump: Number(val("dump", 0)) }],
+      [JSON.stringify(run), { edits, noSlowmo: !flag("slowmo"), dump: Number(val("dump", 0)) }],
     );
     log("rig:", JSON.stringify(info));
     // --nohud: a clean picture of the venue (the HUD, tags and the countdown hidden; the 3D view only)

@@ -30,4 +30,7 @@ s = s.replace('"--hide-scrollbars"],', '"--hide-scrollbars", ...(process.env.FIL
 s = s.replace('        if (/\\.jpe?g$/.test(file)) await p.screenshot', '        if (process.env.FILM_CDP) { const r = await (window_cdp ||= await p.context().newCDPSession(p)).send("Page.captureScreenshot", { format: /\\.jpe?g$/.test(file) ? "jpeg" : "png", quality: 95, optimizeForSpeed: true, captureBeyondViewport: false }); fs.writeFileSync(file, Buffer.from(r.data, "base64")); }\n        else if (/\\.jpe?g$/.test(file)) await p.screenshot', 1)
 s = s.replace("    const times = [];", "    let window_cdp = null;\n    const times = [];", 1)
 s = s.replace("// film.cjs: films", '// film-multi.cjs (made by mk-multi.py from film.cjs; several ranges of one record in one page, as JPEGs: --ranges "name:from-to,…"): films', 1)
+# (Playwright's evaluate arguments change the last digit of some numbers and turn undefined into null: the record goes in as a JSON string)
+s = s.replace("async ([run, hold]) => {", "async ([runJson, hold]) => {\n        const run = JSON.parse(runJson);", 1)
+s = s.replace("      [run, { edits, noSlowmo", "      [JSON.stringify(run), { edits, noSlowmo", 1)
 open(os.path.join(here, "film-multi.cjs"), "w").write(s)
