@@ -3,6 +3,7 @@
 //   one frame:   node film.cjs run.json --at 44.5 --out shot.png            (T in seconds of the record: tick / 60, the 3 s countdown included)
 //   a sequence:  node film.cjs run.json --from 40 --to 46 --fps 30 --out frames/   (frames/f000.png …, frames/events.json, frames/manifest.json)
 // options: --size 1920x1080  --warm 2.5 (s of unseen frames before the first one: camera, tags, particles settle)
+//          --zoom 1.6 (the player's own zoom, as the + key gives it)
 //          --slowmo (keep the game's own sting slow motion and hit-stops; default off, so the motion is even)
 //          --jpg 92 (a JPEG at that quality for stills)  --keep-open  --port 8123
 //          --edit "T:js"  js run in the page at record time T, e.g. a selected guest (see README.md)
@@ -152,6 +153,8 @@ const log = (...a) => !quiet && console.error(...a);
       [run, { edits, noSlowmo: !flag("slowmo"), dump: Number(val("dump", 0)) }],
     );
     log("rig:", JSON.stringify(info));
+    // the player's own zoom (the + key, Settings' zoom buttons: world.zoomBy), kept for the whole film
+    if (val("zoom")) await p.evaluate((z) => window.__pool.world.zoomBy(z), Number(val("zoom")));
     const seconds = (n) => (n - 0.5) / 60;
     const ffTo = (tick) =>
       p.evaluate(async (tick) => {
