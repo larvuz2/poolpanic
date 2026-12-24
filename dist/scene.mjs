@@ -2689,7 +2689,8 @@ export class PoolWorld extends SceneKit {
   zoomBy(f) {
     // In the Coach Cam, zoom narrows or widens the field of view instead.
     if (this.viewMode === "coach") this.coachCam.adjustFov(f > 1 ? -3 : 3);
-    else this.zoom = clamp(this.zoom * f, 0.9, 1.3);
+    // (closer than 1.3 since 24 December 2026: a player may come in to see the faces; the view still keeps the coach in it)
+    else this.zoom = clamp(this.zoom * f, 0.9, 1.8);
     this.resize();
   }
   resetView() {
