@@ -120,23 +120,57 @@ const resultsUp = (g) => g.visible("#results-dialog[open]");
 // ---- 2a: a first run (and 2a2: a lost one) ------------------------------------------------------------------------------------------------
 // A screen is "there" only by its own element, never by its words (the story cards say "game over" too): the results card is #results-dialog
 // open, the game over is #rw-banner shown inside it, the day card is #week-card with TODAY'S GOAL, a story card is #cinematic open.
-const gameOver = (g) => g.eval(`(()=>{const d=document.getElementById('results-dialog'),b=document.getElementById('rw-banner');return !!(d&&d.open&&b&&!b.hidden&&b.getBoundingClientRect().width>0&&/GAME OVER/.test(b.innerText))})()`);
-const dayCard = (g) => g.eval(`(()=>{const e=document.getElementById('week-card');if(!e||e.hidden||e.getBoundingClientRect().width<2)return '';const t=document.body.innerText;const m=/WEEK (\\d+) · (\\w+)/.exec(t);return /TODAY'S GOAL/.test(t)&&m?m[0]+(/Lesson \\d of 3/.exec(t)||[''])[0]:''})()`);
-const storyCard = (g) => g.eval(`(()=>{const d=document.getElementById('cinematic');if(!d||!d.open)return null;const im=d.querySelector('img.cine-art');return{text:(d.querySelector('.cine-text')||d).innerText.slice(0,80),hasImg:!!im,loaded:!!(im&&im.complete&&im.naturalWidth>0),w:im?im.naturalWidth:0,bg:getComputedStyle(d.querySelector('.cine-scene')||d).backgroundImage.slice(0,60)}})()`);
-const weekRaw = async (g) => { const t = await g.eval(`localStorage.getItem('pool-panic.week.v1')`).catch(() => null); try { return JSON.parse(t); } catch { return null; } };
+const gameOver = (g) =>
+  g.eval(
+    `(()=>{const d=document.getElementById('results-dialog'),b=document.getElementById('rw-banner');return !!(d&&d.open&&b&&!b.hidden&&b.getBoundingClientRect().width>0&&/GAME OVER/.test(b.innerText))})()`,
+  );
+const dayCard = (g) =>
+  g.eval(
+    `(()=>{const e=document.getElementById('week-card');if(!e||e.hidden||e.getBoundingClientRect().width<2)return '';const t=document.body.innerText;const m=/WEEK (\\d+) · (\\w+)/.exec(t);return /TODAY'S GOAL/.test(t)&&m?m[0]+(/Lesson \\d of 3/.exec(t)||[''])[0]:''})()`,
+  );
+const storyCard = (g) =>
+  g.eval(
+    `(()=>{const d=document.getElementById('cinematic');if(!d||!d.open)return null;const im=d.querySelector('img.cine-art');return{text:(d.querySelector('.cine-text')||d).innerText.slice(0,80),hasImg:!!im,loaded:!!(im&&im.complete&&im.naturalWidth>0),w:im?im.naturalWidth:0,bg:getComputedStyle(d.querySelector('.cine-scene')||d).backgroundImage.slice(0,60)}})()`,
+  );
+const weekRaw = async (g) => {
+  const t = await g.eval(`localStorage.getItem('pool-panic.week.v1')`).catch(() => null);
+  try {
+    return JSON.parse(t);
+  } catch {
+    return null;
+  }
+};
 async function s2a(lost) {
-  const r = new Report(lost ? "2a2-lost-run" : "2a-first-run", lost ? "A run lost with a standing coach to the real game-over screen, then the next run's first day" : "A first run: lessons, the week, the date, week 2");
+  const r = new Report(
+    lost ? "2a2-lost-run" : "2a-first-run",
+    lost
+      ? "A run lost with a standing coach to the real game-over screen, then the next run's first day"
+      : "A first run: lessons, the week, the date, week 2",
+  );
   const g = await boot(r);
   try {
     r.data.bootSeconds = Math.round((now() - g.t0boot) / 1000);
     await screen(g, r, "menu", { force: true });
-    await g.key("TAB"); await sleep(300);
-    r.data.tabFocus = await g.eval("document.activeElement?document.activeElement.tagName+':'+(document.activeElement.id||document.activeElement.innerText||'').slice(0,20):''");
+    await g.key("TAB");
+    await sleep(300);
+    r.data.tabFocus = await g.eval(
+      "document.activeElement?document.activeElement.tagName+':'+(document.activeElement.id||document.activeElement.innerText||'').slice(0,20):''",
+    );
     r.check("Tab puts the focus on a menu button", /BUTTON/.test(r.data.tabFocus), r.data.tabFocus);
     await g.click("#wk-go");
     const end = now() + 56 * 60000;
-    let realDone = false, shifts = 0, counted = false, week2 = false, over = false, rate = null, lessonSeen = 0, idleLesson = lost, lessonIdleRepeat = false, sorterOn = !lost;
-    const stories = [], days = [];
+    let realDone = false,
+      shifts = 0,
+      counted = false,
+      week2 = false,
+      over = false,
+      rate = null,
+      lessonSeen = 0,
+      idleLesson = lost,
+      lessonIdleRepeat = false,
+      sorterOn = !lost;
+    const stories = [],
+      days = [];
     await g.sorter(sorterOn);
     let lastDay = "";
     while (now() < end && g.alive()) {
@@ -144,36 +178,78 @@ async function s2a(lost) {
       const sc = await storyCard(g);
       if (sc && !stories.find((x) => x.text === sc.text)) {
         // the story's picture: after the card is up, after 4 s more, with the drawing on and off
-        const first = { ...sc }; await sleep(4000);
+        const first = { ...sc };
+        await sleep(4000);
         const later = await storyCard(g);
         await g.pic(`screens/story-${stories.length + 1}`);
         const after = await storyCard(g);
-        stories.push({ text: sc.text, first, later: later || "(moved on)", withDrawing: after || "(moved on)" });
+        stories.push({
+          text: sc.text,
+          first,
+          later: later || "(moved on)",
+          withDrawing: after || "(moved on)",
+        });
         r.data.stories = stories;
       }
       const day = await dayCard(g);
-      if (day && day !== lastDay) { lastDay = day; days.push(day); r.data.days = days; await screen(g, r, "day-" + day.replace(/\W+/g, "-").slice(0, 24), { force: true });
-        if (/WEEK 2 · MONDAY/.test(day)) { week2 = true; r.data.week2Save = JSON.stringify((await weekRaw(g))?.week || {}).slice(0, 400); break; }
-        if (lost && /Lesson 1 of 3/.test(day)) { lessonSeen++; if (lessonSeen >= 2 && idleLesson) { lessonIdleRepeat = true; idleLesson = false; sorterOn = true; } }
+      if (day && day !== lastDay) {
+        lastDay = day;
+        days.push(day);
+        r.data.days = days;
+        await screen(g, r, "day-" + day.replace(/\W+/g, "-").slice(0, 24), { force: true });
+        if (/WEEK 2 · MONDAY/.test(day)) {
+          week2 = true;
+          r.data.week2Save = JSON.stringify((await weekRaw(g))?.week || {}).slice(0, 400);
+          break;
+        }
+        if (lost && /Lesson 1 of 3/.test(day)) {
+          lessonSeen++;
+          if (lessonSeen >= 2 && idleLesson) {
+            lessonIdleRepeat = true;
+            idleLesson = false;
+            sorterOn = true;
+          }
+        }
       }
       if (st?.mode === "playing" && st.status === "playing") {
-        if (!rate) { rate = await g.rate(10); r.data.rate = rate; }
-        if (!realDone && !lost) { realDone = true; r.data.realSend = await realSend(g).catch((e) => String(e)); }
+        if (!rate) {
+          rate = await g.rate(10);
+          r.data.rate = rate;
+        }
+        if (!realDone && !lost) {
+          realDone = true;
+          r.data.realSend = await realSend(g).catch((e) => String(e));
+        }
         const inLesson = /Lesson/.test(lastDay);
         await g.sorter(lost ? sorterOn && inLesson : true);
         await sleep(2000);
         continue;
       }
       if (await resultsUp(g)) {
-        if (!counted) { counted = true; shifts++; r.data.shifts = shifts; await screen(g, r, "results-" + shifts, { force: true }); r.data.lastWeek = JSON.stringify((await weekRaw(g))?.week || {}).slice(0, 300); }
-        if (await gameOver(g)) { over = true; r.data.gameOverAt = Math.round((now() - r.t0) / 60000) + " min"; r.data.gameOverWeek = JSON.stringify((await weekRaw(g))?.week || {}).slice(0, 400); await screen(g, r, "GAME-OVER", { force: true }); }
+        if (!counted) {
+          counted = true;
+          shifts++;
+          r.data.shifts = shifts;
+          await screen(g, r, "results-" + shifts, { force: true });
+          r.data.lastWeek = JSON.stringify((await weekRaw(g))?.week || {}).slice(0, 300);
+        }
+        if (await gameOver(g)) {
+          over = true;
+          r.data.gameOverAt = Math.round((now() - r.t0) / 60000) + " min";
+          r.data.gameOverWeek = JSON.stringify((await weekRaw(g))?.week || {}).slice(0, 400);
+          await screen(g, r, "GAME-OVER", { force: true });
+        }
       } else counted = false;
       const f = await forward(g);
       if (over && f) {
         // the next run: START, then its first day
         for (let i = 0; i < 40; i++) {
           const d2 = await dayCard(g);
-          if (d2) { r.data.nextRunFirstDay = d2; await screen(g, r, "next-run-first-day", { force: true }); break; }
+          if (d2) {
+            r.data.nextRunFirstDay = d2;
+            await screen(g, r, "next-run-first-day", { force: true });
+            break;
+          }
           (await forward(g)) || (await g.clickText(/^start\b/i)) || (await sleep(1500));
         }
         break;
@@ -181,21 +257,50 @@ async function s2a(lost) {
       if (!f) await sleep(1500);
     }
     if (lost) {
-      r.check("the run was lost: the game-over banner of the results card was seen", over, `shifts ${shifts}, ${r.data.gameOverAt || "never"}`);
-      r.check("after the game over a new run's first day card came (START)", !!r.data.nextRunFirstDay, String(r.data.nextRunFirstDay));
+      r.check(
+        "the run was lost: the game-over banner of the results card was seen",
+        over,
+        `shifts ${shifts}, ${r.data.gameOverAt || "never"}`,
+      );
+      r.check(
+        "after the game over a new run's first day card came (START)",
+        !!r.data.nextRunFirstDay,
+        String(r.data.nextRunFirstDay),
+      );
       r.data.lessonRepeatsWhenIdle = lessonIdleRepeat;
-    } else r.check("a first run reached Monday of week 2 (its day card)", week2, `shifts ${shifts}, days ${days.join(" | ")}`);
+    } else
+      r.check(
+        "a first run reached Monday of week 2 (its day card)",
+        week2,
+        `shifts ${shifts}, days ${days.join(" | ")}`,
+      );
     r.check("a shift was played to measure the clock", !!rate, JSON.stringify(rate));
-    r.check("the clock ran at real speed with the drawing off (within 5%)", !!rate && Math.abs(rate.simSeconds / rate.wallSeconds - 1) < 0.05, JSON.stringify(rate));
-    r.check("every story card showed its picture (loaded, not only the gradient)", stories.length > 0 && stories.every((x) => x.first.hasImg && x.first.loaded), JSON.stringify(stories).slice(0, 500));
+    r.check(
+      "the clock ran at real speed with the drawing off (within 5%)",
+      !!rate && Math.abs(rate.simSeconds / rate.wallSeconds - 1) < 0.05,
+      JSON.stringify(rate),
+    );
+    r.check(
+      "every story card showed its picture (loaded, not only the gradient)",
+      stories.length > 0 && stories.every((x) => x.first.hasImg && x.first.loaded),
+      JSON.stringify(stories).slice(0, 500),
+    );
     const log = g.readLog();
-    r.data.achievementLines = log.split("\n").filter((l) => /achievement|unlock/i.test(l)).slice(0, 30);
+    r.data.achievementLines = log
+      .split("\n")
+      .filter((l) => /achievement|unlock/i.test(l))
+      .slice(0, 30);
     const bad = badLines(log);
     r.check("the app's log has no error", bad.length === 0, bad.slice(0, 4).join(" || "));
     const ev = g.cdp.events.filter((x) => /EXCEPTION|CRASHED|console\.error/.test(x));
     r.check("no error in the page", ev.length === 0, ev.slice(0, 4).join(" || "));
-  } catch (e) { r.check("the scenario ran to its end", false, e.stack || e.message); await g.shot("screens/zz-error").catch(() => {}); }
-  r.done(g); await g.finish(); return r;
+  } catch (e) {
+    r.check("the scenario ran to its end", false, e.stack || e.message);
+    await g.shot("screens/zz-error").catch(() => {});
+  }
+  r.done(g);
+  await g.finish();
+  return r;
 }
 
 // ---- 2b: every pool through the DEV menu ---------------------------------------------------------------------------------------------------
@@ -399,8 +504,14 @@ async function s2c() {
     if (got) {
       await screen(g, r, "c2-results", { force: true });
       const before = await weekSave(g);
-      const dismissed = await forward(g);
-      await sleep(400);
+      let dismissed = "";
+      for (let i = 0; i < 25 && !(await g.visible("#ts-quit")); i++) {
+        if (await dayCard(g))
+          dismissed +=
+            " > " + ((await g.clickText(/^back to the menu/i, { after: 600 })) || "(no back button)");
+        else dismissed += " > " + ((await forward(g)) || "?");
+        await sleep(500);
+      }
       const hasQuit = await g.visible("#ts-quit");
       const q2 = hasQuit
         ? await timeQuit(g, "menu")
@@ -416,8 +527,20 @@ async function s2c() {
       const g2 = await boot(r, { data, out: join(OUT, "c2b") });
       const after = await weekSave(g2);
       r.data.weekAfterQuit = { before: (before || "").slice(0, 300), after: (after || "").slice(0, 300) };
-      const pb = (() => { try { return JSON.parse(before); } catch { return null; } })(),
-        pa = (() => { try { return JSON.parse(after); } catch { return null; } })();
+      const pb = (() => {
+          try {
+            return JSON.parse(before);
+          } catch {
+            return null;
+          }
+        })(),
+        pa = (() => {
+          try {
+            return JSON.parse(after);
+          } catch {
+            return null;
+          }
+        })();
       r.check(
         "after QUIT the progress is there: the same fund as at the results card or further on",
         !!pb?.week && !!pa?.week && pa.week.fund >= pb.week.fund,
@@ -453,15 +576,15 @@ async function s2c() {
         );
         // 4. settings: quality and a volume, kept after a restart
         await g3.click("#ts-settings");
-        await g3.waitFor("#settings-dialog[open]", 20000, "settings");
+        await g3.waitFor("dialog[open]", 20000, "settings");
         await screen(g3, r, "settings", { force: true });
         const set = await g3.eval(
-          `(()=>{const o={};const rs=[...document.querySelectorAll('#settings-dialog input[type=range]')];o.ranges=rs.length;if(rs[0]){const r=rs[0].getBoundingClientRect();o.x=r.x+r.width*0.2;o.y=r.y+r.height/2;o.before=rs[0].value}const qb=[...document.querySelectorAll('#quality-buttons button')];o.q=qb.map(b=>b.innerText.trim());return o})()`,
+          `(()=>{const o={};const rs=[...document.querySelectorAll('dialog[open] input[type=range]')];o.ranges=rs.length;if(rs[0]){const r=rs[0].getBoundingClientRect();o.x=r.x+r.width*0.2;o.y=r.y+r.height/2;o.before=rs[0].value}const qb=[...document.querySelectorAll('#quality-buttons button')];o.q=qb.map(b=>b.innerText.trim());return o})()`,
         );
         if (set.x) await g3.clickAt(set.x, set.y, { after: 500 });
         const qLow = await g3.clickText(/^low$/i, { after: 500 });
         const now1 = await g3.eval(
-          `(()=>{const rs=[...document.querySelectorAll('#settings-dialog input[type=range]')];return{range:rs[0]?.value,q:[...document.querySelectorAll('#quality-buttons button')].map(b=>b.innerText.trim()+(b.getAttribute('aria-pressed')==='true'?'*':'')).join(',')}})()`,
+          `(()=>{const rs=[...document.querySelectorAll('dialog[open] input[type=range]')];return{range:rs[0]?.value,q:[...document.querySelectorAll('#quality-buttons button')].map(b=>b.innerText.trim()+(b.getAttribute('aria-pressed')==='true'?'*':'')).join(',')}})()`,
         );
         await g3.clickText(/^done|back/i, { after: 400 }).catch(() => {});
         await sleep(1200);
@@ -470,9 +593,9 @@ async function s2c() {
         await g3.finish();
         const g4 = await boot(r, { data, out: join(OUT, "c4") });
         await g4.click("#ts-settings");
-        await g4.waitFor("#settings-dialog[open]", 20000, "settings");
+        await g4.waitFor("dialog[open]", 20000, "settings");
         const now2 = await g4.eval(
-          `(()=>{const rs=[...document.querySelectorAll('#settings-dialog input[type=range]')];return{range:rs[0]?.value,q:[...document.querySelectorAll('#quality-buttons button')].map(b=>b.innerText.trim()+(b.getAttribute('aria-pressed')==='true'?'*':'')).join(',')}})()`,
+          `(()=>{const rs=[...document.querySelectorAll('dialog[open] input[type=range]')];return{range:rs[0]?.value,q:[...document.querySelectorAll('#quality-buttons button')].map(b=>b.innerText.trim()+(b.getAttribute('aria-pressed')==='true'?'*':'')).join(',')}})()`,
         );
         r.data.settings = { set, now1, now2, qLow };
         r.check(
@@ -559,24 +682,33 @@ async function s2d() {
     mk(out);
     const g = new Game({ dir: TWIN, out, data: ro, env: {} });
     await g.start({ wait: false });
-    await sleep(45000);
-    const alive = !g.exited;
-    const dialogs = ps(
-      "Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { $_.ProcessName + ': ' + $_.MainWindowTitle }",
-    );
-    r.data.readonlyData = {
-      alive,
-      exited: g.exited,
-      windows: dialogs
-        .split("\n")
-        .filter((l) => /NoRunning|No Running|error|problem/i.test(l))
-        .slice(0, 8),
-      output: g.output.slice(-400),
-    };
+    // a message box (class #32770) of ours: read its words, press OK, then read the exit code
+    const readBox = () =>
+      ps(
+        `Add-Type -AssemblyName UIAutomationClient; $root=[Windows.Automation.AutomationElement]::RootElement; $c=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ClassNameProperty,'#32770'); foreach($w in $root.FindAll('Children',$c)){ 'TITLE: '+$w.Current.Name; $tc=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Text); foreach($e in $w.FindAll('Descendants',$tc)){ 'TEXT: '+$e.Current.Name } }`,
+      );
+    let box = "";
+    for (let i = 0; i < 40 && !box.includes("TITLE"); i++) {
+      await sleep(2000);
+      box = readBox();
+      if (g.exited && !box.includes("TITLE")) break;
+    }
+    r.data.readonlyData = { box: box.split("\n").filter(Boolean).slice(0, 8), exitedBeforeOk: g.exited };
+    await g.screenshotFull("screens/readonly-box").catch(() => {});
+    if (box.includes("TITLE")) {
+      ps(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')`);
+      for (let i = 0; i < 20 && !g.exited; i++) await sleep(500);
+    }
+    r.data.readonlyData.exit = g.exited;
     r.check(
-      "a read-only data folder: the app does not vanish silently (it stays up, or a window says why)",
-      alive || r.data.readonlyData.windows.length > 0,
+      "a read-only data folder: a message a person can understand comes up",
+      box.includes("TEXT") && /folder|cannot|could not/i.test(box),
       JSON.stringify(r.data.readonlyData),
+    );
+    r.check(
+      "after OK the game exits with code 1 (not silently with 0)",
+      !!g.exited && g.exited.code === 1,
+      JSON.stringify(g.exited),
     );
     await g.finish();
   }
@@ -616,14 +748,17 @@ async function s2d() {
     });
   }
   if (WIN) {
-    const ap = newDataDir("r2d-appdata");
-    save(join(ap, "PoolPanic", "saves", "progress.json"), good);
-    await run("old-name", { data: null, env: { APPDATA: ap } }, async (g) => {
+    // Electron asks Windows for the Roaming folder: put the old name's folder in the real one (a fresh runner has no NoRunning folder)
+    const real = process.env.APPDATA;
+    save(join(real, "PoolPanic", "saves", "progress.json"), good);
+    await run("old-name", { data: null }, async (g) => {
       await g.click("#wk-free");
       await sleep(1500);
       const open = await g.eval(`[...document.querySelectorAll('[data-pool]:not([disabled])')].length`);
       r.check("a save of the old name's folder (PoolPanic) is found", open >= 15, `${open} pools open`);
     });
+    rmSync(join(real, "PoolPanic"), { recursive: true, force: true });
+    rmSync(join(real, "NoRunning"), { recursive: true, force: true });
   }
   for (const gpu of ["default", "low"])
     await run("gpu-" + gpu, { data: newDataDir("r2d"), args: ["--gpu=" + gpu] }, async (g) => {
@@ -662,7 +797,7 @@ async function s2d() {
 // ---- 2e: screens ----------------------------------------------------------------------------------------------------------------------------
 const AUDIT = `(()=>{const out={cut:[],overflow:[],overlap:[],scrollHidden:[]};const W=innerWidth,H=innerHeight;
   const vis=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);if(e.hidden||r.width<2||r.height<2||c.visibility==='hidden'||c.display==='none'||+c.opacity<0.05)return null;for(let p=e.parentElement;p;p=p.parentElement){const pc=getComputedStyle(p);if(p.hidden||pc.display==='none'||+pc.opacity<0.05)return null}return r};
-  const bs=[];for(const e of document.querySelectorAll('button,input,select,a[href]')){const r=vis(e);if(!r)continue;const n=(e.innerText||e.id||e.title||'').trim().slice(0,30);bs.push({n,r});if(r.left<-1||r.top<-1||r.right>W+1||r.bottom>H+1){let sc=false;for(let p=e.parentElement;p;p=p.parentElement){if(p.scrollHeight>p.clientHeight+2&&/auto|scroll/.test(getComputedStyle(p).overflowY)){sc=true;break}}(sc?out.scrollHidden:out.cut).push(n+' '+Math.round(r.left)+','+Math.round(r.top)+','+Math.round(r.right)+','+Math.round(r.bottom))}}
+  const bs=[];const D=[...document.querySelectorAll('dialog[open]')].pop();for(const e of document.querySelectorAll('button,input,select,a[href]')){if(D&&!D.contains(e))continue;const r=vis(e);if(!r)continue;const n=(e.innerText||e.id||e.title||'').trim().slice(0,30);bs.push({n,r});if(r.left<-1||r.top<-1||r.right>W+1||r.bottom>H+1){let sc=false;for(let p=e.parentElement;p;p=p.parentElement){if(p.scrollHeight>p.clientHeight+2&&/auto|scroll/.test(getComputedStyle(p).overflowY)){sc=true;break}}(sc?out.scrollHidden:out.cut).push(n+' '+Math.round(r.left)+','+Math.round(r.top)+','+Math.round(r.right)+','+Math.round(r.bottom))}}
   for(const e of document.querySelectorAll('body *')){if(!e.children.length&&e.innerText&&e.innerText.trim()){const r=vis(e);if(!r)continue;const c=getComputedStyle(e);if(e.scrollWidth>e.clientWidth+2&&/hidden|clip/.test(c.overflowX)&&e.clientWidth>0)out.overflow.push(e.innerText.trim().slice(0,30))}}
   for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i].r,b=bs[j].r;const ox=Math.min(a.right,b.right)-Math.max(a.left,b.left),oy=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(ox>6&&oy>6)out.overlap.push(bs[i].n+' / '+bs[j].n)}
   out.cut=out.cut.slice(0,8);out.overflow=out.overflow.slice(0,8);out.overlap=out.overlap.slice(0,8);return out})()`;

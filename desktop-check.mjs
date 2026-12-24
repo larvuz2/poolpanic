@@ -1330,6 +1330,28 @@ function trackedGameFiles() {
     main.indexOf("if (UNSAVED_FROM) {") < main.indexOf("app.requestSingleInstanceLock()"),
     "told before the instance lock can end the app",
   );
+  // (and a folder that lets Node write but refuses Chromium its lock: said, never a silent end; another copy running still ends this one quietly)
+  {
+    const lines = main.slice(main.indexOf("const lockHeld = "), main.indexOf("const alone = "));
+    const held = (code) =>
+      new Function("fs", "path", "process", "DATA", lines + "return lockHeld();")(
+        {
+          lstatSync() {
+            if (code) throw Object.assign(new Error(code), { code });
+          },
+        },
+        { join: (...parts) => parts.join("/") },
+        { platform: "win32" },
+        "/data",
+      );
+    assert.equal(held(null), true, "its lock file is there: another copy is running");
+    assert.equal(held("ENOENT"), false, "no lock file: the folder refused it");
+    assert.equal(held("EPERM"), true, "not known: leave quietly, as before");
+    assert.match(
+      main,
+      /if \(!started\.restart && !alone && !lockHeld\(\)\) \{[\s\S]*?showErrorBox\([\s\S]*?app\.exit\(1\)/,
+    );
+  }
   // QUIT in the log at the click, and the window gone from sight at once
   assert.match(main, /on\("desktop:quit", \(\) => \{[\s\S]*?log\("Quit asked by the page"\)/);
   assert.match(main, /win\.hide\(\)/);

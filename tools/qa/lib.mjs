@@ -507,7 +507,7 @@ export class Game {
       const out={text:document.body.innerText.replace(/\\n{2,}/g,'\\n').trim(),buttons:[],outside:[],overlaps:[],w:innerWidth,h:innerHeight};
       const vis=(e)=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);if(e.hidden||r.width<2||r.height<2||c.visibility==='hidden'||c.display==='none'||+c.opacity<0.05)return null;
         for(let p=e.parentElement;p;p=p.parentElement){const pc=getComputedStyle(p);if(p.hidden||pc.display==='none'||pc.visibility==='hidden'||+pc.opacity<0.05)return null}return r};
-      for(const b of document.querySelectorAll('button,[role=button],a[href],input,select')){const r=vis(b);if(!r)continue;
+      const D=[...document.querySelectorAll('dialog[open]')].pop();for(const b of document.querySelectorAll('button,[role=button],a[href],input,select')){if(D&&!D.contains(b))continue;const r=vis(b);if(!r)continue;
         const label=(b.innerText||b.value||b.getAttribute('aria-label')||b.title||b.id||'').trim().replace(/\\s+/g,' ').slice(0,60);
         out.buttons.push({id:b.id||'',label,x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)});
         if(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1)out.outside.push({id:b.id||'',label,x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)})}

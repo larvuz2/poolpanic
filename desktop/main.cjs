@@ -632,7 +632,27 @@ if (UNSAVED_FROM) {
       message + "\n\nThe game will start now, but your progress this time may be lost.",
     );
 }
-if (started.restart || !app.requestSingleInstanceLock()) {
+// The lock that keeps the game to one copy is a file in the data folder. Refused, either another copy holds it (its file is there: this copy
+// leaves, as ever) or the folder would not give one (24 December 2026, the Windows tester: with an administrator's rights Node may write
+// where Chromium may not, so the test above passes): then the player is told, instead of a game that closes without a word.
+const lockHeld = () => {
+  try {
+    fs.lstatSync(path.join(DATA, process.platform === "win32" ? "lockfile" : "SingletonLock"));
+    return true;
+  } catch (error) {
+    return error.code !== "ENOENT";
+  }
+};
+const alone = !started.restart && app.requestSingleInstanceLock();
+if (!started.restart && !alone && !lockHeld()) {
+  log("The data folder gave no lock: " + DATA);
+  dialog.showErrorBox(
+    GAME.name,
+    `${DATA}\n\nThe game could not start because it cannot use this folder. Check that the folder can be written to.`,
+  );
+  app.exit(1);
+}
+if (!alone) {
   app.quit();
 } else {
   app.on("second-instance", (_event, argv) => {
