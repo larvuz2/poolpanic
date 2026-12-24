@@ -253,7 +253,8 @@ const gfx = (globalThis.__poolGfx = {
   plan: graphicsPlan({
     tier: gfxTier,
     touch: touchWebKit,
-    deviceRatio: devicePixelRatio || 1,
+    deviceRatio: () => devicePixelRatio,
+    zoom: () => globalThis.desktop?.zoom?.(),
     dprCap: tuning.number("dpr", null),
     testing,
     quality: gfxQuality,
@@ -5727,7 +5728,10 @@ function bind() {
     });
   };
   $("watch-ending").onclick = () => playStory("ending");
-  $("help-log").onclick = () => showCrash(crashlog.troubled()[0] || crashlog.latest());
+  $("help-log").onclick = () => {
+    if (!pausedByHelp) closeHelp(); // (the log is a window of its own: Help does not stay open behind it)
+    showCrash(crashlog.troubled()[0] || crashlog.latest());
+  };
   renderTouchpad();
   $("touchpad-buttons").onclick = (e) => {
     const b = e.target.closest("[data-touchpad]");

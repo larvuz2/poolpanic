@@ -192,6 +192,9 @@ export function disposeScene(scene) {
   const seen = new Set();
   scene.traverse((o) => {
     if (o.isInstancedMesh) o.dispose(); // its instance buffers (spectators, marquee bulbs, palms) are not the geometry's
+    // A light that casts shadows has a map of its own on the card, a picture and its depth: 32 MB for the sun's 2048, 128 MB at High and Ultra. Every
+    // pool has its own sun, and none was let go of: an hour of play filled the card (24 December 2026).
+    if (o.isLight) o.dispose?.();
     // a character's bones go to the GPU as a small picture of their own (the officials, the figures): made again if drawn again
     if (o.isSkinnedMesh) o.skeleton?.dispose();
     if (o.geometry && !seen.has(o.geometry)) {

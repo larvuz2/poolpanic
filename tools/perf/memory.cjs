@@ -1,10 +1,11 @@
 // What a shift leaves behind, counted in a real browser: pool after pool in one page, as an evening's play does.
 //
-//   NODE_PATH=$(npm root -g) node tools/perf/memory.cjs [--dist dist] [--pools club,onsen,roof] [--rounds 3] [--snapshot FILE.heapsnapshot]
+//   NODE_PATH=$(npm root -g) node tools/perf/memory.cjs [--dist dist] [--pools club,onsen,roof] [--rounds 3] [--quality ultra] [--snapshot FILE.heapsnapshot]
 //
 // After each shift (started from FREE PLAY, 25 s of it played at once, everything that can be collected collected) one line: the game's objects
-// alive (scenes, characters, shapes, pictures), what three.js has on the graphics card (`shapes`, `pictures`, `shaders`), the page's memory in MB, its
-// elements and its listeners. After the first round nothing should grow: a pool that comes back finds the numbers it left. `--snapshot` writes the
+// alive (scenes, characters, shapes, pictures), what three.js has on the graphics card (`shapes`, `pictures`, `shaders`), what the page has asked the card
+// to hold in all (`cardMB`, counted at the WebGL calls: glbytes.js), the page's memory in MB, its elements and its listeners. The quality is the
+// player's (Standard): Low has no shadows, and its numbers had hidden that every pool left a shadow map of 32 MB on the card. After the first round nothing should grow: a pool that comes back finds the numbers it left. `--snapshot` writes the
 // memory at the end for `retain.mjs`, which says who keeps something. The drawing itself is left out (no graphics card here), so a shift takes seconds.
 // `memory-check.mjs` guards the same without a browser on every test run; this one sees the dressed venues, the models and the page too.
 const { chromium } = require("playwright"),
@@ -22,6 +23,7 @@ const root = path.resolve(arg("dist", path.join(__dirname, "../../dist"))),
     "pools",
     "club,resort,kids,lagoon,disco,aquatic,onsen,wave,senior,river,cruise,roof,dive,beach,arena",
   ).split(","),
+  quality = arg("quality", "auto"),
   snapshot = arg("snapshot");
 const TYPES = {
   ".html": "text/html",
@@ -56,17 +58,11 @@ const server = http.createServer((ask, answer) => {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Performance.enable");
   page.on("pageerror", (e) => console.log("PAGE ERROR", e.message));
-  await page.addInitScript(() => {
-    for (const n of [
-      "drawElements",
-      "drawArrays",
-      "drawElementsInstanced",
-      "drawArraysInstanced",
-      "drawRangeElements",
-    ])
-      WebGL2RenderingContext.prototype[n] = function () {};
-    localStorage.setItem("pool-panic.settings.v1", JSON.stringify({ intros: false, quality: "low" }));
-  });
+  await page.addInitScript({ path: path.join(__dirname, "glbytes.js") });
+  await page.addInitScript(
+    (quality) => localStorage.setItem("pool-panic.settings.v1", JSON.stringify({ intros: false, quality })),
+    quality,
+  );
   await page.goto(`http://localhost:${server.address().port}/?debug`);
   await page.waitForFunction(() => window.__pool && document.getElementById("loading").hidden, null, {
     timeout: 240000,
@@ -105,7 +101,12 @@ const server = http.createServer((ask, answer) => {
       row,
       await page.evaluate(() => {
         const { memory, programs } = __pool.world.renderer.info;
-        return { shapes: memory.geometries, pictures: memory.textures, shaders: programs.length };
+        return {
+          shapes: memory.geometries,
+          pictures: memory.textures,
+          shaders: programs.length,
+          cardMB: __card.megabytes(),
+        };
       }),
     );
     const { metrics } = await cdp.send("Performance.getMetrics");
@@ -119,7 +120,10 @@ const server = http.createServer((ask, answer) => {
   let columns = null;
   for (let round = 1; round <= rounds; round++)
     for (const pool of pools) {
-      await page.evaluate((pool) => __pool.startFree(pool, "hard"), pool);
+      await page.evaluate(
+        ([pool, tag]) => ((__card.tag = tag), __pool.startFree(pool, "hard")),
+        [pool, round + ":" + pool],
+      );
       await page.waitForFunction(
         (pool) =>
           ["playing", "countdown"].includes(__pool.mode) && (__pool.sim.config.venue || "club") === pool,
@@ -144,6 +148,8 @@ const server = http.createServer((ask, answer) => {
           columns.map((k) => String(row[k]).padStart(k.length + 2)).join(""),
       );
     }
+  console.log("\nStill on the card from the pools before (shared models and pictures are meant to be):");
+  console.log((await page.evaluate(() => __card.old())).join("\n"));
   if (snapshot) {
     const out = fs.createWriteStream(snapshot);
     cdp.on("HeapProfiler.addHeapSnapshotChunk", ({ chunk }) => out.write(chunk));

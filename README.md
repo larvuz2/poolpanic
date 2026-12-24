@@ -3553,7 +3553,7 @@ read from them; the creator's own log (`hitch`, `pace` and `venue` lines) is the
 
 Found by the hour-long test on Windows (`tools/qa/`): shift after shift, one pool after another, the page's own memory went from 116 to 365 MB,
 the whole app's from 1.4 to 3.2 GB (about 31 MB a shift) and the shapes on the graphics card from 331 to 1,811. No frame was late for it in that
-hour; on a small computer after an evening it would have been. Every change of pool left something of the old one behind, in four ways:
+hour; on a small computer after an evening it would have been. Every change of pool left something of the old one behind, in five ways:
 
 1. **What waits for a model kept its pool.** The classic fish and the plain props are dressed in their models when those come; a plain list of
    them, and `parent`, held the whole scene each stood in, and a model that is never fetched (the fish, in a shift without the fish kid) never
@@ -3566,6 +3566,14 @@ hour; on a small computer after an evening it would have been. Every change of p
 4. **Fields only some venues set** (the ropes, the trampoline's bed, the medkit on its rack, the parrots, the hot tub's light, the camera on the
    scene the Coach Cam walked in) pointed into the old pool until the next venue that has one. `forget` (scene.mjs) clears, at the end of every
    build, whatever on the world still points into the pool taken down, so a new field needs no line of its own.
+5. **The sun's shadow map**, the biggest of all: every pool has its own sun, a light that casts shadows has a map of its own on the card (a picture
+   and its depth: 32 MB at the standard quality, 128 MB at High and Ultra), and `disposeScene` freed shapes, pictures and skeletons, never a
+   light. With the first four fixed the hour on Windows was flat in the page and still grew by 22 MB a shift outside it; the numbers taken here
+   had missed it because they were taken on Low, which has no shadows. A light is let go of with its pool now (kit.mjs).
+
+What the page has asked the card to hold after a shift at the Community Pool, on its first, second and third visit with two other pools between
+(standard quality): 269, 381 and 477 MB before, 269, 285 and 285 after. Every pool twice: 266 to 423 MB on the first lap, 284 to 414 on the second, the
+same pool within a few MB once the models all pools share are in.
 
 Counted in Chromium, every pool in turn, twice (`tools/perf/memory.cjs`, the shift played at once, no graphics card), the Community Pool on its first visit
 and on its second, fifteen pools later:
@@ -3580,9 +3588,10 @@ and on its second, fifteen pools later:
 Four is what is on: the pool, the Coach Cam's and the menu's. What still rises on the first lap is what is loaded once and kept for the next visit (a pool's model
 and its people); on the second lap nothing does (the Grand Gala Arena: 498 shapes on the 15th shift and on the 30th).
 
-Checked by `memory-check.mjs` (every pool in turn, warmed up and played with its incidents: each scene collected and each shape let go of once the
-next is built; each of the four put back made it fail). To find who keeps something: `tools/perf/memory.cjs --snapshot FILE`, then
-`tools/perf/retain.mjs FILE Scene`, which names the path from the page to each scene alive.
+Checked by `memory-check.mjs` (every pool in turn, warmed up and played with its incidents: each scene collected, each shape and shadow map let go
+of once the next is built; each of the five put back made it fail). To find who keeps something: `tools/perf/memory.cjs --snapshot FILE`, then
+`tools/perf/retain.mjs FILE Scene`, which names the path from the page to each scene alive. `memory.cjs` also counts what the page has asked the
+graphics card to hold, in bytes at the WebGL calls (`glbytes.js`, the `cardMB` column), and says what is still there from the pools before.
 
 ### Performance: signs that change (24 December 2026)
 
@@ -3768,6 +3777,12 @@ A tester played the packed build on Windows and found what a Valve reviewer meet
   A window of this app goes on drawing while hidden (the shift's clock), so one that was leaving drew frames nobody saw and could close only
   between two of them: it stops drawing as it goes out of sight (`leave`, desktop/main.cjs). The build's test on Windows judges what a player
   sees and keeps: out of sight within two seconds, the last copy of the progress saved, the process gone within eight.
+- **The interface grows with the window** (`pageZoom` in desktop/lib.cjs, `fitPage` in main.cjs). It is laid out for a window of 1920 × 1080, and
+  on a 1440p or a 4K screen at 100% it stayed that size: at 4K the day's card was a stamp in the middle of the screen. Past 1920 × 1080 the app
+  draws the page bigger, by the smaller of the two sides' ratios (1.33 at 2560 × 1440, 2 at 3840 × 2160, ultrawides by their height), at the start,
+  full screen, maximised and as the window is dragged; never smaller. The 3D picture keeps the very pixels it had: the graphics plan asks the page's
+  zoom (`desktop.zoom()`) and the screen's ratio each time (gfx.mjs), which also keeps it sharp when a window moves to another screen. In a browser
+  nothing changes (its own zoom is the player's). Checked by `desktop-check.mjs` and `gfx-check.mjs`, and seen in the app in a 2560 × 1440 window.
 
 ### The Look tuner (3 November 2026)
 

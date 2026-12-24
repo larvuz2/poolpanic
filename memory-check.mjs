@@ -4,11 +4,12 @@
 // 365 MB, the shapes on the graphics card from 331 to 1,811. Nothing was late yet, and nothing would have been until the computer ran out.
 // Four things kept old pools: a list of the things waiting for a model that had not come (and, through `parent`, their whole scene), the
 // handlers of a picture made inside a builder (they keep everything that builder's function can see), shapes shared out by the kit or made for
-// the warm-up's cast that were not in the scene when it was taken down, and the last rope of the last pool that had ropes.
+// the warm-up's cast that were not in the scene when it was taken down, and the last rope of the last pool that had ropes. And a fifth, found by the
+// next hour: the page was flat then, and the graphics process still grew by 22 MB a shift: every pool's sun left its shadow map on the card.
 //
 // One headless world goes through every pool the way an evening's play does: built, warmed up, a few seconds of a busy shift with its
 // incidents, then the next. When a pool is gone, its scene can be collected (a weak reference to it is empty after a collection), and every
-// shape and picture that was drawn in it has been let go of. The pictures are "in" as they are in a browser, and kept by this check as the
+// shape, picture and shadow map that was drawn in it has been let go of. The pictures are "in" as they are in a browser, and kept by this check as the
 // caches of the game keep them; no model comes at all (each stays on its waiting list), the worst case.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -125,9 +126,23 @@ const nameOf = (o) => {
     path.push(n.name || n.userData?.kind || n.type);
   return path.join(" < ");
 };
-let where = "";
+// (and a light's shadow map, which three.js makes the first time it draws the light's shadows: the biggest thing a pool has on the card)
+{
+  const dispose = THREE.WebGLRenderTarget.prototype.dispose;
+  THREE.WebGLRenderTarget.prototype.dispose = function () {
+    held.delete(this);
+    return dispose.call(this);
+  };
+}
+let where = "",
+  suns = 0;
 const draw = (scene) =>
   scene.traverse((o) => {
+    if (o.isLight && o.castShadow && !o.shadow.map) {
+      o.shadow.map = new THREE.WebGLRenderTarget(4, 4);
+      held.set(o.shadow.map, where + ": the shadow map of a " + o.type);
+      suns++;
+    }
     if (o.geometry && !held.has(o.geometry)) held.set(o.geometry, where + ": " + nameOf(o));
     for (const m of [].concat(o.material || []))
       for (const k in m)
@@ -178,10 +193,9 @@ for (const id of [...POOL_IDS, POOL_IDS[0]]) {
   const scene = await shift(id, () => {
     // (the pool before has just been taken down: what was drawn in it is off the graphics card)
     for (const [o, name] of held) {
-      if (o.isBufferGeometry) {
-        if (report) console.log("a shape left on the card:", name);
-        else assert.fail("a shape left on the card: " + name);
-      } else shared.add(o);
+      if (o.isTexture) shared.add(o);
+      else if (report) console.log("left on the card:", name);
+      else assert.fail("left on the card: " + name);
     }
     held.clear();
   });
@@ -199,6 +213,7 @@ for (const id of [...POOL_IDS, POOL_IDS[0]]) {
   }
   before = { id, scene };
 }
+assert.ok(suns >= POOL_IDS.length, "every pool's sun drew its shadows: " + suns);
 assert.ok(
   shared.size <= 14,
   "the same few pictures stay from pool to pool, not more with each: " + shared.size,
@@ -206,5 +221,5 @@ assert.ok(
 
 console.warn = quiet;
 console.log(
-  `${POOL_IDS.length} pools one after another: every scene gone, every shape let go of, ${shared.size} shared pictures kept`,
+  `${POOL_IDS.length} pools one after another: every scene gone, every shape and shadow map let go of, ${shared.size} shared pictures kept`,
 );

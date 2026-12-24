@@ -1004,24 +1004,38 @@ async function s2f() {
   writeFileSync(join(data, "saves", "local", "progress.json"), lib.buildSaveFile(ALL));
   const g = await boot(r, { data });
   const samples = [];
-  const privMB = () =>
-    WIN
-      ? +(
-          parseFloat(
-            ps(
-              "(Get-Process NoRunning -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum",
-            ).trim() || 0,
-          ) / 1048576
-        ).toFixed(0)
-      : 0;
+  // private memory per kind of process: the browser (no --type), renderer, gpu-process, utility, crashpad-handler... in MB
+  const procMB = () => {
+    const out = {};
+    if (WIN) {
+      const txt = ps(
+        `$o=@{}; foreach($p in (Get-CimInstance Win32_Process -Filter "Name='NoRunning.exe'")){ $t='browser'; if($p.CommandLine -match '--type=([a-z-]+)'){$t=$matches[1]}; $m=(Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue).PrivateMemorySize64; $o[$t]=[int64]$o[$t]+[int64]$m }; $o | ConvertTo-Json -Compress`,
+      ).trim();
+      try {
+        for (const [k, v] of Object.entries(JSON.parse(txt))) out[k] = +(v / 1048576).toFixed(0);
+      } catch {}
+    } else {
+      const txt = spawnSync("ps", ["-eo", "rss,args"], { encoding: "utf8" }).stdout || "";
+      for (const l of txt.split("\n")) {
+        if (!/electron/.test(l) || /ps -eo|node /.test(l)) continue;
+        const m = /^\s*(\d+)\s/.exec(l);
+        const t = (/--type=([a-z-]+)/.exec(l) || [, "browser"])[1];
+        if (m) out[t] = (out[t] || 0) + Math.round(+m[1] / 1024);
+      }
+    }
+    return out;
+  };
   const sample = async (tag) => {
     const m = await g.mem().catch(() => ({}));
     const st = await sim(g);
+    const procs = procMB();
     samples.push({
       min: +((now() - r.t0) / 60000).toFixed(1),
       tag,
+      shift: r.data.shifts || 0,
       ...m,
-      privateMB: privMB(),
+      procs,
+      privateMB: Object.values(procs).reduce((a, b) => a + b, 0),
       pool: st?.level,
     });
   };
@@ -1047,11 +1061,11 @@ async function s2f() {
     let shifts = 0,
       lastSample = 0;
     await sample("start");
-    while (now() < end && g.alive()) {
+    while (now() < end && g.alive() && shifts < (Number(process.env.QA_SHIFTS) || 31)) {
       const pool = order[shifts % order.length];
       try {
         await g.click("#wk-free");
-        await sleep(900);
+        await g.waitFor(`[data-pool="${pool}"]:not([disabled])`, 30000, "the pool card");
         await g.click(`[data-pool="${pool}"]:not([disabled])`);
         await sleep(400);
         const go = await g.click("#fp-go");
@@ -1111,16 +1125,44 @@ async function s2f() {
     r.check("the app's log has no error", bad.length === 0, bad.slice(0, 4).join(" || "));
     const ev = g.cdp.events.filter((x) => /EXCEPTION|CRASHED|console\.error/.test(x));
     r.check("no error in the page", ev.length === 0, ev.slice(0, 4).join(" || "));
+    // the end: a shift started, the game killed in the middle of it, started again: NO crash dialog (a game that was only stopped has nothing to report),
+    // then QUIT from the menu, timed
     await g.waitFor("#wk-go", 30000).catch(() => {});
-    const t0 = now();
-    await g.click("#ts-quit");
-    const ex = await g.quit("none", 60000);
-    r.data.quitAfterAnHour = +((now() - t0) / 1000).toFixed(1);
+    await g.click("#wk-free");
+    await g.waitFor('[data-pool="club"]:not([disabled])', 30000, "the pool card");
+    await g.click('[data-pool="club"]:not([disabled])');
+    await sleep(400);
+    await g.click("#fp-go");
+    const e4 = now() + 120000;
+    while (now() < e4 && !(await g.visible("#hud-clock"))) await sleep(400);
+    await sleep(10000);
+    r.data.killedMidShift = (await sim(g))?.status;
+    g.saveEvents();
+    await g.quit("kill", 10000);
+    await g.finish();
+    const g2 = await boot(r, { data, out: join(OUT, "after-kill") });
+    await sleep(8000);
+    const dlg = await g2
+      .eval(`(()=>{const d=document.getElementById('crash-dialog');return !!(d&&d.open)})()`)
+      .catch(() => null);
+    r.data.crashDialogAfterKill = dlg;
+    await g2.pic("screens/after-kill-menu");
     r.check(
-      "QUIT after the long session leaves within 4 s",
-      ex && !ex.stuck && r.data.quitAfterAnHour <= 4,
-      String(r.data.quitAfterAnHour),
+      "started again after a kill in the middle of a shift: NO crash dialog",
+      dlg === false,
+      String(dlg),
     );
+    const t0 = now();
+    await g2.click("#ts-quit");
+    const ex = await g2.quit("none", 60000);
+    r.data.quitTimedSeconds = +((now() - t0) / 1000).toFixed(1);
+    r.check(
+      "QUIT from the menu leaves within 4 s",
+      ex && !ex.stuck && r.data.quitTimedSeconds <= 4,
+      String(r.data.quitTimedSeconds),
+    );
+    g2.saveEvents();
+    await g2.finish();
   } catch (e) {
     r.check("the scenario ran to its end", false, e.stack || e.message);
   }

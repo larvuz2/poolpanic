@@ -362,7 +362,8 @@ the app and depot ids, the store page, the price, written proof that the AI tool
   the world's `textures` so it is freed with the venue. Nothing per frame reads the page's layout (`viewSize`, not `clientWidth`).
 - **Nothing of a pool stays when the next one is built** (24 December 2026: an hour's play grew by 31 MB a shift; README "Performance: what a
   pool leaves behind"). What waits for a model goes in a `Waiting` (scene/waiting.mjs), never a plain list; a scene's picture comes from
-  `fetchPicture` (kit.mjs), never `new Image()` in a builder; a shape kept outside the scene is let go of in `disposeUnseen`.
+  `fetchPicture` (kit.mjs), never `new Image()` in a builder; a shape kept outside the scene is let go of in `disposeUnseen`, a light with its
+  shadow map in `disposeScene`. Measure at the player's quality: Low has no shadows, and hid 32 MB a shift.
   `memory-check.mjs` plays every pool in turn and fails if one is kept; `tools/perf/retain.mjs` says who keeps it.
 - **A sign whose numbers change is a `Readout`** (scene/readout.mjs, 24 December 2026; README "Performance: signs that change"), never a canvas
   drawn again: each time that sends the whole picture to the graphics card. `spawn-check.mjs` counts it in every pool.

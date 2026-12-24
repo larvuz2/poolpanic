@@ -302,8 +302,27 @@ async function leave(why) {
   app.quit();
 }
 
+// The interface grows with the window (lib.cjs pageZoom): looked at whenever the window's size may have changed, told to the page only when it differs.
+// The 3D picture keeps the very pixels it had (dist/gfx.mjs asks the page's zoom).
+let drawnAt = 0;
+function fitPage() {
+  if (!win || win.isDestroyed()) return;
+  const [w, h] = win.getContentSize(),
+    zoom = lib.pageZoom(w, h);
+  if (zoom === drawnAt) return;
+  if (zoom > 1 || drawnAt > 1) log(`A window of ${w} x ${h}: the interface is drawn at ${zoom}`);
+  drawnAt = zoom;
+  win.webContents.setZoomFactor(zoom);
+}
+
 function createWindow() {
   const state = windowState();
+  const full = env.POOLPANIC_FULLSCREEN === "1" || state.fullscreen;
+  const { size } = full
+    ? state.x === undefined
+      ? screen.getPrimaryDisplay()
+      : screen.getDisplayMatching({ x: state.x, y: state.y, width: state.width, height: state.height })
+    : { size: state };
   win = new BrowserWindow({
     ...(state.x === undefined ? {} : { x: state.x, y: state.y }),
     width: state.width,
@@ -311,7 +330,7 @@ function createWindow() {
     // (a small screen, or a big scale factor: the least a window may be never exceeds the screen's work area)
     minWidth: Math.min(960, state.width),
     minHeight: Math.min(540, state.height),
-    fullscreen: env.POOLPANIC_FULLSCREEN === "1" || state.fullscreen,
+    fullscreen: full,
     show: false,
     title: GAME.name,
     backgroundColor: "#103b48",
@@ -322,6 +341,7 @@ function createWindow() {
       sandbox: true,
       nodeIntegration: false,
       spellcheck: false,
+      zoomFactor: lib.pageZoom(size.width, size.height), // (from the first picture on, for the window it opens as)
       backgroundThrottling: false, // the shift clock is the game's own, but the music and a screenshot tool should not stall
       devTools: DEV,
     },
@@ -331,6 +351,8 @@ function createWindow() {
   // (the page's Settings shows full screen as it is, also when F11 or Alt+Enter changed it)
   for (const event of ["enter-full-screen", "leave-full-screen"])
     win.on(event, () => win?.webContents?.send("desktop:fullscreen-changed", win.isFullScreen()));
+  for (const event of ["resize", "enter-full-screen", "leave-full-screen", "maximize", "unmaximize"])
+    win.on(event, fitPage);
   win.on("resize", debounce(rememberWindow, 400));
   win.on("move", debounce(rememberWindow, 400));
   win.on("close", (event) => {
@@ -389,7 +411,11 @@ function createWindow() {
     if (["error", 3].includes(level) || (DEV && ["warning", 2].includes(level)))
       if (++consoleLines <= 300) log("console:", String(message).slice(0, 400));
   });
-  win.webContents.on("did-finish-load", () => log("The game's page has loaded"));
+  win.webContents.on("did-finish-load", () => {
+    log("The game's page has loaded");
+    drawnAt = 0; // (a page started again may have lost it)
+    fitPage();
+  });
   win.webContents.on("did-fail-load", (_event, code, text, url, isMainFrame) =>
     log("The game's page failed to load:", code, text, url, isMainFrame ? "(main frame)" : ""),
   );

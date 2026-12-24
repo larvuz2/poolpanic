@@ -60,6 +60,32 @@ assert.ok(!isTouchWebKit(), "nothing known");
   assert.equal(desk.fpsCap, 0);
   assert.ok(!desk.govern);
   // ?dpr wins and nothing changes it (the crash hunt's pixel-ratio test).
+  // The desktop app draws the interface bigger on a big window (desktop/lib.cjs pageZoom): the 3D picture keeps the pixels it had, at every quality, and
+  // the ratio follows the window from screen to screen (both are asked each time).
+  for (const quality of ["low", "medium", "standard", "high", "ultra"])
+    for (const [w, h, screen, zoom] of [
+      [3840, 2160, 1, 2],
+      [2560, 1440, 1, 1.33],
+      [2560, 1440, 2, 1.33], // (a 5K screen)
+      [3440, 1440, 1, 1.33],
+    ]) {
+      const drawn = (plan, big) => Math.round((w / big) * plan.ratio(w / big, h / big)),
+        plain = drawn(graphicsPlan({ quality, deviceRatio: screen }), 1),
+        zoomed = drawn(graphicsPlan({ quality, deviceRatio: () => screen * zoom, zoom: () => zoom }), zoom);
+      assert.ok(
+        Math.abs(plain - zoomed) <= 6,
+        `${quality} ${w}x${h} at ${screen}: ${plain} and ${zoomed} pixels across`,
+      );
+    }
+  {
+    let screen = 1,
+      zoom = 1;
+    const plan = graphicsPlan({ deviceRatio: () => screen, zoom: () => zoom });
+    assert.equal(plan.ratio(1280, 720), 1);
+    screen = zoom = 2; // (full screen on a 4K screen)
+    assert.equal(plan.ratio(1920, 1080), 2, "sharp, not the small window's pixels stretched");
+    assert.equal(graphicsPlan({ deviceRatio: () => undefined, zoom: () => undefined }).ratio(1280, 720), 1);
+  }
   const fixed = graphicsPlan({ touch: true, deviceRatio: 2, dprCap: 1 });
   assert.equal(fixed.ratio(1366, 892), 1);
   assert.equal(fixed.ratio(1366, 892, 0.5), 1, "not even the governor");

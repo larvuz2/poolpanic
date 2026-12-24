@@ -8878,3 +8878,50 @@ body.calm .sticker.urgent .sticker-bang {
     0 14px 0 0 #123846,
     0 -10px 14px -2px #123846cc;
 }
+
+/* ---- Layout fixes after the window-size pass (24 December 2026) ------------------------------------------------------ */
+/* The perk pick when the build is full: seven cards (six perks and "Keep my build") are three to a row, not seven in one row
+   where names and lines ran out of their cards. */
+.booking-cards.pick-cards:has([data-drop]) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.booking-card.pick strong,
+.booking-card.pick .b-note {
+  overflow-wrap: anywhere;
+}
+.booking-cards.pick-cards [data-drop=""] {
+  grid-column: 1 / -1;
+  padding: 8px;
+}
+/* A short window (a 1366x768 laptop at 125% is 1093x614): the column of messages makes room, so the sting, the streak and
+   the selected guest all fit under the stickers. */
+@media (max-height: 700px) {
+  .hud-rail {
+    top: 68px;
+    bottom: 96px;
+    gap: 6px;
+    padding-top: 22px;
+  }
+  .hud-rail > .sting .sting-verb,
+  .hud-rail > .combo small {
+    display: none;
+  }
+  .hud-rail > .sting.has-art .sting-icon {
+    width: 48px;
+    height: 48px;
+  }
+  .hud-rail > .sting .sting-title {
+    font-size: 20px;
+  }
+  .hud-rail > .stickers {
+    gap: 6px 6px;
+  }
+  .hud-rail .sticker {
+    width: 56px;
+    height: 56px;
+  }
+}
+/* The results' banner never leaves its last word or emoji alone on a line. */
+.rw-banner {
+  text-wrap: balance;
+}

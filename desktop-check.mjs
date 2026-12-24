@@ -850,6 +850,27 @@ function trackedGameFiles() {
     vm.runInNewContext(read("desktop/preload.cjs"), sandbox);
     return { items, local, sent, given, look: () => ticks.forEach((t) => t()) };
   };
+  // The interface grows with a window bigger than 1920 × 1080, and never shrinks in a smaller one.
+  for (const [w, h, zoom] of [
+    [1280, 720, 1],
+    [1920, 1080, 1],
+    [1920, 1200, 1],
+    [2560, 1080, 1],
+    [2560, 1440, 1.33],
+    [2560, 1600, 1.33],
+    [3440, 1440, 1.33],
+    [3840, 2160, 2],
+    [7680, 4320, 4],
+    [20000, 12000, 4],
+    [0, 0, 1],
+  ])
+    assert.equal(lib.pageZoom(w, h), zoom, `${w} x ${h}`);
+  assert.match(read("desktop/main.cjs"), /zoomFactor: lib\.pageZoom\(size\.width, size\.height\)/);
+  assert.match(
+    read("desktop/main.cjs"),
+    /\["resize", "enter-full-screen", "leave-full-screen", "maximize", "unmaximize"\]\)\s*win\.on\(event, fitPage\);/,
+    "looked at again whenever the window changes",
+  );
   // The page is told why the one before it died, once (a game that was only stopped is not offered a crash report: dist/app.mjs).
   {
     const boot = lib.createMirror({ dataDir: fresh(), steamId: A, log: logs() }).boot();
