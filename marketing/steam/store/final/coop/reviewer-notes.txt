@@ -14,6 +14,6 @@ THE ENDING: week 4's Saturday is the season finale at the Grand Gala Arena; its 
 
 ONLINE CO-OP (up to 3 players, Steam friends only; it needs two Steam accounts that are friends, on two machines, or the reviewers' second account): on machine 1 press PLAY WITH FRIENDS, then "Host a shift". Press the invite button: Steam's overlay opens (Shift+Tab also opens it); pick the second account. On machine 2 accept the invite in Steam (or right-click the host in the friends list > Join Game). Each player picks a coach with the arrows (six to choose from) and presses READY; the host picks the pool and difficulty and presses "Start the shift". No match-making server is involved: the host's machine plays the shift and the players' inputs are shared over Steam. The developer will be online to join a lobby if asked (see the contact below).
 
-CONTENT: cartoon characters; toilet humour (poo and wee in the water), cocktails at the rooftop bar, swimwear, slapstick and a mild romance shown as fully clothed still pictures. No nudity, gore or real gambling.
+CONTENT: cartoon characters; toilet humour (poo and wee in the water), cocktails at the rooftop bar, swimwear, slapstick and a mild romance shown as fully clothed still pictures. No nudity, gore or real gambling. The power-cut incident flickers the lights at most 2.5 times a second (half of one with Settings > Reduce motion on).
 
 CONTACT: SUPPORT_EMAIL

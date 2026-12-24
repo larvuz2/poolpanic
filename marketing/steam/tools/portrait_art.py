@@ -122,4 +122,4 @@ def make(W, H, s, win_x0, name, carl=None):
 
 
 make(1496, 1792, 1.10, 480, "c1-vertical-clean.png")
-make(1200, 1800, 1.30, 917, "c1-library-clean.png", carl=(1.25, 36, 420))
+make(1200, 1800, 1.30, 917, "c1-library-clean.png", carl=(0.78, -34, 500))

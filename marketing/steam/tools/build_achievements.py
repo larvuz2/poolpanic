@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STEAM = os.path.dirname(HERE)
-SRC = os.path.join(STEAM, "store-assets", "work", "ach")
+SRC = os.path.join(os.environ.get("STORE_WORK", os.path.join(STEAM, "store-assets", "work")), "ach")
 OUT = os.path.join(STEAM, "store-assets", "achievements")
 
 KIND = {

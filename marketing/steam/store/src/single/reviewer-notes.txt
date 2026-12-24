@@ -12,6 +12,6 @@ TO REACH ANY CONTENT QUICKLY: on the beta branch "reviewers" (password: BETA_PAS
 
 THE ENDING: week 4's Saturday is the season finale at the Grand Gala Arena; its Sunday date is the story's ending (credits), after which the game continues endlessly. Reaching it by play takes an hour or more. The Grand Gala Arena itself is under DEV > Venues.
 
-CONTENT: cartoon characters; toilet humour (poo and wee in the water), cocktails at the rooftop bar, swimwear, slapstick and a mild romance shown as fully clothed still pictures. No nudity, gore or real gambling.
+CONTENT: cartoon characters; toilet humour (poo and wee in the water), cocktails at the rooftop bar, swimwear, slapstick and a mild romance shown as fully clothed still pictures. No nudity, gore or real gambling. The power-cut incident flickers the lights at most 2.5 times a second (half of one with Settings > Reduce motion on).
 
 CONTACT: SUPPORT_EMAIL

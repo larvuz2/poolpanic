@@ -25,7 +25,7 @@
 | Launch option 1: Description / Beta | empty |
 | Other launch options | none (one only) |
 | Third-party DRM, anti-cheat | none |
-| **Redistributables** (Installation > Redistributables) | **tick Microsoft Visual C++ 2015-2022 Redistributable, x64** (Steam may list it as "Visual C++ 2022"; it is the same family). Without it the Steam connection silently fails on a clean machine, because steamworks.js's native file needs `VCRUNTIME140.dll`. Reviewers use wiped machines. Leave the 32-bit one, DirectX and .NET unticked. |
+| **Redistributables** (Installation > Redistributables) | **tick "Visual C++ 2015-2022 x64"**. Without it the Steam connection silently fails on a clean machine, because steamworks.js's native file needs `VCRUNTIME140.dll`. Reviewers use wiped machines. Leave the 32-bit one, DirectX and .NET unticked. |
 | EULA (Installation > EULA) | none |
 
 ## 3. Depots and packages (SteamPipe > Depots; Application > Associated Packages & DLC)

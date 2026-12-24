@@ -21,8 +21,8 @@ the survey with the build, and a hidden item costs more than a disclosed one.
 @coop | Online interactions, chat | Friends-only Steam lobby, up to three players; no voice chat, no text chat, no player text except Steam names | |
 | User-generated content | None | |
 | In-game purchases, ads, loot boxes | None | Money in the game (Splash Coins, the Date Fund, perks) is earned by play only |
-| Personal data collected | None in the Steam build (the crash dialog's report sending is for tester builds only; **ask the build agent to confirm that in the final build**) | `desktop/steam/checklist.md` |
-| Flashing lights | Disclose if asked: the power-cut incident flickers the lights for several seconds (up to a few flashes a second); lightning in the dark stage is one flash every few seconds. A warning line is in the store text. | `scene/incident-view.mjs` `lightLevel` |
+| Personal data collected | None: the game sends nothing over the network by itself in the Steam build (proved in the code and by a check) | `desktop/steam/checklist.md` |
+| Flashing lights | Disclose if asked: the power-cut incident flickers the lights for several seconds, at most 2.5 flashes a second (about half of one with Reduce motion on); lightning in the dark stage is one flash every few seconds. | `scene/incident-view.mjs` `lightLevel` |
 
 ## 2. Mature Content (what customers' filters read)
 
