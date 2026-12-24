@@ -28,7 +28,7 @@ BRAND = os.path.join(STEAM, "brand")
 # Faces and heads that must stay clear of the logo, in c1-panic.jpg's own pixels (1840x1056): x0, y0, x1, y1
 PROTECT = [
     (1140, 265, 1520, 572),  # Coach Waters' face: eyes, brows, moustache (the cap and hands may be overlapped or cropped)
-    (470, 242, 700, 432),    # Carl's head and shoulders, mid-cannonball
+    (480, 245, 665, 375),    # Carl's head, mid-cannonball
     (870, 715, 1070, 860),   # the dog's head
     (0, 700, 245, 940),      # the swimmer with the fish
     (395, 820, 575, 945),    # the swimmer under the splash
