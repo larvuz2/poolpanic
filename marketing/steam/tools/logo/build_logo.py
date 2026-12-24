@@ -35,6 +35,8 @@ EXT = 21.0              # extrusion depth (px, straight down)
 BEV = 7.0               # bevel width of the face highlight / shade
 TRACK_RUN = 0.90        # advance multiplier (tight: neighbours overlap under their outlines)
 TRACK_NO = 0.80
+RING = 0.20            # the pool sign's red ring and slash, as a fraction of its radius (was 0.15 / 0.14)
+SLASH = 0.19
 
 font = TTFont(FONT)
 GS = font.getGlyphSet()
@@ -130,15 +132,12 @@ def piece(S, shape, cx, cy, rot, face_extra=None, scale=1.0, hi=None, lo=None):
         key += f'<use href="#{oid}" x="{ox/sc:.2f}" y="{oy/sc:.2f}" fill="{WHITE}" stroke="{WHITE}" stroke-width="{2*(OUT+KEY)/sc:.2f}" stroke-linejoin="round"/>'
     key += "</g>"
     # body
-    b = f'<g transform="{tf}">'
+    head = f'<g transform="{tf}">'
+    ext = ""
     # extrusion: stacked offset copies, deepest first
     for k in range(int(EXT), -1, -2):
         ox, oy = rot_off(0, k, rot)
-        col = NAVY if k > 0 else NAVY
-        b += f'<use href="#{oid}" x="{ox/sc:.2f}" y="{oy/sc:.2f}" fill="{col}" stroke="{col}" stroke-width="{2*OUT/sc:.2f}" stroke-linejoin="round"/>'
-    # a lighter navy rim on the extrusion's lower edge for depth
-    ox, oy = rot_off(0, EXT, rot)
-    # face
+        ext += f'<use href="#{oid}" x="{ox/sc:.2f}" y="{oy/sc:.2f}" fill="{NAVY}" stroke="{NAVY}" stroke-width="{2*OUT/sc:.2f}" stroke-linejoin="round"/>'
     grad = S.uid("f")
     S.defs.append(
         f'<linearGradient id="{grad}" x1="0" y1="0" x2="0" y2="1">'
@@ -146,9 +145,9 @@ def piece(S, shape, cx, cy, rot, face_extra=None, scale=1.0, hi=None, lo=None):
         f'<stop offset="0.84" stop-color="{YEL_LO}"/><stop offset="1" stop-color="{ORANGE}"/></linearGradient>'
     )
     if face_extra is None:
-        b += f'<use href="#{gid}" fill="url(#{grad})"/>'
+        faces = {"face": f'<use href="#{gid}" fill="url(#{grad})"/>'}
     else:
-        b += face_extra(S, gid, oid, grad, rot, sc)
+        faces = face_extra(S, gid, oid, grad, rot, sc)
     # bevel: highlight on top-left edges, shade on bottom-right edges, as real shapes via masks
     hx, hy = rot_off(BEV * 0.35, BEV, rot)
     sx, sy = rot_off(-BEV * 0.3, -BEV * 1.25, rot)
@@ -163,10 +162,19 @@ def piece(S, shape, cx, cy, rot, face_extra=None, scale=1.0, hi=None, lo=None):
         f'<use href="#{gid}" fill="#fff"/><use href="#{gid}" x="{sx/sc:.2f}" y="{sy/sc:.2f}" fill="#000"/></mask>'
     )
     big = 3000
-    b += f'<rect x="-{big}" y="-{big}" width="{2*big}" height="{2*big}" fill="{lo}" opacity="0.85" mask="url(#{ms})"/>'
-    b += f'<rect x="-{big}" y="-{big}" width="{2*big}" height="{2*big}" fill="{hi}" mask="url(#{mh})"/>'
-    b += "</g>"
-    return key, b
+    bevel = f'<rect x="-{big}" y="-{big}" width="{2*big}" height="{2*big}" fill="{lo}" opacity="0.85" mask="url(#{ms})"/>'
+    bevel += f'<rect x="-{big}" y="-{big}" width="{2*big}" height="{2*big}" fill="{hi}" mask="url(#{mh})"/>'
+    b = head + ext + "".join(faces.values()) + bevel + "</g>"
+    if len(faces) > 1:  # the pool sign: separate layers, so the runner and his whistle can move on their own
+        layers = {
+            "base": head + ext + faces["base"] + "</g>",
+            "whistle": head + faces["whistle"] + "</g>",
+            "runner": head + faces["runner"] + "</g>",
+            "top": head + faces["top"] + bevel + "</g>",
+        }
+    else:
+        layers = {"body": b}
+    return key, b, layers
 
 
 # ---------------------------------------------------------------- the pool sign
@@ -189,6 +197,7 @@ def runner(S, R):
         f'<g transform="translate({P(34,16)[0]} {P(34,16)[1]}) rotate(-80)"><rect x="-6" y="-3.6" width="11" height="7.2" rx="3.4" fill="{NAVY}"/>'
         f'<circle cx="-1.8" cy="0" r="2.3" fill="{WHITE}"/></g>'
     )
+    nwh = len(parts)
     parts.append(limb([(52, 35), (46, 58)], 13))  # torso (leaning in)
     parts.append(limb([(52, 41), (64, 49), (73, 41)]))  # front arm
     parts.append(limb([(50, 41), (38, 47), (31, 38)]))  # back arm
@@ -210,24 +219,21 @@ def runner(S, R):
         f'<circle cx="{P(66.5,29.5)[0]}" cy="{P(66.5,29.5)[1]}" r="4.2" fill="{NAVY}"/>'
         f'<path d="M{P(58,32.5)[0]},{P(58,32.5)[1]} Q{P(65,31)[0]},{P(65,31)[1]} {P(68.5,33.5)[0]},{P(68.5,33.5)[1]} Q{P(69.5,37.5)[0]},{P(69.5,37.5)[1]} {P(66,38.5)[0]},{P(66,38.5)[1]} Q{P(64.5,35)[0]},{P(64.5,35)[1]} {P(58,36.5)[0]},{P(58,36.5)[1]} Z" fill="{NAVY}"/>'
     )
-    return f'<g transform="scale({k:.4f})">' + "".join(parts) + "</g>"
+    sc_ = f'<g transform="scale({k:.4f})">'
+    return sc_ + "".join(parts[:nwh]) + "</g>", sc_ + "".join(parts[nwh:]) + "</g>"
 
 
-def sign_face(R, with_runner=True):
-    """The pool sign as the face of a letter: white disc, red ring, runner, red slash."""
+def sign_face(R):
+    """The pool sign as the face of a letter, in layers: white disc, the whistle, the runner, the red ring and slash."""
     def make(S, gid, oid, grad, rot, sc):
-        ring = 0.15 * R
-        sl = 0.14 * R
+        ring = RING * R
+        sl = SLASH * R
         a = R - ring / 2
-        # slash from upper left to lower right, ends clipped to the ring
         d = a * 0.707
-        s = f'<use href="#{oid}" fill="{WHITE}"/>'
-        if with_runner:
-            s += runner(S, R)
-        s += f'<circle r="{a:.2f}" fill="none" stroke="{RED}" stroke-width="{ring:.2f}"/>'
-        s += f'<line x1="{-d:.2f}" y1="{-d:.2f}" x2="{d:.2f}" y2="{d:.2f}" stroke="{RED}" stroke-width="{sl:.2f}" stroke-linecap="butt"/>'
-        # a darker lower rim on the red parts for depth is done by the bevel masks (gid is the ring shape)
-        return s
+        wh, run = runner(S, R)
+        top = f'<circle r="{a:.2f}" fill="none" stroke="{RED}" stroke-width="{ring:.2f}"/>'
+        top += f'<line x1="{-d:.2f}" y1="{-d:.2f}" x2="{d:.2f}" y2="{d:.2f}" stroke="{RED}" stroke-width="{sl:.2f}" stroke-linecap="butt"/>'
+        return {"base": f'<use href="#{oid}" fill="{WHITE}"/>', "whistle": wh, "runner": run, "top": top}
     return make
 
 
@@ -262,148 +268,136 @@ def tear(L, r, bend=0.0):
     return "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
 
 
-def splash(S, ox, oy, direction, seed, scale=1.0, flip=1):
-    """A burst: a crown of curved fat drops fanned round `direction` (degrees, 0 = right, -90 = up) from the origin, plus loose drops.
-    -> (keyline svg, body svg)"""
+def splash(S, ox, oy, direction, seed, scale=1.0, flip=1, n_loose=6):
+    """A burst: a crown of curved fat drops fanned round `direction` (degrees, 0 = right, -90 = up) from the origin, plus loose drops
+    (none touching another). -> list of items: dict(kind 'crown'|'drop', key, body, at=(x, y), ang, r)"""
     rnd = random.Random(seed)
-    drops = []
-    fan = [(-72, 0.66, 0.27), (-40, 0.95, 0.25), (-8, 1.15, 0.24), (24, 0.98, 0.25), (56, 0.7, 0.27)]
-    for da, ls, rs in fan:
+    fan, spines = [], []
+    for da, ls, rs in [(-72, 0.66, 0.27), (-40, 0.95, 0.25), (-8, 1.15, 0.24), (24, 0.98, 0.25), (56, 0.7, 0.27)]:
         a = direction + da * flip + rnd.uniform(-4, 4)
         L = 265 * ls * scale * rnd.uniform(0.94, 1.06)
-        drops.append((ox, oy, a, L, L * rs, da / 70 * 0.42 * flip))
-    placed = []
+        fan.append((ox, oy, a, L, L * rs, da / 70 * 0.42 * flip))
+        for t in (0.3, 0.45, 0.6, 0.75, 0.9, 1.0):  # points along the petal's spine, with its half width there
+            hw = L * rs * (min(1.0, t / 0.72) ** 1.35 if t < 0.72 else 1.0)
+            spines.append((ox + L * t * math.cos(math.radians(a)), oy + L * t * math.sin(math.radians(a)), hw))
+    loose = []
     tries = 0
-    while len(placed) < 6 and tries < 200:  # loose drops further out, none touching another
+    while len(loose) < n_loose and tries < 400:
         tries += 1
         a = direction + rnd.uniform(-80, 80)
-        dist = rnd.uniform(250, 380) * scale
+        dist = rnd.uniform(250, 400) * scale
         r = rnd.uniform(14, 26) * scale
         x, y = ox + dist * math.cos(math.radians(a)), oy + dist * math.sin(math.radians(a))
-        if all(math.hypot(x - px, y - py) > (r + pr) * 3.2 for px, py, pr in placed):
-            placed.append((x, y, r))
-            drops.append((x, y, a, r * 3.4, r, 0.0))
-    key = body = gl = ""
+        mx, my = x + r * 1.7 * math.cos(math.radians(a)), y + r * 1.7 * math.sin(math.radians(a))  # middle of the drop
+        if any(math.hypot(mx - sx, my - sy) < hw + r * 2.2 + 24 for sx, sy, hw in spines):
+            continue
+        if any(math.hypot(mx - px, my - py) < (r + pr) * 3.4 + 24 for px, py, pr, *_ in loose):
+            continue
+        loose.append((mx, my, r))
+        loose[-1] = (mx, my, r, x, y, a)
     kw = 2 * (6 + 10)
-    for (x, y, a, L, r, bend) in drops:
+
+    def draw(x, y, a, L, r, bend):
         d = tear(L, r, bend)
         tfm = f"translate({x:.1f} {y:.1f}) rotate({a:.1f})"
-        key += f'<path d="{d}" transform="{tfm}" fill="{WHITE}" stroke="{WHITE}" stroke-width="{kw}" stroke-linejoin="round"/>'
-        body += f'<path d="{d}" transform="{tfm}" fill="url(#cy)" stroke="{CYAN_DK}" stroke-width="5" stroke-linejoin="round"/>'
+        k = f'<path d="{d}" transform="{tfm}" fill="{WHITE}" stroke="{WHITE}" stroke-width="{kw}" stroke-linejoin="round"/>'
+        b = f'<path d="{d}" transform="{tfm}" fill="url(#cy)" stroke="{CYAN_DK}" stroke-width="5" stroke-linejoin="round"/>'
         by = bend * L * math.sin(math.pi * 0.81) * 0.55
-        bx = L * 0.9
-        gl += (
-            f'<g transform="{tfm} translate({bx:.1f} {by:.1f})">'
+        g = (
+            f'<g transform="{tfm} translate({L*0.9:.1f} {by:.1f})">'
             f'<path d="M{-r*1.05:.1f},{-r*0.3:.1f} Q{-r*0.4:.1f},{-r*0.8:.1f} {r*0.55:.1f},{-r*0.5:.1f} Q{-r*0.3:.1f},{-r*0.44:.1f} {-r*1.05:.1f},{-r*0.3:.1f} Z" fill="{WHITE}" opacity="0.95"/>'
             f'<circle cx="{r*0.1:.1f}" cy="{r*0.45:.1f}" r="{max(2.2, r*0.12):.1f}" fill="{WHITE}" opacity="0.9"/></g>'
         )
-    return key, body + gl
+        return k, b + g
+
+    ck = cb = ""
+    for (x, y, a, L, r, bend) in fan:
+        k, b = draw(x, y, a, L, r, bend)
+        ck += k
+        cb += b
+    items = [dict(kind="crown", key=ck, body=cb, at=(ox, oy), ang=direction, r=0)]
+    for (mx, my, r, x, y, a) in loose:
+        k, b = draw(x, y, a, r * 3.4, r, 0.0)
+        items.append(dict(kind="drop", key=k, body=b, at=(mx, my), ang=a, r=r, origin=(ox, oy)))
+    return items
 
 
 # ---------------------------------------------------------------- the logo
-def build(version="A", splashes=True):
+def build():
+    """-> (Svg with defs, ordered items). Each item is a layer of the picture: its svg, its group ('splash' under 'key' under 'body'),
+    a name and a centre (where it turns, in logo units). Drawing every item in order gives the still logo; the idle animation
+    moves the same items about with CSS."""
     S = Svg()
     S.defs.append(
         f'<linearGradient id="cy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{CYAN_LT}"/><stop offset="0.45" stop-color="{CYAN}"/>'
         f'<stop offset="1" stop-color="{CYAN_DK}"/></linearGradient>'
     )
-    keys, bodies = [], []
-
     # ---- line 2: RUNNING! ----
     run = "RUNNING!"
-    # per letter (rotation deg, dy px, scale)
-    jr = {0: (-4.5, 5, 1.0), 1: (3.5, -9, 1.0), 2: (-3, 4, 1.0), 3: (3.5, -6, 1.0), 4: (-5, 5, 1.0), 5: (2.5, -7, 1.0), 6: (-3.5, 5, 1.0), 7: (7, -6, 1.0)}
-    gl = [glyph(c, FS_RUN, 'bar' if (version == 'B' and c == '!') else None) for c in run]
-    bang_dot = glyph('!', FS_RUN, 'dot')['dot'] if version == 'B' else None
+    jr = {0: (-4.5, 5), 1: (3.5, -9), 2: (-3, 4), 3: (3.5, -6), 4: (-5, 5), 5: (2.5, -7), 6: (-3.5, 5), 7: (7, -6)}
+    gl = [glyph(c, FS_RUN) for c in run]
     adv = [g["w"] * TRACK_RUN for g in gl]
     total = sum(adv[:-1]) + gl[-1]["bw"] * 0.98
     x = -total / 2
     run_pieces = []
     base_y = 0.0
     for i, g in enumerate(gl):
-        cx = x + g["w"] * 0.5 * TRACK_RUN + (0 if i else 0)
-        # use the glyph's own width for centring
         cx = x + g["w"] * TRACK_RUN / 2
-        rot, dy, sc = jr[i]
-        run_pieces.append((g, cx, base_y + dy, rot, sc))
+        rot, dy = jr[i]
+        run_pieces.append((run[i], g, cx, base_y + dy, rot))
         x += adv[i]
     run_w = total
 
-    # ---- line 1: NO ----
+    # ---- line 1: NO (the O is the pool sign) ----
     ng = [glyph("N", FS_NO), glyph("O", FS_NO)]
     nadv = [ng[0]["w"] * TRACK_NO, ng[1]["w"] * TRACK_NO]
     ntot = nadv[0] + ng[1]["bw"] * 0.98
     nx = -ntot / 2
     capN = ng[0]["h"]
     capR = gl[0]["h"]
-    no_y = -(capR / 2 + capN / 2) - capR * 0.02  # NO sits on RUNNING!, its foot behind the second line
-    no_pieces = []
-    if version == "A":
-        Rsign = capN * 0.54
-        n_cx = nx + ng[0]["w"] * TRACK_NO / 2
-        o_cx = n_cx + ng[0]["w"] * TRACK_NO / 2 + Rsign * 0.97
-        no_pieces.append(("glyph", ng[0], n_cx, no_y - 4, -5.5, 1.0))
-        no_pieces.append(("sign", circle_shape(Rsign), o_cx, no_y - 2, 5.0, Rsign))
-    else:
-        n_cx = nx + ng[0]["w"] * TRACK_NO / 2
-        o_cx = nx + nadv[0] + ng[1]["w"] * TRACK_NO / 2
-        no_pieces.append(("glyph", ng[0], n_cx, no_y - 4, -5.5, 1.0))
-        no_pieces.append(("glyph", ng[1], o_cx, no_y - 2, 4.5, 1.0))
+    no_y = -(capR / 2 + capN / 2) - capR * 0.02
+    Rsign = capN * 0.54
+    n_cx = nx + ng[0]["w"] * TRACK_NO / 2
+    o_cx = n_cx + ng[0]["w"] * TRACK_NO / 2 + Rsign * 0.97
+    no_pieces = [
+        ("N", ng[0], n_cx, no_y - 4, -5.5, None),
+        ("sign", circle_shape(Rsign), o_cx, no_y - 2, 5.0, sign_face(Rsign)),
+    ] + [("N" if c == "N" else c, g, cx, cy, rot, None) for (c, g, cx, cy, rot) in []]
 
-    # ---- build pieces: NO first, then RUNNING! over it ----
-    def add(shape, cx, cy, rot, sc, extra=None):
-        k, b = piece(S, shape, cx, cy, rot, extra, 1.0, "#ffe9e0" if extra else None, "#8f0f17" if extra else None)
-        keys.append(k)
-        bodies.append(b)
-
-    # navy filler so the gap between the N's legs joins the second line cleanly (under the N's own face)
-    nn = ng[0]
-    fx, fw = n_cx, nn["bw"] * 0.40
-    fill_top = no_y
-    bodies.append(f'<rect x="{fx-fw:.1f}" y="{fill_top:.1f}" width="{2*fw:.1f}" height="{capN/2+capR*0.35:.1f}" fill="{NAVY}"/>')
-    for kind, g, cx, cy, rot, arg in no_pieces:
-        if kind == "sign":
-            add(g, cx, cy, rot, 1.0, sign_face(arg))
-        else:
-            add(g, cx, cy, rot, 1.0)
-    for i, (g, cx, cy, rot, sc) in enumerate(run_pieces):
-        if version == "B" and i == 7:
-            # the "!" keeps its bar; its dot becomes the pool sign (see below)
-            pass
-        add(g, cx, cy, rot, sc)
-
-    # ---- version B: the sign replaces the dot of "!" ----
-    # (the bar of the font's "!" is cut short in B by drawing the badge over its foot)
-    if version == "B":
-        g, cx, cy, rot, sc = run_pieces[7]
-        dx, dy, dr = bang_dot
-        Rb = dr * 1.75
-        r_ = math.radians(rot)
-        px = cx + dx * math.cos(r_) - dy * math.sin(r_)
-        py = cy + dx * math.sin(r_) + dy * math.cos(r_)
-        add(circle_shape(Rb), px, py + Rb * 0.12, rot + 4, 1.0, sign_face(Rb))
-
-    # ---- splashes: behind everything, at both ends of the lettering ----
+    items = []
+    # ---- splashes, behind everything, at both ends of the lettering ----
     half = run_w / 2
-    sk1, sb1 = splash(S, -half + 50, base_y + 10, 180, 7, 0.95, -1)
-    sk2, sb2 = splash(S, half - 40, base_y - 20, -12, 11, 1.0, 1)
-    sk3, sb3 = splash(S, -half + 110, base_y + capR * 0.5, 140, 5, 0.42, -1)
-    sk4, sb4 = splash(S, half - 110, base_y + capR * 0.5, 40, 3, 0.4, 1)
-    splash_keys = sk1 + sk2 + sk3 + sk4
-    splash_body = sb1 + sb2 + sb3 + sb4
-
-    if not splashes:
-        splash_keys = splash_body = ""
-    inner = "".join(
-        [
-            f"<g>{splash_keys}</g>",
-            f"<g>{splash_body}</g>",
-        ]
-    )
-    # keyline of every piece first (so the lettering's white edge is one shape), then each piece in order
-    inner += "".join(keys)
-    inner += "".join(bodies)
-    return S, inner
+    splashes = [
+        ("sl", splash(S, -half + 50, base_y + 10, 180, 7, 0.95, -1)),
+        ("sr", splash(S, half - 40, base_y - 20, -12, 11, 1.0, 1)),
+        ("sl2", splash(S, -half + 110, base_y + capR * 0.5, 140, 5, 0.42, -1, 3)),
+        ("sr2", splash(S, half - 110, base_y + capR * 0.5, 40, 3, 0.4, 1, 3)),
+    ]
+    for tag, its in splashes:
+        nd = 0
+        for it in its:
+            name = f"{tag}-crown" if it["kind"] == "crown" else f"{tag}-drop{nd}"
+            nd += it["kind"] == "drop"
+            items.append(dict(name=name, group="splash", svg=it["key"] + it["body"], c=it["at"], kind=it["kind"], ang=it["ang"],
+                              r=it["r"], origin=it.get("origin", it["at"]), side=tag))
+    # ---- the letters: every keyline first (one white edge under all), then the bodies in order ----
+    keys, bodies = [], []
+    allp = [(n, g, cx, cy, rot, fe) for (n, g, cx, cy, rot, fe) in no_pieces] + [(c, g, cx, cy, rot, None) for (c, g, cx, cy, rot) in run_pieces]
+    cnt = {}
+    for (n, g, cx, cy, rot, fe) in allp:
+        cnt[n] = cnt.get(n, 0) + 1
+        name = n if n == "sign" else f"{n.replace('!', 'bang')}{cnt[n]}"
+        key, body, layers = piece(S, g, cx, cy, rot, fe, 1.0, "#ffe9e0" if fe else None, "#8f0f17" if fe else None)
+        keys.append(dict(name="key-" + name, group="key", svg=key, c=(cx, cy), kind="letter", of=name))
+        for ln, sv in layers.items():
+            if name == "N1":  # navy filler so the gap between the N's legs joins the second line cleanly (under the N's own face)
+                fw = g["bw"] * 0.40
+                fill = f'<rect x="{cx-fw:.1f}" y="{cy-capN/2:.1f}" width="{2*fw:.1f}" height="{capN+capR*0.35:.1f}" fill="{NAVY}"/>'
+                fill = f'<g transform="rotate(0)">' + fill + "</g>"
+                sv = fill + sv
+            bodies.append(dict(name=name if ln == "body" else f"{name}-{ln}", group="body", layer=ln, svg=sv, c=(cx, cy), kind="sign" if name == "sign" else "letter", of=name))
+    items += keys + bodies
+    return S, items
 
 
 def tighten(path, pad=6):
@@ -426,10 +420,11 @@ def tighten(path, pad=6):
     open(path, "w").write(svg)
 
 
-def write(version, name, splashes=True):
-    S, inner = build(version, splashes)
+def write(name, splashes=True):
+    S, items = build()
+    inner = "".join(it["svg"] for it in items if splashes or it["group"] != "splash")
     svg = (
-        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-1300 -1000 2600 2000" width="2600" height="2000">\n'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1300 -1000 2600 2000" width="2600" height="2000">\n'
         f"<title>No Running!</title>\n<defs>{''.join(S.defs)}</defs>\n"
         f'<g id="logo">{inner}</g>\n</svg>\n'
     )
@@ -441,6 +436,5 @@ def write(version, name, splashes=True):
 
 
 if __name__ == "__main__":
-    write("A", "logo-no-running.svg")
-    write("B", "logo-no-running-b.svg")
-    write("A", "logo-tight.svg", False)
+    write("logo-no-running.svg")
+    write("logo-tight.svg", False)

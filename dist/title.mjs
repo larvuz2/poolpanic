@@ -91,6 +91,7 @@ export function installTitle({
   build = "",
 }) {
   // (The column comes in a line at a time as the game opens: `entered` in style.css.)
+  import("./logo-idle.mjs").then((m) => m.installLogoIdle()).catch(() => {}); // the logo's idle loop, unless Reduce motion
   document.body.classList.add("entered");
 
   // ---- the buttons' sounds: a tick on hover (or keyboard focus), a click with a tail on press ----

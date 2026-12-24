@@ -235,16 +235,16 @@ B.STREAK_TOP = async (g) => {
   const mk = (sc, col, ei, z = 0) => {
     const geo = new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(Math.max(0, p.x) * sc, p.y * sc)), 40);
     const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / sc; pos.setX(i, pos.getX(i) + 0.4 * (y / 2.2) ** 2 * sc); pos.setZ(i, pos.getZ(i) * 0.82); }
+    for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / sc; pos.setX(i, pos.getX(i) + 0.4 * (y / 2.2) ** 2 * sc); pos.setZ(i, pos.getZ(i) * 0.55); }
     geo.computeVertexNormals();
     return add(geo, toy(col, { r: 0.5, cc: 0.3, e: col, ei }), 0, 0, z, g);
   };
   mk(1, COL.orange, 0.35);
-  const s2 = add(new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(Math.max(0, p.x) * 0.55, p.y * 0.62)), 40), toy(COL.yellow, { r: 0.5, e: COL.yellow, ei: 0.5 }), 0.03, 0.06, 0.2, g);
-  s2.scale.z = 0.8;
+  const s2 = add(new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(Math.max(0, p.x) * 0.55, p.y * 0.62)), 40), toy(COL.yellow, { r: 0.5, e: COL.yellow, ei: 0.5 }), 0.03, 0.06, 0.12, g);
+  s2.scale.z = 0.9;
   for (const sd of [-1, 1]) { const f = add(new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(Math.max(0, p.x) * 0.4, p.y * 0.5)), 32), toy(COL.orange, { r: 0.5, e: COL.orange, ei: 0.35 }), sd * 0.62, 0.08, 0, g); f.rotation.z = -sd * 0.42; }
   const ring = await model('props/carry-lifering.glb');
-  const r = fitTo(ring, 1.3); r.position.set(-0.05, 0.95, 0.55); r.rotation.x = Math.PI / 2; g.add(r);
+  const r = fitTo(ring, 1.3); r.position.set(-0.05, 0.75, 0.5); g.add(r);
   const tex = canvasTex((c, W, H) => {
     c.fillStyle = '#ffd21a'; c.beginPath(); c.arc(W / 2, H / 2, W / 2 - 6, 0, 7); c.fill();
     c.lineWidth = 22; c.strokeStyle = '#b8620a'; c.stroke();
@@ -377,9 +377,9 @@ B.FISH_STOPPED = async (g) => {
 };
 B.FISH_CAUGHT = async (g) => {
   const fish = await model('fish.glb', { color: 0xff8a1c });
-  const f = fitTo(fish, 1.7); f.position.set(0.1, 0.5, 0.9); f.rotation.set(0.1, 0.5, 0.35); g.add(f);
+  const f = fitTo(fish, 1.6); f.position.set(-0.5, 0.3, 1.0); f.rotation.set(0.1, 0.5, 0.35); g.add(f);
   const net = await model('props/carry-fishnet.glb');
-  const n = fitTo(net, 2.6); n.rotation.set(0, 0, 0.0); n.position.set(0, 0, -0.3); g.add(n);
+  const n = fitTo(net, 2.5); n.rotation.set(0, 0, 0.5); n.position.set(0.7, 0, -0.5); g.add(n);
   splash(g, 0.0001, 0.0001, 0);
   for (const [x, y, k] of [[1.0, 1.4, 0.08], [-1.0, 1.6, 0.06], [0.7, 2.0, 0.05], [-0.7, 0.4, 0.07]]) add(dropGeo(k), toy(0x7fdcff, { r: 0.1, cc: 1, a: 0.92 }), x, y, 0.3, g);
 };
@@ -472,6 +472,7 @@ window.__studio = {
     const g = new THREE.Group(); stage.add(g);
     await B[item.id](g, item);
     g.traverse((q) => q.layers.set(1));
+    stage.scale.setScalar(1); stage.position.set(0, 0, 0); stage.updateMatrixWorld(true);
     g.updateMatrixWorld(true);
     // normalise: a height of 2 metres, standing on y = 0, centred
     let box = new THREE.Box3().setFromObject(g, true);
@@ -501,7 +502,8 @@ window.__studio = {
     w.placeCamera = function () { this.camera.fov = keepFov; this.camera.aspect = keepAsp; this.camera.updateProjectionMatrix(); this.camera.position.copy(keep); this.camera.quaternion.copy(keepQ); this.camera.updateMatrixWorld(true); };
     w.placeCamera();
     await new Promise((r) => setTimeout(r, 300));
-    return { k: +k.toFixed(3) };
+    let meshes = 0; g.traverse((q) => { if (q.isMesh) meshes++; });
+    return { k: +k.toFixed(3), meshes, kids: g.children.length };
   },
 };
 return Object.keys(B).length;

@@ -361,6 +361,10 @@ on("desktop:save-now", (event, values) => {
   event.returnValue = true;
 });
 on("desktop:fullscreen", () => win?.setFullScreen(!win.isFullScreen()));
+on(
+  "desktop:is-fullscreen",
+  (event) => (event.returnValue = !!win && !win.isDestroyed() && win.isFullScreen()),
+);
 on("desktop:quit", () => app.quit());
 on("desktop:open", (_event, url) => lib.isSafeExternalUrl(url, HOSTS) && shell.openExternal(url));
 // A tester build posts the page's log to the report service (the window may only talk to its own files). The address is fixed here, not

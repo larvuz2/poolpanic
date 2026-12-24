@@ -225,7 +225,8 @@ const log = (...a) => !quiet && console.error(...a);
       await shoot(T0, T1, (k) => path.join(out, "f" + String(k).padStart(4, "0") + ".png"), nFrames);
     }
     const drift = await p.evaluate(() => window.__rig.drift);
-    if (flag("debug")) console.log(await p.evaluate(() => JSON.stringify({ body: document.body.className, venue: window.__pool.world.venue?.id ?? window.__pool.world.venue, view: window.__pool.world.viewMode, log: String(window.__pool.crashlog.report?.()).slice(-1800) })));
+    if (flag("debug")) console.log("manual render:", await p.evaluate(() => { const w = window.__pool.world; w.render(); return JSON.stringify({ calls: w.renderer.info.render.calls, tris: w.renderer.info.render.triangles, proto: Object.getPrototypeOf(w).render === w.render, keys: Object.keys(w.renderer.info.render) }); }));
+    if (flag("debug")) console.log(await p.evaluate(() => JSON.stringify({ body: document.body.className, venue: window.__pool.world.venue?.id ?? window.__pool.world.venue, simvenue: window.__pool.sim.venue.id, calls: window.__pool.world.renderer.info.render.calls, kids: window.__pool.world.scene.children.length, mode: window.__pool.mode, cam: window.__pool.world.camera.position.toArray(), renderIsOwn: Object.prototype.hasOwnProperty.call(window.__pool.world, "render"), view: window.__pool.world.viewMode, log: String(window.__pool.crashlog.report?.()).slice(-1800) })));
     if (flag("dump") || val("dump")) console.log("SNAP", await p.evaluate(() => window.__rig.snap));
     const st = await p.evaluate(() => ({ mode: window.__pool.mode, time: window.__pool.sim.time, score: window.__pool.sim.score }));
     const mean = times.reduce((a, c) => a + c, 0) / times.length;

@@ -2285,6 +2285,9 @@ function renderTouchpad() {
         : "Auto: shown on touch screens.";
 }
 async function toggleFullscreen() {
+  // (the desktop app's window goes full screen itself, which is also where it starts: the page's own fullscreen would not know)
+  if (typeof globalThis.desktop?.toggleFullscreen === "function")
+    return globalThis.desktop.toggleFullscreen();
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await $("game").requestFullscreen();
@@ -2304,6 +2307,7 @@ function applySettings(s = settings) {
     world.coachCam.invertY = s.invertY;
   }
   motionChoice = s.motion;
+  document.documentElement.classList.toggle("no-motion", reducedMotion.matches); // the title logo's idle loop (logo-idle.mjs)
   frameCap = s.cap60 === false ? 0 : 60;
   if ($("set-look")) $("set-look").hidden = !devMode() || LOCKED;
   // (the Developer section is for the creator's builds: a Steam build has no switch, and the reviewers' variant has dev mode on for good)
@@ -5638,7 +5642,8 @@ try {
     saveSettings,
     apply: applySettings,
     fullscreen: toggleFullscreen,
-    isFullscreen: () => !!document.fullscreenElement,
+    isFullscreen: () =>
+      globalThis.desktop?.isFullscreen ? globalThis.desktop.isFullscreen() : !!document.fullscreenElement,
     quit: isDesktop() ? quitGame : null,
     build: BUILD.commit === "dev" ? "" : "BUILD " + String(BUILD.commit).slice(0, 7).toUpperCase(),
   });

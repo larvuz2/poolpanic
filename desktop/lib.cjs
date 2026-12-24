@@ -182,7 +182,8 @@ function migrateSaves(appData, slug, legacy, fs = require("node:fs")) {
       if (old === slug || !fs.existsSync(path.join(from, "saves"))) continue;
       fs.mkdirSync(target, { recursive: true });
       fs.cpSync(path.join(from, "saves"), path.join(target, "saves"), { recursive: true });
-      if (fs.existsSync(path.join(from, "window.json"))) fs.copyFileSync(path.join(from, "window.json"), path.join(target, "window.json"));
+      if (fs.existsSync(path.join(from, "window.json")))
+        fs.copyFileSync(path.join(from, "window.json"), path.join(target, "window.json"));
       return old;
     }
   } catch {}

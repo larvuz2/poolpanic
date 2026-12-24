@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8>
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+#shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(2,20,50,.55),rgba(2,20,50,.15) 70%)}
+#logo{position:absolute;left:50%;top:46%;width:1240px;transform:translate(-50%,-50%) scale(.1);filter:drop-shadow(0 18px 24px rgba(0,0,0,.45))}
+.d{position:absolute;left:50%;top:50%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#bfeaff 60%,#7cc9f0);opacity:0}
+</style>
+<div id=shade></div><img id=logo src="/marketing/steam/brand/logo-master.png"><div id=drops></div>
+<script>
+const logo=document.getElementById("logo"),drops=document.getElementById("drops");
+const D=[];let s=7;const r=()=>((s=(s*16807)%2147483647)/2147483647);
+for(let i=0;i<46;i++){const e=document.createElement("div");e.className="d";const z=10+r()*26;e.style.width=e.style.height=z+"px";drops.appendChild(e);
+ const a=Math.PI*(1.05+r()*0.9)*(r()<.5?1:1),sp=450+r()*900;D.push({e,vx:Math.cos(a+Math.PI*0.5*(r()-0.5))*sp*(r()<.5?-1:1),vy:-(300+r()*900),z})}
+const ease=t=>{const c=1.9;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
+window.seek=ms=>{const t=ms/1000;
+  const k=Math.min(1,t/0.55);const sc=0.1+0.9*ease(k);logo.style.transform=`translate(-50%,-50%) scale(${sc})`;logo.style.opacity=Math.min(1,t/0.12);
+  document.getElementById("shade").style.opacity=Math.min(1,t/0.4);
+  for(const d of D){const tt=Math.max(0,t-0.18);const x=960+d.vx*tt*(0.5),y=620+d.vy*tt+1500*tt*tt;d.e.style.transform=`translate(${x-960}px,${y-540}px)`;d.e.style.opacity=tt>0&&tt<0.9?Math.min(1,(0.9-tt)*2):0}}
+window.ready=false;logo.onload=()=>{window.ready=true};
+</script>

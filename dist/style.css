@@ -8379,3 +8379,245 @@ body.calm .sticker.urgent .sticker-bang {
     animation: none;
   }
 }
+
+/* The idle logo (logo-idle.mjs, 24 December 2026): the title logo cut into layers, laid over the still one and moved with
+   `transform` and `opacity` only, so the compositor does it and the frame loop is untouched. Reduce motion keeps the still. */
+.ts-brand .ts-idle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(190px, 21vw, 290px);
+  aspect-ratio: var(--ar);
+  container-type: inline-size;
+  pointer-events: none;
+  display: none;
+}
+.ts-brand.idle-on .ts-idle {
+  display: block;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
+}
+.ts-brand.idle-on .ts-logo {
+  visibility: hidden;
+}
+.no-motion .ts-brand .ts-idle {
+  display: none !important;
+}
+.ts-idle .tsi-g,
+.ts-idle .tsi-sign {
+  position: absolute;
+  inset: 0;
+}
+.ts-idle .tsi {
+  position: absolute;
+  display: block;
+  user-select: none;
+}
+.ts-idle.run .tsi,
+.ts-idle.run .tsi-sign {
+  will-change: transform, opacity;
+}
+.ts-idle.run .tsi-bob {
+  animation: tsi-bob var(--dur) ease-in-out var(--delay) infinite;
+}
+.ts-idle.run .tsi-swell {
+  animation: tsi-swell var(--dur) ease-in-out var(--delay) infinite;
+}
+.ts-idle.run .tsi-drop {
+  animation: tsi-drop var(--dur) linear var(--delay) infinite;
+}
+.ts-idle.run .tsi-run {
+  animation: tsi-run var(--dur) linear var(--delay) infinite;
+}
+.ts-idle.run .tsi-whistle {
+  animation: tsi-whistle var(--dur) linear var(--delay) infinite;
+}
+@keyframes tsi-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(0, calc(var(--rise) * -0.7), 0) rotate(var(--tilt));
+  }
+  50% {
+    transform: translate3d(0, calc(var(--rise) * -1), 0) rotate(0deg);
+  }
+  75% {
+    transform: translate3d(0, calc(var(--rise) * -0.35), 0) rotate(calc(var(--tilt) * -1));
+  }
+}
+@keyframes tsi-swell {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(var(--grow));
+  }
+}
+@keyframes tsi-drop {
+  0%,
+  55% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+  61% {
+    transform: translate3d(calc(var(--dx) * 0.45), calc(var(--dy) * 0.45 - 1.4cqw), 0) scale(0.9);
+    opacity: 1;
+  }
+  67% {
+    transform: translate3d(var(--dx), calc(var(--dy) + 1.2cqw), 0) scale(0.45);
+    opacity: 0;
+  }
+  68%,
+  80% {
+    transform: translate3d(0, 0, 0) scale(0.2);
+    opacity: 0;
+  }
+  95%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes tsi-run {
+  0%,
+  74%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  77% {
+    transform: translate3d(0, -1.5cqw, 0) rotate(-2.5deg);
+  }
+  80% {
+    transform: translate3d(0, 0.1cqw, 0) rotate(0.5deg);
+  }
+  83% {
+    transform: translate3d(0, -1.5cqw, 0) rotate(-2.5deg);
+  }
+  86% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+@keyframes tsi-whistle {
+  0%,
+  74%,
+  100% {
+    transform: rotate(0deg);
+  }
+  78% {
+    transform: rotate(9deg);
+  }
+  82% {
+    transform: rotate(-7deg);
+  }
+  86% {
+    transform: rotate(5deg);
+  }
+  90% {
+    transform: rotate(-2deg);
+  }
+}
+/* the trailer's one-shot (marketing/steam/trailer/logo): letters drop in and bounce, the sign slaps on, a splash bursts and rains */
+.ts-idle.intro .tsi,
+.ts-idle.intro .tsi-sign {
+  animation-fill-mode: both;
+  animation-duration: 0.7s;
+  animation-delay: var(--delay);
+}
+.ts-idle.intro .tsi-in {
+  animation-name: tsi-in;
+}
+.ts-idle.intro .tsi-slap {
+  animation-name: tsi-slap;
+  animation-duration: 0.6s;
+}
+.ts-idle.intro .tsi-burst {
+  animation-name: tsi-burst;
+  animation-duration: 0.65s;
+}
+.ts-idle.intro .tsi-rain {
+  animation-name: tsi-rain;
+  animation-duration: 0.75s;
+}
+@keyframes tsi-in {
+  0% {
+    transform: translate3d(0, -60cqw, 0) rotate(var(--r0));
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.5);
+  }
+  50% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0, 0.5, 0.5, 1);
+  }
+  68% {
+    transform: translate3d(0, -4cqw, 0) rotate(calc(var(--r0) * -0.25));
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5);
+  }
+  84% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    animation-timing-function: cubic-bezier(0, 0.5, 0.5, 1);
+  }
+  92% {
+    transform: translate3d(0, -1cqw, 0);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+@keyframes tsi-slap {
+  0% {
+    transform: scale(2.6) rotate(-14deg);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(0.88) rotate(2deg);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1.06) rotate(-1deg);
+  }
+  80% {
+    transform: scale(0.98);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+@keyframes tsi-burst {
+  0% {
+    transform: scale(0.05);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(0.97);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes tsi-rain {
+  0% {
+    transform: translate3d(var(--fx), var(--fy), 0) scale(0.3);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.1, 0.7, 0.4, 1);
+  }
+  30% {
+    transform: translate3d(calc(var(--fx) * 0.35), calc(var(--fy) * 0.35 - var(--up)), 0) scale(1.1);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.8);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}

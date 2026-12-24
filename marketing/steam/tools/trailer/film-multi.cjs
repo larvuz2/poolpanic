@@ -1,0 +1,252 @@
+// film-multi.cjs (a copy of film.cjs that films several ranges of one record in one page: --ranges "name:from-to,…"): films a recorded bot shift (bot-run.mjs) in the real game, in a real page, with the game's own camera and HUD.
+//
+//   one frame:   node film.cjs run.json --at 44.5 --out shot.png            (T in seconds of the record: tick / 60, the 3 s countdown included)
+//   a sequence:  node film.cjs run.json --from 40 --to 46 --fps 30 --out frames/   (frames/f000.png …, frames/events.json, frames/manifest.json)
+// options: --size 1920x1080  --warm 2.5 (s of unseen frames before the first one: camera, tags, particles settle)
+//          --slowmo (keep the game's own sting slow motion and hit-stops; default off, so the motion is even)
+//          --jpg 92 (a JPEG at that quality for stills)  --keep-open  --port 8123
+//          --edit "T:js"  js run in the page at record time T, e.g. a selected guest (see README.md)
+// How it stays exact: the shift is rebuilt in the page with the same seed (Date.now and Math.random are fixed for the instant the
+// shift starts), the record's inputs go in on their ticks through the simulation's own input methods, the page's own frame function
+// (requestAnimationFrame is held; this script calls it with a clock it controls) draws every frame, and the simulation's state hash
+// is compared with the record's every 60 ticks: a DRIFT line says the film is not the recorded shift.
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+const { spawn } = require("child_process");
+const A = process.argv.slice(2);
+const flag = (n) => A.includes("--" + n);
+const val = (n, d) => (A.indexOf("--" + n) >= 0 ? A[A.indexOf("--" + n) + 1] : d);
+const runFile = A.find((a) => !a.startsWith("--") && !/^--/.test(A[A.indexOf(a) - 1] || ""));
+const run = JSON.parse(fs.readFileSync(runFile, "utf8"));
+const [W, H] = val("size", "1920x1080").split("x").map(Number);
+const FPS = Number(val("fps", 30));
+const WARM = Number(val("warm", 2.5));
+const ROOT = path.resolve(__dirname, "../../../..");
+const PORT = Number(val("port", 8100 + Math.floor(Math.random() * 800)));
+const edits = A.reduce((o, a, i) => (a === "--edit" ? [...o, A[i + 1]] : o), []).map((e) => {
+  const i = e.indexOf(":");
+  return { tick: Math.round(Number(e.slice(0, i)) * 60), js: e.slice(i + 1) };
+});
+const ATS = val("at") !== undefined ? String(val("at")).split(",").map(Number) : null;
+const single = !!ATS;
+const T0 = single ? ATS[0] : Number(val("from", 0));
+const T1 = single ? T0 : Number(val("to", T0 + 5));
+const out = val("out", single ? "shot.png" : "frames");
+const quiet = flag("quiet");
+const log = (...a) => !quiet && console.error(...a);
+
+(async () => {
+  const server = spawn("python3", ["-m", "http.server", String(PORT), "--directory", path.join(ROOT, "dist"), "--bind", "127.0.0.1"], { stdio: "ignore" });
+  await new Promise((r) => setTimeout(r, 800));
+  const b = await chromium.launch({
+    headless: true,
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--hide-scrollbars"],
+  });
+  const closeAll = async () => {
+    if (!flag("keep-open")) {
+      await b.close().catch(() => {});
+      server.kill();
+    }
+  };
+  try {
+    const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    const errs = [];
+    p.on("pageerror", (e) => errs.push(e.message));
+    // requestAnimationFrame passes through until the shift has started, then is held: the game's frame function waits for this script.
+    await p.addInitScript(() => {
+      const real = window.requestAnimationFrame.bind(window);
+      window.__held = null;
+      window.__hold = false;
+      window.requestAnimationFrame = (cb) => {
+        if (window.__hold) {
+          window.__held = cb;
+          return 1;
+        }
+        return real(cb);
+      };
+      const realNow = Date.now.bind(Date);
+      window.__fixedNow = null;
+      Date.now = () => (window.__fixedNow !== null ? window.__fixedNow : realNow());
+    });
+    const m = run.meta;
+    await p.goto(`http://127.0.0.1:${PORT}/?debug&dev=1&nocine` + (val("query", "")));
+    await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 180000 });
+    // START says LOADING while the swimmers and the Community Pool's Harbourside come in behind the menu: a shift started before has the
+    // classic stand-ins (balls, the old pool). (The polling is by interval: requestAnimationFrame is held later, not yet.)
+    await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 120000, polling: 500 });
+    await p.waitForTimeout(1500);
+    // Freeze the page's frame loop before the shift starts (the doors' watchdog starts the shift without frames), then start it with the record's seed.
+    await p.evaluate(
+      ([pool, level, seed]) => {
+        window.__hold = true;
+        window.__fixedNow = seed;
+        const rnd = Math.random;
+        Math.random = () => 0;
+        try {
+          window.__pool.startFree(pool, level);
+        } finally {
+          Math.random = rnd;
+        }
+      },
+      [m.pool, m.levelId, m.seed],
+    );
+    for (let i = 0; i < 40 && (await p.evaluate(() => window.__pool.mode)) !== "countdown"; i++) await p.waitForTimeout(1000);
+    log("mode", await p.evaluate(() => window.__pool.mode));
+    // (a dressed venue and the shift's props and guests finish loading in the background: nothing is drawn while the page's frames are held)
+    await p.waitForTimeout(Number(val("loadwait", 5000)));
+    log("shift started in the page");
+    // The rig: the simulation's own methods, driven by the record.
+    const info = await p.evaluate(
+      async ([run, hold]) => {
+        const P = window.__pool,
+          s = P.sim;
+        window.__fixedNow = null;
+        const { stateHash } = await import("/replay.mjs");
+        const rig = (window.__rig = {
+          ticks: 0,
+          next: 0,
+          mode: "step",
+          drift: null,
+          checks: new Map(run.checks),
+          edits: hold.edits.slice(),
+          log: [],
+        });
+        const orig = {};
+        for (const n of ["setMovement", "tick"]) orig[n] = s[n].bind(s);
+        const feed = () => {
+          while (rig.next < run.inputs.length && run.inputs[rig.next][0] <= rig.ticks) {
+            const [, name, ...args] = run.inputs[rig.next++];
+            if (name === "m") orig.setMovement(...run.vecs[args[0]]);
+            else if (name === "look") s.coach.lookAngle = args[0];
+            else if (name === "setMovement") orig.setMovement(...args);
+            else s[name](...args);
+          }
+        };
+        rig.doTick = () => {
+          if (run.hacks?.noCramps) for (const p of s.people) p.crampAt = Infinity;
+          feed();
+          while (rig.edits.length && rig.edits[0].tick <= rig.ticks) {
+            const e = rig.edits.shift();
+            new Function("P", "s", "w", e.js)(P, s, P.world);
+          }
+          orig.tick(1 / 60);
+          rig.ticks++;
+          const want = rig.checks.get(rig.ticks);
+          if (hold.dump && rig.ticks === hold.dump) rig.snap = JSON.stringify({ score: s.score, time: s.time, arr: s.arrivalTime, c: [s.coach.x, s.coach.z], pe: s.people.map((p) => [p.id, p.x, p.z, p.status]), vi: (s.visitors || []).map((p) => [p.id, p.x, p.z]) });
+          if (want !== undefined && !rig.drift && stateHash(s) !== want) rig.drift = { tick: rig.ticks, want, got: stateHash(s) };
+        };
+        // the page's own accumulator calls land here: in "step" mode (P.step) they are the ticks, in "frame" mode this script ticks and they do nothing
+        s.tick = (dt) => {
+          if (rig.mode === "step") rig.doTick();
+        };
+        if (hold.noSlowmo) P.moments.timeScale = () => 1;
+        return { level: s.level, seed: s.seed, venue: s.venue.id, status: s.status };
+      },
+      [run, { edits, noSlowmo: !flag("slowmo"), dump: Number(val("dump", 0)) }],
+    );
+    log("rig:", JSON.stringify(info));
+    const seconds = (n) => (n - 0.5) / 60;
+    const ffTo = (tick) =>
+      p.evaluate(async (tick) => {
+        const r = window.__rig;
+        while (r.ticks < tick) {
+          const n = Math.min(120, tick - r.ticks);
+          window.__pool.step(Math.max(0.0001, (n - 0.5) / 60));
+        }
+        return r.ticks;
+      }, tick);
+    // frame: ticks to `tick` (the plan: a frame is `fps` Hz), then the game's own frame function once, dt = 1/fps.
+    const frameJs = ([tick, t, render]) => {
+      const r = window.__rig,
+        P = window.__pool,
+        w = P.world;
+      r.mode = "frame";
+      while (r.ticks < tick) r.doTick();
+      const keep = w.render;
+      if (!render) w.render = () => {};
+      try {
+        window.__held(t);
+      } finally {
+        if (!render) w.render = keep;
+        r.mode = "step";
+      }
+      return r.ticks;
+    };
+    const dtMs = 1000 / FPS;
+    const ticksPerFrame = 60 / FPS;
+    await p.waitForFunction(() => !!window.__held, null, { timeout: 30000 });
+    let clock = await p.evaluate(() => performance.now());
+    const times = [];
+    const files = [];
+    // one stretch of frames: warm-up (drawn off), then the frames, each a screenshot
+    const shoot = async (from, to, fileOf, n) => {
+      const startTick = Math.round(from * 60);
+      const warmFrames = Math.round(WARM * FPS);
+      const firstWarmTick = Math.max(0, startTick - Math.round(WARM * 60));
+      const cur = await p.evaluate(() => window.__rig.ticks);
+      if (firstWarmTick > cur) {
+        const tF = Date.now();
+        await ffTo(firstWarmTick);
+        log(`fast-forward to tick ${firstWarmTick}: ${((Date.now() - tF) / 1000).toFixed(1)} s`);
+      }
+      for (let k = -warmFrames; k < 0; k++) {
+        clock += dtMs;
+        const tick = Math.max(Math.round(startTick + k * ticksPerFrame), await p.evaluate(() => window.__rig.ticks));
+        await p.evaluate(frameJs, [tick, clock, false]);
+      }
+      for (let k = 0; k < n; k++) {
+        clock += dtMs;
+        const tick = Math.round(startTick + k * ticksPerFrame);
+        const t0 = Date.now();
+        await p.evaluate(frameJs, [tick, clock, true]);
+        // (CSS transitions of the page run on the real clock: a still waits a moment for them to settle)
+        if (single) await p.waitForTimeout(Number(val("settle", 600)));
+        const file = fileOf(k);
+        if (/\.jpe?g$/.test(file)) await p.screenshot({ path: file, type: "jpeg", quality: Number(val("jpg", 92)) });
+        else await p.screenshot({ path: file, type: "png" });
+        times.push((Date.now() - t0) / 1000);
+        files.push(file);
+      }
+    };
+    const startTick = Math.round(T0 * 60);
+    const endTick = Math.round(T1 * 60);
+    let nFrames;
+    if (single) {
+      nFrames = ATS.length;
+      for (const T of [...ATS].sort((a, b) => a - b)) {
+        const ext = path.extname(out);
+        const file = ATS.length > 1 ? out.slice(0, -ext.length) + "-" + T + ext : out;
+        await shoot(T, T, () => file, 1);
+      }
+    } else {
+      // (film-multi: --ranges "name:from-to,name:from-to" ascending in the shift; a range whose folder is complete is skipped)
+      const ranges = String(val("ranges", "")).split(",").filter(Boolean).map((r) => { const [name, ft] = r.split(":"); const [f, t] = ft.split("-").map(Number); return { name, f, t }; });
+      nFrames = 0;
+      for (const r of ranges) {
+        const n = Math.round((r.t - r.f) * FPS);
+        const dir = path.join(out, r.name);
+        fs.mkdirSync(dir, { recursive: true });
+        if (fs.readdirSync(dir).filter((x) => x.endsWith(".png")).length >= n) { log("skip", r.name); continue; }
+        await shoot(r.f, r.t, (k) => path.join(dir, "f" + String(k).padStart(4, "0") + ".png"), n);
+        nFrames += n;
+        const s0 = Math.round(r.f * 60), s1 = Math.round(r.t * 60);
+        fs.writeFileSync(path.join(dir, "events.json"), JSON.stringify(run.events.filter(([tk]) => tk > s0 && tk <= s1).map(([tk, e]) => ({ t: +((tk - s0) / 60).toFixed(3), tick: tk, ...e }))));
+      }
+    }
+    const drift = await p.evaluate(() => window.__rig.drift);
+    if (flag("debug")) console.log(await p.evaluate(() => JSON.stringify({ body: document.body.className, venue: window.__pool.world.venue?.id ?? window.__pool.world.venue, view: window.__pool.world.viewMode, log: String(window.__pool.crashlog.report?.()).slice(-1800) })));
+    if (flag("dump") || val("dump")) console.log("SNAP", await p.evaluate(() => window.__rig.snap));
+    const st = await p.evaluate(() => ({ mode: window.__pool.mode, time: window.__pool.sim.time, score: window.__pool.sim.score }));
+    const mean = times.reduce((a, c) => a + c, 0) / times.length;
+    console.log(
+      `${single ? out : out + "/ (" + nFrames + " frames @" + FPS + "fps)"}: ${mean.toFixed(2)} s per ${W}x${H} frame (frame + screenshot), page mode ${st.mode}, shift clock ${st.time.toFixed(1)} s, ${drift ? "DRIFT at tick " + drift.tick : "no drift"}${errs.length ? ", page errors: " + errs.slice(0, 2).join(" | ") : ""}`,
+    );
+    if (drift) process.exitCode = 3;
+  } finally {
+    await closeAll();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -79,6 +79,7 @@ contextBridge.exposeInMainWorld(
     tester: !!boot.tester,
     ...(boot.tester && { sendReport: (text) => ipcRenderer.invoke("desktop:report", String(text)) }),
     toggleFullscreen: () => ipcRenderer.send("desktop:fullscreen"),
+    isFullscreen: () => !!ipcRenderer.sendSync("desktop:is-fullscreen"),
     quit: () => ipcRenderer.send("desktop:quit"),
     openExternal: (url) => ipcRenderer.send("desktop:open", String(url)),
   }),
