@@ -354,8 +354,9 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 - **The coach swimming with the life ring plays SwimRing, never Swim or Run**: both arms held out still ahead of him round the ring, only the legs
   kick. It is the coach's alone and only while he holds the ring in the water (the dive included); the creator asked for this and wants it
   remembered (`CoachRig.update`, `coach-model-check.mjs`, `rig-check.mjs`).
-- Save keys live in `localStorage` under `pool-panic.*`; the desktop app mirrors them to a file. A new key that should survive must be added to
-  `SAVE_KEYS` in `desktop/lib.cjs`; the crash log's keys must never be.
+- Save keys live in `localStorage` under `pool-panic.*`; the desktop app mirrors them to files. A new key that should survive goes in one of two
+  lists in `desktop/lib.cjs` (`desktop-check.mjs` fails on one in neither): `PROGRESS_KEYS`, a player's (one folder per Steam account, what Steam
+  Cloud syncs), or `MACHINE_KEYS`, this computer's settings, never in the Cloud (24 December 2026, Valve's rule); the crash log's keys never.
 - **A venue loads when it is played and leaves the graphics card with it** (3 November 2026, README "Performance"): a new dressed
   venue joins `VENUE_LOADS` in app.mjs (never a load at launch; only the Community Pool is), and a picture only a shader reads goes in
   the world's `textures` so it is freed with the venue. Nothing per frame reads the page's layout (`viewSize`, not `clientWidth`).
@@ -373,6 +374,13 @@ the app and depot ids, the store page, the price, written proof that the AI tool
   incident-view.mjs). A new incident's character or effect goes into `warmCast`, and a model it uses loads before the shift (behind
   the menu, or in the venue's `VENUE_LOADS`). The dog (`dog.glb`) and the river's macaws are models with their own skeletons
   (`tools/blender/dog_rig.py`, `bird_rig.py`), designed with Coach Waters as the style reference (README "The dog and the macaws").
+  **Since 24 December 2026 nothing is made in an arrival's frame either** (the creator, of the hot springs' monkeys: "This lag should never
+  happen in the app"): what a guest, an incident or a monkey needs is built ahead and only shown when it comes, its path and its sounds are not
+  worked out in that frame, and a shift's models are asked for before it starts. A new one goes in `warmCast` and, if it has a rig, in
+  `makeAhead`; `spawn-check.mjs` holds the limits, and a spare is never in a list the game picks from (`clickables`).
+- **The game runs at one speed and is drawn between its ticks** (24 December 2026, `dist/pace.mjs`, `pace-check.mjs`): true to real time at any
+  screen's rate, no slow motion and no frozen frame in a shift (`MOMENT_FEEL` is off: they looked like lag). A view reads the positions it is given
+  inside `blended()` and never writes them back; whatever follows a person on the page (a tag, the prompt) is placed in there too.
 - **What runs every frame reads nothing from the page, writes only what changed and makes nothing new** (13 November 2026, the
   creator: "whenever we have incidents appearing, sometimes I see a lag for a bit"; README "Performance: the second pass"). The
   HUD's writes go through `put`, `putHTML`, `putFlag` and `putStyle`, a tag's through `tagText` and its kin; no `offsetWidth`,

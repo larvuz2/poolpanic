@@ -36,9 +36,10 @@ cards = [{"id": "rules", "text": "POOL RULES", "beats": 2, "style": "y"}, {"id":
 T = []; b = 0
 def card(id, beats=2):
     global b; T.append({"type": "card", "id": id, "beat": b, "beats": beats}); b += beats
-def shot(id, job, rec, beats, camspec=None, kind="shot", extra=0.0, use=None):
+def shot(id, job, rec, beats, camspec=None, kind="shot", extra=0.0, use=None, cuts=None):
     global b
     t = {"type": kind, "id": id, "beat": b, "beats": beats, "job": job, "rec": rec}
+    if cuts: t["cuts"] = cuts
     if camspec: t["cam"] = camspec
     if extra: t["extra"] = extra
     if use: t["use"] = use   # {"shot": id, "rec": record second}: more frames of another shot's range (a teaser cut)
@@ -58,10 +59,10 @@ shot("slip", "t-club3", 43.9, 4, cam(seg(0, 0.5, "coach", 3.0, 0.7, 25, 0.8, 42,
 shot("glow", "t-glow", 71.6, 6, cam(seg(0, D(6), "queue+pt:0,-3", 10, 8, -90, 0, 36, d2=9), hud=True))
 card("r2")
 # 2 NO DIVING: Carl from behind, then from the water looking up, then the splash (one continuous 2.5 s of the shift)
-shot("carl", "t-dive", 67.5, 6, cam(seg(0, D(2), "person:9", 2.4, 0.7, 180, 1.0, 45, d2=3.4, h2=1.3, rel=True), seg(D(2), D(4), "pt:3.445,-4.31", 3.5, 0.25, -100, 1.6, 60), seg(D(4), D(6), "pt:3.445,-4.31", 3.0, 0.3, -90, 1.0, 55, d2=3.4)), extra=2.0)
+shot("carl", "t-dive", 67.5, 6, cam(seg(0, D(2), "person:9", 2.4, 0.7, 180, 1.0, 45, d2=3.4, h2=1.3, rel=True), seg(D(2), D(4), "pt:3.445,-4.31", 3.5, 0.25, -100, 1.6, 60), seg(D(4), D(6), "pt:3.445,-4.31", 3.0, 0.3, -90, 1.0, 55, d2=3.4)), extra=2.0, cuts=[[0.3, 1.1], [1.5, 3.2]])
 card("r3")
 # 3 NO DOGS: the dog at its own height, then the coach's face
-shot("dog", "t-club3", 25.2, 6, cam(seg(0, D(5), "dog", 2.4, 0.5, 35, 0.45, 45, d2=3.2, rel=True), seg(D(5), D(6), "coach", 2.0, 1.4, 0, 1.4, 34, rel=True)), extra=2.0)
+shot("dog", "t-club3", 25.2, 6, cam(seg(0, D(5), "dog", 2.4, 0.5, 35, 0.45, 45, d2=3.2, rel=True), seg(D(5), D(6), "coach", 2.0, 1.4, 0, 1.4, 34, rel=True)), extra=2.0, cuts=[[0.65, 3.15]])
 card("r4")
 shot("kid", "t-fish", 36.1, 2, cam(seg(0, D(2), "kid", 2.1, 1.0, 40, 1.0, 38, d2=1.8, rel=True)))
 shot("fish", "t-fish", 38.0, 2, cam(seg(0, D(2), "fish", 3.0, 0.7, -90, 0.3, 45, d2=2.4)))

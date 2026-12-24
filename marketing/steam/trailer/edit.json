@@ -453,6 +453,16 @@
    "beats": 6,
    "job": "t-dive",
    "rec": 67.5,
+   "cuts": [
+    [
+     0.3,
+     1.1
+    ],
+    [
+     1.5,
+     3.2
+    ]
+   ],
    "cam": {
     "hud": false,
     "clear": true,
@@ -543,6 +553,12 @@
    "beats": 6,
    "job": "t-club3",
    "rec": 25.2,
+   "cuts": [
+    [
+     0.65,
+     3.15
+    ]
+   ],
    "cam": {
     "hud": false,
     "clear": true,

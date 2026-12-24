@@ -63,9 +63,16 @@ for t in tl:
             hole = Image.new("RGB", (W, H), (70, 74, 80)); ImageDraw.Draw(hole).text((12, H // 2 - 6), "footage to come: " + t["id"] + " (" + ch + ")", fill=(255, 255, 255))
             emit(hole, n); continue
         files, fps = frames_of(ch)
-        i0 = round(off * fps)
+        cuts = t.get("cuts")  # [[a, b], …]: seconds into the chunk, played one after the other (a jump cut over a stretch with nobody in the picture)
+        def at(k):
+            ts = k / FPS
+            if not cuts: return off + ts
+            for a, b in cuts:
+                if ts < b - a: return a + ts
+                ts -= b - a
+            return cuts[-1][1]
         for k in range(n):
-            j = min(len(files) - 1, i0 + int(k * fps / FPS))
+            j = min(len(files) - 1, int(round(at(k) * fps)))
             emit(files[j])
     elif t["type"] == "card":
         d = os.path.join(WORK, "cards", t["id"]); files = sorted(glob.glob(d + "/*.png"))
