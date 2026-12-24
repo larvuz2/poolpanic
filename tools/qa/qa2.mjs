@@ -1,11 +1,12 @@
 // Round 2 of the tester (24 December 2026): the drawing switched off (lib.mjs drawOff) so a shift runs at real speed on a machine with no graphics
 // card, and a hand on the running shift through the debugger (lib.mjs reach), still with real Windows input and nothing changed in the build.
-//   node tools/qa/qa.mjs 2a|2a2|2b1|2b2|2b3|2c|2d|2e|2f --twin <dir> [--review <dir>] --out <dir>
+//   node tools/qa/qa.mjs 2a|2a2|2b1|2b2|2b3|2c|2d|2e|2f|2g --twin <dir> [--review <dir>] --out <dir>
 // Each scenario writes result.json, screens/NN-name.png + screens/NN-name.txt (every new screen: picture with drawing on, its texts), page-events.txt, main.log.
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { Game, Report, WIN, sleep, now, newDataDir, badLines } from "./lib.mjs";
 
 const args = process.argv.slice(2);
@@ -252,6 +253,25 @@ async function s2a(lost) {
           await screen(g, r, "GAME-OVER", { force: true });
         }
       } else counted = false;
+      // back on the menu after Sunday's scene: START, as a player would, leads to Monday of week 2
+      if (
+        !lost &&
+        !over &&
+        shifts > 0 &&
+        st?.mode === "menu" &&
+        !sc &&
+        !day &&
+        (await g.visible("#wk-go")) &&
+        !(await g.eval("!!document.querySelector('dialog[open]')"))
+      ) {
+        if (now() - (g._lastStart || 0) > 30000) {
+          g._lastStart = now();
+          r.data.startedFromMenuAfterDate = Math.round((now() - r.t0) / 60000) + " min";
+          await g.click("#wk-go");
+        }
+        await sleep(1500);
+        continue;
+      }
       const f = await forward(g);
       if (over && f) {
         // the next run: START, then its first day
@@ -482,14 +502,19 @@ async function s2c() {
     "Leaving: the pause menu's quit, QUIT after a results card, a kill, settings kept",
   );
   const data = newDataDir("r2c");
+  const left = (t) => !!t.ex && !t.ex.stuck && t.ownMs <= 2000 && t.secs <= 8;
   const timeQuit = async (g, how) => {
     const t0 = now();
     const l0 = g.readLog().length;
     if (how === "menu") await g.click("#ts-quit");
     else if (how === "pause") await g.click("#quit-game");
     const ex = await g.quit("none", 60000);
+    const lines = g.readLog().slice(l0).split("\n"),
+      left = lines.slice(lines.findLastIndex((l) => /Leaving \(/.test(l))),
+      time = (l) => Date.parse(String(l).slice(0, 24));
     return {
       secs: +((now() - t0) / 1000).toFixed(2),
+      ownMs: time(left.find((l) => /The app is quitting/.test(l))) - time(left[0]),
       ex,
       log: g
         .readLog()
@@ -517,8 +542,8 @@ async function s2c() {
     const q = await timeQuit(g, "pause");
     r.data.pauseQuit = q;
     r.check(
-      "Esc > Quit to desktop in a shift leaves within 4 s",
-      q.ex && !q.ex.stuck && q.secs <= 4,
+      "Esc > Quit to desktop in a shift: saved and out of sight within 2 s, gone within 8",
+      left(q),
       JSON.stringify(q),
     );
     r.check(
@@ -547,8 +572,8 @@ async function s2c() {
         : { secs: null, note: "no QUIT visible after the results (" + dismissed + ")" };
       r.data.quitAfterResults = q2;
       r.check(
-        "QUIT within 1 s of a results card leaves within 4 s",
-        !!q2.ex && !q2.ex.stuck && q2.secs <= 4,
+        "QUIT within 1 s of a results card: saved and out of sight within 2 s, gone within 8",
+        left(q2),
         JSON.stringify(q2),
       );
       g.saveEvents();
@@ -626,10 +651,21 @@ async function s2c() {
         await g3.waitFor("dialog[open]", 20000, "settings");
         await screen(g3, r, "settings", { force: true });
         const set = await g3.eval(
-          `(()=>{const o={};const rs=[...document.querySelectorAll('dialog[open] input[type=range]')];o.ranges=rs.length;if(rs[0]){const r=rs[0].getBoundingClientRect();o.x=r.x+r.width*0.2;o.y=r.y+r.height/2;o.before=rs[0].value}const qb=[...document.querySelectorAll('#quality-buttons button')];o.q=qb.map(b=>b.innerText.trim());return o})()`,
+          `(()=>{const o={};const rs=[...document.querySelectorAll('dialog[open] input[type=range]')];o.ranges=rs.length;if(rs[0]){rs[0].scrollIntoView({block:'center'});const r=rs[0].getBoundingClientRect();o.x=r.x+r.width*0.2;o.y=r.y+r.height/2;o.before=rs[0].value}const qb=[...document.querySelectorAll('#quality-buttons button')];o.q=qb.map(b=>b.innerText.trim());return o})()`,
         );
         if (set.x) await g3.clickAt(set.x, set.y, { after: 500 });
+        await g3.eval(
+          `[...document.querySelectorAll('#quality-buttons button')].find(b=>/^low$/i.test(b.innerText.trim()))?.scrollIntoView({block:'center'})`,
+        );
         const qLow = await g3.clickText(/^low$/i, { after: 500 });
+        // a new graphics quality chosen on the menu reloads the page (antialiasing needs a fresh surface): open Settings again before reading
+        await sleep(8000);
+        if (!(await g3.eval("!!document.querySelector('dialog[open]')").catch(() => false))) {
+          r.data.reloadedByQuality = true;
+          await g3.waitFor("#ts-settings", 120000, "the menu after the reload");
+          await g3.click("#ts-settings");
+          await g3.waitFor("dialog[open]", 20000, "settings");
+        }
         const now1 = await g3.eval(
           `(()=>{const rs=[...document.querySelectorAll('dialog[open] input[type=range]')];return{range:rs[0]?.value,q:[...document.querySelectorAll('#quality-buttons button')].map(b=>b.innerText.trim()+(b.getAttribute('aria-pressed')==='true'?'*':'')).join(',')}})()`,
         );
@@ -647,7 +683,7 @@ async function s2c() {
         r.data.settings = { set, now1, now2, qLow };
         r.check(
           "settings changed (a volume, Low graphics) are kept after a restart",
-          /Low\*/.test(now1.q) && now1.range === now2.range && now1.q === now2.q,
+          /Low\*/.test(now1.q) && now1.range !== set.before && now1.range === now2.range && now1.q === now2.q,
           JSON.stringify({ now1, now2 }),
         );
         g4.saveEvents();
@@ -666,8 +702,8 @@ async function s2c() {
       const t = await timeQuit(gq, "menu");
       r.data.quitTimes.push(t);
       r.check(
-        `QUIT #${i + 1} within 4 s (${t.secs} s)`,
-        t.ex && !t.ex.stuck && t.secs <= 4,
+        `QUIT #${i + 1}: out of sight within 2 s (${t.ownMs} ms), gone within 8 (${t.secs} s)`,
+        left(t),
         JSON.stringify(t.log),
       );
       gq.saveEvents();
@@ -1182,6 +1218,185 @@ async function s2f() {
   return r;
 }
 
+// ---- 2g: the highlight replay after a shift begun from the main menu ---------------------------------------------------------------------
+// A save written before the start: past the lessons, Wednesday of week 1 at the Community Pool. START on the menu with a real click, the shift
+// sorted to its end by the clock, then the highlight offered, played, ended, played again and skipped with a key; no drift, no "can't be replayed".
+async function highlightSave() {
+  const week = await import(pathToFileURL(resolve(TWIN, "resources/app/game/week.mjs")).href);
+  const S = week.normalizeWeekSave({});
+  Object.assign(S, {
+    tutorial: true,
+    sorting: true,
+    lesson2: true,
+    seen: POOLS.filter((p) => p !== "arena"),
+    ladder: 14,
+    stars: 40,
+    runs: 1,
+  });
+  S.week = {
+    chapter: 1,
+    seed: 12345,
+    pools: ["resort", "kids", "club", "lagoon", "disco", "aquatic"],
+    shift: 2,
+    fund: 180,
+    peak: 180,
+    spent: 0,
+    carried: 0,
+    perks: [],
+    rolls: 0,
+    history: [
+      { stars: 2, passed: true },
+      { stars: 1, passed: true },
+    ],
+    status: "playing",
+    overtime: false,
+    heat: [],
+    pick: null,
+  };
+  S.chapter = 1;
+  return JSON.stringify(S);
+}
+const replaying = (g) =>
+  g.eval("document.body.classList.contains('replaying')&&!document.getElementById('replay').hidden");
+const replayText = (g) =>
+  g.eval(
+    "(document.getElementById('replay-state')||{}).textContent+' | '+(document.getElementById('replay-title')||{}).textContent",
+  );
+async function waitFor(fn, ms, step = 200) {
+  const end = now() + ms;
+  while (now() < end) {
+    if (await fn()) return true;
+    await sleep(step);
+  }
+  return false;
+}
+async function s2g() {
+  const r = new Report("2g-highlight", "The highlight replay after a shift begun from the main menu");
+  const data = newDataDir("r2g");
+  const lib = createRequire(import.meta.url)(resolve(TWIN, "resources/app/lib.cjs"));
+  mkdirSync(join(data, "saves", "local"), { recursive: true });
+  writeFileSync(
+    join(data, "saves", "local", "progress.json"),
+    lib.buildSaveFile({ "pool-panic.week.v1": await highlightSave() }),
+  );
+  const g = await boot(r, { data });
+  try {
+    // every toast that is ever shown
+    await g.eval(
+      "(()=>{globalThis.__toasts=[];const t=document.getElementById('toast');new MutationObserver(()=>{if(!t.hidden&&t.textContent)__toasts.push(t.textContent)}).observe(t,{childList:true,subtree:true,characterData:true,attributes:true})})()",
+    );
+    await screen(g, r, "menu", { force: true });
+    await g.click("#wk-go");
+    await g.sorter(true);
+    let started = false,
+      card = "";
+    const end = now() + 10 * 60000;
+    while (now() < end && g.alive() && !(await resultsUp(g))) {
+      const day = await dayCard(g);
+      if (day) card = day;
+      const st = await sim(g);
+      if (st?.mode === "playing") {
+        if (!started) r.data.playedPool = await g.eval("__qa.sim.venue.id+'|level '+__qa.sim.level");
+        started = true;
+        await sleep(2000);
+        continue;
+      }
+      (await forward(g)) || (await sleep(1000));
+      if (await g.visible("#intro-cine")) await g.key("SPACE");
+    }
+    r.data.dayCard = card;
+    r.check("START from the menu led to Wednesday's day card", /WEDNESDAY/.test(card), card);
+    r.check(
+      "the shift was played to its results card",
+      started && (await resultsUp(g)),
+      String(r.data.playedPool),
+    );
+    r.check(
+      "it was played at the Community Pool",
+      /^club\b/.test(String(r.data.playedPool)),
+      String(r.data.playedPool),
+    );
+    // the highlight offered: the button, or the clip already on
+    const offered = await waitFor(
+      async () => (await replaying(g)) || (await g.visible("#watch-highlight")),
+      8000,
+    );
+    r.data.offer = await g.eval(
+      "(()=>{const b=document.getElementById('watch-highlight');return b.hidden?'hidden':b.textContent})()",
+    );
+    r.check("the highlight is offered on the results", offered, r.data.offer);
+    let auto = await waitFor(() => replaying(g), 6000);
+    r.data.playedByItself = auto;
+    if (!auto && (await g.visible("#watch-highlight"))) {
+      await screen(g, r, "results-with-button", { force: true });
+      await g.click("#watch-highlight");
+      await waitFor(() => replaying(g), 8000);
+    }
+    const playing = await replaying(g);
+    r.check(
+      "the highlight plays (by itself or by a real click)",
+      playing,
+      `${auto ? "by itself" : "from the button"}: ${await replayText(g)}`,
+    );
+    if (playing) {
+      const rolling = await waitFor(async () => /▶ REPLAY/.test(await replayText(g)), 90000);
+      r.check("it gets past rewinding to REPLAY", rolling, await replayText(g));
+      await g.pic("screens/replay");
+      r.data.replayAtPicture = await replayText(g);
+      const ended = await waitFor(async () => !(await replaying(g)), 240000, 500);
+      r.check("it ends by itself", ended, await replayText(g));
+      r.check("the results are open again after it", ended && (await resultsUp(g)));
+      await screen(g, r, "results-after-replay", { force: true });
+    } else r.check("it ends by itself and the results are open again", false, "it never played");
+    // a second time, from the button, skipped with a key
+    const has = (await resultsUp(g)) && (await g.visible("#watch-highlight"));
+    r.check("the button is there to watch it again", has);
+    if (has) {
+      await g.click("#watch-highlight");
+      const again = await waitFor(() => replaying(g), 8000);
+      r.check("a second time it plays from the button", again, await replayText(g));
+      if (again) {
+        await sleep(2500);
+        await g.key("SPACE");
+        const gone = await waitFor(async () => !(await replaying(g)), 5000);
+        r.check("a key skips it and the results are open", gone && (await resultsUp(g)));
+        await g.pic("screens/results-after-skip");
+      }
+    } else r.check("a second time it plays and a key skips it", false, "no button");
+    const log = g.readLog();
+    const gameLog = await g.eval(
+      "(()=>{const ids=JSON.parse(localStorage.getItem('pool-panic.crashlog.v1')||'[]');return ids.map(id=>localStorage.getItem('pool-panic.crashlog.v1.'+id)||'').join('\\n')})()",
+    );
+    const drift = [log, gameLog, g.cdp.events.join("\n")]
+      .join("\n")
+      .split("\n")
+      .filter((l) => /replay drifted/i.test(l));
+    r.check(
+      "no 'the replay drifted' in the app's log, the game's log or the page",
+      drift.length === 0,
+      drift.join(" || ").slice(0, 300),
+    );
+    r.data.gameErrors = await g.eval(
+      "(()=>{const ids=JSON.parse(localStorage.getItem('pool-panic.crashlog.v1')||'[]');return ids.flatMap(id=>(JSON.parse(localStorage.getItem('pool-panic.crashlog.v1.'+id)||'{}').errors||[])).map(e=>JSON.stringify(e).slice(0,200))})()",
+    );
+    const toasts = await g.eval("globalThis.__toasts");
+    r.data.toasts = toasts.slice(0, 40);
+    r.check(
+      "no toast 'can't be replayed'",
+      !toasts.some((t) => /can.t be replayed/i.test(t)),
+      toasts.filter((t) => /replay/i.test(t)).join(" | "),
+    );
+    const bad = badLines(log);
+    r.check("the app's log has no error", bad.length === 0, bad.slice(0, 4).join(" || "));
+  } catch (e) {
+    r.check("the scenario ran to its end", false, e.stack || e.message);
+    await g.pic("screens/zz-error").catch(() => {});
+  }
+  r.done(g);
+  await g.finish();
+  return r;
+}
+
 // "none" waits only
 const origQuit = Game.prototype.quit;
 Game.prototype.quit = function (how, t) {
@@ -1204,6 +1419,7 @@ const table = {
   "2d": s2d,
   "2e": s2e,
   "2f": s2f,
+  "2g": s2g,
 };
 if (!table[id]) {
   console.error("scenarios: " + Object.keys(table).join(" "));

@@ -7,7 +7,8 @@
 //
 // Every shift is played at real speed to its end in a real browser (the drawing left out), with the coach bot (check-bot.mjs), stray keys and
 // clicks and a pause on the game's own inputs. Then its record is played again beside it and everybody's place compared at every tick, and the
-// highlight is watched to its end. One line a shift; the exit code says whether all of them matched.
+// highlight is watched to its end. What the game caught and only wrote in its own log is read too: such an error is a fault nobody sees.
+// `--incidents` starts every incident the pool can have, one after another. One line a shift; the exit code says whether all was well.
 const { chromium } = require("playwright"),
   http = require("http"),
   fs = require("fs"),
@@ -25,7 +26,8 @@ const ROOT = path.resolve(__dirname, "../.."),
   ).split(","),
   level = arg("level", "hard"),
   run = +arg("run", 0),
-  idle = process.argv.includes("--idle");
+  idle = process.argv.includes("--idle"),
+  incidents = process.argv.includes("--incidents");
 const TYPES = {
   ".html": "text/html",
   ".mjs": "text/javascript",
@@ -50,12 +52,18 @@ const server = http.createServer((ask, answer) => {
     fs
       .readFileSync(file, "utf8")
       .replaceAll('"node:assert/strict"', '"/__bot/tools/perf/assert-shim.mjs"')
-      .replaceAll('"./dist/', '"/'),
+      .replaceAll('"./dist/', '"/')
+      // (in the checks it keeps cramps away and rescues at two pools only; here they come, and one swimmer left stranded would hold up all the rest)
+      .replace(
+        `(s.venue.waves || s.venue.dive) && s.rescue?.stage === "stranded"`,
+        `s.rescue?.stage === "stranded"`,
+      )
+      .replace(`s.rescue?.kind === "crash" || ((s.venue.waves || s.venue.dive) && s.rescue)`, `s.rescue`),
   );
 });
 
 // In the page: keeps what each tick left, and plays the shift through the simulation's own inputs.
-function rider({ idle }) {
+function rider({ idle, incidents }) {
   const look = (s) =>
     JSON.stringify([
       s.status,
@@ -71,14 +79,14 @@ function rider({ idle }) {
   const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   const key = (type, k) =>
     document.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true }));
-  window.__ride = { look, trail: [], late: 0, said: "", rec: null };
+  window.__ride = { look, trail: [], late: 0, said: "", rec: null, begun: [] };
   let bot = null;
   import("/__bot/check-bot.mjs").then((m) => (bot = m.CoachBot));
   setInterval(() => {
     const rec = window.__pool?.playtest.recorder,
       ride = window.__ride;
     if (!rec || rec === ride.rec || !bot) return;
-    Object.assign(ride, { rec, trail: [], late: rec.ticks, stray: 0, paused: 0 });
+    Object.assign(ride, { rec, trail: [], late: rec.ticks, stray: 0, paused: 0, begun: [] });
     const sim = rec.sim,
       after = rec.after.bind(rec),
       tick = sim.tick;
@@ -163,6 +171,18 @@ function rider({ idle }) {
       setTimeout(() => document.getElementById("resume").click(), 700);
     }
   }, 600);
+  // (every kind in turn, each asked for until it comes or its turn is over)
+  const KINDS = ["dog", "karen", "fish", "outage", "carl", "massage", "influencer", "shark", "leak", "cramp"];
+  setInterval(() => {
+    const { rec, begun } = window.__ride,
+      sim = rec?.sim;
+    if (!incidents || !sim || sim.status !== "playing" || sim.time < 5) return;
+    const turn = Math.floor((sim.time - 5) / 9),
+      kind = KINDS[turn];
+    if (!kind || begun[turn]) return;
+    const swimmer = kind === "cramp" && sim.people.find((p) => p.status === "swim" && !p.problem);
+    if (kind === "cramp" ? swimmer && sim.startCramp(swimmer.id) : sim.triggerChaos(kind)) begun[turn] = kind;
+  }, 500);
   // (nothing is drawn: there is no graphics card here, and what is asked is the shift)
   for (const name of [
     "drawElements",
@@ -176,7 +196,7 @@ function rider({ idle }) {
 // In the page, at the results: the record played again beside what each tick left.
 async function compare() {
   const { ClipPlayer } = await import("/highlight.mjs"),
-    { look, trail, late, rec, stray, paused, said } = window.__ride,
+    { look, trail, late, rec, stray, paused, said, begun } = window.__ride,
     record = rec.record,
     again = new ClipPlayer(record, { tick: record.ticks, weight: 9, title: "" });
   let compared = 0,
@@ -207,6 +227,7 @@ async function compare() {
     stray,
     paused,
     said,
+    begun: begun.filter(Boolean),
     broken:
       record.broken ||
       (record.truncated && "cut short") ||
@@ -228,7 +249,7 @@ async function compare() {
   });
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   page.on("pageerror", (e) => console.log("PAGE ERROR", e.message));
-  await page.addInitScript(rider, { idle });
+  await page.addInitScript(rider, { idle, incidents });
   await page.addInitScript(() => {
     if (!localStorage.getItem("pool-panic.settings.v1"))
       localStorage.setItem("pool-panic.settings.v1", JSON.stringify({ intros: false, quality: "low" }));
@@ -238,6 +259,7 @@ async function compare() {
     timeout: 240000,
   });
   await page.waitForTimeout(3000);
+  const errors = [];
   let bad = 0,
     drifts = 0;
   const judge = async (name) => {
@@ -275,6 +297,14 @@ async function compare() {
     }
     const ok = !r.differ && r.drift === null && !r.broken;
     if (!ok) bad++;
+    const caught = await page.evaluate(() =>
+        __pool.crashlog.session.errors.map(
+          (e) => `${e.src}: ${e.message}${e.count > 1 ? " x" + e.count : ""}`,
+        ),
+      ),
+      fresh = caught.filter((e) => !errors.includes(e));
+    errors.push(...fresh);
+    if (fresh.length) bad++;
     if (r.kept) {
       const file = path.join(__dirname, "out", `replay-${name.replace(" ", "-")}.json`); // (for taking it apart in Node)
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -283,35 +313,46 @@ async function compare() {
     }
     console.log(
       `${ok ? "same  " : "DRIFTS"} ${name.padEnd(9)} ${String(r.ticks).padStart(5)} ticks, ${r.inputs} inputs (${r.stray} stray, ${r.paused} pause) · ${clip}` +
+        (r.begun.length ? ` · ${r.begun.join(" ")}` : "") +
         (r.said ? ` · the bot stopped: ${r.said}` : "") +
         (r.broken ? ` · ${r.broken}` : "") +
-        (ok ? "" : `\n       ${r.differ} ticks differ, the first at ${r.first}`),
+        (ok ? "" : `\n       ${r.differ} ticks differ, the first at ${r.first}`) +
+        fresh.map((e) => `\n       CAUGHT AND KEPT QUIET: ${e}`).join(""),
     );
   };
   if (run) {
-    await page.evaluate(() => document.getElementById("wk-go").click());
     for (let day = 1; day <= run; day++) {
-      // (what stands before a shift: the day's card, a story, a lesson's word)
+      // (what may stand before a shift, the topmost first: a story, the day's card, the results' button, and START, after a date too)
       const begun = page.waitForFunction(() => __pool.mode === "playing", null, { timeout: 180000 });
       const press = setInterval(
         () =>
           page
             .evaluate(() => {
-              if (__pool.mode === "playing") return;
-              const seen = (e) => e && e.offsetParent && !e.disabled;
-              const next = [
-                ...document.querySelectorAll(
-                  "#cinematic .cine-next, #wd-cards .wd-start, #wd-cards [data-card], #week-dialog .primary, #next-level",
-                ),
-              ].find(seen);
-              next?.click();
+              if (__pool.mode === "playing" || __pool.mode === "countdown") return;
+              const seen = (e) => e.offsetParent && !e.disabled;
+              for (const place of [
+                "#cinematic .cine-next",
+                "#shop-dialog [data-pick], #shop-dialog [data-drop]", // (Marina's gift after a deluxe date)
+                "#week-dialog .wd-start, #week-dialog [data-card], #week-dialog .primary",
+                "#next-level",
+                "#wk-go",
+              ]) {
+                const next = [...document.querySelectorAll(place)].find(seen);
+                if (next) return next.click();
+              }
             })
             .catch(() => {}),
         1500,
       );
       await begun.finally(() => clearInterval(press));
-      await judge("day " + day);
-      await page.evaluate(() => document.getElementById("next-level").click());
+      const { chapter, shift } = await page.evaluate(() => __pool.week.save.week);
+      await judge(`w${chapter} day ${shift + 1}`);
+      // (a perk on the way, the first the fund can pay)
+      await page.evaluate(() => {
+        document.querySelector("#rw-pick-cards [data-pick]:not(:disabled)")?.click();
+        document.querySelector('#rw-pick-cards [data-drop=""]')?.click();
+        document.getElementById("next-level").click();
+      });
     }
   } else
     for (const pool of pools) {

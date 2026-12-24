@@ -54,8 +54,11 @@ export class RescueController extends SanitationController {
       this.lifeRings[0]
     );
   }
+  // `p` a guest, or their number (a recording has only that).
   startCramp(p) {
+    if (typeof p === "number") p = this.get(p);
     if (
+      !p ||
       this.status !== "playing" ||
       this.level < 2 ||
       this.cleanup ||

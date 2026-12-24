@@ -773,9 +773,16 @@ export function installWeek({
     if (b.dataset.drop && dropFor) return take(dropFor, b.dataset.drop);
   };
   $("shop-next").onclick = closeGift;
+  // (Esc is "back" here as everywhere: to the menu, the gift kept for the next START. "No, thanks" is the way to leave it: until 24 December 2026
+  // one press of Esc threw it away)
   $("shop-dialog").addEventListener("cancel", (e) => {
     e.preventDefault();
-    closeGift();
+    if (dropFor) {
+      dropFor = null;
+      return openGift();
+    }
+    $("shop-dialog").close();
+    returnMenu();
   });
   $("locker-gear").onclick = (e) => {
     const b = e.target.closest("[data-gear]");

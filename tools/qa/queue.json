@@ -1,7 +1,7 @@
 {
-  "requested": "2026-12-24T13:26:19.117Z",
+  "requested": "2026-12-24T17:15:53.608Z",
   "note": "Which scenarios the Windows tester plays. Pushing a change to this file (tools/qa/qa-remote.sh) starts .github/workflows/steam-qa.yml.",
   "scenarios": [
-    "2f"
+    "2c"
   ]
 }
