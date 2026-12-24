@@ -83,7 +83,7 @@ const log = (...a) => !quiet && console.error(...a);
     const m = run.meta;
     await p.goto(`http://127.0.0.1:${PORT}/?debug&dev=1&nocine` + (m.man ? "&cannonball=" + m.man : "") + (val("query", "")));
     try {
-      await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 180000 });
+      await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 420000 });
     } catch (e) {
       // (a page that never opens: say why, for a machine nobody sits at)
       console.error("THE PAGE DID NOT OPEN", JSON.stringify({ loading: await p.evaluate(() => document.getElementById("loading")?.innerText?.slice(0, 300)), pool: await p.evaluate(() => !!window.__pool), errs: errs.slice(0, 5), console: cons.slice(0, 12) }));
@@ -91,7 +91,7 @@ const log = (...a) => !quiet && console.error(...a);
     }
     // START says LOADING while the swimmers and the Community Pool's Harbourside come in behind the menu: a shift started before has the
     // classic stand-ins (balls, the old pool). (The polling is by interval: requestAnimationFrame is held later, not yet.)
-    await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 120000, polling: 500 });
+    await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 300000, polling: 500 });
     await p.waitForTimeout(1500);
     // Freeze the page's frame loop before the shift starts (the doors' watchdog starts the shift without frames), then start it with the record's seed.
     await p.evaluate(
