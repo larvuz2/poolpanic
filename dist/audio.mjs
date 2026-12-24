@@ -333,6 +333,15 @@ export class PoolAudio {
     });
     return null;
   }
+  // A shift's ambience bed and its swimmers' layer fetched and decoded before the shift (24 December 2026: they used to start on the
+  // shift's first frames, the decode of a 20 s recording landing in play). Called while the doors open / the venue loads.
+  warmBed(venue) {
+    if (!this.ctx || !this.enabled) return;
+    const v = venueSound(venue);
+    if (!v) return;
+    this.loopBuffer("amb-" + v.bed);
+    if (v.swimmers) this.loopBuffer("amb-swimmers");
+  }
   forgetBed(key) {
     if (!key || key === "amb-swimmers") return;
     delete this.loopBufs[key];

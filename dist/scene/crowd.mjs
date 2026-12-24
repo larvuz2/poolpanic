@@ -72,7 +72,8 @@ export class Crowd {
       d.updateMatrix();
       this.heads.setMatrixAt(i, d.matrix);
       // Arms: down by the sides at rest, straight up in the air during a cheer.
-      for (const side of [-1, 1]) {
+      for (let sd = 0; sd < 2; sd++) {
+        const side = sd ? 1 : -1; // (a list of the two was made for every spectator in every frame, until 24 December 2026)
         const lift = Math.min(1, wave * 1.4 + cheer * 0.3 * Math.max(0, Math.sin(time * 6 + p.phase + side)));
         d.rotation.set(0, s.ry, 0);
         const cos = Math.cos(s.ry),

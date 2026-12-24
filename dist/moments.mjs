@@ -2,8 +2,8 @@ import { BIG_KINDS, BIG_RESULTS } from "./big-moment.mjs";
 import { stingSticker, stingLine } from "./incident-cards.mjs";
 // Incident moments. The simulation reports `incident` (a problem starts or gets worse) and `save` (a problem
 // prevented or solved) events; this module decides how they land: a sting that names the problem and the action
-// (with slow motion, and a one-line lesson the first time a player meets it), a hit-stop and stamp for every
-// save, and where the loud alert's arrow sits when its target is off screen. Pure logic with no DOM or Three.js,
+// (and a one-line lesson the first time a player meets it), a stamp for every save, and where the loud alert's
+// arrow sits when its target is off screen. Slow motion and hit-stops are written here and switched off (`MOMENT_FEEL`). Pure logic with no DOM or Three.js,
 // so every rule here is checkable headlessly; app.mjs renders it.
 
 // {name} and {lane} are filled from the event. `how` is shown once per player: the first time they meet it.
@@ -304,9 +304,18 @@ export const SAVES = {
   leak: { stamp: "LEAK FIXED!", tier: 2 },
 };
 
+// Slow motion for a sting and a hit-stop for a save: OFF since 24 December 2026. The creator has called the moment an incident arrives
+// "lag" three times (4 and 13 November, 23 December): the simulation ticks in whole 1/60 s steps and nothing was drawn between two ticks,
+// so at 0.4 speed the picture moved 24 times a second and at 0.18 eleven, and a hit-stop stood it still, at the very moment something
+// new came. The game now runs at full speed all through a shift (`timeScale` is 1); the sticker, the sting's words, the stamp, the
+// sound, the camera's nudge and the confetti stay. Set a switch to true to bring its half back (the director still works out both).
+export const MOMENT_FEEL = { slowMotion: false, hitStop: false };
+
 export const MOMENT_TIMING = {
   sting: 1.25, // seconds a repeat sting stays up
-  firstSting: 3, // the first sighting, with its one-line lesson
+  // The first sighting, with its one-line lesson: 4.5 s since 24 December 2026 (it was 3, and the game was nearly still for the first
+  // 1.7 of them; at full speed the words stay as long as they were read in, not the game).
+  firstSting: 4.5,
   slow: { scale: 0.4, hold: 0.45 }, // repeat: brief slow motion
   firstSlow: { scale: 0.18, hold: 1.25 }, // first sighting: nearly still while the player reads
   rampIn: 0.1,
@@ -405,10 +414,15 @@ export class MomentDirector {
       z: e.z,
     };
   }
-  // How fast the simulation runs right now: 1 normally, slowed for a sting, stopped for a hit-stop.
+  // How fast the simulation runs right now: always 1 while `MOMENT_FEEL` has slow motion and hit-stops off (it does since 24 December
+  // 2026); with them on, slowed for a sting and stopped for a hit-stop.
   timeScale(now) {
-    if (now < this.freezeUntil) return 0;
-    const s = this.slow;
+    if (!MOMENT_FEEL.slowMotion && !MOMENT_FEEL.hitStop) {
+      this.slow = null; // (nothing waits on a ramp that is not played)
+      return 1;
+    }
+    if (MOMENT_FEEL.hitStop && now < this.freezeUntil) return 0;
+    const s = MOMENT_FEEL.slowMotion ? this.slow : null;
     if (!s) return 1;
     const t = now - s.start;
     if (t < 0) return 1;

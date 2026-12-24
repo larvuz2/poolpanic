@@ -357,7 +357,10 @@ for (const g of world.people.values()) {
   const u = g.userData;
   assert.ok(u.rig && u.model && u.look, "every swimmer is a character now");
   assert.ok(u.root.children.includes(u.model), "the model stands in the swimmer's root");
-  assert.ok(u.classic.length > 5 && u.classic.every((part) => !part.visible), "the classic parts are hidden");
+  assert.ok(
+    (u.bare || u.classic.length > 5) && u.classic.every((part) => !part.visible),
+    "the classic parts are hidden (and a guest built for a model has none but the few that ride on it)",
+  );
   assert.ok(
     u.legs.every((leg) => !leg.visible),
     "and stay hidden, legs too, through the world sync",

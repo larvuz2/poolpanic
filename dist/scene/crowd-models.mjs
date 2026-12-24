@@ -229,7 +229,10 @@ export class ModelCrowd {
   update(time, cheer = 0) {
     const d = this.dummy,
       wavePos = time * 2.2;
-    for (const b of this.bodies) b.n = { sit: 0, cheer: 0 };
+    for (const b of this.bodies) {
+      if (b.n) b.n.sit = b.n.cheer = 0;
+      else b.n = { sit: 0, cheer: 0 };
+    }
     this.seats.forEach((s, i) => {
       const p = this.people[i],
         b = this.bodies[p.kind],

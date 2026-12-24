@@ -159,6 +159,9 @@ if (started.available || FORCE_OVERLAY) {
 }
 
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required"); // the music starts with the first click, as in a browser, but never waits for one
+// The stronger of two graphics cards, on Windows (lib.cjs gpuSwitches): set before the app is ready, harmless with one card.
+for (const [name, value] of lib.gpuSwitches(process.platform, LOCKED ? {} : env))
+  value === undefined ? app.commandLine.appendSwitch(name) : app.commandLine.appendSwitch(name, value);
 if (env.POOLPANIC_SOFTWARE_GL === "1") {
   // For a machine with no graphics card (a test run on a server): draw with SwiftShader.
   app.commandLine.appendSwitch("use-gl", "angle");
@@ -545,6 +548,12 @@ if (started.restart || !app.requestSingleInstanceLock()) {
       );
     } else Menu.setApplicationMenu(null);
     createWindow();
+    // Which card and driver the game draws with, and whether a second one exists: a player's report then says (the log's first lines
+    // after the window opens). Asked once the graphics process is up; it never blocks the game.
+    app
+      .getGPUInfo("complete")
+      .then((info) => log(lib.describeGpus(info)))
+      .catch((error) => log("Graphics: the card could not be named (" + (error?.message || error) + ")"));
     if (SMOKE) win.webContents.once("did-finish-load", () => smoke(SMOKE));
     // Sleep and wake, and the graphics process: only the log (the page's own crash dialog says the rest).
     powerMonitor.on("suspend", () => log("The computer is going to sleep"));

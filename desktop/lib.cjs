@@ -75,6 +75,7 @@ const SAVE_KEYS = [
   "pool-panic.achievements.v1",
   "pool-panic.week.v1",
   "pool-panic.free.v1",
+  "pool-panic.gfxadvice.v1", // which lighter-graphics offers were made and answered (gfx.mjs lighterAdvice)
   "pool-panic.look.v1", // the Look tuner's values (look-tuner.mjs): an art pass kept with the saves
 ];
 const SAVE_VERSION = 1;
@@ -266,7 +267,43 @@ function readTester(text, { allowLocal = false } = {}) {
   };
 }
 
+// Which graphics card Chromium draws with (24 December 2026). A Windows laptop with two cards (a weak one built in and a strong one
+// beside it) runs a Chromium app on the weak one unless told: the page's `powerPreference: "high-performance"` is only a request,
+// and Windows' own per-program setting may outrank it. Electron's `force_high_performance_gpu` (Electron's list of command-line
+// switches: "force using discrete GPU when there are multiple GPUs available"; Chromium's own spelling `force-high-performance-gpu`
+// is in the same binary) is a no-op with one card. Windows only: a Mac's game stays on what the system picks (an Apple chip has
+// one, and an Intel Mac's discrete card is already asked for by the page), Linux's drivers choose by their own variables.
+// `POOLPANIC_GPU=default` leaves it to the system (a test, or a player whose discrete card misbehaves); `low` asks for the built-in one.
+function gpuSwitches(platform, env = {}) {
+  const choice = String(env.POOLPANIC_GPU || "").toLowerCase();
+  if (choice === "default") return [];
+  if (choice === "low") return [["force_low_power_gpu"], ["force-low-power-gpu"]];
+  if (platform !== "win32") return [];
+  return [["force_high_performance_gpu"], ["force-high-performance-gpu"]];
+}
+
+// One line for the log from what `app.getGPUInfo("complete")` says: the card in use, its driver, and whether a second one exists.
+function describeGpus(info) {
+  const list = Array.isArray(info?.gpuDevice) ? info.gpuDevice : [];
+  if (!list.length)
+    return (
+      "Graphics: no card reported" +
+      (info?.auxAttributes?.glRenderer ? " (" + info.auxAttributes.glRenderer + ")" : "")
+    );
+  const name = (g) =>
+    [g.vendorString || "vendor " + g.vendorId, g.deviceString || "device " + g.deviceId].join(" ").trim() +
+    (g.driverVersion ? ", driver " + [g.driverVendor, g.driverVersion].filter(Boolean).join(" ") : "");
+  const active = list.find((g) => g.active) || list[0];
+  const others = list.filter((g) => g !== active);
+  let text = "Graphics: drawing with " + name(active);
+  if (info?.auxAttributes?.glRenderer) text += " [" + info.auxAttributes.glRenderer + "]";
+  if (others.length) text += "; a second card exists: " + others.map(name).join("; ");
+  return text;
+}
+
 module.exports = {
+  gpuSwitches,
+  describeGpus,
   DEFAULT_NAME,
   STEAM_HOSTS,
   channelOf,

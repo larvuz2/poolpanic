@@ -50,7 +50,7 @@ import { carriedModel, propModel } from "./scene/prop-models.mjs";
 import { itemGlow, GLOW } from "./scene/item-glow.mjs";
 import { roofPose, roofFloorAt } from "./scene/roof-view.mjs";
 import { surfaceAt } from "./waves.mjs";
-import { seatState, seated, syncWheelchairs, clearWheelchairs } from "./scene/senior-view.mjs";
+import { seatState, seated, syncWheelchairs, clearWheelchairs, stockChairs } from "./scene/senior-view.mjs";
 import { Sky, SCENERY } from "./scene/sky.mjs";
 import { windUniforms } from "./scene/geom.mjs";
 import { dayLook, moodLook, DAY_TIMES } from "./scene/daylight.mjs";
@@ -67,7 +67,9 @@ import {
   liftCarry,
   liftClassic,
 } from "./scene/coach-model.mjs";
-import { attachSwimmerModel, dropSwimmerModel, setQueasy } from "./scene/swimmer-models.mjs";
+import { attachSwimmerModel, dropSwimmerModel, setQueasy, stockRigs, modelWanted } from "./scene/swimmer-models.mjs";
+import { stockDog } from "./scene/dog-model.mjs";
+import { stockKaren } from "./scene/karen-view.mjs";
 import {
   finsObject,
   lifeRingObject,
@@ -530,8 +532,41 @@ function withDome(name, venue) {
 
 // The pictures of a material that are sharpened at a slant (PoolWorld.sharpenTextures).
 // (a point on its way to the screen, project and screenPoint: every tag asks every frame, so not a new vector each time)
+const CARRY_HOME = [0.58, 0.9, 0.25]; // (where a coach holds what he carries, unless his model says)
 const SCREEN_A = new THREE.Vector3(),
   SCREEN_B = new THREE.Vector3();
+// What the follow camera (PoolWorld.followCoach) works with, made once: the target, the points it keeps on screen (a pool of vectors
+// and the list of them), the ray and plane that bring a point back, and a place on the screen (24 December 2026).
+const FOLLOW = {
+  target: new THREE.Vector3(),
+  pool: [],
+  made: 0,
+  points: [],
+  ray: new THREE.Raycaster(),
+  plane: new THREE.Plane(),
+  hit: new THREE.Vector3(),
+  ndc: new THREE.Vector2(),
+  up: new THREE.Vector3(0, 1, 0),
+  screen: { x: 0, y: 0, visible: false },
+};
+// What decides which guests the mixer may skip a frame for (PoolWorld.thinFor): the picture's frustum, made once a frame.
+const THIN = {
+  frustum: new THREE.Frustum(),
+  matrix: new THREE.Matrix4(),
+  sphere: new THREE.Sphere(),
+  view: false,
+  keepA: -1,
+  keepB: -1,
+};
+// How far outside the picture a guest must stand before it is not stepped at all: its own height, and a shadow the low sun of an evening
+// throws (a 1.8 m guest at 15 degrees: 6.7 m).
+const THIN_REACH = 8;
+function followPoint(points, x, y, z) {
+  const v = (FOLLOW.pool[FOLLOW.made] ||= new THREE.Vector3());
+  FOLLOW.made++;
+  v.focus = v.moment = false;
+  points.push(v.set(x, y, z));
+}
 // The lanes' glow: a soft frame of light just inside the lane's edge, a fainter fill within, nothing at the edge itself (so
 // three lanes side by side read as three places to click, not three tiles). One picture for every lane of every venue: 3 m by
 // 16 m at 6 cm a pixel.
@@ -708,6 +743,10 @@ export class PoolWorld extends SceneKit {
     this.people = new Map();
     this.drops = new Map();
     this.particles = [];
+    this.dropHitShape();
+    this.chairSpare = []; // (wheelchairs made ahead: scene/senior-view.mjs stockChairs)
+    this.shadowTurn = 0; // (frames drawn, for Medium's every-second-frame shadows: render)
+    this.particleSpare = []; // (faded particles, kept for the next splash: spawnParticle)
     this.flags = [];
     this.lockerDoors = [];
     this.wheelchairs = null;
@@ -1056,13 +1095,18 @@ export class PoolWorld extends SceneKit {
   }
 
   addPerson(p) {
-    const g = character(this, p);
+    let g = character(this, p, { bare: modelWanted(p) });
     // The five swimmer models when they are loaded and wanted (swimmer-models.mjs); a swimmer who cannot have one stays classic.
     try {
       attachSwimmerModel(g, p);
     } catch (error) {
       console.error(error);
       dropSwimmerModel(g);
+      // (a body built without its balls and boxes, for a model that then broke: the whole classic body instead)
+      if (g.userData.bare) {
+        this.clickables = this.clickables.filter((x) => x !== g.userData.hit);
+        g = character(this, p);
+      }
     }
     this.people.set(p.id, g);
     this.scene.add(g);
@@ -1083,6 +1127,9 @@ export class PoolWorld extends SceneKit {
     clearWheelchairs(this);
     this.incidentView.clearVisitors();
     this.warmPending = true; // (the first frame of the shift compiles what its incidents will show: warmShaders)
+    this.staged = []; // (late models shown for two frames: admitLate)
+    this.warmWaits = []; // (what the shift is still fetching: holdWarmUp)
+    this.warmAsked = performance.now();
     this.loose?.reset(); // (the loose props stand where they stood)
     this.introPlan = null; // the coach walks in again
     this.coachMoments = null; // and nothing has startled him yet
@@ -1203,7 +1250,7 @@ export class PoolWorld extends SceneKit {
     u.puppet.arms = u.puppet.legs = true;
   }
 
-  // `dt` drives the world (slowed during an incident sting, stopped for a hit-stop); `realDt` drives the camera.
+  // `dt` drives the world, `realDt` the camera (the same, since the game no longer slows for a sting nor stops for a save: moments.mjs).
   sync(sim, time, dt = 0.016, realDt = dt) {
     this.clock = time;
     this.realDt = realDt;
@@ -1213,6 +1260,7 @@ export class PoolWorld extends SceneKit {
       door.hinge.rotation.y = door.side * 1.35 * doorOpening(sim.doors?.[door.side] || 0);
     const guide = guidanceState(sim),
       pulse = cuePulse(time, this.reducedMotion.matches);
+    this.thinStart(sim, guide);
     this.syncSanitation(sim, time);
     syncLeak(this, sim, time, realDt); // (the pool's water level and the plant room: scene/leak-view.mjs)
     const light = this.incidentView.lightLevel(sim, time);
@@ -1230,7 +1278,8 @@ export class PoolWorld extends SceneKit {
     this.flags.forEach((f, i) => {
       f.rotation.x = Math.sin(time * 1.4 + i * 0.5) * 0.06;
     });
-    const active = new Set();
+    const active = (this.activeIds ||= new Set()); // (one set kept for every frame, 24 December 2026)
+    active.clear();
     this.crowd = !!sim.crowdPanic?.(); // a cannonball man is in the pool: the swimmers in it hold still, and everyone panics
     for (const p of sim.people) {
       if (p.status === "gone") continue;
@@ -1274,6 +1323,16 @@ export class PoolWorld extends SceneKit {
     }
     // The places a guest can be sent glow while one is selected: softly, a slow breath; the one under the mouse brighter, with
     // its rim, so it is plain that a click there sends them (`hoverLane`, bindInput).
+    // (a lane whose swimmers are unhappy shows faintly: found in one pass over the guests, the lists of a filter for each lane made
+    // a frame each until 24 December 2026)
+    const lanesN = this.laneHighlights.length,
+      unhappyIn = (this.unhappyLanes ||= []);
+    unhappyIn.length = lanesN;
+    for (let i = 0; i < lanesN; i++) unhappyIn[i] = false;
+    if (lanesN)
+      for (const p of sim.people)
+        if (p.status === "swim" && p.h < 30 && p.lane >= 0 && p.lane < lanesN && Number.isInteger(p.lane))
+          unhappyIn[p.lane] = true;
     for (let i = 0; i < this.laneHighlights.length; i++) {
       const m = this.laneHighlights[i],
         danger = sim.laneLocked ? sim.laneLocked(i) : false,
@@ -1285,7 +1344,7 @@ export class PoolWorld extends SceneKit {
           (i === this.hoverLane || (this.laneHighlights.length === 1 && this.hoverLane >= 0)),
         // (a glow with soft edges, the lanes', can be stronger than one that tints a whole spring or the river)
         soft = !!m.material.map,
-        unhappy = !danger && !open && sim.lanePeople(i).some((p) => p.h < 30);
+        unhappy = !danger && !open && unhappyIn[i];
       m.material.opacity = danger
         ? 0.1 + pulse * 0.16
         : hot
@@ -1299,7 +1358,14 @@ export class PoolWorld extends SceneKit {
             : unhappy
               ? 0.07
               : 0;
-      m.material.color.set(danger ? 0xff7a3d : open ? 0xffd84a : 0xff5d31);
+      // (a glow that is not there is not drawn: it was, with an opacity of nothing, a transparent draw call for every lane in every frame;
+      // the colour is worked out when it changes, not 3 powers a lane a frame; 24 December 2026. The warm-up draws it, as it does all that is hidden.)
+      m.visible = m.material.opacity > 0.001;
+      const hex = danger ? 0xff7a3d : open ? 0xffd84a : 0xff5d31;
+      if (m.userData.glowHex !== hex) {
+        m.userData.glowHex = hex;
+        m.material.color.set(hex);
+      }
       const rim = this.laneRims[i];
       if (rim) {
         rim.visible = open && !danger;
@@ -1324,8 +1390,16 @@ export class PoolWorld extends SceneKit {
       if (p.life <= 0) {
         this.scene.remove(p.mesh);
         this.particles.splice(i, 1);
+        this.particleSpare.push(p);
       }
     }
+    this.makeAhead(realDt);
+  }
+  // What the shift will want is made ahead, a little a frame and never in a frame that is already long (24 December 2026): the
+  // guests' models with their mixers and actions (swimmer-models.mjs `stockRigs`). Only what an arrival would otherwise build
+  // in its own frame goes here.
+  makeAhead(realDt) {
+    if (realDt < 0.03) stockRigs() || stockDog() || stockKaren() || (this.venue?.seniors && stockChairs(this));
   }
 
   // Time of day, weather and the world beyond the deck. Indoor venues keep their fixed light. A shift with
@@ -1472,7 +1546,8 @@ export class PoolWorld extends SceneKit {
     g.rotation.set(0, p.angle || 0, 0);
     u.root.rotation.set(0, 0, 0);
     u.root.position.set(0, 0, 0);
-    u.legs.forEach((l) => (l.visible = !u.rig)); // a swimmer model's own legs show instead
+    // (the guests' limbs are set in loops, not by a closure each: a few for every guest in every frame, 24 December 2026)
+    for (let i = 0; i < u.legs.length; i++) u.legs[i].visible = !u.rig; // a swimmer model's own legs show instead
     u.f.visible = p.hasFins && !sim.venue?.river && !sim.venue?.waves; // (a tube there, under the arm)
     u.hit.position.y = swim ? 0.25 : 0.9;
     u.shadow.visible = !swim && !held && p.status !== "swim";
@@ -1490,12 +1565,10 @@ export class PoolWorld extends SceneKit {
           : p.problem
             ? 0
             : Math.max(p.actualSpeed, p.status === "switch" ? 2 : 0) * 3.2;
-      u.arms.forEach((a, i) => {
-        a.rotation.set(Math.sin(time * tempo + u.phase + i * Math.PI) * 1.4, 0, i === 0 ? -0.2 : 0.2);
-      });
-      u.legs.forEach((l, i) => {
-        l.rotation.x = Math.sin(time * tempo * 1.4 + i * Math.PI) * 0.35;
-      });
+      for (let i = 0; i < u.arms.length; i++)
+        u.arms[i].rotation.set(Math.sin(time * tempo + u.phase + i * Math.PI) * 1.4, 0, i === 0 ? -0.2 : 0.2);
+      for (let i = 0; i < u.legs.length; i++)
+        u.legs[i].rotation.x = Math.sin(time * tempo * 1.4 + i * Math.PI) * 0.35;
       if (p.h < 35) u.root.rotation.z = Math.sin(time * 10) * 0.06;
     } else {
       u.root.scale.setScalar(standing);
@@ -1506,13 +1579,12 @@ export class PoolWorld extends SceneKit {
       // everyone else: the model plays its Walk clip and the classic arms swing plainly (the warm-up laid over a walk was the
       // flailing "spaghetti" arms the creator saw at the Aqua Disco, 17 October 2026).
       const aerobics = p.type === "aqua" && !walking;
-      u.arms.forEach((a, i) => {
-        a.rotation.set(
+      for (let i = 0; i < u.arms.length; i++)
+        u.arms[i].rotation.set(
           Math.sin(tempo + u.phase + i * Math.PI) * movement,
           0,
           aerobics ? Math.sin(tempo) * 0.9 * (i ? 1 : -1) : 0,
         );
-      });
       // (The aerobics arms are in none of the clips; a dancer whose model has the routine's clip dances with it instead.)
       if (aerobics && !(dancer && u.rig?.actions[move.clip])) u.puppet.arms = true;
       // The Aqua Disco's class dances the instructor's routine, on the beat: a model plays the dance clips (syncModel below), a
@@ -1523,9 +1595,8 @@ export class PoolWorld extends SceneKit {
           (0.55 + 0.45 * Math.cos(move.phase * Math.PI * 2));
         u.arms.forEach((a, i) => a.rotation.set(0, 0, (i ? -1 : 1) * (0.4 + 2.4 * up(i))));
       }
-      u.legs.forEach((l, i) => {
-        l.rotation.x = walking ? Math.sin(tempo + i * Math.PI) * 0.52 : 0;
-      });
+      for (let i = 0; i < u.legs.length; i++)
+        u.legs[i].rotation.x = walking ? Math.sin(tempo + i * Math.PI) * 0.52 : 0;
       u.root.position.y = Math.sin(tempo * 2) * (walking ? 0.025 : 0.017);
       if (p.queasy) u.root.rotation.z = Math.sin(time * 2.6) * 0.085;
     }
@@ -1605,9 +1676,9 @@ export class PoolWorld extends SceneKit {
       u.root.scale.setScalar(base);
       u.shadow.visible = false;
       u.hit.position.y = 0.9;
-      u.arms.forEach((a, i) => {
+      for (let i = 0; i < u.arms.length; i++) {
         const paddle = Math.sin(time * (struggling ? 10 : 3) + u.phase + i * Math.PI) * motion;
-        a.rotation.set(
+        u.arms[i].rotation.set(
           struggling ? 0.25 + paddle * 0.5 : paddle * 0.08,
           0,
           p.rescueRecover || dazed
@@ -1616,11 +1687,11 @@ export class PoolWorld extends SceneKit {
               : 0.6
             : (i ? -1 : 1) * (2.7 + paddle * (struggling ? 0.3 : 0.07)),
         );
-      });
-      u.legs.forEach((l) => {
-        l.rotation.x = 0;
-        l.visible = false;
-      });
+      }
+      for (let i = 0; i < u.legs.length; i++) {
+        u.legs[i].rotation.x = 0;
+        u.legs[i].visible = false;
+      }
       u.f.visible = false;
       u.puppet.arms = u.puppet.legs = true;
     }
@@ -1663,33 +1734,89 @@ export class PoolWorld extends SceneKit {
     }
     this.syncModel(p, g, swim, dt, panicClip, dancer ? move : null);
   }
+  // Which guests need their skeleton stepped every frame (24 December 2026, the creator: "this lag should never happen"; the ordinary
+  // frame's own share): the mixer is the biggest cost a guest has (24 bones, three or four tracks each), and nobody sees a guest far
+  // outside the picture, nor the breathing of one standing in a queue at half the rate. `thinStart` makes the picture's frustum for the
+  // frame, or none where the camera is not the overview's (the Coach Cam, the intro, the plant room, a ship that rolls the world).
+  thinStart(sim, guide) {
+    const cam = this.camera;
+    THIN.view =
+      !!cam &&
+      this.viewMode !== "coach" &&
+      !this.cinematic &&
+      !this.belowCam &&
+      !this.debugCam &&
+      !sim.ship &&
+      !this.tune?.has?.("nothin");
+    THIN.keepA = sim.selected ?? -1;
+    THIN.keepB = guide.swimmerId ?? -1;
+    if (THIN.view)
+      THIN.frustum.setFromProjectionMatrix(
+        THIN.matrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+      );
+  }
+  // 0: every frame; 1: every second frame (waiting in the queue, standing, nothing posing it, not the one the player chose nor the one
+  // the guide points at); 2: not at all (outside the picture by more than a long shadow).
+  thinFor(p, g, u, rig) {
+    if (!THIN.view || p.id === THIN.keepA || p.id === THIN.keepB) return 0;
+    const sphere = THIN.sphere;
+    sphere.center.set(g.position.x, 1, g.position.z);
+    sphere.radius = THIN_REACH;
+    if (!THIN.frustum.intersectsSphere(sphere)) return 2;
+    if (
+      p.status === "queue" &&
+      !rig.moving &&
+      (rig.current === "idle" || rig.current === "scratch") &&
+      !u.puppet.arms &&
+      !u.puppet.legs &&
+      rig.weights.arms < 0.01 &&
+      rig.weights.legs < 0.01
+    )
+      return 1;
+    return 0;
+  }
   // A swimmer model's clip and poses (swimmer-models.mjs): how fast the swimmer covers the ground, whether it swims, and
   // which limbs the poses above were set for.
   syncModel(p, g, swim, dt, panic = false, dance = null) {
     const u = g.userData;
     if (!u.rig) return;
-    const at = u.lastAt;
-    u.lastAt = { x: p.x, z: p.z };
-    if (at && dt > 0) u.footSpeed = Math.hypot(p.x - at.x, p.z - at.z) / dt;
+    // (where it stood a frame ago, kept in two numbers and the rig's arguments in one object of the guest's own: a guest made a new
+    // object of each for every frame, 24 December 2026)
+    if (u.stepSeen) {
+      const ax = u.stepX,
+        az = u.stepZ;
+      u.stepX = p.x;
+      u.stepZ = p.z;
+      if (dt > 0) u.footSpeed = Math.sqrt((p.x - ax) * (p.x - ax) + (p.z - az) * (p.z - az)) / dt;
+    } else {
+      u.stepSeen = true;
+      u.stepX = p.x;
+      u.stepZ = p.z;
+    }
     setQueasy(g, !!p.queasy);
     try {
-      u.rig.update(dt, {
-        speed: swim ? 0 : u.footSpeed || 0,
-        swim,
-        // The stroke follows the swimmer's pace; a swimmer in trouble barely moves, one fleeing flails.
-        stroke:
-          p.status === "evacuating" || p.status === "fleeing"
-            ? 1.4
-            : p.problem
-              ? 0.25
-              : Math.max(0.4, Math.min(1.5, Math.max(p.actualSpeed, p.status === "switch" ? 2 : 0) * 0.32)),
-        panic,
-        dance,
-        cold: !!u.coldHug,
-        ...seatState(p, u.footSpeed || 0),
-        puppet: u.puppet,
-        classic: u,
-      });
+      const args = (u.rigArgs ||= {});
+      const seat = seatState(p, u.footSpeed || 0);
+      args.speed = swim ? 0 : u.footSpeed || 0;
+      args.swim = swim;
+      // The stroke follows the swimmer's pace; a swimmer in trouble barely moves, one fleeing flails.
+      args.stroke =
+        p.status === "evacuating" || p.status === "fleeing"
+          ? 1.4
+          : p.problem
+            ? 0.25
+            : Math.max(0.4, Math.min(1.5, Math.max(p.actualSpeed, p.status === "switch" ? 2 : 0) * 0.32));
+      args.panic = panic;
+      args.dance = dance;
+      args.cold = !!u.coldHug;
+      args.seat = seat.seat;
+      args.stand = seat.stand;
+      args.puppet = u.puppet;
+      args.classic = u;
+      // (the thinning is for this one call: another path that steps this rig, the river's, the roof's, a visitor's, is never thinned by it)
+      u.rig.thin = this.thinFor(p, g, u, u.rig);
+      u.rig.update(dt, args);
+      u.rig.thin = 0;
     } catch (error) {
       // A failing model must not stop the shift: this swimmer is classic from here on.
       console.error(error);
@@ -1811,7 +1938,11 @@ export class PoolWorld extends SceneKit {
     // (Wading in the rooftop pool: his feet on its floor.)
     if (sim.venue?.chill && c.wading) cg.position.y = (this.chillFloorAt || roofFloorAt)(c.x);
     const angle = intro ? intro.angle : c.angle || 0;
-    cg.rotation.y += Math.atan2(Math.sin(angle - cg.rotation.y), Math.cos(angle - cg.rotation.y)) * 0.3;
+    // (0.3 of the way a tick, whatever the frame: 24 December 2026, it was 0.3 of the way a frame, which turned a coach faster the more
+    // frames the screen drew)
+    cg.rotation.y +=
+      Math.atan2(Math.sin(angle - cg.rotation.y), Math.cos(angle - cg.rotation.y)) *
+      (1 - Math.pow(0.7, Math.min(dt, 0.1) * 60));
     // (down in the plant room: on what he stands on, or hanging from the pipe, turned with the swing: scene/leak-view.mjs)
     const hanging = poseCoachBelow(cg, c, cu.look || c.look);
     if (!hanging && cg.rotation.x) cg.rotation.x = cg.rotation.z = 0;
@@ -1819,7 +1950,8 @@ export class PoolWorld extends SceneKit {
       air = (c.y || 0) > 0.03;
     cu.root.position.set(0, 0, 0);
     cu.root.rotation.set(0, 0, 0);
-    cu.carry.position.set(...(cu.carryHome || [0.58, 0.9, 0.25]));
+    const home = cu.carryHome || CARRY_HOME;
+    cu.carry.position.set(home[0], home[1], home[2]);
     cu.carry.rotation.set(0, 0, 0);
     cu.arms.forEach((a) => (a.rotation.z = 0));
     cu.arms.forEach(
@@ -1952,7 +2084,16 @@ export class PoolWorld extends SceneKit {
         const since = (k) => (moments[k] == null ? null : moments.clock - moments[k]);
         const speed = Math.hypot(c.vx || 0, c.vz || 0);
         const heavy = !!c.busy && HEAVY_JOBS.has(c.busy.kind);
-        const urgency = sim.status === "playing" ? sim.loudestAlert?.()?.urgency || 0 : 0;
+        // (the loudest problem is looked for again every twentieth of a second, not every frame: it sorts a list of them, and the face
+        // that reads it eases over a tenth; 24 December 2026)
+        let urgency = 0;
+        if (sim.status === "playing") {
+          if (!(moments.clock - (moments.alertAt ?? -1) < 0.05) || moments.clock < moments.alertAt) {
+            moments.alertAt = moments.clock;
+            moments.urgency = sim.loudestAlert?.()?.urgency || 0;
+          }
+          urgency = moments.urgency;
+        }
         // (the intro cinematic: he stands where he will walk in from, then jumps and freaks out on cue)
         const cine = local && this.cinematic ? this.cinematic.coach : null;
         const startle = !!moments.fresh || !!cine?.startle;
@@ -2062,7 +2203,7 @@ export class PoolWorld extends SceneKit {
           g.rotation.z = 0.5;
         } else g.rotation.y = f.id * 1.3;
         const hit = new THREE.Mesh(
-          new THREE.SphereGeometry(0.52, 6, 5),
+          this.dropHitShape(),
           new THREE.MeshBasicMaterial({ visible: false }),
         );
         hit.userData = { kind: "clutter", id: f.id };
@@ -2131,120 +2272,184 @@ export class PoolWorld extends SceneKit {
     }
   }
 
+  // Particles come from a pool of spares (24 December 2026, the creator: "the lag where we spawn some of the incidents"): every
+  // splash, sparkle, firework and burst of confetti used to make a mesh, a record and a vector for each particle, up to a hundred
+  // in the frame it began (the Jumping Pool's every dive). A particle that has faded goes back to the pool, as new as one made.
+  // (the click target of what lies on the deck, one shape for all; made with the venue so the first fin dropped makes nothing)
+  dropHitShape() {
+    return this.geo("drop-hit", () => new THREE.SphereGeometry(0.52, 6, 5));
+  }
+  newParticle() {
+    const p = { mesh: new THREE.Mesh(), velocity: new THREE.Vector3(), life: 0, grow: 1.8, gravity: 5.6, spin: 0 };
+    p.mesh.receiveShadow = true;
+    return p;
+  }
+  spawnParticle(geo, mat, x, y, z, life, vx, vy, vz, grow = 1.8, gravity = 5.6, spin = 0, cast = false) {
+    const p = this.particleSpare.pop() || this.newParticle();
+    const m = p.mesh;
+    m.geometry = geo;
+    m.material = mat;
+    m.castShadow = cast;
+    m.position.set(x, y, z);
+    m.rotation.set(0, 0, 0);
+    m.scale.set(1, 1, 1);
+    p.velocity.set(vx, vy, vz);
+    p.life = life;
+    p.grow = grow;
+    p.gravity = gravity;
+    p.spin = spin;
+    this.scene.add(m);
+    this.particles.push(p);
+    return p;
+  }
+  ballShape(r) {
+    return this.geo("sphere:" + r, () => new THREE.SphereGeometry(r, 12, 8));
+  }
+  flakeShape(w, h, d, r) {
+    return this.boxShape(w, h, d, r);
+  }
+  // One of each kind of particle, for the shift's warm-up (every shape and material they are drawn with is sent to the graphics
+  // card then, not in the frame the first splash falls): their meshes in a group the warm-up shows and takes away.
+  warmParticles() {
+    const group = new THREE.Group(),
+      before = this.particles.length;
+    this.splash(0, 0, 0, 1, true);
+    this.splash(0, 0, 0, 1, false);
+    this.bigSplash(0, 0, 0.03);
+    this.sparkle(0, 0, 2);
+    this.fireworks(0, 0, 1);
+    this.confetti();
+    this.burst(0, 0, false);
+    for (const p of this.particles.splice(before)) {
+      p.mesh.position.set(0, 0, 0);
+      p.mesh.scale.setScalar(1);
+      group.add(p.mesh);
+      this.particleSpare.push(p);
+    }
+    // (and enough spares for the most that are ever up at once, `particles.length > 300`)
+    while (this.particleSpare.length + this.particles.length < 300) this.particleSpare.push(this.newParticle());
+    return group;
+  }
   splash(x, y, z, n = 9, quiet = false, color = 0xc4f7e8) {
     if (this.noParticles) return;
+    const geo = this.ballShape(quiet ? 0.055 : 0.09),
+      mat = this.mat(color, { roughness: 0.2 });
     for (let i = 0; i < n; i++) {
       if (this.particles.length > 220) break;
-      const p = this.ball(quiet ? 0.055 : 0.09, this.mat(color, { roughness: 0.2 }), x, y, z);
-      p.castShadow = false;
-      this.particles.push({
-        mesh: p,
-        life: 0.35 + Math.random() * 0.4,
-        velocity: new THREE.Vector3(
-          (Math.random() - 0.5) * 1.6,
-          1 + Math.random() * 2,
-          (Math.random() - 0.5) * 1.6,
-        ),
-      });
+      this.spawnParticle(
+        geo,
+        mat,
+        x,
+        y,
+        z,
+        0.35 + Math.random() * 0.4,
+        (Math.random() - 0.5) * 1.6,
+        1 + Math.random() * 2,
+        (Math.random() - 0.5) * 1.6,
+      );
     }
   }
   // Big radial splash for cannonballs, fish drops and trampoline landings.
   bigSplash(x, z, size = 1) {
     if (this.noParticles) return;
+    const geo = this.ballShape(0.12),
+      mat = this.mat(0xd8fbf2, { roughness: 0.2 });
     for (let i = 0; i < 38 * size; i++) {
       if (this.particles.length > 260) break;
       const a = Math.random() * Math.PI * 2,
         s = (1.2 + Math.random() * 2.6) * size;
-      const p = this.ball(0.12, this.mat(0xd8fbf2, { roughness: 0.2 }), x, 0, z);
-      p.castShadow = false;
-      this.particles.push({
-        mesh: p,
-        life: 0.6 + Math.random() * 0.6,
-        grow: 1.2,
-        gravity: 9,
-        velocity: new THREE.Vector3(Math.cos(a) * s, 3 + Math.random() * 4.5 * size, Math.sin(a) * s),
-      });
+      this.spawnParticle(
+        geo,
+        mat,
+        x,
+        0,
+        z,
+        0.6 + Math.random() * 0.6,
+        Math.cos(a) * s,
+        3 + Math.random() * 4.5 * size,
+        Math.sin(a) * s,
+        1.2,
+        9,
+      );
     }
   }
   // Rising sparkles for first aid.
   sparkle(x, z, n = 16) {
     if (this.noParticles) return;
+    const geo = this.ballShape(0.06),
+      mats = [
+        this.mat(0xffffff, { roughness: 0.3, emissive: 0x665a20 }),
+        this.mat(0xfff3a8, { roughness: 0.3, emissive: 0x665a20 }),
+      ];
     for (let i = 0; i < n; i++) {
       if (this.particles.length > 260) break;
-      const p = this.ball(
-        0.06,
-        this.mat(i % 2 ? 0xfff3a8 : 0xffffff, { roughness: 0.3, emissive: 0x665a20 }),
+      this.spawnParticle(
+        geo,
+        mats[i % 2],
         x + (Math.random() - 0.5) * 0.7,
         0.5 + Math.random() * 0.5,
         z + (Math.random() - 0.5) * 0.7,
+        0.7 + Math.random() * 0.5,
+        (Math.random() - 0.5) * 0.8,
+        0.8 + Math.random(),
+        (Math.random() - 0.5) * 0.8,
+        1.2,
+        -1.4,
       );
-      p.castShadow = false;
-      this.particles.push({
-        mesh: p,
-        life: 0.7 + Math.random() * 0.5,
-        grow: 1.2,
-        gravity: -1.4,
-        velocity: new THREE.Vector3(
-          (Math.random() - 0.5) * 0.8,
-          0.8 + Math.random(),
-          (Math.random() - 0.5) * 0.8,
-        ),
-      });
     }
   }
   // Fireworks (Phase 3: the big moment's headline drop and its wins): a few bursts of bright sparks high over the pool.
   fireworks(x = 0, z = 0, bursts = 4) {
     if (this.noParticles) return;
-    const colors = [0xffd23f, 0xff6b9a, 0x6bf0ff, 0xa0ff6b, 0xffffff];
+    const colors = [0xffd23f, 0xff6b9a, 0x6bf0ff, 0xa0ff6b, 0xffffff],
+      geo = this.ballShape(0.09);
     for (let b = 0; b < bursts; b++) {
       const cx = x + (Math.random() - 0.5) * 14,
         cz = z + (Math.random() - 0.5) * 10,
         cy = 7 + Math.random() * 3,
-        color = colors[b % colors.length];
+        color = colors[b % colors.length],
+        mat = this.mat(color, { roughness: 0.2, emissive: color });
       for (let i = 0; i < 26; i++) {
         if (this.particles.length > 300) return;
         const a = Math.random() * Math.PI * 2,
           e = (Math.random() - 0.5) * Math.PI,
           s = 3 + Math.random() * 2;
-        const p = this.ball(0.09, this.mat(color, { roughness: 0.2, emissive: color }), cx, cy, cz);
-        p.castShadow = false;
-        this.particles.push({
-          mesh: p,
-          life: 0.9 + Math.random() * 0.6,
-          grow: 0.6,
-          gravity: 3,
-          velocity: new THREE.Vector3(
-            Math.cos(a) * Math.cos(e) * s,
-            Math.sin(e) * s,
-            Math.sin(a) * Math.cos(e) * s,
-          ),
-        });
+        this.spawnParticle(
+          geo,
+          mat,
+          cx,
+          cy,
+          cz,
+          0.9 + Math.random() * 0.6,
+          Math.cos(a) * Math.cos(e) * s,
+          Math.sin(e) * s,
+          Math.sin(a) * Math.cos(e) * s,
+          0.6,
+          3,
+        );
       }
     }
   }
   confetti() {
     if (this.noParticles) return;
-    for (let i = 0; i < 70; i++) {
-      const m = this.box(
-        0.12,
-        0.12,
-        0.04,
-        [COLORS.coral, COLORS.yellow, COLORS.teal, 0xffffff][i % 4],
+    const geo = this.flakeShape(0.12, 0.12, 0.04, 0.005),
+      mats = [COLORS.coral, COLORS.yellow, COLORS.teal, 0xffffff].map((c) => this.mat(c));
+    for (let i = 0; i < 70; i++)
+      this.spawnParticle(
+        geo,
+        mats[i % 4],
         (Math.random() - 0.5) * 12,
         6 + Math.random() * 5,
         (Math.random() - 0.5) * 12,
-        0.005,
+        2 + Math.random(),
+        (Math.random() - 0.5) * 4,
+        2 + Math.random() * 3,
+        (Math.random() - 0.5) * 4,
+        1.8,
+        5.6,
+        0,
+        true,
       );
-      this.particles.push({
-        mesh: m,
-        life: 2 + Math.random(),
-        velocity: new THREE.Vector3(
-          (Math.random() - 0.5) * 4,
-          2 + Math.random() * 3,
-          (Math.random() - 0.5) * 4,
-        ),
-      });
-    }
   }
 
   // Switch between the overview camera and the first-person Coach Cam (hands, head bob, mouse look).
@@ -2511,21 +2716,26 @@ export class PoolWorld extends SceneKit {
   burst(x, z, big = true) {
     if (this.noParticles) return;
     this.cheer = Math.min(1, this.cheer + (big ? 0.7 : 0.3));
-    const colors = [COLORS.coral, COLORS.yellow, COLORS.teal, 0xffffff];
+    const geo = this.flakeShape(0.13, 0.13, 0.03, 0.005),
+      mats = [COLORS.coral, COLORS.yellow, COLORS.teal, 0xffffff].map((c) => this.mat(c));
     for (let i = 0; i < (big ? 44 : 22); i++) {
       if (this.particles.length > 300) break;
       const a = Math.random() * Math.PI * 2,
         s = (big ? 2.4 : 1.6) * (0.35 + Math.random());
-      const m = this.box(0.13, 0.13, 0.03, colors[i % 4], x, 0.7, z, 0.005);
-      m.castShadow = false;
-      this.particles.push({
-        mesh: m,
-        life: 0.9 + Math.random() * 0.6,
-        grow: 1,
-        gravity: 7.5,
-        spin: 5 + Math.random() * 9,
-        velocity: new THREE.Vector3(Math.cos(a) * s, 3.8 + Math.random() * 3, Math.sin(a) * s),
-      });
+      this.spawnParticle(
+        geo,
+        mats[i % 4],
+        x,
+        0.7,
+        z,
+        0.9 + Math.random() * 0.6,
+        Math.cos(a) * s,
+        3.8 + Math.random() * 3,
+        Math.sin(a) * s,
+        1,
+        7.5,
+        5 + Math.random() * 9,
+      );
     }
   }
   cameraBounds() {
@@ -2550,6 +2760,28 @@ export class PoolWorld extends SceneKit {
       ...Object.values(v.fixtures || {}).filter((p) => p && Number.isFinite(p.x)),
     ];
   }
+  // The same points, put on the follow camera's list one by one (24 December 2026: the list of them was made again every frame; it cannot
+  // be kept, the fin station's place arrives with its model after the first frame): in the order `cameraAnchors` has them.
+  anchorPoints(points, c) {
+    const v = this.venue;
+    for (const key in v.stations) this.anchorPoint(points, c, v.stations[key]);
+    this.anchorPoint(points, c, v.sanitation.rack);
+    this.anchorPoint(points, c, v.sanitation.bin);
+    const fixtures = v.fixtures;
+    if (fixtures)
+      for (const key in fixtures) {
+        const p = fixtures[key];
+        if (p && Number.isFinite(p.x)) this.anchorPoint(points, c, p);
+      }
+  }
+  anchorPoint(points, c, p) {
+    const dx = c.x - p.x,
+      dz = c.z - p.z;
+    if (dx * dx + dz * dz < 3.3 * 3.3) {
+      followPoint(points, p.x, 0.1, p.z - 0.65);
+      followPoint(points, p.x, 2.7, p.z + 0.65);
+    }
+  }
   // Big moments the camera should frame alongside the coach: the trampoline tower during a jump, the stranded
   // victims of a crash, and (for the length of its sting) wherever a new incident just started.
   attention(sim) {
@@ -2573,8 +2805,10 @@ export class PoolWorld extends SceneKit {
   }
   followCoach(c, dt, focus = []) {
     const follow = this.venue.cameraFollow || { kx: 0.22, maxX: 2.4 };
+    // (24 December 2026: nothing here is made in a frame any more, the vectors, the ray, the plane, the list of points and the
+    // screen places were all new each time; the sums and their order are the same)
     // (`biasX` leans the view toward one side of the deck, the Jumping Pool's far side with its HIGH boards.)
-    const target = new THREE.Vector3(
+    const target = FOLLOW.target.set(
       clamp(c.x * follow.kx, -follow.maxX, follow.maxX) + (follow.biasX || 0),
       0.45,
       clamp(c.z * 0.13, -1.5, 1.5) - 3.2,
@@ -2584,7 +2818,7 @@ export class PoolWorld extends SceneKit {
     const ease = 1 - Math.exp(-dt * 2.5),
       bounds = this.cameraBounds();
     if (focus.length) {
-      const top = this.project(focus[0].x, focus[0].y, focus[0].z).y,
+      const top = this.projectTo(FOLLOW.screen, focus[0].x, focus[0].y, focus[0].z).y,
         settled = Math.abs(this.autoZoom - (this.zoomGoal ?? 0.9)) < 0.015;
       this.zoomGoal = clamp(
         (this.zoomGoal ?? 0.9) +
@@ -2599,27 +2833,30 @@ export class PoolWorld extends SceneKit {
     this.placeCamera();
     // Keep the close view, but pan far enough to retain the coach and nearby equipment. Focus points go
     // first so the coach always wins when both cannot fit.
-    for (const p of focus) p.focus = true;
-    const points = [
-      ...focus,
-      new THREE.Vector3(c.x, c.y + 0.1, c.z - 0.5),
-      new THREE.Vector3(c.x, c.y + 2.15, c.z + 0.5),
-    ];
-    for (const p of this.cameraAnchors())
-      if (Math.hypot(c.x - p.x, c.z - p.z) < 3.3)
-        points.push(new THREE.Vector3(p.x, 0.1, p.z - 0.65), new THREE.Vector3(p.x, 2.7, p.z + 0.65));
+    const points = FOLLOW.points;
+    points.length = 0;
+    for (const p of focus) {
+      p.focus = true;
+      points.push(p);
+    }
+    FOLLOW.made = 0;
+    followPoint(points, c.x, c.y + 0.1, c.z - 0.5);
+    followPoint(points, c.x, c.y + 2.15, c.z + 0.5);
+    this.anchorPoints(points, c);
     const { w, h } = this.viewSize(),
-      ray = new THREE.Raycaster(),
-      plane = new THREE.Plane(),
-      hit = new THREE.Vector3();
+      ray = FOLLOW.ray,
+      plane = FOLLOW.plane,
+      hit = FOLLOW.hit,
+      screen = FOLLOW.screen;
     for (let pass = 0; pass < 3; pass++)
-      for (const p of points) {
-        const screen = this.project(p.x, p.y, p.z),
-          x = clamp(screen.x, bounds.left, bounds.right),
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        this.projectTo(screen, p.x, p.y, p.z);
+        const x = clamp(screen.x, bounds.left, bounds.right),
           y = clamp(screen.y, bounds.top, bounds.bottom);
         if (Math.abs(x - screen.x) + Math.abs(y - screen.y) < 0.1) continue;
-        ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), this.camera);
-        plane.set(new THREE.Vector3(0, 1, 0), -p.y);
+        ray.setFromCamera(FOLLOW.ndc.set((x / w) * 2 - 1, 1 - (y / h) * 2), this.camera);
+        plane.set(FOLLOW.up, -p.y);
         if (ray.ray.intersectPlane(plane, hit)) {
           // Only correct the clamped axis (screen up/down is world X, left/right is world Z) so fixes never
           // drift sideways with the perspective. Focus points only ever pull the view up or down; a new
@@ -2744,14 +2981,17 @@ export class PoolWorld extends SceneKit {
     };
   }
   project(x, y, z) {
+    return this.projectTo({ x: 0, y: 0, visible: false }, x, y, z);
+  }
+  // (the same, into an object the caller owns: the follow camera asks for a dozen of these in a frame)
+  projectTo(out, x, y, z) {
     // (The scene's own turn: the cruise ship's roll, scene/cruise.mjs; nothing anywhere else.)
     const v = SCREEN_A.set(x, y, z).applyMatrix4(this.scene.matrixWorld).project(this.camera),
       { w, h } = this.viewSize();
-    return {
-      x: (v.x * 0.5 + 0.5) * w,
-      y: (-v.y * 0.5 + 0.5) * h,
-      visible: v.z < 1,
-    };
+    out.x = (v.x * 0.5 + 0.5) * w;
+    out.y = (-v.y * 0.5 + 0.5) * h;
+    out.visible = v.z < 1;
+    return out;
   }
   bindInput() {
     const canvas = this.renderer.domElement;
@@ -2877,9 +3117,94 @@ export class PoolWorld extends SceneKit {
     (this.warmLog ||= []).push(this.warmed);
     if (this.warmLog.length > 6) this.warmLog.shift();
   }
+  // Make a late model ready without stopping the shift (24 December 2026): its shaders are compiled in the background
+  // (`compileAsync`, which the browser does on another thread where it can) and its pictures are sent to the graphics card one a
+  // frame, sharpened first, so that when it is shown nothing is left to compile or upload. For something that was made after the
+  // shift's warm-up (a model that arrived late); everything made before it is drawn by `warmShaders` instead. Resolves when it is
+  // ready (at once with no graphics card: a headless world, a check).
+  prepare(object) {
+    const r = this.renderer;
+    if (!r || this.headless) return Promise.resolve(object);
+    const pictures = new Set();
+    object.traverse((o) => {
+      if (!o.material) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material])
+        for (const key of SHARP_SLOTS) if (m[key]?.isTexture) pictures.add(m[key]);
+    });
+    this.sharpenTextures(true);
+    const compiled = r.compileAsync ? r.compileAsync(object, this.camera, this.scene) : Promise.resolve();
+    return compiled
+      .catch((error) => console.error(error))
+      .then(async () => {
+        for (const t of pictures) {
+          if (this.sharpLevel) t.anisotropy = this.sharpLevel;
+          try {
+            r.initTexture(t);
+          } catch (error) {
+            console.error(error);
+          }
+          await new Promise((done) => requestAnimationFrame(() => done()));
+        }
+        return object;
+      });
+  }
+  // The warm-up draws what the shift can show, so what the shift fetches must be in first (24 December 2026): a model that came
+  // after it would be drawn for the first time in the middle of play (and asked for a second warm-up of everything). `loads` are
+  // the promises of the models it asks for as it begins; the warm-up waits for them, 2.5 s at most (the intro, or the countdown,
+  // is on screen meanwhile), and a model later than that is prepared by itself (`prepare`) or falls back to a second warm-up.
+  holdWarmUp(loads) {
+    const waits = (this.warmWaits = []);
+    for (const load of loads)
+      if (load?.then) {
+        const wait = { done: false };
+        waits.push(wait);
+        const done = () => (wait.done = true);
+        load.then(done, done);
+      }
+  }
+  warmHeld() {
+    return (
+      !!this.warmWaits?.length &&
+      !this.warmWaits.every((w) => w.done) &&
+      performance.now() - this.warmAsked < 2500
+    );
+  }
+  // A model that came after the warm-up (24 December 2026): no second warm-up of everything in the middle of play, even on a slow
+  // disk. `make` gives a copy of what it brings (one of the cast's, as the warm-up would show it); its shaders are compiled in the
+  // background and its pictures sent one a frame (`prepare`), then it is shown for two frames in front of the camera, under the
+  // floor's edge of the view, to send its shapes; then taken away. Nothing else waits for it: the stand-in plays until then.
+  admitLate(make) {
+    let object = null;
+    try {
+      object = make();
+    } catch (error) {
+      console.error(error);
+    }
+    if (!object) return Promise.resolve();
+    return this.prepare(object).then(() => {
+      if (this.headless || !this.scene) return;
+      const ahead = new THREE.Vector3();
+      this.camera.getWorldDirection(ahead);
+      ahead.multiplyScalar(8).add(this.camera.position);
+      object.position.set(ahead.x, -0.5, ahead.z);
+      object.traverse((o) => {
+        if (o.isMesh || o.isSprite) o.frustumCulled = false;
+      });
+      this.scene.add(object);
+      (this.staged ||= []).push({ object, frames: 2 });
+    });
+  }
   render() {
     this.sharpenTextures();
-    if (this.warmPending) {
+    if (this.staged?.length)
+      for (let i = this.staged.length - 1; i >= 0; i--)
+        if (--this.staged[i].frames < 0) {
+          const { object } = this.staged.splice(i, 1)[0];
+          object.removeFromParent();
+          dropSwimmerModel(object);
+          object.traverse((o) => o.isSkinnedMesh && o.skeleton?.dispose?.());
+        }
+    if (this.warmPending && !this.warmHeld()) {
       this.warmPending = false;
       try {
         this.warmShaders();
@@ -2889,6 +3214,14 @@ export class PoolWorld extends SceneKit {
     }
     // (the Look tuner's values, dev mode only: look-tuner.mjs, scene/look.mjs; what it leans on for this frame is put back after)
     const undo = lookBefore(this, this.lookSource?.(this.venue?.id));
+    // Medium's shadows are drawn every second frame (gfx.mjs `shadowEvery`): the map of the frame before stands in between, and a
+    // new map (a venue's first frame) is always drawn.
+    const every = globalThis.__poolGfx?.plan?.shadowEvery || 1,
+      shadowMap = this.renderer.shadowMap;
+    if (every > 1 && shadowMap.enabled) {
+      shadowMap.autoUpdate = false;
+      if (++this.shadowTurn % every === 1 || !this.sun?.shadow?.map) shadowMap.needsUpdate = true;
+    }
     this.renderer.render(this.scene, this.camera);
     if (this.viewMode === "coach" && !this.tune.has("nohands")) this.coachCam.render(this.renderer);
     undo?.();

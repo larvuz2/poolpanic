@@ -30,12 +30,15 @@ if (boot.saves) {
   }
 }
 let saved = snapshot();
-setInterval(() => {
+// (looked at every two seconds, when the page has a moment: a read of a dozen keys is cheap, but it is not made inside a frame of a
+// shift; a change waits a second at most, 24 December 2026. The window's own `pagehide` copy below is what a closing window keeps.)
+const look = () => {
   const now = snapshot();
   if (same(now, saved)) return;
   saved = now;
   ipcRenderer.send("desktop:save", now);
-}, 2000);
+};
+setInterval(() => (typeof requestIdleCallback === "function" ? requestIdleCallback(look, { timeout: 1000 }) : look()), 2000);
 // A last copy as the window goes (the game may have changed something since the last look).
 window.addEventListener("pagehide", () => {
   const now = snapshot();

@@ -252,6 +252,7 @@
       <div id="loading" class="loading">
         <span class="loader"></span>
         <p>Filling the pool…</p>
+        <small class="loading-note">First start: getting the pools ready…</small>
       </div>
       <!-- Settings (20 October 2026): from the menu and from the ⚙ menu in a shift. Saved with the other preferences
            (pool-panic.settings.v1); the sound is heard as a slider moves. -->
@@ -306,7 +307,9 @@
             ><span>Full screen</span><input type="checkbox" id="set-fullscreen" /><i aria-hidden="true"></i
           ></label>
           <label class="set-check"
-            ><span>Limit to 60 fps <small>(cooler and quieter on a 120 Hz or faster screen)</small></span
+            ><span
+              >Limit frame rate
+              <small>(about 60 a second: cooler and quieter on a 120 Hz or faster screen)</small></span
             ><input type="checkbox" id="set-cap60" /><i aria-hidden="true"></i
           ></label>
           <label class="set-check"
@@ -874,6 +877,11 @@
         </div>
         <div class="result-grid" id="result-stats"></div>
         <p id="result-tip"></p>
+        <div id="gfx-offer" class="gfx-offer" hidden>
+          <span id="gfx-offer-text"></span>
+          <button id="gfx-offer-yes" class="secondary"></button>
+          <button id="gfx-offer-no" class="text-btn"></button>
+        </div>
         <div class="result-actions">
           <button id="watch-highlight" class="secondary highlight-btn" hidden>🎬 Watch the highlight</button>
           <button id="next-level" class="primary" hidden>Next shift →</button

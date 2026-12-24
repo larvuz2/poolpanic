@@ -8,7 +8,14 @@
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { PoolSimulation } from "./dist/sim.mjs";
-import { MomentDirector, edgeArrow, STINGS, SAVES, MOMENT_TIMING as T } from "./dist/moments.mjs";
+import {
+  MomentDirector,
+  edgeArrow,
+  STINGS,
+  SAVES,
+  MOMENT_TIMING as T,
+  MOMENT_FEEL,
+} from "./dist/moments.mjs";
 import { tick, go, pursue } from "./check-helpers.mjs";
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -432,26 +439,82 @@ function diveAt(s, z) {
   assert.equal(dog.how, "", "Repeat sightings are short");
   assert.equal(dog.verb, "Grab the treats · lead Biscuit out");
   assert.equal(d.incident({ kind: "nonsense", x: 0, z: 0 }, 20), null, "Unknown kinds are ignored");
-  // Slow motion: dips, holds, then always returns to full speed.
-  const e = new MomentDirector({ seen: Object.keys(STINGS) });
-  e.incident({ kind: "crash", x: 0, z: 0 }, 100);
-  const samples = [];
-  for (let t = 100; t < 102; t += 0.01) samples.push(e.timeScale(t));
-  assert.equal(Math.min(...samples).toFixed(2), T.slow.scale.toFixed(2), "A repeat sting slows the game");
-  assert.equal(e.timeScale(100 + T.rampIn + T.slow.hold + T.rampOut + 0.01), 1, "…and hands full speed back");
-  assert.ok(samples.every((v) => v > 0 && v <= 1));
+  // Since 24 December 2026 the game does not slow down for a sting nor stop for a save (the creator called it lag, three times):
+  // time runs at full speed through every moment, a first sighting and a big save included.
+  assert.deepEqual(MOMENT_FEEL, { slowMotion: false, hitStop: false }, "slow motion and hit-stops are off");
+  {
+    const q = new MomentDirector();
+    q.incident({ kind: "tower", x: 0, z: 0, name: "Zed", lane: 3 }, 0);
+    q.save({ kind: "red-card", x: 0, z: 0, value: 150 }, 0.2);
+    q.save({ kind: "rescue", x: 0, z: 0, value: 150 }, 0.3);
+    for (let t = 0; t < 8; t += 0.005)
+      assert.equal(q.timeScale(t), 1, "full speed at " + t.toFixed(3) + " s");
+    const r = new MomentDirector({ seen: Object.keys(STINGS) });
+    r.incident({ kind: "crash", x: 0, z: 0 }, 100);
+    for (let t = 100; t < 103; t += 0.005) assert.equal(r.timeScale(t), 1);
+    assert.equal(
+      T.firstSting,
+      4.5,
+      "a first sighting's words stay longer instead (the game no longer waits for them)",
+    );
+    // …and the sting, the stamp and the queue are as they were.
+    assert.ok(r.active.title && r.active.sticker !== undefined);
+  }
+  // The switch brings each half back, and both always hand full speed back. (The director works out the slow motion and the freeze
+  // either way.)
+  for (const [name, on] of [
+    ["slowMotion", { slowMotion: true }],
+    ["hitStop", { hitStop: true }],
+  ]) {
+    Object.assign(MOMENT_FEEL, { slowMotion: false, hitStop: false }, on);
+    try {
+      // Slow motion: dips, holds, then always returns to full speed.
+      const e = new MomentDirector({ seen: Object.keys(STINGS) });
+      e.incident({ kind: "crash", x: 0, z: 0 }, 100);
+      const samples = [];
+      for (let t = 100; t < 102; t += 0.01) samples.push(e.timeScale(t));
+      if (name === "slowMotion") {
+        assert.equal(
+          Math.min(...samples).toFixed(2),
+          T.slow.scale.toFixed(2),
+          "A repeat sting slows the game",
+        );
+        assert.equal(
+          e.timeScale(100 + T.rampIn + T.slow.hold + T.rampOut + 0.01),
+          1,
+          "…and hands full speed back",
+        );
+        assert.ok(samples.every((v) => v > 0 && v <= 1));
+        const f = new MomentDirector();
+        f.incident({ kind: "tower", x: 0, z: 0, name: "Zed", lane: 3 }, 0);
+        assert.equal(f.active.title, "CLEAR LANE 3!");
+        assert.equal(
+          f.timeScale(T.rampIn + 0.5),
+          T.firstSlow.scale,
+          "A first sighting almost stops the game",
+        );
+      } else
+        assert.ok(
+          samples.every((v) => v === 1),
+          "no slow motion with only the hit-stop on",
+        );
+      // Hit-stop: a save freezes the game for a beat.
+      const f = new MomentDirector();
+      const pay = f.save({ kind: "red-card", x: 0, z: 0, value: 150 }, 50);
+      assert.deepEqual([pay.stamp, pay.value, pay.tier], ["RED CARD!", 150, 2]);
+      if (name === "hitStop") {
+        assert.equal(f.timeScale(50.05), 0);
+        assert.equal(f.timeScale(50 + T.freeze[2] + 0.001), 1);
+      } else assert.equal(f.timeScale(50.05), 1);
+      const small = f.save({ kind: "landing", x: 0, z: 0, value: 40, name: "Zed" }, 60);
+      assert.equal(small.tier, 1);
+      assert.equal(f.timeScale(60 + T.freeze[1] + 0.001), 1, "Small saves freeze for less");
+    } finally {
+      Object.assign(MOMENT_FEEL, { slowMotion: false, hitStop: false });
+    }
+  }
   const f = new MomentDirector();
   f.incident({ kind: "tower", x: 0, z: 0, name: "Zed", lane: 3 }, 0);
-  assert.equal(f.active.title, "CLEAR LANE 3!");
-  assert.equal(f.timeScale(T.rampIn + 0.5), T.firstSlow.scale, "A first sighting almost stops the game");
-  // Hit-stop: a save freezes the game for a beat.
-  const pay = f.save({ kind: "red-card", x: 0, z: 0, value: 150 }, 50);
-  assert.deepEqual([pay.stamp, pay.value, pay.tier], ["RED CARD!", 150, 2]);
-  assert.equal(f.timeScale(50.05), 0);
-  assert.equal(f.timeScale(50 + T.freeze[2] + 0.001), 1);
-  const small = f.save({ kind: "landing", x: 0, z: 0, value: 40, name: "Zed" }, 60);
-  assert.equal(small.tier, 1);
-  assert.equal(f.timeScale(60 + T.freeze[1] + 0.001), 1, "Small saves freeze for less");
   // Every sting and stamp is defined for every incident and save the game reports.
   for (const kind of Object.keys(STINGS))
     assert.ok(STINGS[kind].title && STINGS[kind].verb && STINGS[kind].how);

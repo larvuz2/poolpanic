@@ -150,6 +150,7 @@ function trackedGameFiles() {
     "dist/week.mjs",
     "dist/free-ui.mjs",
     "dist/look-tuner.mjs",
+    "dist/gfx.mjs",
   ]
     .map(read)
     .join("\n");
