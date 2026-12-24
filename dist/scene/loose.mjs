@@ -496,11 +496,14 @@ export class LooseProps {
   }
   bump(a, b) {
     if (a.water !== b.water) return;
+    // (24 December 2026: `Math.hypot` hands back a new number each call, and this is asked of every pair of props in every frame: a square
+    // first, the root only for the pairs that touch)
     const dx = b.x - a.x,
       dz = b.z - a.z,
-      dist = Math.hypot(dx, dz),
-      reach = a.r + b.r;
-    if (dist >= reach || dist < 1e-4) return;
+      reach = a.r + b.r,
+      d2 = dx * dx + dz * dz;
+    if (d2 >= reach * reach || d2 < 1e-8) return;
+    const dist = Math.sqrt(d2);
     const nx = dx / dist,
       nz = dz / dist,
       over = (reach - dist) / 2;
@@ -517,12 +520,15 @@ export class LooseProps {
     a.vz -= nz * share * wb;
     b.vx += nx * share * wa;
     b.vz += nz * share * wa;
-    // a hard knock topples a standing prop too
-    for (const t of [a, b])
-      if (t.move === "tip" && t.tipping === 0 && t.tipped < 0.02 && closing > TIP_SPEED * 0.9) {
-        t.tipping = 1;
-        t.tipAxis.set(nz, 0, -nx).normalize();
-      }
+    // a hard knock topples a standing prop too (24 December 2026: a list of the two was made for each touching pair, each frame)
+    if (a.move === "tip" && a.tipping === 0 && a.tipped < 0.02 && closing > TIP_SPEED * 0.9) {
+      a.tipping = 1;
+      a.tipAxis.set(nz, 0, -nx).normalize();
+    }
+    if (b.move === "tip" && b.tipping === 0 && b.tipped < 0.02 && closing > TIP_SPEED * 0.9) {
+      b.tipping = 1;
+      b.tipAxis.set(nz, 0, -nx).normalize();
+    }
   }
   step(it, dt) {
     // (at rest, on level ground: nothing to do, and nothing to draw anew)

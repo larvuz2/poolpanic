@@ -357,7 +357,10 @@ for (const g of world.people.values()) {
   const u = g.userData;
   assert.ok(u.rig && u.model && u.look, "every swimmer is a character now");
   assert.ok(u.root.children.includes(u.model), "the model stands in the swimmer's root");
-  assert.ok(u.classic.length > 5 && u.classic.every((part) => !part.visible), "the classic parts are hidden");
+  assert.ok(
+    (u.bare || u.classic.length > 5) && u.classic.every((part) => !part.visible),
+    "the classic parts are hidden (and a guest built for a model has none but the few that ride on it)",
+  );
   assert.ok(
     u.legs.every((leg) => !leg.visible),
     "and stay hidden, legs too, through the world sync",
@@ -1174,7 +1177,8 @@ assert.equal(lookFor({ figure: "carl" }), null, "so none is drawn");
   console.error = quiet;
   assert.equal(u.rig, null, "the broken model is let go");
   sync(1);
-  assert.ok(u.kidBucket.visible && !u.bucketModel, "the classic bucket is his again");
+  // (a kid built without his balls and boxes gets a whole classic body in the same group: its userData is the new one)
+  assert.ok(g.userData.kidBucket.visible && !g.userData.bucketModel, "the classic bucket is his again");
   s8.visitors = [];
   sync(1);
   assert.ok(!world.incidentView.visitors.has(v.id), "gone from the scene");

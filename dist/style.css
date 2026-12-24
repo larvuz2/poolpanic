@@ -1300,6 +1300,30 @@ kbd {
   font: 800 24px var(--display);
   letter-spacing: 0.5px;
 }
+/* The loader stays alive while the page is busy (a first start compiles the venues' shaders for seconds, 24 December 2026): the
+   spinner turns and the words breathe on the compositor, which runs them with the page's script stopped, and a line that says why
+   it is taking long comes up by itself after 5 s (an opacity animation with a delay, no script to run it). */
+.loading p {
+  animation: loading-breathe 2s ease-in-out infinite;
+}
+.loading-note {
+  margin-top: 8px;
+  font: 600 14px var(--display);
+  letter-spacing: 0.4px;
+  color: #a9d3c3;
+  opacity: 0;
+  animation: loading-note-in 0.8s ease 5s forwards;
+}
+@keyframes loading-breathe {
+  50% {
+    opacity: 0.6;
+  }
+}
+@keyframes loading-note-in {
+  to {
+    opacity: 1;
+  }
+}
 .loader {
   width: 40px;
   height: 40px;
@@ -3487,6 +3511,13 @@ body.menu .brand small {
 .map-sky.d2 {
   animation-duration: 46s;
   animation-delay: -23s;
+}
+/* The map is not on screen in a shift (opacity 0, visibility hidden), but its clouds went on drifting there: three animations the
+   browser sampled and restyled every frame, and three layers kept alive for nothing (24 December 2026). Paused out of the menu,
+   they go on from where they stopped when the map is shown again; nothing visible differs. */
+body:not(.menu) .map-sky {
+  animation-play-state: paused;
+  will-change: auto;
 }
 @keyframes cloudDrift {
   from {
@@ -8659,4 +8690,175 @@ body.calm .sticker.urgent .sticker-bang {
     transform: translate3d(0, 0, 0) scale(1);
     opacity: 1;
   }
+}
+
+/* The results' one line about lighter graphics, after a slow shift (gfx.mjs lighterAdvice, 24 December 2026). */
+.gfx-offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 10px 0 4px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.9rem;
+}
+.gfx-offer[hidden] {
+  display: none;
+}
+/* One compact row pinned with the results' buttons, never under them (24 December 2026): the sentence, then two small buttons. */
+.result-actions .gfx-offer {
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 5px 8px 5px 12px;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: left;
+}
+.result-actions .gfx-offer span {
+  flex: 1 1 auto;
+}
+.result-actions .gfx-offer button {
+  width: auto;
+  flex: 0 0 auto;
+  min-height: 30px;
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---- The pause menu fits the screen (24 December 2026) ---------------------------------------------------------------------
+   A Steam reviewer at 1280×720 found "Restart this shift" half cut and "Quit to desktop" below the fold. On a wide window the menu is two
+   columns: the venue and its star targets on the left, the buttons on the right (BACK IN first, then How to play and Settings, then
+   Sound, Full screen and the camera as one row of small buttons, then Restart, Main menu and Quit, always in sight). On a tall narrow
+   window it is the one column it was. */
+.pause-quick {
+  display: contents;
+}
+#main-menu[hidden],
+#quit-game[hidden] {
+  display: none;
+}
+.pause-note {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+  text-align: center;
+}
+.pause-note[hidden] {
+  display: none;
+}
+@media (min-width: 820px) {
+  .pause-modal {
+    max-width: 760px;
+    padding: 16px 26px 18px;
+  }
+  .pause-modal:has(#pause-shift[hidden]) {
+    max-width: 380px;
+  }
+  .pause-modal .eyebrow {
+    font-size: 11px;
+  }
+  .pause-modal h2 {
+    font-size: 40px;
+    margin: 4px 0 10px;
+  }
+  .pause-cols {
+    display: flex;
+    gap: 22px;
+    align-items: flex-start;
+  }
+  .pause-left {
+    flex: 1 1 42%;
+    min-width: 0;
+  }
+  .pause-left:has(#pause-shift[hidden]) {
+    display: none;
+  }
+  .pause-right {
+    flex: 1 1 58%;
+    min-width: 0;
+  }
+  .pause-modal .pause-shift {
+    margin: 0;
+  }
+  .pause-modal .primary {
+    min-height: 48px;
+    padding: 8px 16px;
+    font-size: 22px;
+  }
+  .pause-modal .settings-list {
+    margin: 8px 0;
+    gap: 5px;
+  }
+  .pause-modal .setting {
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  .pause-quick {
+    display: flex;
+    gap: 5px;
+  }
+  .pause-quick .setting {
+    width: auto;
+    flex: 1 1 auto;
+    gap: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    min-height: 34px;
+  }
+  .pause-quick .setting i {
+    width: 16px;
+    font-size: 15px;
+  }
+  .pause-quick .setting span {
+    flex: 0 1 auto;
+    white-space: nowrap;
+  }
+  .pause-quick .setting kbd,
+  .pause-quick .camera-row > span {
+    display: none;
+  }
+  .pause-quick .camera-row {
+    flex: 0 0 auto;
+    gap: 4px;
+  }
+  .pause-quick .camera-row button {
+    min-width: 28px;
+    height: 24px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+  .pause-quick .camera-row #reset-view {
+    font-size: 11px;
+  }
+  .pause-modal .secondary {
+    min-height: 38px;
+    padding: 6px 12px;
+    margin-top: 6px;
+  }
+  .pause-modal .text-btn {
+    min-height: 34px;
+    padding: 6px;
+    font-size: 12px;
+  }
+}
+
+/* A window's main button stays in sight (24 December 2026): Settings' Done and Help's "I've got this" were 200 to 1,400 px below the
+   fold of a 720p window, the page scrolling under nothing. Like the results' buttons, they are pinned to the window's bottom edge when
+   the page is longer than the window, and sit where they always sat when it is not. */
+.settings-page #settings-done,
+#help-dialog > .primary {
+  position: sticky;
+  bottom: -18px;
+  z-index: 3;
+  box-shadow:
+    0 3px 0 #062b35,
+    0 14px 0 0 #123846,
+    0 -10px 14px -2px #123846cc;
 }

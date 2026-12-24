@@ -265,7 +265,8 @@ const mixed = () => {
     "a shuffle never steps up to the glass",
   );
   assert.match(app, /for \(const id of GUEST_FIGURES\) jobs\.push\(loadFigure\(id\)/);
-  assert.ok(!/loadKaren/.test(app), "Karen is not loaded for the menu");
+  // (Karen is fetched behind the menu since 24 December 2026, for the shift's warm-up, but never as one of the menu stage's guests)
+  assert.ok(!/jobs\.push\(loadKaren/.test(app), "Karen is not one of the menu's guests");
   assert.ok(
     GUESTS.some((g) => g.extras.includes("WaitWatch")),
     "impatient: a look at the watch",

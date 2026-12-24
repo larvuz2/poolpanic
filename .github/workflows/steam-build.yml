@@ -117,6 +117,10 @@ jobs:
         env:
           CI: "true"
         run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --migrate
+      - name: "Leaving: QUIT and the window's X keep the last copy of the progress, and the process is gone in time even when the page is stuck"
+        id: leaving
+        continue-on-error: true
+        run: node scripts/smoke.mjs out-NOT-FOR-UPLOAD/win-unpacked --quit
       - name: "Start it from a folder with a space and non-ASCII letters in its path, the app must write nothing into its own folder"
         id: spaces
         continue-on-error: true

@@ -90,6 +90,12 @@ function createSteam({ load = () => require("steamworks.js"), config, log = () =
     start,
     enableOverlay,
     status: () => info,
+    // The signed-in account's 64-bit id as text (a BigInt in steamworks.js does not fit in a double), or null: the saves' folder is named by it.
+    // Only 17 digits count (lib.cjs steamIdOf checks it again).
+    steamId: () => {
+      const raw = !!client && safe(() => client.localplayer.getSteamId().steamId64, null);
+      return raw !== null && raw !== false && /^\d{17}$/.test(String(raw)) ? String(raw) : null;
+    },
     unlock: (id) =>
       !!client && NAME.test(String(id)) && safe(() => client.achievement.activate(String(id)), false),
     isUnlocked: (id) =>

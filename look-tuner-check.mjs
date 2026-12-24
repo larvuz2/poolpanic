@@ -204,7 +204,7 @@ import { lookBefore } from "./dist/scene/look.mjs";
     "no Look tuner in a Steam build (dist/channel.mjs)",
   );
   assert.match(app, /\.\.\.\(lookNoAA \? \["noaa"\] : \[\]\)/);
-  assert.match(app, /accumulator = lookFreeze (\|\| world\.cinematic )?\? 0 :/);
+  assert.match(app, /if \(lookFreeze( \|\| world\.cinematic)?\) pacer\.hold\(t\);/);
   assert.match(html, /id="set-look"/);
   assert.match(
     css,

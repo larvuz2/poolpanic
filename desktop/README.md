@@ -146,20 +146,39 @@ The old `npm run pack:mac|linux` still make the other systems' folders (`out/mac
 
 One setting: `dist/name.mjs` (`GAME_NAME`, and `GAME_SLUG`, the name with no spaces or punctuation, which names the executable, the data folder and the app's id). `node tools/set-name.mjs "New Name"` rewrites it, the files that cannot import it (`dist/index.html`, `package.json`, `electron-builder.yml`) and lists anything that still says the old name to a player. After a rename the first start copies the old data folder's saves across once (`LEGACY_SLUGS`). The Steam Cloud paths below follow the slug. `name-check.mjs` fails on a name typed where the constant should be read.
 
+## For support: the graphics card
+
+The game asks a Windows laptop with two graphics cards for the stronger one (a hybrid laptop on its built-in card draws badly). "The game does not start, or crashes, on a laptop with two graphics cards": in Steam, **Properties > Launch options**, type `--gpu=default` (the system chooses) or `--gpu=low` (the built-in card). It works in the Steam build; `logs/main.log` in the data folder says "Graphics card choice: …" at every start.
+
 ## Steam Cloud
 
-The game keeps its progress in the browser's storage, which no cloud can sync. The desktop app copies the player's keys (levels, stars, the
-fund, settings, achievements; never the crash log) to one file, `saves/progress.json`, whenever they change, and puts them back before the game
-starts (the file wins: a newer one may have come down from the cloud). In Steamworks > **Application > Cloud**, set a byte quota of 1 MB and 10
-files, and add **Auto-Cloud** paths (root, subdirectory, pattern), one per system:
+The game keeps its progress in the browser's storage, which no cloud can sync. The desktop app copies the player's keys to plain files whenever they
+change, and puts them back before the game starts (the file wins: a newer one may have come down from the cloud). Valve's Cloud rules ask that a save
+path be "unique for the current Steam user" and that no "machine-specific configuration such as video settings" go in it, so there are two kinds of file:
+
+- **One folder per Steam account**: `saves/<SteamID64>/progress.json` (levels, stars, the fund, the week, the story, achievements; with
+  `progress.previous.json`, the file before the last write, and `progress.damaged.json` beside it). The id comes from Steam (steamworks.js,
+  17 digits). Two accounts on one Windows user never see each other's run: when the account is not the one that played last, the app first removes
+  the progress from the page's storage, then puts that account's file in. Without Steam (it did not start, or is turned off) the account that
+  played last on the machine is used, and with none `saves/local/`.
+- **This machine's settings**: `machine.json` in the data folder, beside `saves/`: volumes, graphics, brightness, the Look tuner's values. The same
+  for every account on the machine, never in the Cloud.
+
+Nothing is lost on the way up from the single `saves/progress.json` of earlier versions (the tester builds, and what the old name's folder brings):
+it is *moved* once into the first account's folder (so a second account cannot take it as well), and `saves/local/` is moved into the first Steam
+account that has no file of its own yet. A file that exists for an account always wins. The log (`logs/main.log`) says which kind of folder it is
+using ("Saves: this Steam account's folder", "the last account's folder (no Steam)", "the local folder") and what was adopted, never the id.
+
+In Steamworks > **Application > Cloud**, set a byte quota of 1 MB and 10 files, and add **Auto-Cloud** paths (root, subdirectory, pattern), one per
+system (`{64BitSteamID}` is Steamworks' own placeholder):
 
 | Root | Subdirectory | Pattern |
 | --- | --- | --- |
-| `WinAppDataRoaming` | `NoRunning/saves` | `*.json` |
-| `MacAppSupport` | `NoRunning/saves` | `*.json` |
-| `LinuxXdgConfigHome` | `NoRunning/saves` | `*.json` |
+| `WinAppDataRoaming` | `NoRunning/saves/{64BitSteamID}` | `*.json` |
+| `MacAppSupport` | `NoRunning/saves/{64BitSteamID}` | `*.json` |
+| `LinuxXdgConfigHome` | `NoRunning/saves/{64BitSteamID}` | `*.json` |
 
-(`progress.previous.json` beside it is the file before the last write, kept so a crash in the middle of a write loses nothing.)
+(What only a real Steam client shows: that Steam fills `{64BitSteamID}` with the account's id and syncs the folder between two computers.)
 
 ## How it fits together
 

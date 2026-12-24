@@ -18,7 +18,12 @@ import {
   QUALITY_CHOICES,
   qualityOf,
   readQuality,
+  FrameWatch,
+  lighterAdvice,
+  readAdvice,
+  writeAdvice,
 } from "./dist/gfx.mjs";
+import { createRequire } from "node:module";
 
 const IPAD =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6.1 Safari/605.1.15";
@@ -209,10 +214,11 @@ assert.ok(!isTouchWebKit(), "nothing known");
   assert.match(app, /markDrawing\(crashStorage, drawing\)/);
   assert.match(app, /addEventListener\("pagehide", putAway\)/);
   assert.match(app, /addEventListener\("visibilitychange", \(\) => document\.hidden && putAway\(\)\)/);
-  // The cap: the device's (a touch WebKit) or Settings' "Limit to 60 fps", on by default (3 November 2026).
+  // The cap: the device's (a touch WebKit) or Settings' "Limit frame rate", on by default (3 November 2026). Since 24 December 2026
+  // it is counted in the screen's frames, not in milliseconds (pace.mjs, pace-check.mjs).
   assert.match(
     app,
-    /const cap = gfx\.plan\.fpsCap \|\| frameCap;\s*if \(cap && lastDrawn && t - lastDrawn < 1000 \/ cap - 3\)/,
+    /frameLimit\.limit = !!\(gfx\.plan\.fpsCap \|\| frameCap\);\s*if \(!frameLimit\.frame\(t\)\)/,
   );
   assert.match(app, /frameCap = s\.cap60 === false \? 0 : 60;/);
   assert.match(app, /crashlog\.crumb\(\s*"gfx"/, "the log says the plan and every step of the governor");
@@ -264,7 +270,17 @@ assert.ok(!isTouchWebKit(), "nothing known");
   assert.ok(graphicsPlan({ quality: "ultra" }).anisotropy > graphicsPlan({ quality: "standard" }).anisotropy);
   const low = graphicsPlan({ quality: "low", deviceRatio: 2 });
   assert.ok(low.flags.includes("noaa") && low.flags.includes("noshadow") && low.shadow === 0);
-  assert.equal(low.ratio(1920, 1080), 1);
+  // Low draws at most 1.1 million pixels (24 December 2026): a 1366x768 laptop whole, a 1080p screen softer.
+  assert.ok(low.ratio(1920, 1080) * low.ratio(1920, 1080) * 1920 * 1080 <= 1.1e6 + 1, "Low's pixel budget");
+  assert.equal(low.ratio(1366, 768), 1, "a 1366x768 laptop is drawn whole at Low");
+  assert.equal(at("standard", 1), 1, "Standard has no budget");
+  assert.equal(
+    graphicsPlan({ quality: "medium" }).shadowEvery,
+    2,
+    "Medium draws its shadows every second frame",
+  );
+  assert.equal(graphicsPlan({ quality: "standard" }).shadowEvery, 1);
+  assert.equal(graphicsPlan({ quality: "high" }).shadowEvery, 1);
   assert.ok(graphicsPlan({ quality: "medium", deviceRatio: 2 }).flags.includes("noaa"));
   const capped = graphicsPlan({ quality: "ultra", tier: 1, deviceRatio: 2 });
   assert.ok(
@@ -283,3 +299,93 @@ console.log(
   "Graphics quality: Auto, Low, Medium, Standard, High and Ultra, each sharper than the last, a crash capping any of them. " +
     "Graphics plan checks passed: an iPad and an iPhone told from a Mac, the desktop app and Windows; an iPad drawing at its quality's own ratio (no pixel budget, no governor) at most 60 times a second, a desktop as it was, ?dpr winning; four tiers each lighter than the last; the crash mark still kept for the log (the tier rules themselves kept for the played hunt); the governor lowering the resolution only on slow frames, step by step to its floor, never on a hitch; and the game wired to all of it.",
 );
+
+// 24 December 2026: the weak computer is told after a slow shift, never changed behind the player's back.
+{
+  const play = (watch, seconds, fps, hidden = false) => {
+    for (let i = 0; i < seconds * fps; i++) watch.frame(1000 / fps, hidden);
+  };
+  const store = () => {
+    const m = new Map();
+    return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) };
+  };
+  const slow = new FrameWatch();
+  play(slow, 60, 34);
+  const sSlow = slow.summary();
+  assert.equal(sSlow.fps, 34);
+  assert.ok(sSlow.windows >= 55 && sSlow.slow === sSlow.windows, "a shift at 34 a second: every window slow");
+  // not the frame rate: hitches (a dialog, a shader building), a hidden window, and the 60 limit's own 60
+  const fine = new FrameWatch();
+  play(fine, 60, 60);
+  for (let i = 0; i < 40; i++) fine.frame(900); // a laptop waking, a dialog
+  play(fine, 30, 20, true); // hidden: nothing counted
+  assert.equal(fine.summary().slow, 0, "hitches and a hidden page are not slow frames");
+  const mixed = new FrameWatch();
+  play(mixed, 30, 30);
+  play(mixed, 30, 60);
+  assert.equal(
+    lighterAdvice({ summary: mixed.summary(), desktop: true }),
+    null,
+    "half a shift slow is not most of it",
+  );
+  const base = { summary: sSlow, level: "standard", desktop: true };
+  const offer = lighterAdvice(base);
+  assert.equal(offer.to, "medium");
+  assert.equal(offer.text, "That shift ran at about 34 frames per second. Try lighter graphics?");
+  assert.equal(lighterAdvice({ ...base, level: "high" }).to, "standard");
+  assert.equal(lighterAdvice({ ...base, level: "low" }), null, "nothing lighter than Low");
+  for (const no of [{ desktop: false }, { coop: true }, { replay: true }, { guided: true }, { hunt: true }])
+    assert.equal(
+      lighterAdvice({ ...base, ...no }),
+      null,
+      "only the desktop app, never " + Object.keys(no)[0],
+    );
+  assert.equal(
+    lighterAdvice({ ...base, summary: { windows: 12, slow: 12, fps: 30 } }),
+    null,
+    "too short to say",
+  );
+  // once per level, never again after a keep
+  const st = store();
+  assert.equal(lighterAdvice({ ...base, state: readAdvice(st) }).to, "medium");
+  writeAdvice(st, "standard", "shown");
+  assert.equal(lighterAdvice({ ...base, state: readAdvice(st) }), null, "asked once for Standard");
+  assert.equal(
+    lighterAdvice({ ...base, level: "high", state: readAdvice(st) }).to,
+    "standard",
+    "High is another level",
+  );
+  writeAdvice(st, "high", "keep");
+  assert.equal(
+    lighterAdvice({ ...base, level: "ultra", state: readAdvice(st) }),
+    null,
+    "never again after a keep",
+  );
+  assert.equal(readAdvice(null).kept, false);
+  // the desktop app: the save key, the card's switches and its log line
+  const require = createRequire(import.meta.url);
+  const lib = require("./desktop/lib.cjs");
+  assert.ok(readFileSync("./desktop/lib.cjs", "utf8").includes('"pool-panic.gfxadvice.v1"'));
+  assert.ok(
+    lib.gpuSwitches("win32", {}).some(([n]) => n === "force_high_performance_gpu"),
+    "Windows asks for the strong card",
+  );
+  assert.deepEqual(lib.gpuSwitches("darwin", {}), []);
+  assert.deepEqual(lib.gpuSwitches("linux", {}), []);
+  assert.deepEqual(lib.gpuSwitches("win32", { POOLPANIC_GPU: "default" }), []);
+  const two = lib.describeGpus({
+    gpuDevice: [
+      { vendorString: "Intel", deviceString: "UHD Graphics 620", driverVersion: "31.0.101" },
+      { active: true, vendorString: "NVIDIA", deviceString: "GeForce GTX 1650", driverVersion: "552.12" },
+    ],
+  });
+  assert.match(two, /drawing with NVIDIA GeForce GTX 1650/);
+  assert.match(two, /a second card exists: Intel UHD Graphics 620/);
+  assert.match(lib.describeGpus({}), /no card reported/);
+  const main = readFileSync("./desktop/main.cjs", "utf8");
+  assert.match(main, /lib\.gpuSwitches\(process\.platform/);
+  assert.match(main, /getGPUInfo\("complete"\)/);
+  const appSrc = readFileSync("./dist/app.mjs", "utf8");
+  assert.match(appSrc, /function offerHighlight\(\) \{\s*offerLighter\(\);/, "the results offer it");
+  console.log("gfx-check: the lighter-graphics offer and the card's switches pass");
+}

@@ -9,7 +9,7 @@
 // shooed out and scampers off. Until the model is here (or if it does not load) a simple monkey of balls stands in. Only the picture
 // moves here.
 import { THREE } from "./kit.mjs";
-import { SPRINGS, BOULDERS, springLocal } from "../onsen-plan.mjs";
+import { SPRINGS, BOULDERS, ONSEN, springLocal, onsenRoute, springSteps } from "../onsen-plan.mjs";
 import { MONKEY } from "../onsen.mjs";
 
 const WATER = -0.15,
@@ -163,14 +163,26 @@ function makeMonkey(w) {
   w.scene.add(g);
   return g;
 }
-// Put the model on a monkey once it is here.
-function dressMonkey(g) {
+// Put the model on a monkey once it is here. Everything a monkey can need is made now, while the venue is being built: the
+// model's clone, its mixer, its five actions, and each action's bindings (the first play of a clip binds every track of every
+// bone; done here it is not done in the frame a monkey comes out of the forest, 24 December 2026, the creator: "I see a lag
+// sometimes where we spawn some of the incidents"). The monkey is left stopped, as a new one is.
+function dressMonkey(g, w = null) {
   const u = g.userData;
   if (u.model || !template) return;
   const model = template.clone(template.scene);
   g.add(model);
   u.model = model;
-  u.stand.visible = false;
+  u.ready = !w; // (a model that comes late is shown only when its shaders and pictures are ready: `w.prepare`)
+  u.stand.visible = !u.ready;
+  if (w) {
+    model.visible = false;
+    w.prepare(model).then(() => {
+      model.visible = true;
+      u.stand.visible = false;
+      u.ready = true;
+    });
+  }
   u.mixer = new THREE.AnimationMixer(model);
   u.actions = {};
   for (const [key, name] of Object.entries({
@@ -188,7 +200,25 @@ function dressMonkey(g) {
       a.clampWhenFinished = true;
     }
     u.actions[key] = a;
+    a.play(); // (binds the clip's tracks: three keeps the bindings after the action stops)
   }
+  u.mixer.stopAllAction(); // (and puts every bone back as it was)
+  u.current = null;
+}
+// A monkey taken from the pool is as new as one just made: no clip playing, the stand-in sitting as it did.
+function wakeMonkey(g) {
+  const u = g.userData;
+  u.current = null;
+  u.stand.position.y = 0;
+  u.stand.rotation.x = 0;
+  g.visible = true;
+}
+// A monkey that leaves goes back to the pool: its clips stopped (the bones as they were), hidden. Nothing is freed or made.
+function parkMonkey(g) {
+  const u = g.userData;
+  u.mixer?.stopAllAction();
+  u.current = null;
+  g.visible = false;
 }
 function play(u, name, rate = 1) {
   const a = u.actions?.[name] || u.actions?.idle;
@@ -204,11 +234,27 @@ function play(u, name, rate = 1) {
   return a;
 }
 
+// How many monkeys are made ahead: the most that can be in the forest and the springs at once (`MONKEY.most`, 3 at the top
+// level) and one to spare. A shift never makes one: should every one be out, a fourth is made then (it never happens in play).
+const POOL = 4;
 export function buildOnsenCast(w, ctx) {
-  loadMonkey()?.then?.(() => {
-    for (const g of ctx.monkeys.values()) dressMonkey(g);
-  });
   ctx.monkeys = new Map();
+  ctx.monkeyPool = [];
+  for (let i = 0; i < POOL; i++) {
+    const g = makeMonkey(w);
+    g.visible = false;
+    ctx.monkeyPool.push(g);
+  }
+  // (the model is fetched with the venue, `loadOnsenClub`; so it is here already. Should it come later, the pool is dressed
+  // one monkey a frame, each only while it is parked and out of sight.)
+  for (const g of ctx.monkeyPool) dressMonkey(g);
+  if (!template)
+    loadMonkey()?.then?.(() => {
+      ctx.dressing = true;
+    });
+  // (the walk a monkey is given on its first tick is planned here once for each way in, so the planner's code is warm and the places the
+  // monkeys head for are remembered: nothing is worked out cold in a monkey's frame, 24 December 2026)
+  for (const f of ONSEN.forest) for (const s of SPRINGS) onsenRoute(f.from, springSteps(s).deck);
   w.updaters.push((time, dt, world, sim) => syncMonkeys(w, sim, time, dt, ctx));
   cineMonkey(w);
 }
@@ -240,13 +286,13 @@ function cineMonkey(w) {
   };
   const g = makeMonkey(w);
   g.visible = false;
-  loadMonkey()?.then?.(() => dressMonkey(g));
+  dressMonkey(g);
+  if (!template) loadMonkey()?.then?.(() => dressMonkey(g, w));
   w.updaters.push((time, dt) => {
     const k = w.cinematic,
       on = k?.kind === "monkey";
     g.visible = on;
     if (!on) return;
-    dressMonkey(g);
     const s = Math.min(1, (k.inShot || 0) / 0.55),
       e = s * s * (3 - 2 * s);
     g.position.set(hide.x + (peek.x - hide.x) * e, 0, hide.z + (peek.z - hide.z) * e);
@@ -256,7 +302,7 @@ function cineMonkey(w) {
     const u = g.userData;
     play(u, s < 1 ? "walk" : "idle", s < 1 ? 1.2 : 1);
     u.mixer?.update(dt);
-    if (!u.model) u.stand.position.y = s < 1 ? Math.abs(Math.sin(time * 9)) * 0.04 : 0;
+    if (!u.ready) u.stand.position.y = s < 1 ? Math.abs(Math.sin(time * 9)) * 0.04 : 0;
   });
 }
 function syncMonkeys(w, sim, time, dt, ctx) {
@@ -268,10 +314,10 @@ function syncMonkeys(w, sim, time, dt, ctx) {
     seen.add(m.id);
     let g = ctx.monkeys.get(m.id);
     if (!g) {
-      g = makeMonkey(w);
+      g = ctx.monkeyPool.pop() || makeMonkey(w);
+      wakeMonkey(g);
       ctx.monkeys.set(m.id, g);
     }
-    dressMonkey(g);
     const u = g.userData;
     let y = 0,
       clip = "idle",
@@ -296,7 +342,7 @@ function syncMonkeys(w, sim, time, dt, ctx) {
     if (a && clip === "hop") a.time = Math.min(1, m.hopT || 0) * a.getClip().duration;
     u.mixer?.update(dt);
     // The stand-in: a trot on all fours, sitting down low in the water.
-    if (!u.model) {
+    if (!u.ready) {
       const s = u.stand;
       s.position.y =
         m.stage === "soak" ? -0.22 : Math.abs(Math.sin(time * (clip === "run" ? 16 : 8))) * 0.04 * motion;
@@ -308,8 +354,14 @@ function syncMonkeys(w, sim, time, dt, ctx) {
   }
   for (const [id, g] of ctx.monkeys)
     if (!seen.has(id)) {
-      g.userData.mixer?.stopAllAction();
-      g.removeFromParent();
+      parkMonkey(g);
+      ctx.monkeyPool.push(g);
       ctx.monkeys.delete(id);
     }
+  // A model that came after the venue was built: one parked monkey a frame takes it.
+  if (ctx.dressing && template) {
+    const g = ctx.monkeyPool.find((x) => !x.userData.model);
+    if (g) dressMonkey(g, w);
+    else ctx.dressing = false;
+  }
 }

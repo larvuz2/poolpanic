@@ -44,18 +44,14 @@ export const dogReady = () => template;
 // Used by a check: a template from a scene and its clips, without fetching.
 export function useDogTemplate(scene, clips, clone) {
   template = { scene, clips, clone };
+  spare = null;
 }
 
-// The model on a classic dog: its own parts hidden (the shadow and the click target are the group's, not the root's), the
-// mouth moved onto the head bone at the nose. False when there is no model yet.
-export function attachDogModel(g) {
-  const u = g.userData;
-  if (!template || u.dogModel) return false;
+// The dog's clone with its mixer and actions: made when he comes, or ahead of him (`stockDog`).
+let spare = null;
+function makeDogRig() {
   const model = template.clone(template.scene);
   model.scale.setScalar(DOG_SCALE);
-  u.classicParts = u.root.children.filter((c) => c !== u.mouth);
-  for (const part of u.classicParts) part.visible = false;
-  u.root.add(model);
   const mixer = new THREE.AnimationMixer(model),
     actions = {};
   for (const [name, clip] of Object.entries(template.clips)) actions[name] = mixer.clipAction(clip);
@@ -63,6 +59,26 @@ export function attachDogModel(g) {
     actions.Leap.setLoop(THREE.LoopOnce);
     actions.Leap.clampWhenFinished = true;
   }
+  return { model, mixer, actions };
+}
+// Made ahead (24 December 2026: nothing is cloned or bound in the frame he turns up in): one, kept until a dog takes it.
+export function stockDog() {
+  if (!template || spare) return false;
+  spare = makeDogRig();
+  return true;
+}
+// The model on a classic dog: its own parts hidden (the shadow and the click target are the group's, not the root's), the
+// mouth moved onto the head bone at the nose. False when there is no model yet.
+export function attachDogModel(g) {
+  const u = g.userData;
+  if (!template || u.dogModel) return false;
+  // (the clone, its mixer and its seven actions are made ahead when they can be: `stockDog`, one a frame while the shift plays)
+  const rig = spare || makeDogRig();
+  spare = null;
+  const { model, mixer, actions } = rig;
+  u.classicParts = u.root.children.filter((c) => c !== u.mouth);
+  for (const part of u.classicParts) part.visible = false;
+  u.root.add(model);
   // (a mount that is the root's own frame at rest, on the head bone: the mouth keeps its place in front of the nose and turns
   // with the head through every clip)
   g.updateMatrixWorld(true);

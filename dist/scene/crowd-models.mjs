@@ -226,10 +226,71 @@ export class ModelCrowd {
   // `cheer` (0..1) is how excited the hall is: 0 sits and sways, 1 is up with a wave rolling through the seats.
   // Each pose's mesh draws only the people in that pose, one after another (3 November 2026: the other pose used to be drawn too,
   // shrunk to nothing, which still cost the graphics card every one of its triangles: about 150k a frame in a full hall).
+  // A calm hall (24 December 2026: nobody cheering, `cheer` exactly 0) sways by millimetres, and its whole instance buffers (about 390 KB)
+  // went to the card every second frame. Now a calm hall, once one full pass has put everyone in their seat, moves a third of itself each
+  // call, and only that third's matrices go to the card (`addUpdateRange`): each spectator is moved ten times a second, 3 mm at most
+  // between two moves. A cheer (or anything else that changes who is on their feet) is the full pass again, as before.
+  calmPlace(i, time) {
+    const s = this.seats[i],
+      p = this.people[i],
+      d = this.dummy;
+    d.position.set(
+      s.x + Math.sin(s.ry) * FORWARD,
+      s.y + Math.sin(time * 2.4 + p.phase) * 0.012,
+      s.z + Math.cos(s.ry) * FORWARD,
+    );
+    d.rotation.set(0, s.ry + p.turn + Math.sin(time * 0.4 + p.phase) * 0.08, 0);
+    d.scale.setScalar(p.size);
+    d.updateMatrix();
+  }
+  updateCalm(time) {
+    const part = (this.part = ((this.part ?? -1) + 1) % 3),
+      d = this.dummy;
+    for (const b of this.bodies) {
+      const n = b.n.sit,
+        lo = Math.floor((n * part) / 3),
+        hi = Math.floor((n * (part + 1)) / 3);
+      if (hi <= lo) continue;
+      for (let at = lo; at < hi; at++) {
+        this.calmPlace(b.seatAt[at], time);
+        b.sit.setMatrixAt(at, d.matrix);
+      }
+      b.sit.instanceMatrix.addUpdateRange(lo * 16, (hi - lo) * 16);
+      b.sit.instanceMatrix.needsUpdate = true;
+    }
+    const total = this.seats.length,
+      from = Math.floor((total * part) / 3),
+      to = Math.floor((total * (part + 1)) / 3),
+      lo = new Map(),
+      hi = new Map();
+    for (let i = from; i < to; i++) {
+      const p = this.people[i];
+      if (!p.heldMesh) continue;
+      this.calmPlace(i, time);
+      const b = this.bodies[p.kind],
+        h = b.hand.sit;
+      this.hand.set(h[0], h[1], h[2]).applyMatrix4(d.matrix);
+      d.position.copy(this.hand);
+      d.rotation.set(0, d.rotation.y, 0.25);
+      d.scale.setScalar(p.size * 0.8);
+      d.updateMatrix();
+      p.heldMesh.setMatrixAt(p.heldSlot, d.matrix);
+      lo.set(p.heldMesh, Math.min(lo.get(p.heldMesh) ?? Infinity, p.heldSlot));
+      hi.set(p.heldMesh, Math.max(hi.get(p.heldMesh) ?? -1, p.heldSlot));
+    }
+    for (const [mesh, first] of lo) {
+      mesh.instanceMatrix.addUpdateRange(first * 16, (hi.get(mesh) - first + 1) * 16);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
   update(time, cheer = 0) {
+    if (cheer === 0 && this.calm) return this.updateCalm(time);
     const d = this.dummy,
       wavePos = time * 2.2;
-    for (const b of this.bodies) b.n = { sit: 0, cheer: 0 };
+    for (const b of this.bodies) {
+      if (b.n) b.n.sit = b.n.cheer = 0;
+      else b.n = { sit: 0, cheer: 0 };
+    }
     this.seats.forEach((s, i) => {
       const p = this.people[i],
         b = this.bodies[p.kind],
@@ -248,6 +309,7 @@ export class ModelCrowd {
       d.updateMatrix();
       const at = b.n[pose]++;
       b[pose].setMatrixAt(at, d.matrix);
+      if (pose === "sit") (b.seatAt ||= [])[at] = i;
       if (b.owner[pose][at] !== p) {
         b.owner[pose][at] = p;
         b[pose].setColorAt(at, this.color.set(p.shirt));
@@ -268,6 +330,12 @@ export class ModelCrowd {
       b.sit.count = b.n.sit;
       b.cheer.count = b.n.cheer;
     }
-    for (const m of this.meshes) m.instanceMatrix.needsUpdate = true;
+    for (const m of this.meshes) {
+      m.instanceMatrix.clearUpdateRanges();
+      m.instanceMatrix.needsUpdate = true;
+    }
+    // (everyone sitting, in the order of the seats: the calm pass may take over)
+    this.calm = cheer === 0 && this.bodies.every((b) => b.n.cheer === 0);
+    this.part = -1;
   }
 }

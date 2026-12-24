@@ -155,34 +155,93 @@ function segDistance(a, b, p) {
 for (const s of SPRINGS) s.reach = Math.max(s.rx, s.rz) * (1 + s.a2 + s.a3) + 0.05;
 // Is the straight line from a to b clear for a walker of radius `r`? The boulders exactly; a spring the line passes near, sampled
 // every 0.2 m (the others are skipped).
+// (24 December 2026, the creator: a snow monkey's frame was six times the usual, 12 ms of it the walk planned for it: every corner
+// asked twice, each line sampled with sines all along. The answer is the same to the last bit, `onsen-route-check.mjs` plays the old
+// one beside it over 20,000 pairs. A sample can only be inside a spring if it is within `bound` of its middle, whatever the wobble of its
+// outline: the ellipse's long radius, the outline's largest factor, and `r` over the shortest radius the outline can have there. Any
+// farther is not asked, and the answer is a plain "any" over the samples, so the order they are asked in changes nothing.)
+const FAR = SPRINGS.map((s) => ({
+  s,
+  big: Math.max(s.rx, s.rz) * (1 + s.a2 + s.a3),
+  low: Math.min(s.rx, s.rz) * (1 - s.a2 - s.a3),
+}));
 export function clearLine(a, b, r = 0.3) {
   for (const o of BOULDERS) if (segDistance(a, b, o) < o.r + r) return false;
-  const near = SPRINGS.filter((s) => segDistance(a, b, s) < s.reach + r);
+  const near = [];
+  for (let k = 0; k < SPRINGS.length; k++)
+    if (segDistance(a, b, SPRINGS[k]) < SPRINGS[k].reach + r) near.push(k);
   if (!near.length) return true;
   const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.2));
-  for (let k = 1; k < n; k++) {
-    const t = k / n,
-      x = a.x + (b.x - a.x) * t,
-      z = a.z + (b.z - a.z) * t;
-    for (const s of near) if (springLocal(s, x, z).inside > -r) return false;
+  for (const k of near) {
+    const s = SPRINGS[k],
+      f = FAR[k],
+      // (a walker of a negative radius is not asked about distance: only the plain way)
+      limit = r >= 0 ? (f.big * (1 + r / f.low) + 1e-6) * 1.0001 : Infinity,
+      limit2 = limit * limit;
+    for (let i = 1; i < n; i++) {
+      const t = i / n,
+        x = a.x + (b.x - a.x) * t,
+        z = a.z + (b.z - a.z) * t,
+        dx = x - s.x,
+        dz = z - s.z;
+      if (dx * dx + dz * dz >= limit2) continue;
+      if (springLocal(s, x, z).inside > -r) return false;
+    }
   }
   return true;
 }
 const SEES = CORNERS.map((a, i) => CORNERS.map((b, j) => i !== j && clearLine(a, b)));
+// What a destination sees among the corners, kept for the next walk to it (the steps, the queue's places and the monkeys' rocks are a
+// small set that comes again and again): a few hundred places at most, then it starts again.
+const SEEN = new Map();
+function seenBy(to) {
+  const key = to.x + "," + to.z;
+  let info = SEEN.get(key);
+  if (!info) {
+    if (SEEN.size >= 256) SEEN.clear();
+    info = { state: new Int8Array(CORNERS.length), scanned: 0, near: null };
+    SEEN.set(key, info);
+  }
+  return info;
+}
+// Does corner `i` see `to`? Worked out only when the walk asks, and then kept. A destination that no corner sees (in the water, on the
+// steps) is seen by its three nearest corners, as before.
+function cornerSees(info, i, to) {
+  const n = CORNERS.length;
+  if (info.near === null) {
+    // (is there any? the corners are asked in order until one sees it)
+    let any = false;
+    for (let k = 0; k < n && !any; k++) {
+      if (!info.state[k]) info.state[k] = clearLine(CORNERS[k], to) ? 1 : 2;
+      if (info.state[k] === 1) any = true;
+    }
+    if (any) info.near = [];
+    else {
+      info.near = CORNERS.map((c, k) => [Math.hypot(c.x - to.x, c.z - to.z), k])
+        .sort((p, q) => p[0] - q[0])
+        .slice(0, 3)
+        .map(([, k]) => k);
+      info.state.fill(2);
+      for (const k of info.near) info.state[k] = 1;
+    }
+  }
+  if (!info.state[i]) info.state[i] = clearLine(CORNERS[i], to) ? 1 : 2;
+  return info.state[i] === 1;
+}
 export function onsenRoute(from, to) {
   // (A walker starting or ending off the walkable deck (in a spring, on its steps) steps straight to its first corner.)
   if (clearLine(from, to)) return [{ x: to.x, z: to.z }];
   const n = CORNERS.length,
     fromSees = CORNERS.map((c) => clearLine(from, c)),
-    toSees = CORNERS.map((c) => clearLine(c, to));
+    seen = seenBy(to);
   // Ends that see nothing (in the water, on the steps): let them see their nearest corners.
-  const fix = (sees, p) => {
-    if (sees.some(Boolean)) return;
-    const near = CORNERS.map((c, i) => [Math.hypot(c.x - p.x, c.z - p.z), i]).sort((a, b) => a[0] - b[0]);
-    for (const [, i] of near.slice(0, 3)) sees[i] = true;
-  };
-  fix(fromSees, from);
-  fix(toSees, to);
+  if (!fromSees.some(Boolean)) {
+    const near = CORNERS.map((c, i) => [Math.hypot(c.x - from.x, c.z - from.z), i]).sort(
+      (a, b) => a[0] - b[0],
+    );
+    for (const [, i] of near.slice(0, 3)) fromSees[i] = true;
+  }
+  const toSees = { get: (i) => cornerSees(seen, i, to) };
   const dist = Array(n).fill(Infinity),
     prev = Array(n).fill(-1),
     done = Array(n).fill(false);
@@ -195,7 +254,7 @@ export function onsenRoute(from, to) {
     for (let i = 0; i < n; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
     if (u < 0 || dist[u] >= best) break;
     done[u] = true;
-    if (toSees[u]) {
+    if (toSees.get(u)) {
       const d = dist[u] + Math.hypot(to.x - CORNERS[u].x, to.z - CORNERS[u].z);
       if (d < best) {
         best = d;

@@ -195,7 +195,11 @@ const node = (...a) => spawnSync(process.execPath, a, { encoding: "utf8" });
     "the first start is full screen",
   );
   assert.match(main, /app\.on\("window-all-closed", \(\) => \{\s*app\.quit\(\);/, "closing the window quits");
-  assert.match(main, /on\("desktop:quit", \(\) => app\.quit\(\)\)/, "and the page's QUIT works");
+  assert.match(
+    main,
+    /on\("desktop:quit", \(\) => \{[\s\S]*?leave\("QUIT"\);\s*\}\)/,
+    "and the page's QUIT works",
+  );
   assert.match(
     main,
     /COOP \? launchLobby\(process\.argv\) : null/,
@@ -291,6 +295,13 @@ const node = (...a) => spawnSync(process.execPath, a, { encoding: "utf8" });
     read(join(appData, "NewName", "saves", "progress.json")),
     '{"newer":1}',
     "and never over newer saves",
+  );
+  // The new name's folder made empty first (the writability test at start-up does that): the copy still happens.
+  mkdirSync(join(appData, "Empty"), { recursive: true });
+  assert.equal(
+    lib.migrateSaves(appData, "Empty", ["OldName"]),
+    "OldName",
+    "an empty new folder does not stop the copy",
   );
   assert.equal(lib.migrateSaves(appData, "Else", ["Nothing"]), "", "no old folder: nothing to copy");
   assert.equal(lib.migrateSaves(appData, "Same", ["Same"]), "");

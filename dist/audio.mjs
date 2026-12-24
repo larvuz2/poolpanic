@@ -59,6 +59,8 @@ const release = (...nodes) => {
 export class PoolAudio {
   constructor() {
     this.buffers = new Map();
+    this.pending = []; // (sounds waiting to be built between two frames: `effect`)
+    this.defer = false;
     this.ctx = null;
     this.enabled = true;
     this.step = 0;
@@ -332,6 +334,15 @@ export class PoolAudio {
       this.loopBufs[key] = b || "failed";
     });
     return null;
+  }
+  // A shift's ambience bed and its swimmers' layer fetched and decoded before the shift (24 December 2026: they used to start on the
+  // shift's first frames, the decode of a 20 s recording landing in play). Called while the doors open / the venue loads.
+  warmBed(venue) {
+    if (!this.ctx || !this.enabled) return;
+    const v = venueSound(venue);
+    if (!v) return;
+    this.loopBuffer("amb-" + v.bed);
+    if (v.swimmers) this.loopBuffer("amb-swimmers");
   }
   forgetBed(key) {
     if (!key || key === "amb-swimmers") return;
@@ -659,6 +670,15 @@ export class PoolAudio {
   // sound (VOCALS), and what it makes is placed where it happened (`route`), then its recording, else its synthesised sound.
   effect(type, e = {}) {
     if (!this.ctx || !this.enabled) return;
+    // The game asks for its sounds in the frame of what happens, and a sound's own parts (its oscillators, gains, filters and the chain
+    // that places it on the deck: ten to twenty nodes, 3 to 7 ms with a monkey's frame) were built in that frame. With `defer` on, they are
+    // built in the next gap between two frames, one sound to a task: it starts a frame later (under 17 ms), the ear cannot tell, and the
+    // frame that also draws the newcomer is not the one that pays. (24 December 2026; the checks leave it off and hear at once.)
+    if (this.defer && !this.draining) {
+      this.pending.push([type, e]);
+      this.kick();
+      return;
+    }
     const t = this.ctx.currentTime;
     if (DUCKS[type]) this.duck(DUCKS[type]);
     if (VOCALS[type]) this.vocalFor(type, e);
@@ -668,6 +688,26 @@ export class PoolAudio {
     } finally {
       this.route = null;
     }
+  }
+  // One waiting sound a task, until they are all made.
+  kick() {
+    if (this.kicked) return;
+    this.kicked = true;
+    setTimeout(() => {
+      this.kicked = false;
+      const job = this.pending.shift();
+      if (job) {
+        this.draining = true;
+        try {
+          this.effect(job[0], job[1]);
+        } catch (error) {
+          console.error(error);
+        } finally {
+          this.draining = false;
+        }
+      }
+      if (this.pending.length) this.kick();
+    }, 0);
   }
   effectAt(type, e, t) {
     if (this.recorded(type, e, t)) return;

@@ -41,7 +41,8 @@ const take = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : und
 const light = args.includes("--light"),
   overlay = args.includes("--overlay"),
   migrate = args.includes("--migrate"),
-  spaces = args.includes("--spaces");
+  spaces = args.includes("--spaces"),
+  quit = args.includes("--quit");
 const shots = take("--shots") ? resolve(take("--shots")) : null;
 const extra = args.flatMap((a, i) => (args[i - 1] === "--arg" ? [a] : []));
 const win = process.platform === "win32";
@@ -63,10 +64,13 @@ const problems = [];
 const cleanups = [];
 const SAVED = '{"week":3,"probe":"migrated"}';
 const CHANGED = '{"week":9,"probe":"changed in the new folder"}';
-const saveFile = (dataDir) => join(dataDir, "saves", "progress.json");
-const keyOf = (dataDir) => {
+// Where a progress file is: the single saves/progress.json of the old name's folder (and of every version before accounts), and, in the folder this app
+// uses now, saves/<SteamID64>/progress.json (no Steam client runs in these tests: saves/local/).
+const oldSave = (dataDir) => join(dataDir, "saves", "progress.json");
+const saveFile = (dataDir) => join(dataDir, "saves", "local", "progress.json");
+const keyOf = (dataDir, file = saveFile) => {
   try {
-    return lib.readSaveFile(readFileSync(saveFile(dataDir), "utf8"))?.keys["pool-panic.week.v1"];
+    return lib.readSaveFile(readFileSync(file(dataDir), "utf8"))?.keys["pool-panic.week.v1"];
   } catch {
     return undefined;
   }
@@ -149,7 +153,7 @@ if (spaces) {
   cleanups.push(() => mine.forEach((d) => rmSync(d, { recursive: true, force: true })));
   for (const d of mine) rmSync(d, { recursive: true, force: true });
   mkdirSync(join(roaming, old, "saves"), { recursive: true });
-  writeFileSync(saveFile(join(roaming, old)), lib.buildSaveFile({ "pool-panic.week.v1": SAVED }));
+  writeFileSync(oldSave(join(roaming, old)), lib.buildSaveFile({ "pool-panic.week.v1": SAVED }));
 } else envPlace = { POOLPANIC_DATA: dataDir };
 
 const exe = exeFound || [join(packed, name.slug + ".exe"), join(packed, name.slug)].find(existsSync);
@@ -168,7 +172,7 @@ if (!exe) {
 }
 
 // ---- one start ----------------------------------------------------------------------------------------------------------------------------
-async function start(label) {
+async function start(label, leaving = "", value = "") {
   const out = join(work, "out-" + (label || "run").replace(/\W/g, ""));
   mkdirSync(out, { recursive: true });
   const env = {
@@ -179,7 +183,12 @@ async function start(label) {
     SteamGameId: String(config.appId),
     ...(light
       ? {}
-      : { POOLPANIC_SMOKE: out, POOLPANIC_STEAM: "1", ...(overlay ? { POOLPANIC_FORCE_OVERLAY: "1" } : {}) }),
+      : {
+          POOLPANIC_SMOKE: out,
+          POOLPANIC_STEAM: "1",
+          ...(overlay ? { POOLPANIC_FORCE_OVERLAY: "1" } : {}),
+          ...(leaving ? { POOLPANIC_SMOKE_QUIT: leaving, POOLPANIC_SMOKE_QUIT_VALUE: value } : {}),
+        }),
   };
   delete env.ELECTRON_RUN_AS_NODE;
   // (a program just copied can be held for a moment by the machine's own virus scan, and then refuses to start with EPERM: tried again a few times)
@@ -240,7 +249,14 @@ async function start(label) {
   };
   const found = [];
   const limit = Date.now() + (light ? 30000 : 170000);
-  if (light) {
+  if (leaving) {
+    // The app leaves by itself (QUIT or the X, a progress key changed a moment before; "-hang": the page stuck in an endless loop): wait for the process to go.
+    while (!exited && Date.now() < limit) await sleep(250);
+    if (!exited) {
+      found.push("the app never left");
+      await stop();
+    }
+  } else if (light) {
     await sleep(25000);
     if (exited) found.push(`the app was gone after 25 s (exit ${JSON.stringify(exited)})`);
     await stop();
@@ -263,6 +279,25 @@ async function start(label) {
     ? JSON.parse(readFileSync(join(out, "smoke.json"), "utf8"))
     : null;
   if (!log) found.push("no logs/main.log was written");
+  if (leaving) {
+    // How long leaving took: from the app's own "Leaving (…)" line to the process being gone, and which way it ended.
+    const began = log
+      .split("\n")
+      .filter((l) => /Leaving \(/.test(l))
+      .pop();
+    const leftMs = began && exitedAt ? exitedAt - Date.parse(began.slice(0, 24)) : null;
+    const hard = /Quit ended the hard way/.test(log.split("Leaving (").pop() || "");
+    const hang = /hang/.test(leaving);
+    if (leftMs === null) found.push("the app never said it was leaving");
+    else if (leftMs > (hang ? 4800 : 3000))
+      found.push(`leaving by ${leaving} took ${leftMs} ms (more than ${hang ? 4800 : 3000})`);
+    if (!hang && hard) found.push(`leaving by ${leaving} ended the hard way: the page should have answered`);
+    if (hang && !hard) console.error("(the stuck page did not need the hard end this time)");
+    console.error(
+      `leaving by ${leaving}: gone ${leftMs} ms after it began, ${hard ? "the hard way" : "a clean end"}`,
+    );
+    return { leftMs, hard, found: found.map((p) => `[${label}] ${p}`), smoke, log, output };
+  }
   for (const bad of [
     /UNCAUGHT EXCEPTION/,
     /UNHANDLED REJECTION/,
@@ -288,7 +323,8 @@ async function start(label) {
       for (const key of ["menuPicture", "settingsPicture"])
         if (!smoke[key] || smoke[key].colours < 12)
           found.push(`${key} looks blank (${smoke[key]?.colours ?? 0} colours)`);
-      if (!smoke.saved) found.push("a changed save key never reached progress.json in " + dataDir);
+      if (!smoke.saved)
+        found.push("a changed save key never reached saves/local/progress.json in " + dataDir);
       if (overlay && !/switches were forced on \(test\): true/.test(log))
         found.push("the overlay's switches were not forced on");
     }
@@ -315,26 +351,59 @@ async function start(label) {
 }
 
 let first = { log: "", output: "", smoke: null };
+const leavingReport = [];
 try {
-  first = await start(migrate ? "first start" : "");
-  problems.push(...first.found);
-  if (migrate) {
-    const old = join(roaming, name.legacy[0]);
-    if (keyOf(dataDir) !== SAVED) problems.push("the old folder's saves were not copied to the new one");
-    if (!/copied the saves of the old folder/.test(first.log))
-      problems.push("the log does not say the saves were copied");
-    if (keyOf(old) !== SAVED)
-      problems.push("the old folder's saves were changed or removed (they must stay as they were)");
-    // The player's progress moves on in the new folder; a second start must not bring the old save back over it.
-    writeFileSync(saveFile(dataDir), lib.buildSaveFile({ "pool-panic.week.v1": CHANGED }));
-    const second = await start("second start");
-    problems.push(...second.found);
-    const lastLaunch = second.log.split("Starting ").pop();
-    if (/copied the saves of the old folder/.test(lastLaunch))
-      problems.push("the second start copied the old folder's saves again");
-    if (keyOf(dataDir) !== CHANGED)
-      problems.push("the second start put the old save over the new folder's: " + keyOf(dataDir));
-    if (keyOf(old) !== SAVED) problems.push("the old folder was changed by the second start");
+  if (quit) {
+    // QUIT and the window's X, each a moment after a progress key changed (the key must be there at the next start), and with the page stuck (the process
+    // must be gone in time whatever the page does).
+    for (const [mode, again] of [
+      ["quit", true],
+      ["close", true],
+      ["quit-hang", false],
+      ["close-hang", false],
+    ]) {
+      dataDir = join(work, "data-" + mode);
+      envPlace = { POOLPANIC_DATA: dataDir };
+      const value = "p" + Date.now() + mode;
+      const one = await start(mode, mode, value);
+      problems.push(...one.found);
+      leavingReport.push({ mode, leftMs: one.leftMs, hard: one.hard });
+      if (again) {
+        // (the file first: the next start's own test writes its own key into it)
+        const file = join(dataDir, "saves", "local", "progress.json");
+        if (!existsSync(file) || !readFileSync(file, "utf8").includes(value))
+          problems.push(`[${mode}] the progress file did not hold the key changed just before leaving`);
+        const next = await start(mode + " again");
+        problems.push(...next.found);
+        if (!String(next.smoke?.quitProbe || "").includes(value))
+          problems.push(
+            `[${mode}] the key changed just before leaving was not there at the next start (${next.smoke?.quitProbe})`,
+          );
+        first = next;
+      }
+    }
+  } else {
+    first = await start(migrate ? "first start" : "");
+    problems.push(...first.found);
+    if (migrate) {
+      const old = join(roaming, name.legacy[0]);
+      if (keyOf(dataDir) !== SAVED) problems.push("the old folder's saves were not copied to the new one");
+      if (!/copied the saves of the old folder/.test(first.log))
+        problems.push("the log does not say the saves were copied");
+      if (keyOf(old, oldSave) !== SAVED)
+        problems.push("the old folder's saves were changed or removed (they must stay as they were)");
+      // The player's progress moves on in the new folder; a second start must not bring the old save back over it.
+      mkdirSync(join(dataDir, "saves", "local"), { recursive: true });
+      writeFileSync(saveFile(dataDir), lib.buildSaveFile({ "pool-panic.week.v1": CHANGED }));
+      const second = await start("second start");
+      problems.push(...second.found);
+      const lastLaunch = second.log.split("Starting ").pop();
+      if (/copied the saves of the old folder/.test(lastLaunch))
+        problems.push("the second start copied the old folder's saves again");
+      if (keyOf(dataDir) !== CHANGED)
+        problems.push("the second start put the old save over the new folder's: " + keyOf(dataDir));
+      if (keyOf(old, oldSave) !== SAVED) problems.push("the old folder was changed by the second start");
+    }
   }
   if (spaces && before) {
     const after = listing(packed);
@@ -371,6 +440,7 @@ console.log(
       problems,
       quitMs: first.quitMs,
       quitLog: first.quitLog,
+      leaving: leavingReport.length ? leavingReport : undefined,
       smoke: first.smoke,
       steamLog: first.log
         .split("\n")

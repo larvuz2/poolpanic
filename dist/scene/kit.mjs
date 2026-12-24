@@ -46,13 +46,16 @@ export class SceneKit {
     parent.add(m);
     return m;
   }
-  box(w, h, d, color, x, y, z, r = 0.07, parent = this.scene) {
-    const geometry = this.geo("box:" + [w, h, d, r].join(","), () =>
+  // (the shapes by themselves: the particles take them from the same cache, scene.mjs spawnParticle)
+  boxShape(w, h, d, r = 0.07) {
+    return this.geo("box:" + [w, h, d, r].join(","), () =>
       r
         ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2, h / 2, d / 2))
         : new THREE.BoxGeometry(w, h, d),
     );
-    return this.mesh(geometry, color, x, y, z, parent);
+  }
+  box(w, h, d, color, x, y, z, r = 0.07, parent = this.scene) {
+    return this.mesh(this.boxShape(w, h, d, r), color, x, y, z, parent);
   }
   ball(r, color, x, y, z, parent = this.scene, scale = null) {
     const m = this.mesh(
@@ -151,7 +154,7 @@ export class SceneKit {
   // Soft, unlit decal used for glows, blob shadows and light shafts.
   decal(texture, w, h, color, opacity, additive = false) {
     const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, h),
+      this.geo("decal:" + w + "x" + h, () => new THREE.PlaneGeometry(w, h)), // (one shape for every decal of a size)
       new THREE.MeshBasicMaterial({
         map: texture,
         color,

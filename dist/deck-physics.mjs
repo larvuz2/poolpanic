@@ -190,8 +190,11 @@ export function resolveDeck(sim) {
   crew.length = 0;
 }
 
+// (the draw's, never the simulation's: 24 December 2026 it made an object for every guest every frame, and the lean of one that is not
+// bumped is this one, read and never written)
+const NO_LEAN = Object.freeze({ x: 0, z: 0 });
 export function bumpLean(p, reducedMotion = false) {
-  if (reducedMotion || !p.bumpTime || p.slipTime > 0) return { x: 0, z: 0 };
+  if (reducedMotion || !p.bumpTime || p.slipTime > 0) return NO_LEAN;
   const t = 1 - p.bumpTime / BUMP_DURATION;
   const wave = Math.sin(t * Math.PI * 3) * (1 - t) * 0.13;
   const a = p.angle || 0,
