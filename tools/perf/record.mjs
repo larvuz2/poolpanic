@@ -17,8 +17,18 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const force = f ? { kind: f.split("@")[0], at: Number(f.split("@")[1] ?? 3) } : null;
   const edits = force && EDITS[force.kind] ? [[force.at, EDITS[force.kind]]] : [];
   const t0 = Date.now();
-  const r = playShift({ pool, levelId, seed, force: force && EDITS[force.kind] ? null : force, edits, idle: process.argv.includes("--idle"), stop: Number(arg("stop", Infinity)) });
+  const r = playShift({
+    pool,
+    levelId,
+    seed,
+    force: force && EDITS[force.kind] ? null : force,
+    edits,
+    idle: process.argv.includes("--idle"),
+    stop: Number(arg("stop", Infinity)),
+  });
   if (force && EDITS[force.kind]) r.record.meta.force = f;
   writeFileSync(out, JSON.stringify(r.record));
-  console.log(`${out}: ${pool}/${levelId} seed ${seed}${f ? " force " + f : ""}: ${r.record.ticks} ticks (${(r.record.ticks / 60).toFixed(1)} s), ${r.record.inputs.length} inputs, forced ${JSON.stringify(r.record.meta.forced || null)}, score ${Math.round(r.sim.score)}, ${((Date.now() - t0) / 1000).toFixed(1)} s to play`);
+  console.log(
+    `${out}: ${pool}/${levelId} seed ${seed}${f ? " force " + f : ""}: ${r.record.ticks} ticks (${(r.record.ticks / 60).toFixed(1)} s), ${r.record.inputs.length} inputs, forced ${JSON.stringify(r.record.meta.forced || null)}, score ${Math.round(r.sim.score)}, ${((Date.now() - t0) / 1000).toFixed(1)} s to play`,
+  );
 }

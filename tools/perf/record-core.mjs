@@ -33,21 +33,59 @@ export const EDITS = {
   wee: "const q = s.people.find((p) => p.status === 'swim' && !p.sick && !p.problem); if (q) { q.sick = true; q.sickKind = 'pee'; q.stomachDelay = 0; }",
 };
 
-export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, idle = false, force = null, edits = [], dump = null, man = null }) {
+export function playShift({
+  pool,
+  levelId = "hard",
+  seed = 1,
+  known = [],
+  stop = Infinity,
+  idle = false,
+  force = null,
+  edits = [],
+  dump = null,
+  man = null,
+}) {
   const shift = freePlayShift(pool, levelId, seed, known);
   // (man: "carl" or "leopard", which cannonball man comes, as `?cannonball=` gives the page)
   if (man) shift.config = { ...shift.config, cannonball: man };
-  const s = new PoolSimulation(shift.tier, seed, { config: shift.config, booking: shift.booking, perks: shift.perks });
-  const bot = idle ? null : new CoachBot(shift.tier, seed, { sim: null, config: shift.config, perks: shift.perks });
+  const s = new PoolSimulation(shift.tier, seed, {
+    config: shift.config,
+    booking: shift.booking,
+    perks: shift.perks,
+  });
+  const bot = idle
+    ? null
+    : new CoachBot(shift.tier, seed, { sim: null, config: shift.config, perks: shift.perks });
   if (bot) {
     bot.s = s;
     bot.helper = false;
   }
-  const meta = { pool, levelId, seed, known, force: force ? `${force.kind}@${force.at}` : null, idle, forcedList: [] };
-  const rec = new Recorder(s, { level: shift.tier, seed, week: { config: shift.config, perks: shift.perks || {} }, booking: null, meta, hacks: { noCramps: true } }, { inputs: 1e6 });
+  const meta = {
+    pool,
+    levelId,
+    seed,
+    known,
+    force: force ? `${force.kind}@${force.at}` : null,
+    idle,
+    forcedList: [],
+  };
+  const rec = new Recorder(
+    s,
+    {
+      level: shift.tier,
+      seed,
+      week: { config: shift.config, perks: shift.perks || {} },
+      booking: null,
+      meta,
+      hacks: { noCramps: true },
+    },
+    { inputs: 1e6 },
+  );
   // (`force` may be one { kind, at } or a list: the incidents one after another, each started the first tick it can from its time)
   const forceStates = (force ? [].concat(force) : []).map((f) => ({ kind: f.kind, at: f.at, held: false }));
-  const editList = edits.map(([sec, js, name]) => [Math.round(sec * 60), js, name]).sort((a, b) => a[0] - b[0]);
+  const editList = edits
+    .map(([sec, js, name]) => [Math.round(sec * 60), js, name])
+    .sort((a, b) => a[0] - b[0]);
   const done = [];
   const snaps = {};
   const tick = s.tick;
@@ -69,7 +107,17 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
     }
     const k = rec.ticks;
     const res = tick.call(s, dt);
-    if (dump && k >= dump[0] && k <= dump[1]) snaps[k] = JSON.stringify({ co: s.coach, sc: s.score, tm: s.time, at: s.arrivalTime, np: s.people.length, nv: (s.visitors || []).length, p: s.people.map((q) => [q.id, q.x, q.z, q.status]), v: (s.visitors || []).map((q) => [q.id, q.x, q.z]) });
+    if (dump && k >= dump[0] && k <= dump[1])
+      snaps[k] = JSON.stringify({
+        co: s.coach,
+        sc: s.score,
+        tm: s.time,
+        at: s.arrivalTime,
+        np: s.people.length,
+        nv: (s.visitors || []).length,
+        p: s.people.map((q) => [q.id, q.x, q.z, q.status]),
+        v: (s.visitors || []).map((q) => [q.id, q.x, q.z]),
+      });
     return res;
   };
   const near = s.nearestInteraction.bind(s);
@@ -94,7 +142,8 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   const origAfter = rec.after.bind(rec);
   rec.after = () => {
     origAfter();
-    if (rec.ticks % CHECK_EVERY === 0 && rec.ticks % 300 !== 0) rec.record.checks.push([rec.ticks, stateHash(s)]);
+    if (rec.ticks % CHECK_EVERY === 0 && rec.ticks % 300 !== 0)
+      rec.record.checks.push([rec.ticks, stateHash(s)]);
   };
   if (bot) bot.cap = Math.ceil(s.config.duration * 60 * 4);
   const gen = bot ? bot.run$() : null;
@@ -112,4 +161,3 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   rec.record.snaps = snaps;
   return { sim: s, record: rec.record, shift };
 }
-

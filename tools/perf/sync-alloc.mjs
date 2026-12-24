@@ -27,7 +27,24 @@ const pool = val("pool", "club"),
   frames = Number(val("frames", 900)),
   level = val("level", "expert"),
   port = Number(val("port", 9600 + Math.floor(Math.random() * 300)));
-const MIME = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".glb": "model/gltf-binary", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".ktx2": "image/ktx2", ".bin": "application/octet-stream" };
+const MIME = {
+  ".html": "text/html",
+  ".mjs": "text/javascript",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
+  ".glb": "model/gltf-binary",
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".woff2": "font/woff2",
+  ".svg": "image/svg+xml",
+  ".ktx2": "image/ktx2",
+  ".bin": "application/octet-stream",
+};
 const srv = createServer((req, res) => {
   let u = decodeURIComponent(req.url.split("?")[0]);
   if (u.endsWith("/")) u += "index.html";
@@ -36,11 +53,23 @@ const srv = createServer((req, res) => {
     res.writeHead(404);
     return res.end("nf");
   }
-  res.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream", "cache-control": "no-store" });
+  res.writeHead(200, {
+    "content-type": MIME[extname(f)] || "application/octet-stream",
+    "cache-control": "no-store",
+  });
   res.end(readFileSync(f));
 });
 await new Promise((ok) => srv.listen(port, "127.0.0.1", ok));
-const b = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--js-flags=--expose-gc"] });
+const b = await chromium.launch({
+  headless: true,
+  args: [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required",
+    "--js-flags=--expose-gc",
+  ],
+});
 try {
   const p = await b.newPage({ viewport: { width: 320, height: 180 } });
   p.on("pageerror", (e) => console.error("pageerror", e.message));
@@ -54,8 +83,13 @@ try {
   await p.addInitScript(() => (window.__perf.hold = true));
   await p.goto(`http://127.0.0.1:${port}/?debug&dev=1&nocine&nosound`);
   await p.evaluate(() => (window.__perf.hold = false));
-  await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 240000 });
-  await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 180000, polling: 500 });
+  await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, {
+    timeout: 240000,
+  });
+  await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, {
+    timeout: 180000,
+    polling: 500,
+  });
   await p.waitForTimeout(1500);
   await p.evaluate(
     ([pl, lv]) => {
@@ -71,24 +105,32 @@ try {
     },
     [pool, level],
   );
-  for (let i = 0; i < 60 && (await p.evaluate(() => window.__pool.mode)) !== "countdown"; i++) await p.waitForTimeout(1000);
+  for (let i = 0; i < 60 && (await p.evaluate(() => window.__pool.mode)) !== "countdown"; i++)
+    await p.waitForTimeout(1000);
   await p.waitForTimeout(6000);
   // the shift, 25 seconds in: the guests have come
-  await p.evaluate((warm) => {
-    window.__fixedNow = null;
-    const P = window.__pool;
-    while (P.sim.time < 25) P.step(0.5);
-    // (a few frames' worth of sync so every path has run once)
-    let t = 500;
-    for (let i = 0; i < warm; i++) {
-      P.step(1 / 60);
-      P.world.sync(P.sim, (t += 1 / 60), 1 / 60, 1 / 60);
-    }
-  }, Number(val("warm", 1500)));
+  await p.evaluate(
+    (warm) => {
+      window.__fixedNow = null;
+      const P = window.__pool;
+      while (P.sim.time < 25) P.step(0.5);
+      // (a few frames' worth of sync so every path has run once)
+      let t = 500;
+      for (let i = 0; i < warm; i++) {
+        P.step(1 / 60);
+        P.world.sync(P.sim, (t += 1 / 60), 1 / 60, 1 / 60);
+      }
+    },
+    Number(val("warm", 1500)),
+  );
   const run = async (what, body) => {
     await cdp.send("HeapProfiler.enable");
     await p.evaluate(() => gc());
-    await cdp.send("HeapProfiler.startSampling", { samplingInterval: 512, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+    await cdp.send("HeapProfiler.startSampling", {
+      samplingInterval: 512,
+      includeObjectsCollectedByMajorGC: true,
+      includeObjectsCollectedByMinorGC: true,
+    });
     const ms = await p.evaluate(body, frames);
     const hp = (await cdp.send("HeapProfiler.stopSampling")).profile;
     const owners = new Map();
@@ -96,7 +138,9 @@ try {
     const walk = (n, game, lib) => {
       const cf = n.callFrame,
         url = cf.url || "";
-      const isG = /^https?:\/\/127\.0\.0\.1/.test(url) && !/\/assets\/(three|GLTF|Skeleton|BufferGeo|Rounded)|probe\.js/.test(url);
+      const isG =
+        /^https?:\/\/127\.0\.0\.1/.test(url) &&
+        !/\/assets\/(three|GLTF|Skeleton|BufferGeo|Rounded)|probe\.js/.test(url);
       const isLib = /\/assets\/(three|SkeletonUtils)/.test(url);
       const g = isG ? `${cf.functionName || "(anonymous)"} ${url.replace(/^https?:\/\/[^/]+\//, "")}` : game;
       const l = isLib ? cf.functionName || "(anonymous)" : isG ? null : lib;
@@ -108,7 +152,15 @@ try {
       for (const c of n.children) walk(c, g, l);
     };
     walk(hp.head, null, null);
-    return { what, bytesPerFrame: Math.round(total / frames), msPerFrame: +(ms / frames).toFixed(3), top: [...owners.entries()].sort((a, b) => b[1] - a[1]).slice(0, 22).map(([k, v]) => [k, Math.round(v / frames)]) };
+    return {
+      what,
+      bytesPerFrame: Math.round(total / frames),
+      msPerFrame: +(ms / frames).toFixed(3),
+      top: [...owners.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 22)
+        .map(([k, v]) => [k, Math.round(v / frames)]),
+    };
   };
   const both = await run("sim + sync", (n) => {
     const P = window.__pool;
@@ -126,10 +178,27 @@ try {
     for (let i = 0; i < n; i++) P.step(1 / 60);
     return performance.now() - a;
   });
-  const info = await p.evaluate(() => ({ guests: window.__pool.sim.people.filter((q) => q.status !== "gone").length, nodes: (() => { let n = 0; window.__pool.world.scene.traverse(() => n++); return n; })() }));
-  const out = { pool, frames, ...info, both, simOnly, syncBytesPerFrame: both.bytesPerFrame - simOnly.bytesPerFrame, syncMsPerFrame: +(both.msPerFrame - simOnly.msPerFrame).toFixed(3) };
+  const info = await p.evaluate(() => ({
+    guests: window.__pool.sim.people.filter((q) => q.status !== "gone").length,
+    nodes: (() => {
+      let n = 0;
+      window.__pool.world.scene.traverse(() => n++);
+      return n;
+    })(),
+  }));
+  const out = {
+    pool,
+    frames,
+    ...info,
+    both,
+    simOnly,
+    syncBytesPerFrame: both.bytesPerFrame - simOnly.bytesPerFrame,
+    syncMsPerFrame: +(both.msPerFrame - simOnly.msPerFrame).toFixed(3),
+  };
   if (val("out")) writeFileSync(val("out"), JSON.stringify(out, null, 1));
-  console.log(`${pool}: ${info.guests} guests, ${info.nodes} nodes; sim+sync ${both.bytesPerFrame} B and ${both.msPerFrame} ms a frame; sim alone ${simOnly.bytesPerFrame} B and ${simOnly.msPerFrame} ms; sync's own ${out.syncBytesPerFrame} B, ${out.syncMsPerFrame} ms`);
+  console.log(
+    `${pool}: ${info.guests} guests, ${info.nodes} nodes; sim+sync ${both.bytesPerFrame} B and ${both.msPerFrame} ms a frame; sim alone ${simOnly.bytesPerFrame} B and ${simOnly.msPerFrame} ms; sync's own ${out.syncBytesPerFrame} B, ${out.syncMsPerFrame} ms`,
+  );
   for (const [k, v] of both.top.slice(0, 14)) console.log(String(v).padStart(7), "B/frame", k.slice(0, 120));
 } finally {
   await b.close().catch(() => {});

@@ -13,18 +13,74 @@
   const now = () => performance.now();
   const KEYS = [
     // WebGL, counted on the context
-    "draws", "tris", "progLinks", "shaders", "combos", "syncN", "syncMs", "glMs", "texN", "texPix", "texBytes", "texBig", "texMs", "mips",
-    "mipPix", "bufN", "bufBytes", "bufBig", "fboBinds", "clears", "contexts",
+    "draws",
+    "tris",
+    "progLinks",
+    "shaders",
+    "combos",
+    "syncN",
+    "syncMs",
+    "glMs",
+    "texN",
+    "texPix",
+    "texBytes",
+    "texBig",
+    "texMs",
+    "mips",
+    "mipPix",
+    "bufN",
+    "bufBytes",
+    "bufBig",
+    "fboBinds",
+    "clears",
+    "contexts",
     // the page
-    "readN", "forcedN", "layoutMs", "rootStyle", "rootClass", "mutAttr", "mutChild", "mutText", "decodeN", "decodePix", "audioDec",
-    "audioBytes", "audioStarts", "lsN", "lsBytes", "lsMs", "fetchN", "xhrN", "rafs", "timers",
+    "readN",
+    "forcedN",
+    "layoutMs",
+    "rootStyle",
+    "rootClass",
+    "mutAttr",
+    "mutChild",
+    "mutText",
+    "decodeN",
+    "decodePix",
+    "audioDec",
+    "audioBytes",
+    "audioStarts",
+    "lsN",
+    "lsBytes",
+    "lsMs",
+    "fetchN",
+    "xhrN",
+    "rafs",
+    "timers",
   ];
   const C = {};
   for (const k of KEYS) C[k] = 0;
   const P = (window.__perf = {
-    KEYS, C, frames: [], events: [], hold: false, held: [], frame: -1, phase: "boot", t0: now(), light: !!window.__perfLight,
-    lastScript: 0, world: null, sim: null, motion: null, stacks: Object.create(null), longTasks: [], loafs: [], resources: [],
-    counts: Object.create(null), programs: [], combosSeen: 0, plant: null,
+    KEYS,
+    C,
+    frames: [],
+    events: [],
+    hold: false,
+    held: [],
+    frame: -1,
+    phase: "boot",
+    t0: now(),
+    light: !!window.__perfLight,
+    lastScript: 0,
+    world: null,
+    sim: null,
+    motion: null,
+    stacks: Object.create(null),
+    longTasks: [],
+    loafs: [],
+    resources: [],
+    counts: Object.create(null),
+    programs: [],
+    combosSeen: 0,
+    plant: null,
   });
   const lib = /\/assets\/(three\.module|GLTFLoader|SkeletonUtils|BufferGeometryUtils|RoundedBoxGeometry)/;
   void lib;
@@ -33,7 +89,11 @@
     Error.stackTraceLimit = 40;
     const s = new Error().stack || "";
     Error.stackTraceLimit = old;
-    return s.split("\n").slice(skip + 1, skip + 41).map((l) => l.trim().replace(/^at /, "").replace(location.origin, "")).join("\n");
+    return s
+      .split("\n")
+      .slice(skip + 1, skip + 41)
+      .map((l) => l.trim().replace(/^at /, "").replace(location.origin, ""))
+      .join("\n");
   }
   P.stack = stack;
   // an event: kept (the report keeps the first 400 of each kind), with the frame and phase it came in
@@ -41,18 +101,51 @@
   function event(kind, data, withStack = true) {
     const n = (kindCount[kind] = (kindCount[kind] || 0) + 1);
     if (n > 400) return;
-    P.events.push({ kind, frame: P.frame, phase: P.phase, t: +now().toFixed(2), ...data, ...(withStack && { stack: stack(3) }) });
+    P.events.push({
+      kind,
+      frame: P.frame,
+      phase: P.phase,
+      t: +now().toFixed(2),
+      ...data,
+      ...(withStack && { stack: stack(3) }),
+    });
   }
   P.event = event;
   const stamp = (name, a) => (P.counts[name] = (P.counts[name] || 0) + (a || 1));
 
   // ---- WebGL ------------------------------------------------------------------------------------------------------
-  const SYNC = ["getProgramParameter", "getShaderParameter", "getProgramInfoLog", "getShaderInfoLog", "getError", "readPixels", "finish", "getSyncParameter",
-    "clientWaitSync", "getQueryParameter", "getBufferSubData", "checkFramebufferStatus", "getActiveUniform", "getActiveAttrib", "getUniformLocation",
-    "getAttribLocation", "getUniformBlockIndex", "getActiveUniformBlockParameter", "getFragDataLocation", "isContextLost"];
+  const SYNC = [
+    "getProgramParameter",
+    "getShaderParameter",
+    "getProgramInfoLog",
+    "getShaderInfoLog",
+    "getError",
+    "readPixels",
+    "finish",
+    "getSyncParameter",
+    "clientWaitSync",
+    "getQueryParameter",
+    "getBufferSubData",
+    "checkFramebufferStatus",
+    "getActiveUniform",
+    "getActiveAttrib",
+    "getUniformLocation",
+    "getAttribLocation",
+    "getUniformBlockIndex",
+    "getActiveUniformBlockParameter",
+    "getFragDataLocation",
+    "isContextLost",
+  ];
   const PIPE = 0x0b44; // CULL_FACE
   void PIPE;
-  const GL = { BLEND: 0x0be2, DEPTH_TEST: 0x0b71, CULL_FACE: 0x0b44, TRIANGLES: 4, TRIANGLE_STRIP: 5, TRIANGLE_FAN: 6 };
+  const GL = {
+    BLEND: 0x0be2,
+    DEPTH_TEST: 0x0b71,
+    CULL_FACE: 0x0b44,
+    TRIANGLES: 4,
+    TRIANGLE_STRIP: 5,
+    TRIANGLE_FAN: 6,
+  };
   const states = new WeakMap(); // context -> its tracked state
   const progIds = new WeakMap();
   const texInfo = new WeakMap(),
@@ -71,15 +164,37 @@
         aa = !!gl.getContextAttributes().antialias;
       } catch {}
       s = {
-        prog: null, vao: null, fbo: null, rb: null, ver: 0, seen: -1, blend: false, bf: "1,0,1,0", be: "32774,32774", dt: false, dm: true, df: 513,
-        cull: false, cf: 1029, cm: "1111", db: "", combos: new Set(), unit: 0, tex: Object.create(null), defaultVao: { a: Object.create(null), key: null },
-        canvasKey: "canvas:aa" + +aa, lastKey: "",
+        prog: null,
+        vao: null,
+        fbo: null,
+        rb: null,
+        ver: 0,
+        seen: -1,
+        blend: false,
+        bf: "1,0,1,0",
+        be: "32774,32774",
+        dt: false,
+        dm: true,
+        df: 513,
+        cull: false,
+        cf: 1029,
+        cm: "1111",
+        db: "",
+        combos: new Set(),
+        unit: 0,
+        tex: Object.create(null),
+        defaultVao: { a: Object.create(null), key: null },
+        canvasKey: "canvas:aa" + +aa,
+        lastKey: "",
       };
       states.set(gl, s);
     }
     return s;
   }
-  const vaoOf = (s) => (s.vao ? vaoInfo.get(s.vao) || (vaoInfo.set(s.vao, { a: Object.create(null), key: null }), vaoInfo.get(s.vao)) : s.defaultVao);
+  const vaoOf = (s) =>
+    s.vao
+      ? vaoInfo.get(s.vao) || (vaoInfo.set(s.vao, { a: Object.create(null), key: null }), vaoInfo.get(s.vao))
+      : s.defaultVao;
   function vaoKey(v) {
     if (v.key !== null) return v.key;
     let k = "";
@@ -109,12 +224,38 @@
     s.seen = s.ver;
     const v = vaoKey(vaoOf(s));
     const prog = s.prog ? progIds.get(s.prog) : null;
-    const key = (prog ? prog.id : "-") + "|" + v + "|b" + (s.blend ? s.bf + "/" + s.be : 0) + "|d" + (s.dt ? 1 : 0) + (s.dm ? 1 : 0) + "/" + s.df + "|c" + (s.cull ? s.cf : 0) + "|m" + s.cm + "|" + targetKey(s);
+    const key =
+      (prog ? prog.id : "-") +
+      "|" +
+      v +
+      "|b" +
+      (s.blend ? s.bf + "/" + s.be : 0) +
+      "|d" +
+      (s.dt ? 1 : 0) +
+      (s.dm ? 1 : 0) +
+      "/" +
+      s.df +
+      "|c" +
+      (s.cull ? s.cf : 0) +
+      "|m" +
+      s.cm +
+      "|" +
+      targetKey(s);
     if (s.combos.has(key)) return;
     s.combos.add(key);
     C.combos++;
     P.combosSeen++;
-    event("combo", { key, program: prog ? prog.name || "#" + prog.id : "none", progId: prog ? prog.id : -1, blend: s.blend ? s.bf : "off", depth: (s.dt ? "test" : "no") + (s.dm ? "+write" : ""), cull: s.cull ? s.cf : "off", mask: s.cm, target: targetKey(s), vao: v });
+    event("combo", {
+      key,
+      program: prog ? prog.name || "#" + prog.id : "none",
+      progId: prog ? prog.id : -1,
+      blend: s.blend ? s.bf : "off",
+      depth: (s.dt ? "test" : "no") + (s.dm ? "+write" : ""),
+      cull: s.cull ? s.cf : "off",
+      mask: s.cm,
+      target: targetKey(s),
+      vao: v,
+    });
   }
   const bpp = (fmt, type) => {
     if (type === 0x1406) return 16; // FLOAT
@@ -124,7 +265,13 @@
     if (fmt === 0x190a) return 2;
     return 4;
   };
-  const srcDims = (src) => (src ? [src.videoWidth || src.naturalWidth || src.displayWidth || src.width || 0, src.videoHeight || src.naturalHeight || src.displayHeight || src.height || 0] : [0, 0]);
+  const srcDims = (src) =>
+    src
+      ? [
+          src.videoWidth || src.naturalWidth || src.displayWidth || src.width || 0,
+          src.videoHeight || src.naturalHeight || src.displayHeight || src.height || 0,
+        ]
+      : [0, 0];
   function uploaded(gl, kind, w, h, level, bytes, ms, extra) {
     C.texN++;
     C.texPix += w * h;
@@ -150,48 +297,76 @@
       proto[name] = w;
     };
     const timed = (name, after) =>
-      wrap(name, (orig) =>
-        function () {
-          const t = now();
-          const r = orig.apply(this, arguments);
-          const d = now() - t;
-          C.glMs += d;
-          if (after) after.call(this, r, d, arguments);
-          return r;
-        },
+      wrap(
+        name,
+        (orig) =>
+          function () {
+            const t = now();
+            const r = orig.apply(this, arguments);
+            const d = now() - t;
+            C.glMs += d;
+            if (after) after.call(this, r, d, arguments);
+            return r;
+          },
       );
     // draws: counters and the first-time test; the call itself untimed (a draw's cost is the card's)
-    const COUNT = { drawElements: [1, -1], drawArrays: [2, -1], drawElementsInstanced: [1, 4], drawArraysInstanced: [2, 3], drawRangeElements: [3, -1] };
+    const COUNT = {
+      drawElements: [1, -1],
+      drawArrays: [2, -1],
+      drawElementsInstanced: [1, 4],
+      drawArraysInstanced: [2, 3],
+      drawRangeElements: [3, -1],
+    };
     for (const name of Object.keys(COUNT)) {
       const [ci, ii] = COUNT[name];
-      wrap(name, (orig) =>
-        function (mode) {
-          // (--nodraw: after the warm-up the draw is counted and not made, so a software card never blocks the page and a frame's script time is the game's own)
-          if (P.nodraw) {
+      wrap(
+        name,
+        (orig) =>
+          function (mode) {
+            // (--nodraw: after the warm-up the draw is counted and not made, so a software card never blocks the page and a frame's script time is the game's own)
+            if (P.nodraw) {
+              drawn(this, mode, arguments[ci], ii < 0 ? 1 : arguments[ii]);
+              return undefined;
+            }
+            const r = orig.apply(this, arguments);
             drawn(this, mode, arguments[ci], ii < 0 ? 1 : arguments[ii]);
-            return undefined;
-          }
-          const r = orig.apply(this, arguments);
-          drawn(this, mode, arguments[ci], ii < 0 ? 1 : arguments[ii]);
-          return r;
-        },
+            return r;
+          },
       );
     }
     // state that makes up a pipeline
     const bump = (name, fn) =>
-      wrap(name, (orig) =>
-        function () {
-          const r = orig.apply(this, arguments);
-          const s = st(this);
-          s.ver++;
-          if (fn) fn(s, arguments, r);
-          return r;
-        },
+      wrap(
+        name,
+        (orig) =>
+          function () {
+            const r = orig.apply(this, arguments);
+            const s = st(this);
+            s.ver++;
+            if (fn) fn(s, arguments, r);
+            return r;
+          },
       );
     bump("useProgram", (s, a) => (s.prog = a[0]));
     bump("bindVertexArray", (s, a) => (s.vao = a[0]));
-    bump("enable", (s, a) => (a[0] === GL.BLEND ? (s.blend = true) : a[0] === GL.DEPTH_TEST ? (s.dt = true) : a[0] === GL.CULL_FACE ? (s.cull = true) : 0));
-    bump("disable", (s, a) => (a[0] === GL.BLEND ? (s.blend = false) : a[0] === GL.DEPTH_TEST ? (s.dt = false) : a[0] === GL.CULL_FACE ? (s.cull = false) : 0));
+    bump("enable", (s, a) =>
+      a[0] === GL.BLEND
+        ? (s.blend = true)
+        : a[0] === GL.DEPTH_TEST
+          ? (s.dt = true)
+          : a[0] === GL.CULL_FACE
+            ? (s.cull = true)
+            : 0,
+    );
+    bump("disable", (s, a) =>
+      a[0] === GL.BLEND
+        ? (s.blend = false)
+        : a[0] === GL.DEPTH_TEST
+          ? (s.dt = false)
+          : a[0] === GL.CULL_FACE
+            ? (s.cull = false)
+            : 0,
+    );
     bump("blendFunc", (s, a) => (s.bf = a[0] + "," + a[1] + "," + a[0] + "," + a[1]));
     bump("blendFuncSeparate", (s, a) => (s.bf = a[0] + "," + a[1] + "," + a[2] + "," + a[3]));
     bump("blendEquation", (s, a) => (s.be = a[0] + "," + a[0]));
@@ -199,7 +374,10 @@
     bump("depthFunc", (s, a) => (s.df = a[0]));
     bump("depthMask", (s, a) => (s.dm = !!a[0]));
     bump("cullFace", (s, a) => (s.cf = a[0]));
-    bump("colorMask", (s, a) => (s.cm = (a[0] ? 1 : 0) + "" + (a[1] ? 1 : 0) + (a[2] ? 1 : 0) + (a[3] ? 1 : 0)));
+    bump(
+      "colorMask",
+      (s, a) => (s.cm = (a[0] ? 1 : 0) + "" + (a[1] ? 1 : 0) + (a[2] ? 1 : 0) + (a[3] ? 1 : 0)),
+    );
     bump("drawBuffers", (s, a) => (s.db = "db" + Array.from(a[0] || []).join(",")));
     bump("bindFramebuffer", (s, a) => {
       if (a[0] === 0x8d40 || a[0] === 0x8ca9) {
@@ -249,25 +427,41 @@
       v.key = null;
     });
     // objects
-    wrap("createVertexArray", (orig) => function () {
-      const r = orig.call(this);
-      vaoInfo.set(r, { a: Object.create(null), key: null });
-      return r;
-    });
-    wrap("createProgram", (orig) => function () {
-      const r = orig.call(this);
-      progIds.set(r, { id: ++progCount, name: "", links: 0, vs: "", fs: "" });
-      progShaders.set(r, []);
-      return r;
-    });
-    wrap("shaderSource", (orig) => function (sh, src) {
-      shaderSrc.set(sh, src);
-      return orig.call(this, sh, src);
-    });
-    wrap("attachShader", (orig) => function (p, sh) {
-      progShaders.get(p)?.push(sh);
-      return orig.call(this, p, sh);
-    });
+    wrap(
+      "createVertexArray",
+      (orig) =>
+        function () {
+          const r = orig.call(this);
+          vaoInfo.set(r, { a: Object.create(null), key: null });
+          return r;
+        },
+    );
+    wrap(
+      "createProgram",
+      (orig) =>
+        function () {
+          const r = orig.call(this);
+          progIds.set(r, { id: ++progCount, name: "", links: 0, vs: "", fs: "" });
+          progShaders.set(r, []);
+          return r;
+        },
+    );
+    wrap(
+      "shaderSource",
+      (orig) =>
+        function (sh, src) {
+          shaderSrc.set(sh, src);
+          return orig.call(this, sh, src);
+        },
+    );
+    wrap(
+      "attachShader",
+      (orig) =>
+        function (p, sh) {
+          progShaders.get(p)?.push(sh);
+          return orig.call(this, p, sh);
+        },
+    );
     timed("compileShader", () => {
       C.shaders++;
     });
@@ -278,187 +472,276 @@
       const shs = progShaders.get(a[0]) || [];
       const srcs = shs.map((x) => shaderSrc.get(x) || "");
       info.name = srcs.map(shaderName).find(Boolean) || "";
-      P.programs.push({ id: info.id, name: info.name, frame: P.frame, phase: P.phase, ms: +d.toFixed(2), vsBytes: srcs[0]?.length || 0, fsBytes: srcs[1]?.length || 0 });
-      event("program", { id: info.id, name: info.name, ms: +d.toFixed(2), vsBytes: srcs[0]?.length || 0, fsBytes: srcs[1]?.length || 0 });
+      P.programs.push({
+        id: info.id,
+        name: info.name,
+        frame: P.frame,
+        phase: P.phase,
+        ms: +d.toFixed(2),
+        vsBytes: srcs[0]?.length || 0,
+        fsBytes: srcs[1]?.length || 0,
+      });
+      event("program", {
+        id: info.id,
+        name: info.name,
+        ms: +d.toFixed(2),
+        vsBytes: srcs[0]?.length || 0,
+        fsBytes: srcs[1]?.length || 0,
+      });
     });
     // synchronous questions to the driver
     for (const name of SYNC)
-      wrap(name, (orig) =>
-        function () {
-          const t = now();
-          const r = orig.apply(this, arguments);
-          const d = now() - t;
-          C.syncN++;
-          C.syncMs += d;
-          C.glMs += d;
-          stamp("sync:" + name);
-          if (d > 0.5 || name === "readPixels" || name === "finish") event("sync", { call: name, ms: +d.toFixed(3) });
-          return r;
-        },
+      wrap(
+        name,
+        (orig) =>
+          function () {
+            const t = now();
+            const r = orig.apply(this, arguments);
+            const d = now() - t;
+            C.syncN++;
+            C.syncMs += d;
+            C.glMs += d;
+            stamp("sync:" + name);
+            if (d > 0.5 || name === "readPixels" || name === "finish")
+              event("sync", { call: name, ms: +d.toFixed(3) });
+            return r;
+          },
       );
     // textures
-    wrap("activeTexture", (orig) => function (u) {
-      st(this).unit = u - 0x84c0;
-      return orig.call(this, u);
-    });
-    wrap("bindTexture", (orig) => function (target, tex) {
-      const s = st(this);
-      s.tex[s.unit + ":" + target] = tex;
-      return orig.call(this, target, tex);
-    });
-    wrap("bindRenderbuffer", (orig) => function (target, rb) {
-      st(this).rb = rb;
-      return orig.call(this, target, rb);
-    });
-    wrap("renderbufferStorage", (orig) => function (target, fmt, w, h) {
-      const s = st(this);
-      if (s.rb) rbInfo.set(s.rb, { fmt, w, h, samples: 0 });
-      return orig.call(this, target, fmt, w, h);
-    });
-    wrap("renderbufferStorageMultisample", (orig) => function (target, samples, fmt, w, h) {
-      const s = st(this);
-      if (s.rb) rbInfo.set(s.rb, { fmt, w, h, samples });
-      return orig.call(this, target, samples, fmt, w, h);
-    });
+    wrap(
+      "activeTexture",
+      (orig) =>
+        function (u) {
+          st(this).unit = u - 0x84c0;
+          return orig.call(this, u);
+        },
+    );
+    wrap(
+      "bindTexture",
+      (orig) =>
+        function (target, tex) {
+          const s = st(this);
+          s.tex[s.unit + ":" + target] = tex;
+          return orig.call(this, target, tex);
+        },
+    );
+    wrap(
+      "bindRenderbuffer",
+      (orig) =>
+        function (target, rb) {
+          st(this).rb = rb;
+          return orig.call(this, target, rb);
+        },
+    );
+    wrap(
+      "renderbufferStorage",
+      (orig) =>
+        function (target, fmt, w, h) {
+          const s = st(this);
+          if (s.rb) rbInfo.set(s.rb, { fmt, w, h, samples: 0 });
+          return orig.call(this, target, fmt, w, h);
+        },
+    );
+    wrap(
+      "renderbufferStorageMultisample",
+      (orig) =>
+        function (target, samples, fmt, w, h) {
+          const s = st(this);
+          if (s.rb) rbInfo.set(s.rb, { fmt, w, h, samples });
+          return orig.call(this, target, samples, fmt, w, h);
+        },
+    );
     const note = (gl, target, info) => {
       const t = boundTex(st(gl), target);
       if (t) texInfo.set(t, { ...(texInfo.get(t) || {}), ...info });
     };
     for (const name of ["texStorage2D", "texStorage3D"])
-      wrap(name, (orig) => function (target, levels, fmt, w, h) {
-        const t0 = now();
-        const r = orig.apply(this, arguments);
-        note(this, target, { fmt, w, h, samples: 0, levels });
-        C.glMs += now() - t0;
-        C.texN++;
-        return r;
-      });
-    wrap("texImage2D", (orig) => function (target, level, internal) {
-      const a = arguments;
-      const t0 = now();
-      const r = orig.apply(this, a);
-      const d = now() - t0;
-      C.glMs += d;
-      let w, h, fmt, type, bytes;
-      if (a.length >= 8) {
-        w = a[3];
-        h = a[4];
-        fmt = a[6];
-        type = a[7];
-        const data = a[8];
-        bytes = data && data.byteLength ? data.byteLength : w * h * bpp(fmt, type);
-      } else {
-        [w, h] = srcDims(a[5]);
-        fmt = a[3];
-        type = a[4];
-        bytes = w * h * bpp(fmt, type);
-      }
-      if (level === 0) note(this, target, { fmt: internal, w, h, samples: 0 });
-      uploaded(this, "texImage2D", w, h, level, bytes, d, { internal, source: a[a.length - 1]?.constructor?.name || "" });
-      return r;
-    });
-    wrap("texSubImage2D", (orig) => function (target, level) {
-      const a = arguments;
-      const t0 = now();
-      const r = orig.apply(this, a);
-      const d = now() - t0;
-      C.glMs += d;
-      let w, h, fmt, type, bytes;
-      if (a.length >= 9) {
-        w = a[4];
-        h = a[5];
-        fmt = a[6];
-        type = a[7];
-        const data = a[8];
-        bytes = data && data.byteLength ? data.byteLength : w * h * bpp(fmt, type);
-      } else {
-        [w, h] = srcDims(a[6]);
-        fmt = a[4];
-        type = a[5];
-        bytes = w * h * bpp(fmt, type);
-      }
-      uploaded(this, "texSubImage2D", w, h, level, bytes, d, { source: a[a.length - 1]?.constructor?.name || "" });
-      return r;
-    });
+      wrap(
+        name,
+        (orig) =>
+          function (target, levels, fmt, w, h) {
+            const t0 = now();
+            const r = orig.apply(this, arguments);
+            note(this, target, { fmt, w, h, samples: 0, levels });
+            C.glMs += now() - t0;
+            C.texN++;
+            return r;
+          },
+      );
+    wrap(
+      "texImage2D",
+      (orig) =>
+        function (target, level, internal) {
+          const a = arguments;
+          const t0 = now();
+          const r = orig.apply(this, a);
+          const d = now() - t0;
+          C.glMs += d;
+          let w, h, fmt, type, bytes;
+          if (a.length >= 8) {
+            w = a[3];
+            h = a[4];
+            fmt = a[6];
+            type = a[7];
+            const data = a[8];
+            bytes = data && data.byteLength ? data.byteLength : w * h * bpp(fmt, type);
+          } else {
+            [w, h] = srcDims(a[5]);
+            fmt = a[3];
+            type = a[4];
+            bytes = w * h * bpp(fmt, type);
+          }
+          if (level === 0) note(this, target, { fmt: internal, w, h, samples: 0 });
+          uploaded(this, "texImage2D", w, h, level, bytes, d, {
+            internal,
+            source: a[a.length - 1]?.constructor?.name || "",
+          });
+          return r;
+        },
+    );
+    wrap(
+      "texSubImage2D",
+      (orig) =>
+        function (target, level) {
+          const a = arguments;
+          const t0 = now();
+          const r = orig.apply(this, a);
+          const d = now() - t0;
+          C.glMs += d;
+          let w, h, fmt, type, bytes;
+          if (a.length >= 9) {
+            w = a[4];
+            h = a[5];
+            fmt = a[6];
+            type = a[7];
+            const data = a[8];
+            bytes = data && data.byteLength ? data.byteLength : w * h * bpp(fmt, type);
+          } else {
+            [w, h] = srcDims(a[6]);
+            fmt = a[4];
+            type = a[5];
+            bytes = w * h * bpp(fmt, type);
+          }
+          uploaded(this, "texSubImage2D", w, h, level, bytes, d, {
+            source: a[a.length - 1]?.constructor?.name || "",
+          });
+          return r;
+        },
+    );
     for (const name of ["texImage3D", "texSubImage3D"])
-      wrap(name, (orig) => function () {
-        const a = arguments;
-        const t0 = now();
-        const r = orig.apply(this, a);
-        const d = now() - t0;
-        C.glMs += d;
-        const sub = name === "texSubImage3D";
-        const w = sub ? a[5] : a[3],
-          h = sub ? a[6] : a[4],
-          depth = sub ? a[7] : a[5];
-        uploaded(this, name, w * (depth || 1), h, a[1], w * h * (depth || 1) * 4, d, {});
-        return r;
-      });
+      wrap(
+        name,
+        (orig) =>
+          function () {
+            const a = arguments;
+            const t0 = now();
+            const r = orig.apply(this, a);
+            const d = now() - t0;
+            C.glMs += d;
+            const sub = name === "texSubImage3D";
+            const w = sub ? a[5] : a[3],
+              h = sub ? a[6] : a[4],
+              depth = sub ? a[7] : a[5];
+            uploaded(this, name, w * (depth || 1), h, a[1], w * h * (depth || 1) * 4, d, {});
+            return r;
+          },
+      );
     for (const name of ["compressedTexImage2D", "compressedTexSubImage2D", "compressedTexImage3D"])
-      wrap(name, (orig) => function () {
-        const a = arguments;
-        const t0 = now();
-        const r = orig.apply(this, a);
-        const d = now() - t0;
-        C.glMs += d;
-        const big = a[a.length - 1];
-        const bytes = big?.byteLength || 0;
-        uploaded(this, name, name === "compressedTexSubImage2D" ? a[4] : a[3], name === "compressedTexSubImage2D" ? a[5] : a[4], a[1], bytes, d, { compressed: true });
-        return r;
-      });
-    wrap("generateMipmap", (orig) => function (target) {
-      const t0 = now();
-      const r = orig.call(this, target);
-      const d = now() - t0;
-      C.glMs += d;
-      C.mips++;
-      const t = boundTex(st(this), target);
-      const info = t && texInfo.get(t);
-      const pix = info ? ((info.w || 0) * (info.h || 0) * 4) / 3 : 0;
-      C.mipPix += pix;
-      if (pix > 128 * 128) event("mipmap", { w: info.w, h: info.h, ms: +d.toFixed(3) });
-      return r;
-    });
+      wrap(
+        name,
+        (orig) =>
+          function () {
+            const a = arguments;
+            const t0 = now();
+            const r = orig.apply(this, a);
+            const d = now() - t0;
+            C.glMs += d;
+            const big = a[a.length - 1];
+            const bytes = big?.byteLength || 0;
+            uploaded(
+              this,
+              name,
+              name === "compressedTexSubImage2D" ? a[4] : a[3],
+              name === "compressedTexSubImage2D" ? a[5] : a[4],
+              a[1],
+              bytes,
+              d,
+              { compressed: true },
+            );
+            return r;
+          },
+      );
+    wrap(
+      "generateMipmap",
+      (orig) =>
+        function (target) {
+          const t0 = now();
+          const r = orig.call(this, target);
+          const d = now() - t0;
+          C.glMs += d;
+          C.mips++;
+          const t = boundTex(st(this), target);
+          const info = t && texInfo.get(t);
+          const pix = info ? ((info.w || 0) * (info.h || 0) * 4) / 3 : 0;
+          C.mipPix += pix;
+          if (pix > 128 * 128) event("mipmap", { w: info.w, h: info.h, ms: +d.toFixed(3) });
+          return r;
+        },
+    );
     // geometry
     const sized = (a, off) => {
       const d = a[off];
       if (typeof d === "number") return d;
       if (!d) return 0;
       const len = a[off + 2] || a[off + 3];
-      return d.byteLength !== undefined && len === undefined ? d.byteLength : (len || d.byteLength || 0) * (d.BYTES_PER_ELEMENT || 1);
+      return d.byteLength !== undefined && len === undefined
+        ? d.byteLength
+        : (len || d.byteLength || 0) * (d.BYTES_PER_ELEMENT || 1);
     };
-    wrap("bufferData", (orig) => function () {
-      const t0 = now();
-      const r = orig.apply(this, arguments);
-      const d = now() - t0;
-      C.glMs += d;
-      const b = sized(arguments, 1);
-      C.bufN++;
-      C.bufBytes += b;
-      if (b >= 16384) {
-        C.bufBig++;
-        event("buffer", { bytes: b, ms: +d.toFixed(3), call: "bufferData" });
-      }
-      return r;
-    });
-    wrap("bufferSubData", (orig) => function () {
-      const t0 = now();
-      const r = orig.apply(this, arguments);
-      const d = now() - t0;
-      C.glMs += d;
-      const b = sized(arguments, 2);
-      C.bufN++;
-      C.bufBytes += b;
-      if (b >= 16384) {
-        C.bufBig++;
-        event("buffer", { bytes: b, ms: +d.toFixed(3), call: "bufferSubData" });
-      }
-      return r;
-    });
-    wrap("clear", (orig) => function () {
-      C.clears++;
-      return orig.apply(this, arguments);
-    });
+    wrap(
+      "bufferData",
+      (orig) =>
+        function () {
+          const t0 = now();
+          const r = orig.apply(this, arguments);
+          const d = now() - t0;
+          C.glMs += d;
+          const b = sized(arguments, 1);
+          C.bufN++;
+          C.bufBytes += b;
+          if (b >= 16384) {
+            C.bufBig++;
+            event("buffer", { bytes: b, ms: +d.toFixed(3), call: "bufferData" });
+          }
+          return r;
+        },
+    );
+    wrap(
+      "bufferSubData",
+      (orig) =>
+        function () {
+          const t0 = now();
+          const r = orig.apply(this, arguments);
+          const d = now() - t0;
+          C.glMs += d;
+          const b = sized(arguments, 2);
+          C.bufN++;
+          C.bufBytes += b;
+          if (b >= 16384) {
+            C.bufBig++;
+            event("buffer", { bytes: b, ms: +d.toFixed(3), call: "bufferSubData" });
+          }
+          return r;
+        },
+    );
+    wrap(
+      "clear",
+      (orig) =>
+        function () {
+          C.clears++;
+          return orig.apply(this, arguments);
+        },
+    );
     void ver;
     void tag;
   }
@@ -472,7 +755,9 @@
         const e = orig.apply(this, arguments);
         if (e && /multi_draw/.test(name) && !e.__perfHooked) {
           e.__perfHooked = true;
-          for (const k of Object.keys(Object.getPrototypeOf(e)).concat(Object.getOwnPropertyNames(Object.getPrototypeOf(e)))) {
+          for (const k of Object.keys(Object.getPrototypeOf(e)).concat(
+            Object.getOwnPropertyNames(Object.getPrototypeOf(e)),
+          )) {
             const f = e[k];
             if (typeof f === "function" && /^multiDraw/.test(k))
               e[k] = function () {
@@ -503,14 +788,34 @@
     C.layoutMs += d;
     const stk = stack(3);
     const sig = what + "\n" + stk.split("\n").slice(0, 6).join("\n");
-    const o = sigs[sig] || (sigs[sig] = { what, count: 0, ms: 0, stack: stk, first: P.frame, phase: P.phase });
+    const o =
+      sigs[sig] || (sigs[sig] = { what, count: 0, ms: 0, stack: stk, first: P.frame, phase: P.phase });
     o.count++;
     o.ms += d;
   }
   P.forcedSites = sigs;
   const readers = [
-    [Element.prototype, ["offsetWidth", "offsetHeight", "offsetTop", "offsetLeft", "clientWidth", "clientHeight", "clientTop", "clientLeft", "scrollWidth", "scrollHeight", "scrollTop", "scrollLeft"]],
-    [HTMLElement.prototype, ["offsetWidth", "offsetHeight", "offsetTop", "offsetLeft", "offsetParent", "innerText"]],
+    [
+      Element.prototype,
+      [
+        "offsetWidth",
+        "offsetHeight",
+        "offsetTop",
+        "offsetLeft",
+        "clientWidth",
+        "clientHeight",
+        "clientTop",
+        "clientLeft",
+        "scrollWidth",
+        "scrollHeight",
+        "scrollTop",
+        "scrollLeft",
+      ],
+    ],
+    [
+      HTMLElement.prototype,
+      ["offsetWidth", "offsetHeight", "offsetTop", "offsetLeft", "offsetParent", "innerText"],
+    ],
   ];
   for (const [proto, names] of readers)
     for (const n of names) {
@@ -529,7 +834,14 @@
         },
       });
     }
-  for (const [proto, n] of [[Element.prototype, "getBoundingClientRect"], [Element.prototype, "getClientRects"], [Element.prototype, "scrollIntoView"], [HTMLElement.prototype, "focus"], [window, "getComputedStyle"], [Document.prototype, "elementFromPoint"]]) {
+  for (const [proto, n] of [
+    [Element.prototype, "getBoundingClientRect"],
+    [Element.prototype, "getClientRects"],
+    [Element.prototype, "scrollIntoView"],
+    [HTMLElement.prototype, "focus"],
+    [window, "getComputedStyle"],
+    [Document.prototype, "elementFromPoint"],
+  ]) {
     const orig = proto[n];
     if (typeof orig !== "function") continue;
     proto[n] = function () {
@@ -564,7 +876,14 @@
     if (document.documentElement && this === document.documentElement.style) {
       C.rootStyle++;
       const stk = stack(2).split("\n").slice(0, 5).join("\n");
-      const o = rootSites["style " + name + " " + stk] || (rootSites["style " + name + " " + stk] = { what: "root style " + name, count: 0, stack: stk, first: P.frame });
+      const o =
+        rootSites["style " + name + " " + stk] ||
+        (rootSites["style " + name + " " + stk] = {
+          what: "root style " + name,
+          count: 0,
+          stack: stk,
+          first: P.frame,
+        });
       o.count++;
     }
     return setProp.apply(this, arguments);
@@ -574,12 +893,23 @@
     for (const m of list) {
       if (m.type === "attributes") {
         C.mutAttr++;
-        if ((m.target === document.body || m.target === document.documentElement) && m.attributeName === "class") C.rootClass++;
+        if (
+          (m.target === document.body || m.target === document.documentElement) &&
+          m.attributeName === "class"
+        )
+          C.rootClass++;
       } else if (m.type === "childList") C.mutChild += m.addedNodes.length + m.removedNodes.length;
       else C.mutText++;
     }
   });
-  const observe = () => document.documentElement && mo.observe(document.documentElement, { attributes: true, childList: true, subtree: true, characterData: true });
+  const observe = () =>
+    document.documentElement &&
+    mo.observe(document.documentElement, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
   if (document.documentElement) observe();
   else document.addEventListener("readystatechange", observe, { once: true });
 
@@ -592,7 +922,12 @@
       return r.then((b) => {
         C.decodeN++;
         C.decodePix += b.width * b.height;
-        if (b.width * b.height > 128 * 128) event("decode", { w: b.width, h: b.height, ms: +(now() - t).toFixed(2), call: "createImageBitmap" }, false);
+        if (b.width * b.height > 128 * 128)
+          event(
+            "decode",
+            { w: b.width, h: b.height, ms: +(now() - t).toFixed(2), call: "createImageBitmap" },
+            false,
+          );
         return b;
       });
     };
@@ -603,17 +938,31 @@
     return idecode.call(this).then((x) => {
       C.decodeN++;
       C.decodePix += img.naturalWidth * img.naturalHeight;
-      event("decode", { w: img.naturalWidth, h: img.naturalHeight, ms: +(now() - t).toFixed(2), call: "img.decode", src: (img.src || "").slice(-60) }, false);
+      event(
+        "decode",
+        {
+          w: img.naturalWidth,
+          h: img.naturalHeight,
+          ms: +(now() - t).toFixed(2),
+          call: "img.decode",
+          src: (img.src || "").slice(-60),
+        },
+        false,
+      );
       return x;
     });
   };
-  window.addEventListener("load", (e) => {
-    const i = e.target;
-    if (i instanceof HTMLImageElement) {
-      C.decodeN++;
-      C.decodePix += i.naturalWidth * i.naturalHeight;
-    }
-  }, true);
+  window.addEventListener(
+    "load",
+    (e) => {
+      const i = e.target;
+      if (i instanceof HTMLImageElement) {
+        C.decodeN++;
+        C.decodePix += i.naturalWidth * i.naturalHeight;
+      }
+    },
+    true,
+  );
   const AC = window.BaseAudioContext;
   if (AC) {
     const dec = AC.prototype.decodeAudioData;
@@ -622,7 +971,10 @@
       C.audioDec++;
       C.audioBytes += buf?.byteLength || 0;
       const r = dec.apply(this, arguments);
-      if (r && r.then) r.then(() => event("sound-decode", { bytes: buf?.byteLength || 0, ms: +(now() - t).toFixed(2) }, false)).catch(() => {});
+      if (r && r.then)
+        r.then(() =>
+          event("sound-decode", { bytes: buf?.byteLength || 0, ms: +(now() - t).toFixed(2) }, false),
+        ).catch(() => {});
       return r;
     };
   }
@@ -644,7 +996,8 @@
       C.lsMs += d;
       const bytes = (k ? String(k).length : 0) + (v ? String(v).length : 0);
       C.lsBytes += bytes;
-      if (bytes > 2048 || d > 0.5) event("storage", { call: n, key: String(k).slice(0, 40), bytes, ms: +d.toFixed(3) });
+      if (bytes > 2048 || d > 0.5)
+        event("storage", { call: n, key: String(k).slice(0, 40), bytes, ms: +d.toFixed(3) });
       return r;
     };
   }
@@ -654,7 +1007,13 @@
     const url = typeof input === "string" ? input : input?.url;
     const t = now();
     const r = rf.apply(this, arguments);
-    r.then(() => event("fetch", { url: String(url).replace(location.origin, "").slice(0, 100), ms: +(now() - t).toFixed(1) }, false)).catch(() => {});
+    r.then(() =>
+      event(
+        "fetch",
+        { url: String(url).replace(location.origin, "").slice(0, 100), ms: +(now() - t).toFixed(1) },
+        false,
+      ),
+    ).catch(() => {});
     return r;
   };
   const xo = XMLHttpRequest.prototype.open;
@@ -665,15 +1024,26 @@
   // long tasks and long animation frames (their scripts name the function and the file that ran)
   try {
     new PerformanceObserver((l) => {
-      for (const e of l.getEntries()) P.longTasks.push({ start: +e.startTime.toFixed(1), dur: +e.duration.toFixed(1) });
+      for (const e of l.getEntries())
+        P.longTasks.push({ start: +e.startTime.toFixed(1), dur: +e.duration.toFixed(1) });
     }).observe({ type: "longtask", buffered: true });
   } catch {}
   try {
     new PerformanceObserver((l) => {
       for (const e of l.getEntries())
         P.loafs.push({
-          start: +e.startTime.toFixed(1), dur: +e.duration.toFixed(1), block: +(e.blockingDuration || 0).toFixed(1), style: +(e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0).toFixed(1),
-          scripts: (e.scripts || []).map((s) => ({ dur: +s.duration.toFixed(1), forced: +(s.forcedStyleAndLayoutDuration || 0).toFixed(1), src: String(s.sourceURL || "").replace(location.origin, ""), fn: s.sourceFunctionName, line: s.sourceCharPosition, kind: s.invokerType })),
+          start: +e.startTime.toFixed(1),
+          dur: +e.duration.toFixed(1),
+          block: +(e.blockingDuration || 0).toFixed(1),
+          style: +(e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0).toFixed(1),
+          scripts: (e.scripts || []).map((s) => ({
+            dur: +s.duration.toFixed(1),
+            forced: +(s.forcedStyleAndLayoutDuration || 0).toFixed(1),
+            src: String(s.sourceURL || "").replace(location.origin, ""),
+            fn: s.sourceFunctionName,
+            line: s.sourceCharPosition,
+            kind: s.invokerType,
+          })),
         });
     }).observe({ type: "long-animation-frame", buffered: true });
   } catch {}
@@ -718,7 +1088,10 @@
       cw = p[3] * vx + p[7] * vy + p[11] * vz + p[15] * vw;
     if (!cw) return null;
     const size = world.viewSize ? world.viewSize() : { w: innerWidth, h: innerHeight };
-    return [+(((cx / cw) * 0.5 + 0.5) * size.w).toFixed(2), +((1 - ((cy / cw) * 0.5 + 0.5)) * size.h).toFixed(2)];
+    return [
+      +(((cx / cw) * 0.5 + 0.5) * size.w).toFixed(2),
+      +((1 - ((cy / cw) * 0.5 + 0.5)) * size.h).toFixed(2),
+    ];
   }
   let guestId = null;
   function motion() {
@@ -777,7 +1150,11 @@
     }
     row.script = now() - before;
     const rf1 = P.world?.renderer?.info?.render?.frame;
-    row.drew = P.light ? (rf1 !== undefined && rf0 !== undefined && rf1 > rf0 ? 1 : 0) : C.draws - row.snap[0];
+    row.drew = P.light
+      ? rf1 !== undefined && rf0 !== undefined && rf1 > rf0
+        ? 1
+        : 0
+      : C.draws - row.snap[0];
     row.w1 = now();
     row.ticks = P.ticks | 0;
     row.tk = P.tickAbs ? P.tickAbs() : 0;
@@ -801,13 +1178,43 @@
     return row.script;
   }
   P.close = function () {
-    P.frames.push({ i: ++P.frame, t: -1, phase: "end", snap: KEYS.map((k) => C[k]), heap: mem(), w0: now(), w1: now(), script: 0, n: 0, ticks: 0 });
+    P.frames.push({
+      i: ++P.frame,
+      t: -1,
+      phase: "end",
+      snap: KEYS.map((k) => C[k]),
+      heap: mem(),
+      w0: now(),
+      w1: now(),
+      script: 0,
+      n: 0,
+      ticks: 0,
+    });
     try {
-      P.resources = performance.getEntriesByType("resource").map((e) => ({ name: e.name.replace(location.origin, "").slice(0, 100), start: +e.startTime.toFixed(1), end: +e.responseEnd.toFixed(1), size: e.transferSize || e.encodedBodySize || 0, type: e.initiatorType }));
+      P.resources = performance
+        .getEntriesByType("resource")
+        .map((e) => ({
+          name: e.name.replace(location.origin, "").slice(0, 100),
+          start: +e.startTime.toFixed(1),
+          end: +e.responseEnd.toFixed(1),
+          size: e.transferSize || e.encodedBodySize || 0,
+          type: e.initiatorType,
+        }));
     } catch {}
     return {
-      keys: KEYS, frames: P.frames, events: P.events, programs: P.programs, counts: P.counts, forced: Object.values(sigs), root: Object.values(rootSites), longTasks: P.longTasks, loafs: P.loafs,
-      resources: P.resources, errors: P.errors || [], combosSeen: P.combosSeen, timeOrigin: performance.timeOrigin,
+      keys: KEYS,
+      frames: P.frames,
+      events: P.events,
+      programs: P.programs,
+      counts: P.counts,
+      forced: Object.values(sigs),
+      root: Object.values(rootSites),
+      longTasks: P.longTasks,
+      loafs: P.loafs,
+      resources: P.resources,
+      errors: P.errors || [],
+      combosSeen: P.combosSeen,
+      timeOrigin: performance.timeOrigin,
     };
   };
 })();

@@ -53,7 +53,11 @@ const jobs = order.map((pool) => {
 });
 if (A.includes("--mac")) {
   // the real-card set (perf.yml, macos-15): a shift of 70 s at 1280 x 720 in real time with the incidents one after another
-  const m = (id, pool, force) => ({ id, runs: ["base", "patch", "patch", "base"], cases: [{ id: `${id}-real`, pool, force }] });
+  const m = (id, pool, force) => ({
+    id,
+    runs: ["base", "patch", "patch", "base"],
+    cases: [{ id: `${id}-real`, pool, force }],
+  });
   const q0 = JSON.parse(readFileSync(join(HERE, "queue.json"), "utf8"));
   q0.mac = {
     defaults: { level: "hard", seed: 7, size: "1280x720", real: true, from: 0, to: 70 },

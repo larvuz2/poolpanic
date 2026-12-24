@@ -30,7 +30,24 @@ const pool = val("pool", "club"),
   query = val("query", ""),
   level = val("level", "expert"),
   port = Number(val("port", 9100 + Math.floor(Math.random() * 400)));
-const MIME = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".glb": "model/gltf-binary", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".ktx2": "image/ktx2", ".bin": "application/octet-stream" };
+const MIME = {
+  ".html": "text/html",
+  ".mjs": "text/javascript",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
+  ".glb": "model/gltf-binary",
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".woff2": "font/woff2",
+  ".svg": "image/svg+xml",
+  ".ktx2": "image/ktx2",
+  ".bin": "application/octet-stream",
+};
 const srv = createServer((req, res) => {
   let u = decodeURIComponent(req.url.split("?")[0]);
   if (u.endsWith("/")) u += "index.html";
@@ -39,11 +56,23 @@ const srv = createServer((req, res) => {
     res.writeHead(404);
     return res.end("nf");
   }
-  res.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream", "cache-control": "no-store" });
+  res.writeHead(200, {
+    "content-type": MIME[extname(f)] || "application/octet-stream",
+    "cache-control": "no-store",
+  });
   res.end(readFileSync(f));
 });
 await new Promise((ok) => srv.listen(port, "127.0.0.1", ok));
-const b = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--hide-scrollbars"] });
+const b = await chromium.launch({
+  headless: true,
+  args: [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required",
+    "--hide-scrollbars",
+  ],
+});
 try {
   const p = await b.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
   p.on("pageerror", (e) => console.error("pageerror", e.message));
@@ -56,8 +85,13 @@ try {
   await p.addInitScript(() => (window.__perf.hold = true));
   await p.goto(`http://127.0.0.1:${port}/?debug&dev=1&nocine&nosound${query}`);
   await p.evaluate(() => (window.__perf.hold = false));
-  await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 240000 });
-  await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 180000, polling: 500 });
+  await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, {
+    timeout: 240000,
+  });
+  await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, {
+    timeout: 180000,
+    polling: 500,
+  });
   await p.waitForTimeout(1500);
   await p.evaluate(
     ([pl, lv]) => {
@@ -73,7 +107,8 @@ try {
     },
     [pool, level],
   );
-  for (let i = 0; i < 60 && (await p.evaluate(() => window.__pool.mode)) !== "countdown"; i++) await p.waitForTimeout(1000);
+  for (let i = 0; i < 60 && (await p.evaluate(() => window.__pool.mode)) !== "countdown"; i++)
+    await p.waitForTimeout(1000);
   await p.waitForTimeout(6000); // (the models and the venue arriving)
   const info = await p.evaluate(
     async ([at, frames]) => {
@@ -93,7 +128,7 @@ try {
         return sync(sim, 500 + k++ / 60, dt, real);
       };
       let seed = 12345;
-      Math.random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      Math.random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
       // the simulation alone up to `at` minus the drawn frames, then the frame function with a clock of its own
       const draw = frames / 60;
       while (P.sim.time < at - draw) P.step(0.5);
@@ -109,7 +144,15 @@ try {
       // does not give in a heavy venue, and would put the HUD's real-time animations in the picture)
       P.world.render();
       const shot = w.renderer.domElement.toDataURL("image/png");
-      return { shot, simTime: P.sim.time, clock: +w.clock.toFixed(4), guests, camera: w.camera.position.toArray().map((x) => +x.toFixed(4)), calls: w.renderer.info.render.calls, tris: w.renderer.info.render.triangles };
+      return {
+        shot,
+        simTime: P.sim.time,
+        clock: +w.clock.toFixed(4),
+        guests,
+        camera: w.camera.position.toArray().map((x) => +x.toFixed(4)),
+        calls: w.renderer.info.render.calls,
+        tris: w.renderer.info.render.triangles,
+      };
     },
     [at, frames],
   );

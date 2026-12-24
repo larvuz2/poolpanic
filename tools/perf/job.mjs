@@ -45,8 +45,10 @@ function prepare() {
   }
   const diff = join(ROOT, "tools/perf/patch.diff");
   if (!queue.patchRef) {
-    if (existsSync(diff) && statSync(diff).size > 0) sh("git", ["apply", "--whitespace=nowarn", diff], join(work, "patch"));
-    else console.error("[perf] no patchRef and no patch.diff: the two trees are the same game (a control run)");
+    if (existsSync(diff) && statSync(diff).size > 0)
+      sh("git", ["apply", "--whitespace=nowarn", diff], join(work, "patch"));
+    else
+      console.error("[perf] no patchRef and no patch.diff: the two trees are the same game (a control run)");
   } else console.error("[perf] the patched tree is " + queue.patchRef);
 }
 
@@ -70,7 +72,11 @@ async function measure() {
     const reps = c.repeats ? Number(c.repeats) : 0;
     const plan = reps
       ? Array.from({ length: reps }, (_, r) =>
-          (r % 2 ? ["patch", "base"] : ["base", "patch"]).map((tree) => ({ tree, rep: r, seed: Number(c.seed ?? 7) + r })),
+          (r % 2 ? ["patch", "base"] : ["base", "patch"]).map((tree) => ({
+            tree,
+            rep: r,
+            seed: Number(c.seed ?? 7) + r,
+          })),
         ).flat()
       : order.map((tree, k) => ({ tree, rep: k, seed: Number(c.seed ?? 7) }));
     for (const step of plan) {
@@ -84,7 +90,11 @@ async function measure() {
           args.push("--" + n, ...(v === true ? [] : [String(v)]));
       console.error(`[perf] ${c.cid} run ${rep + 1} on ${tree} (seed ${step.seed})`);
       try {
-        execFileSync("node", args, { cwd: dir, stdio: ["ignore", "inherit", "inherit"], timeout: 50 * 60 * 1000 });
+        execFileSync("node", args, {
+          cwd: dir,
+          stdio: ["ignore", "inherit", "inherit"],
+          timeout: 50 * 60 * 1000,
+        });
       } catch (e) {
         console.error("[perf] run failed:", e.message);
       }
@@ -95,7 +105,9 @@ async function measure() {
         results.push({ k: rep + 1, tree, case: c.cid, seed: step.seed, error: String(e.message) });
       }
       // (the raw frames and the profile stay on the machine unless asked: the artifact keeps the summaries)
-      if (!job.keepRaw) for (const f of [prefix + ".json", prefix + ".cpuprofile", prefix + ".summary.json"]) rmSync(f, { force: true });
+      if (!job.keepRaw)
+        for (const f of [prefix + ".json", prefix + ".cpuprofile", prefix + ".summary.json"])
+          rmSync(f, { force: true });
     }
   }
   writeFileSync(
@@ -137,7 +149,9 @@ export function slim(S) {
       worst10Ratio: a.worst10Ratio,
       sent: a.sent,
       stages: a.stagesAtArrival,
-      profile: a.profile ? { owners: a.profile.owners.slice(0, 5), leaves: a.profile.leaves.slice(0, 4) } : undefined,
+      profile: a.profile
+        ? { owners: a.profile.owners.slice(0, 5), leaves: a.profile.leaves.slice(0, 4) }
+        : undefined,
     })),
     stageMedians: S.stageMedians,
     causes: S.causes.slice(0, 20),

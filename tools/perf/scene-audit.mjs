@@ -26,7 +26,24 @@ const pool = val("pool", "club"),
   frames = Number(val("frames", 600)),
   level = val("level", "expert"),
   port = Number(val("port", 8900 + Math.floor(Math.random() * 90)));
-const MIME = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".glb": "model/gltf-binary", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".ktx2": "image/ktx2", ".bin": "application/octet-stream" };
+const MIME = {
+  ".html": "text/html",
+  ".mjs": "text/javascript",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
+  ".glb": "model/gltf-binary",
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".woff2": "font/woff2",
+  ".svg": "image/svg+xml",
+  ".ktx2": "image/ktx2",
+  ".bin": "application/octet-stream",
+};
 const srv = createServer((req, res) => {
   let u = decodeURIComponent(req.url.split("?")[0]);
   if (u.endsWith("/")) u += "index.html";
@@ -35,20 +52,37 @@ const srv = createServer((req, res) => {
     res.writeHead(404);
     return res.end("nf");
   }
-  res.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream", "cache-control": "no-store" });
+  res.writeHead(200, {
+    "content-type": MIME[extname(f)] || "application/octet-stream",
+    "cache-control": "no-store",
+  });
   res.end(readFileSync(f));
 });
 await new Promise((ok) => srv.listen(port, "127.0.0.1", ok));
-const b = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+const b = await chromium.launch({
+  headless: true,
+  args: [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required",
+  ],
+});
 try {
   const p = await b.newPage({ viewport: { width: 320, height: 180 } });
   p.on("pageerror", (e) => console.error("pageerror", e.message));
   await p.goto(`http://127.0.0.1:${port}/?debug&dev=1&nocine`);
-  await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 240000 });
-  await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 180000, polling: 500 });
+  await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, {
+    timeout: 240000,
+  });
+  await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, {
+    timeout: 180000,
+    polling: 500,
+  });
   await p.waitForTimeout(1500);
   await p.evaluate(([pl, lv]) => window.__pool.startFree(pl, lv), [pool, level]);
-  for (let i = 0; i < 60 && (await p.evaluate(() => window.__pool.mode)) !== "countdown"; i++) await p.waitForTimeout(1000);
+  for (let i = 0; i < 60 && (await p.evaluate(() => window.__pool.mode)) !== "countdown"; i++)
+    await p.waitForTimeout(1000);
   await p.waitForTimeout(4000);
   const out = await p.evaluate(async (frames) => {
     const P = window.__pool,
@@ -61,7 +95,19 @@ try {
     w.scene.traverse((o) => all.push(o));
     const prev = new Map();
     const moved = new Map();
-    const snap = (o) => [o.position.x, o.position.y, o.position.z, o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w, o.scale.x, o.scale.y, o.scale.z, o.visible ? 1 : 0];
+    const snap = (o) => [
+      o.position.x,
+      o.position.y,
+      o.position.z,
+      o.quaternion.x,
+      o.quaternion.y,
+      o.quaternion.z,
+      o.quaternion.w,
+      o.scale.x,
+      o.scale.y,
+      o.scale.z,
+      o.visible ? 1 : 0,
+    ];
     let time = P.world.clock || 30;
     const names = (o) => {
       const path = [];
@@ -132,7 +178,8 @@ try {
     // (only for the ones with a parent chain that stays: a root under a mover is not static for the world)
     const roots = staticRoots.filter((o) => !free(o));
     const rootN = roots.reduce((n, o) => n + size(o), 0);
-    for (const r of roots) r.traverse((o) => ((o.matrixAutoUpdate = false), (o.matrixWorldAutoUpdate = false)));
+    for (const r of roots)
+      r.traverse((o) => ((o.matrixAutoUpdate = false), (o.matrixWorldAutoUpdate = false)));
     const flagsAs = timeIt(200);
     for (const r of roots) r.updateMatrixWorld = () => {};
     const cutAs = timeIt(200);
@@ -141,18 +188,30 @@ try {
       for (let q = o; q; q = q.parent) if (!q.visible) return false;
       return true;
     };
-    const vis = all.filter((o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && shown(o) && (o.material?.visible ?? true));
+    const vis = all.filter(
+      (o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && shown(o) && (o.material?.visible ?? true),
+    );
     const mats = (o) => (Array.isArray(o.material) ? o.material : [o.material]);
     const nothing = vis.filter((o) => mats(o).every((m) => m && m.transparent && m.opacity === 0));
-    const zeroScale = vis.filter((o) => { o.updateWorldMatrix(true, false); return Math.abs(o.matrixWorld.determinant()) < 1e-12; });
+    const zeroScale = vis.filter((o) => {
+      o.updateWorldMatrix(true, false);
+      return Math.abs(o.matrixWorld.determinant()) < 1e-12;
+    });
     // (where it is and what holds it, since most are unnamed)
     const describe = (o) => {
       o.updateWorldMatrix(true, false);
       const at = o.matrixWorld.elements,
         chain = [];
-      for (let q = o; q && q !== w.scene && chain.length < 6; q = q.parent) chain.push(q.name || q.type + (q.userData?.kind ? ":" + q.userData.kind : ""));
+      for (let q = o; q && q !== w.scene && chain.length < 6; q = q.parent)
+        chain.push(q.name || q.type + (q.userData?.kind ? ":" + q.userData.kind : ""));
       const scales = [];
-      for (let q = o, n = 0; q && q !== w.scene && n < 5; q = q.parent, n++) scales.push(q.scale.toArray().map((v) => +v.toPrecision(2)).join("/"));
+      for (let q = o, n = 0; q && q !== w.scene && n < 5; q = q.parent, n++)
+        scales.push(
+          q.scale
+            .toArray()
+            .map((v) => +v.toPrecision(2))
+            .join("/"),
+        );
       return `${chain.join("<")} scale ${scales.join(" < ")} @${at[12].toFixed(1)},${at[13].toFixed(1)},${at[14].toFixed(1)} ${o.geometry?.type || ""} ${mats(o)[0]?.name || mats(o)[0]?.type || ""} color ${mats(o)[0]?.color?.getHexString?.() || "-"} order ${o.renderOrder} map ${mats(o)[0]?.map ? mats(o)[0].map.name || mats(o)[0].map.image?.width || "yes" : "no"} fn ${[...Object.keys(o.userData || {})].join(",")}`;
     };
     const wasted = {
@@ -176,9 +235,16 @@ try {
       meshes: count((o) => o.isMesh),
       instanced: count((o) => o.isInstancedMesh),
       skinned: skinned.length,
-      skinnedVisible: skinned.filter((o) => { let v = true; for (let q = o; q; q = q.parent) if (!q.visible) v = false; return v; }).length,
+      skinnedVisible: skinned.filter((o) => {
+        let v = true;
+        for (let q = o; q; q = q.parent) if (!q.visible) v = false;
+        return v;
+      }).length,
       bones: bonesN,
-      invisible: count((o) => { for (let q = o; q; q = q.parent) if (!q.visible) return true; return false; }),
+      invisible: count((o) => {
+        for (let q = o; q; q = q.parent) if (!q.visible) return true;
+        return false;
+      }),
       frustumOff: count((o) => o.isMesh && o.frustumCulled === false),
       lights: count((o) => o.isLight),
       autoOff: count((o) => o.matrixAutoUpdate === false),
@@ -186,11 +252,23 @@ try {
       staticNodes: statN,
       staticRoots: staticRoots.length,
       worldFree: all.filter((o) => free(o)).length,
-      movers: movers.map((o) => [names(o), moved.get(o), o.type]).sort((a, b) => b[1] - a[1]).slice(0, 400),
-      topStatic: staticRoots.map((o) => [names(o), size(o)]).sort((a, b) => b[1] - a[1]).slice(0, 25),
+      movers: movers
+        .map((o) => [names(o), moved.get(o), o.type])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 400),
+      topStatic: staticRoots
+        .map((o) => [names(o), size(o)])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 25),
       wasted,
       rigThin,
-      matrixUs: { asIs: +walkAs.toFixed(1), flagsOff: +flagsAs.toFixed(1), walkCut: +cutAs.toFixed(1), staticRootNodes: rootN, roots: roots.length },
+      matrixUs: {
+        asIs: +walkAs.toFixed(1),
+        flagsOff: +flagsAs.toFixed(1),
+        walkCut: +cutAs.toFixed(1),
+        staticRootNodes: rootN,
+        roots: roots.length,
+      },
       stage: { ...P.stageMs },
     };
   }, frames);

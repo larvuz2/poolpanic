@@ -26,7 +26,28 @@ function loadPlaywright() {
   }
   throw new Error("playwright is not installed (npm i -g playwright, or set NODE_PATH)");
 }
-const MIME = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".glb": "model/gltf-binary", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".woff2": "font/woff2", ".woff": "font/woff", ".svg": "image/svg+xml", ".ktx2": "image/ktx2", ".bin": "application/octet-stream", ".txt": "text/plain", ".webm": "video/webm", ".mp4": "video/mp4" };
+const MIME = {
+  ".html": "text/html",
+  ".mjs": "text/javascript",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
+  ".glb": "model/gltf-binary",
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".woff2": "font/woff2",
+  ".woff": "font/woff",
+  ".svg": "image/svg+xml",
+  ".ktx2": "image/ktx2",
+  ".bin": "application/octet-stream",
+  ".txt": "text/plain",
+  ".webm": "video/webm",
+  ".mp4": "video/mp4",
+};
 export function serve(dir, port, extra = {}) {
   const srv = createServer((req, res) => {
     try {
@@ -40,7 +61,10 @@ export function serve(dir, port, extra = {}) {
         res.writeHead(404);
         return res.end("not found");
       }
-      res.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream", "cache-control": "no-store" });
+      res.writeHead(200, {
+        "content-type": MIME[extname(f)] || "application/octet-stream",
+        "cache-control": "no-store",
+      });
       res.end(readFileSync(f));
     } catch {
       res.writeHead(404);
@@ -70,9 +94,27 @@ export async function runCase(opt) {
   const b = await chromium.launch({
     // (--real: the machine's own graphics card, a window on its desktop, sound off; anything else: software drawing, no window)
     headless: !opt.real || !!opt.soft, // (--soft: the real-time path on software drawing, to test it where there is no card)
-    args: opt.real && !opt.soft
-      ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--enable-precise-memory-info", "--disable-renderer-backgrounding", "--disable-background-timer-throttling"]
-      : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--hide-scrollbars", "--enable-precise-memory-info", "--js-flags=--expose-gc"],
+    args:
+      opt.real && !opt.soft
+        ? [
+            "--use-angle=metal",
+            "--enable-gpu",
+            "--ignore-gpu-blocklist",
+            "--mute-audio",
+            "--autoplay-policy=no-user-gesture-required",
+            "--enable-precise-memory-info",
+            "--disable-renderer-backgrounding",
+            "--disable-background-timer-throttling",
+          ]
+        : [
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+            "--ignore-gpu-blocklist",
+            "--autoplay-policy=no-user-gesture-required",
+            "--hide-scrollbars",
+            "--enable-precise-memory-info",
+            "--js-flags=--expose-gc",
+          ],
   });
   // the shift is recorded INSIDE this browser (record-core.mjs): the same engine's floating point as the playback (Node's differs in the last digit)
   if (isGame) {
@@ -83,20 +125,56 @@ export async function runCase(opt) {
       async (o) => {
         const m = await import("/__root/tools/perf/record-core.mjs");
         // "kind@s,kind@s": the incidents in order; a hand-made moment (EDITS: a monkey) is an edit at its time, the rest are forced the dev menu's way
-        const list = (o.force ? o.force.split(",") : []).map((x) => ({ kind: x.split("@")[0], at: Number(x.split("@")[1] ?? 3) }));
+        const list = (o.force ? o.force.split(",") : []).map((x) => ({
+          kind: x.split("@")[0],
+          at: Number(x.split("@")[1] ?? 3),
+        }));
         const edits = list.filter((f) => m.EDITS[f.kind]).map((f) => [f.at, m.EDITS[f.kind], f.kind]);
         const force = list.filter((f) => !m.EDITS[f.kind]);
-        const r = m.playShift({ pool: o.pool, levelId: o.level, seed: o.seed, idle: o.idle, force: force.length ? force : null, edits, stop: o.stop, dump: o.dump, man: o.man });
+        const r = m.playShift({
+          pool: o.pool,
+          levelId: o.level,
+          seed: o.seed,
+          idle: o.idle,
+          force: force.length ? force : null,
+          edits,
+          stop: o.stop,
+          dump: o.dump,
+          man: o.man,
+        });
         r.record.meta.force = o.force;
         return JSON.stringify(r.record);
       },
-      { pool: opt.pool || "club", level: opt.level || "hard", seed: Number(opt.seed || 7), idle: !!opt.idle, force: f, stop: Number(opt.stop || 1e9), man: opt.man || null, dump: opt.dump ? opt.dump.split("-").map(Number) : null },
+      {
+        pool: opt.pool || "club",
+        level: opt.level || "hard",
+        seed: Number(opt.seed || 7),
+        idle: !!opt.idle,
+        force: f,
+        stop: Number(opt.stop || 1e9),
+        man: opt.man || null,
+        dump: opt.dump ? opt.dump.split("-").map(Number) : null,
+      },
     );
     await rp.close();
     run = JSON.parse(json);
     log(`recorded ${run.ticks} ticks, forced ${JSON.stringify(run.meta.forced || null)}`);
   }
-  const result = { meta: { ...(run?.meta || {}), hz, size: [W, H], light: !!opt.light, from: opt.from ?? null, to: opt.to ?? null, ff: !!opt.ff, first: !!opt.first, probe: opt.light ? "light" : "full", node: process.version, started: new Date().toISOString() } };
+  const result = {
+    meta: {
+      ...(run?.meta || {}),
+      hz,
+      size: [W, H],
+      light: !!opt.light,
+      from: opt.from ?? null,
+      to: opt.to ?? null,
+      ff: !!opt.ff,
+      first: !!opt.first,
+      probe: opt.light ? "light" : "full",
+      node: process.version,
+      started: new Date().toISOString(),
+    },
+  };
   try {
     const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     const errs = [];
@@ -120,18 +198,27 @@ export async function runCase(opt) {
         }, opt.quality);
     }
     await p.addInitScript(() => (window.__perf.hold = true));
-    const url = isGame ? `http://127.0.0.1:${port}/?debug&dev=1&nocine${opt.man ? "&cannonball=" + opt.man : ""}${opt.query || ""}` : `http://127.0.0.1:${port}/${opt.page ? opt.page.split("/").pop() : ""}`;
+    const url = isGame
+      ? `http://127.0.0.1:${port}/?debug&dev=1&nocine${opt.man ? "&cannonball=" + opt.man : ""}${opt.query || ""}`
+      : `http://127.0.0.1:${port}/${opt.page ? opt.page.split("/").pop() : ""}`;
     await p.goto(url);
     if (opt.real && !opt.soft) {
       // the card must be a real one: a software renderer voids the job (nothing is measured)
       const gpu = await p.evaluate(() => {
         const g = document.createElement("canvas").getContext("webgl2");
         const e = g && g.getExtension("WEBGL_debug_renderer_info");
-        return g ? { renderer: e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?", vendor: e ? g.getParameter(e.UNMASKED_VENDOR_WEBGL) : "?" } : { renderer: "no webgl2" };
+        return g
+          ? {
+              renderer: e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?",
+              vendor: e ? g.getParameter(e.UNMASKED_VENDOR_WEBGL) : "?",
+            }
+          : { renderer: "no webgl2" };
       });
       result.gpu = gpu;
       log("graphics:", JSON.stringify(gpu));
-      if (/swiftshader|software|llvmpipe|softpipe|no webgl2|basic render/i.test(gpu.renderer + " " + gpu.vendor)) {
+      if (
+        /swiftshader|software|llvmpipe|softpipe|no webgl2|basic render/i.test(gpu.renderer + " " + gpu.vendor)
+      ) {
         writeFileSync(out + ".void.json", JSON.stringify({ void: true, gpu }));
         throw new Error("VOID: the browser draws in software (" + gpu.renderer + ")");
       }
@@ -139,9 +226,15 @@ export async function runCase(opt) {
     if (isGame) {
       // (the page boots on its own clock: frames are held, the loader is not)
       await p.evaluate(() => (window.__perf.hold = false));
-      await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 240000 });
+      await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, {
+        timeout: 240000,
+      });
       if (!opt.first) {
-        await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 180000, polling: 500 });
+        await p.waitForFunction(
+          () => !document.getElementById("wk-go")?.classList.contains("loading"),
+          null,
+          { timeout: 180000, polling: 500 },
+        );
         await p.waitForTimeout(1500);
       }
       await p.evaluate(
@@ -158,7 +251,8 @@ export async function runCase(opt) {
         },
         [run.meta.pool, run.meta.levelId, run.meta.seed],
       );
-      for (let i = 0; i < 60 && (await p.evaluate(() => window.__pool.mode)) !== "countdown"; i++) await p.waitForTimeout(1000);
+      for (let i = 0; i < 60 && (await p.evaluate(() => window.__pool.mode)) !== "countdown"; i++)
+        await p.waitForTimeout(1000);
       log("mode", await p.evaluate(() => window.__pool.mode));
       if (!opt.first) await p.waitForTimeout(Number(opt.loadwait ?? 4000));
       // the rig: the record's inputs into the simulation, a state hash check, and the tick count of every frame
@@ -171,7 +265,16 @@ export async function runCase(opt) {
           window.__fixedNow = null;
           const { stateHash } = await import("/replay.mjs");
           const onsenMod = await import("/onsen.mjs");
-          const rig = (window.__rig = { helpers: { spawnMonkey: onsenMod.spawnMonkey }, ticks: 0, next: 0, drift: null, checks: new Map(run.checks), edits: (run.edits || []).slice(), snaps: {}, dump: dump || null });
+          const rig = (window.__rig = {
+            helpers: { spawnMonkey: onsenMod.spawnMonkey },
+            ticks: 0,
+            next: 0,
+            drift: null,
+            checks: new Map(run.checks),
+            edits: (run.edits || []).slice(),
+            snaps: {},
+            dump: dump || null,
+          });
           const orig = { setMovement: s.setMovement.bind(s), tick: s.tick.bind(s) };
           rig.doTick = () => {
             rig.feeding = true;
@@ -190,13 +293,26 @@ export async function runCase(opt) {
               else if (name === "setMovement") orig.setMovement(...args);
               else s[name](...args);
             }
-            while (rig.edits.length && rig.edits[0][0] <= rig.ticks) new Function("s", "h", rig.edits.shift()[1])(s, rig.helpers);
+            while (rig.edits.length && rig.edits[0][0] <= rig.ticks)
+              new Function("s", "h", rig.edits.shift()[1])(s, rig.helpers);
             orig.tick(1 / 60);
-            if (rig.dump && rig.ticks >= rig.dump[0] && rig.ticks <= rig.dump[1]) rig.snaps[rig.ticks] = JSON.stringify({ co: s.coach, sc: s.score, tm: s.time, at: s.arrivalTime, np: s.people.length, nv: (s.visitors || []).length, c: [s.coach.x, s.coach.z], p: s.people.map((q) => [q.id, q.x, q.z, q.status]), v: (s.visitors || []).map((q) => [q.id, q.x, q.z]) });
+            if (rig.dump && rig.ticks >= rig.dump[0] && rig.ticks <= rig.dump[1])
+              rig.snaps[rig.ticks] = JSON.stringify({
+                co: s.coach,
+                sc: s.score,
+                tm: s.time,
+                at: s.arrivalTime,
+                np: s.people.length,
+                nv: (s.visitors || []).length,
+                c: [s.coach.x, s.coach.z],
+                p: s.people.map((q) => [q.id, q.x, q.z, q.status]),
+                v: (s.visitors || []).map((q) => [q.id, q.x, q.z]),
+              });
             rig.ticks++;
             X.ticks = (X.ticks | 0) + 1;
             const want = rig.checks.get(rig.ticks);
-            if (want !== undefined && !rig.drift && stateHash(s) !== want) rig.drift = { tick: rig.ticks, want, got: stateHash(s) };
+            if (want !== undefined && !rig.drift && stateHash(s) !== want)
+              rig.drift = { tick: rig.ticks, want, got: stateHash(s) };
           };
           // (the page's own frame sets the keyboard's vector, (0, 0), before every tick, which would cancel a movement the record holds for
           // several ticks without logging it again: the page's setMovement does nothing, the record's goes through `orig`)
@@ -212,7 +328,20 @@ export async function runCase(opt) {
             try {
               const sy = s.activeSystems ? s.activeSystems().map((x) => x.key) : [];
               const m = s.onsen ? s.onsen.monkeys.filter((q) => q.stage !== "gone").length : 0;
-              return [s.people.length, (s.visitors || []).length, sy.join("+"), m, s.people.filter((q) => q.vip).length, s.rescue ? 1 : 0, s.cleanup ? 1 : 0, s.big?.stage || "", s.status, s.people.filter((q) => q.golden).length, s.inLastCall?.() ? 1 : 0, s.people.filter((q) => q.stomachWarning).length];
+              return [
+                s.people.length,
+                (s.visitors || []).length,
+                sy.join("+"),
+                m,
+                s.people.filter((q) => q.vip).length,
+                s.rescue ? 1 : 0,
+                s.cleanup ? 1 : 0,
+                s.big?.stage || "",
+                s.status,
+                s.people.filter((q) => q.golden).length,
+                s.inLastCall?.() ? 1 : 0,
+                s.people.filter((q) => q.stomachWarning).length,
+              ];
             } catch {
               return null;
             }
@@ -235,7 +364,11 @@ export async function runCase(opt) {
     let heaping = false;
     if (opt.heap) {
       await cdp.send("HeapProfiler.enable");
-      await cdp.send("HeapProfiler.startSampling", { samplingInterval: 4096, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+      await cdp.send("HeapProfiler.startSampling", {
+        samplingInterval: 4096,
+        includeObjectsCollectedByMajorGC: true,
+        includeObjectsCollectedByMinorGC: true,
+      });
       heaping = true;
     }
     // clock alignment between the page's performance.now() and the browser's monotonic clock (the profile's)
@@ -249,7 +382,8 @@ export async function runCase(opt) {
       if (gap < best.gap) best = { gap, offset: ts - (a.result.value + b2.result.value) / 2 };
     }
     result.clock = best;
-    const metricsOf = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
+    const metricsOf = async () =>
+      Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
     const cdpRows = [];
     // ---- the frames
     const from = opt.from !== undefined ? Number(opt.from) : 0;
@@ -260,13 +394,16 @@ export async function runCase(opt) {
     let drawnFrames = 0,
       frames = 0;
     if (isGame && opt.ff && from - settle > 0) {
-      await p.evaluate(async (tick) => {
-        const r = window.__rig;
-        while (r.ticks < tick) {
-          window.__pool.step(Math.max(0.0001, (Math.min(120, tick - r.ticks) - 0.5) / 60));
-        }
-        window.__perf.ticks = 0;
-      }, Math.round((from - settle) * 60));
+      await p.evaluate(
+        async (tick) => {
+          const r = window.__rig;
+          while (r.ticks < tick) {
+            window.__pool.step(Math.max(0.0001, (Math.min(120, tick - r.ticks) - 0.5) / 60));
+          }
+          window.__perf.ticks = 0;
+        },
+        Math.round((from - settle) * 60),
+      );
       log("fast-forwarded to", from - settle, "s");
     }
     const maxFrames = Number(opt.maxFrames || 40000);
@@ -280,41 +417,63 @@ export async function runCase(opt) {
       const t0 = Date.now();
       for (;;) {
         await p.waitForTimeout(500);
-        const st = await p.evaluate(() => ({ tick: window.__rig.ticks, mode: window.__pool.mode, status: window.__pool.sim.status }));
-        if (st.tick >= to * 60 || st.status === "ended" || st.mode === "results" || Date.now() - t0 > (to + 120) * 1000 * 1.5) break;
+        const st = await p.evaluate(() => ({
+          tick: window.__rig.ticks,
+          mode: window.__pool.mode,
+          status: window.__pool.sim.status,
+        }));
+        if (
+          st.tick >= to * 60 ||
+          st.status === "ended" ||
+          st.mode === "results" ||
+          Date.now() - t0 > (to + 120) * 1000 * 1.5
+        )
+          break;
       }
       frames = await p.evaluate(() => window.__perf.frames.length);
     } else
-    for (;;) {
-      clock += dtMs;
-      const t0 = Date.now();
-      const st = await p.evaluate(
-        ([t, bootDone, from, to, planted, nodraw]) => {
-          const X = window.__perf;
-          const tick = window.__rig ? window.__rig.ticks : 0;
-          X.phase = !bootDone ? "boot" : tick < from * 60 ? "pre" : "play";
-          X.nodraw = !!nodraw && bootDone;
-          if (planted && window.__plantStep) window.__plantStep(X.frame + 1, X);
-          X.step(t);
-          const last = X.frames[X.frames.length - 1];
-          return { drew: last.drew, tick: window.__rig ? window.__rig.ticks : 0, mode: window.__pool?.mode, status: window.__pool?.sim?.status };
-        },
-        [clock, drawnFrames >= 6, from, to, !isGame, !!opt.nodraw],
-      );
-      frames++;
-      if (st.drew > 0) drawnFrames++;
-      cdpRows.push(await metricsOf());
-      if (opt.pace) {
-        const wait = dtMs - (Date.now() - t0);
-        if (wait > 1) await p.waitForTimeout(wait);
+      for (;;) {
+        clock += dtMs;
+        const t0 = Date.now();
+        const st = await p.evaluate(
+          ([t, bootDone, from, to, planted, nodraw]) => {
+            const X = window.__perf;
+            const tick = window.__rig ? window.__rig.ticks : 0;
+            X.phase = !bootDone ? "boot" : tick < from * 60 ? "pre" : "play";
+            X.nodraw = !!nodraw && bootDone;
+            if (planted && window.__plantStep) window.__plantStep(X.frame + 1, X);
+            X.step(t);
+            const last = X.frames[X.frames.length - 1];
+            return {
+              drew: last.drew,
+              tick: window.__rig ? window.__rig.ticks : 0,
+              mode: window.__pool?.mode,
+              status: window.__pool?.sim?.status,
+            };
+          },
+          [clock, drawnFrames >= 6, from, to, !isGame, !!opt.nodraw],
+        );
+        frames++;
+        if (st.drew > 0) drawnFrames++;
+        cdpRows.push(await metricsOf());
+        if (opt.pace) {
+          const wait = dtMs - (Date.now() - t0);
+          if (wait > 1) await p.waitForTimeout(wait);
+        }
+        if (Date.now() - lastPrint > 15000) {
+          lastPrint = Date.now();
+          log(
+            `frame ${frames}, tick ${st.tick}/${Math.round(to * 60)}, ${((Date.now() - startWall) / 1000).toFixed(0)} s`,
+          );
+        }
+        if (
+          isGame
+            ? st.tick >= to * 60 || st.status === "ended" || st.mode === "results"
+            : frames >= Number(opt.frames || 200)
+        )
+          break;
+        if (frames >= maxFrames) break;
       }
-      if (Date.now() - lastPrint > 15000) {
-        lastPrint = Date.now();
-        log(`frame ${frames}, tick ${st.tick}/${Math.round(to * 60)}, ${((Date.now() - startWall) / 1000).toFixed(0)} s`);
-      }
-      if (isGame ? st.tick >= to * 60 || st.status === "ended" || st.mode === "results" : frames >= Number(opt.frames || 200)) break;
-      if (frames >= maxFrames) break;
-    }
     // a frame after the last, for the last one's counters
     if (!opt.real) {
       await p.evaluate((t) => window.__perf.step(t), clock + dtMs);
@@ -334,9 +493,13 @@ export async function runCase(opt) {
       const walk = (n, game, lib) => {
         const cf = n.callFrame;
         const url = cf.url || "";
-        const isG = /^https?:\/\/127\.0\.0\.1/.test(url) && !/\/assets\/(three|GLTF|Skeleton|BufferGeo|Rounded)|probe\.js/.test(url);
+        const isG =
+          /^https?:\/\/127\.0\.0\.1/.test(url) &&
+          !/\/assets\/(three|GLTF|Skeleton|BufferGeo|Rounded)|probe\.js/.test(url);
         const isLib = /\/assets\/(three|SkeletonUtils)/.test(url);
-        const g = isG ? `${cf.functionName || "(anonymous)"} ${url.replace(/^https?:\/\/[^/]+\//, "")}:${cf.lineNumber + 1}` : game;
+        const g = isG
+          ? `${cf.functionName || "(anonymous)"} ${url.replace(/^https?:\/\/[^/]+\//, "")}:${cf.lineNumber + 1}`
+          : game;
         const l = isLib ? `${cf.functionName || "(anonymous)"}:${cf.lineNumber + 1}` : isG ? null : lib;
         total += n.selfSize;
         if (n.selfSize) {
@@ -346,7 +509,13 @@ export async function runCase(opt) {
         for (const c of n.children) walk(c, g, l);
       };
       walk(hp.head, null, null);
-      result.heapAlloc = { totalMB: total / 1048576, top: [...owners.entries()].sort((a, b) => b[1] - a[1]).slice(0, 70).map(([fn, b]) => ({ fn, kb: Math.round(b / 1024) })) };
+      result.heapAlloc = {
+        totalMB: total / 1048576,
+        top: [...owners.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 70)
+          .map(([fn, b]) => ({ fn, kb: Math.round(b / 1024) })),
+      };
     }
     const drift = isGame ? await p.evaluate(() => window.__rig.drift) : null;
     if (opt.dump) result.refSnaps = run.snaps;
@@ -355,10 +524,41 @@ export async function runCase(opt) {
       const c = document.querySelector("canvas");
       const g = c && (c.getContext("webgl2") || c.getContext("webgl"));
       const ext = g && g.getExtension("WEBGL_debug_renderer_info");
-      return { renderer: ext ? g.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "?", info: window.__pool ? { calls: window.__pool.world.renderer.info.render.calls, tris: window.__pool.world.renderer.info.render.triangles, programs: window.__pool.world.renderer.info.programs?.length, textures: window.__pool.world.renderer.info.memory.textures, geometries: window.__pool.world.renderer.info.memory.geometries } : null };
+      return {
+        renderer: ext ? g.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "?",
+        info: window.__pool
+          ? {
+              calls: window.__pool.world.renderer.info.render.calls,
+              tris: window.__pool.world.renderer.info.render.triangles,
+              programs: window.__pool.world.renderer.info.programs?.length,
+              textures: window.__pool.world.renderer.info.memory.textures,
+              geometries: window.__pool.world.renderer.info.memory.geometries,
+            }
+          : null,
+      };
     });
-    if (opt.real) result.hitch = await p.evaluate(() => { try { return String(window.__pool.crashlog.report()).split("\n").filter((l) => /hitch|pace|frame rate|limit/i.test(l)).slice(0, 80); } catch (e) { return ["(no log: " + e.message + ")"]; } });
-    Object.assign(result, { dump, cdp: cdpRows, drift, gl, errors: errs.slice(0, 10), frames, wallS: (Date.now() - startWall) / 1000, profileFile: profile ? out.split("/").pop() + ".cpuprofile" : null, window: { from, to, settle } });
+    if (opt.real)
+      result.hitch = await p.evaluate(() => {
+        try {
+          return String(window.__pool.crashlog.report())
+            .split("\n")
+            .filter((l) => /hitch|pace|frame rate|limit/i.test(l))
+            .slice(0, 80);
+        } catch (e) {
+          return ["(no log: " + e.message + ")"];
+        }
+      });
+    Object.assign(result, {
+      dump,
+      cdp: cdpRows,
+      drift,
+      gl,
+      errors: errs.slice(0, 10),
+      frames,
+      wallS: (Date.now() - startWall) / 1000,
+      profileFile: profile ? out.split("/").pop() + ".cpuprofile" : null,
+      window: { from, to, settle },
+    });
     if (opt.keepopen) await new Promise(() => {});
   } finally {
     await b.close().catch(() => {});
@@ -369,9 +569,44 @@ export async function runCase(opt) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const names = ["pool", "level", "seed", "force", "from", "to", "settle", "hz", "size", "profile", "port", "page", "query", "out", "stop", "quality", "frames", "loadwait", "maxFrames", "dump", "man"];
+  const names = [
+    "pool",
+    "level",
+    "seed",
+    "force",
+    "from",
+    "to",
+    "settle",
+    "hz",
+    "size",
+    "profile",
+    "port",
+    "page",
+    "query",
+    "out",
+    "stop",
+    "quality",
+    "frames",
+    "loadwait",
+    "maxFrames",
+    "dump",
+    "man",
+  ];
   const opt = Object.fromEntries(names.filter((n) => val(n) !== undefined).map((n) => [n, val(n)]));
-  for (const n of ["idle", "ff", "heap", "nodraw", "real", "soft", "light", "first", "pace", "keepopen", "quiet"]) if (flag(n)) opt[n] = true;
+  for (const n of [
+    "idle",
+    "ff",
+    "heap",
+    "nodraw",
+    "real",
+    "soft",
+    "light",
+    "first",
+    "pace",
+    "keepopen",
+    "quiet",
+  ])
+    if (flag(n)) opt[n] = true;
   // (a first differing tick and field, from --dump A-B)
   opt.out ||= join(HERE, "out", `${opt.pool || "club"}-${(opt.force || "none").replace("@", "-")}`);
   const r = await runCase(opt);
@@ -383,15 +618,23 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     process.exit(r.drift ? 3 : 0);
   }
   if (r.snaps && r.refSnaps) {
-    const ks = Object.keys(r.snaps).map(Number).sort((a, b) => a - b);
+    const ks = Object.keys(r.snaps)
+      .map(Number)
+      .sort((a, b) => a - b);
     for (const k of ks)
       if (r.snaps[k] !== r.refSnaps[k]) {
         const a = JSON.parse(r.refSnaps[k]),
           b = JSON.parse(r.snaps[k]);
         const f = [];
         for (const x of ["sc", "tm", "at", "np", "nv"]) if (a[x] !== b[x]) f.push(`${x}: ${a[x]} vs ${b[x]}`);
-        for (const key of Object.keys(a.co)) if (JSON.stringify(a.co[key]) !== JSON.stringify(b.co[key])) f.push(`coach.${key}: ${JSON.stringify(a.co[key])} vs ${JSON.stringify(b.co[key])}`);
-        a.p.forEach((q, i) => JSON.stringify(q) !== JSON.stringify(b.p[i]) && f.push(`person ${JSON.stringify(q)} vs ${JSON.stringify(b.p[i])}`));
+        for (const key of Object.keys(a.co))
+          if (JSON.stringify(a.co[key]) !== JSON.stringify(b.co[key]))
+            f.push(`coach.${key}: ${JSON.stringify(a.co[key])} vs ${JSON.stringify(b.co[key])}`);
+        a.p.forEach(
+          (q, i) =>
+            JSON.stringify(q) !== JSON.stringify(b.p[i]) &&
+            f.push(`person ${JSON.stringify(q)} vs ${JSON.stringify(b.p[i])}`),
+        );
         console.error(`FIRST DIFFERENCE at tick ${k} (record vs page):\n  ` + f.slice(0, 8).join("\n  "));
         break;
       }

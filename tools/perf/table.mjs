@@ -33,11 +33,16 @@ for (const { S } of runs) {
   for (const c of S.causes) {
     const key = `${c.type} · ${c.key}`;
     let a = agg.get(key);
-    if (!a) agg.set(key, (a = { type: c.type, key: c.key, where: c.where, runs: new Set(), count: 0, ms: 0, examples: [] }));
+    if (!a)
+      agg.set(
+        key,
+        (a = { type: c.type, key: c.key, where: c.where, runs: new Set(), count: 0, ms: 0, examples: [] }),
+      );
     a.runs.add(id);
     a.count += c.count || 1;
     a.ms += c.ms || 0;
-    if (a.examples.length < 3) a.examples.push(`${id}${c.example ? " " + c.example : c.at !== undefined ? " @" + c.at + "s" : ""}`);
+    if (a.examples.length < 3)
+      a.examples.push(`${id}${c.example ? " " + c.example : c.at !== undefined ? " @" + c.at + "s" : ""}`);
   }
 }
 const ranked = [...agg.values()]
@@ -45,18 +50,38 @@ const ranked = [...agg.values()]
   .sort((x, y) => y.score - x.score);
 const out = [];
 out.push(`# ${val("title", "Performance report")}`, "");
-out.push(`${runs.length} runs (${[...new Set(runs.map((r) => r.S.meta.pool))].join(", ")}). Chromium with SwiftShader (no graphics card), ${[...new Set(runs.map((r) => r.S.meta.size?.join("x")))].join(", ")}, ${[...new Set(runs.map((r) => r.S.meta.hz))].join("/")} Hz.`, "");
-out.push("## Causes, ranked over the whole game", "", "Score = a per-occurrence weight (what a real driver or frame pays, an estimate: a shader 100, a first-time pipeline 30, a picture 25 …) × the runs it appears in × how often per run (capped at 5). Counts are exact; the weights are mine.", "");
+out.push(
+  `${runs.length} runs (${[...new Set(runs.map((r) => r.S.meta.pool))].join(", ")}). Chromium with SwiftShader (no graphics card), ${[...new Set(runs.map((r) => r.S.meta.size?.join("x")))].join(", ")}, ${[...new Set(runs.map((r) => r.S.meta.hz))].join("/")} Hz.`,
+  "",
+);
+out.push(
+  "## Causes, ranked over the whole game",
+  "",
+  "Score = a per-occurrence weight (what a real driver or frame pays, an estimate: a shader 100, a first-time pipeline 30, a picture 25 …) × the runs it appears in × how often per run (capped at 5). Counts are exact; the weights are mine.",
+  "",
+);
 out.push("| # | cause | key | starts in | runs | times | examples |", "|---|---|---|---|---|---|---|");
-ranked.slice(0, 40).forEach((a, i) => out.push(`| ${i + 1} | ${a.type} | ${String(a.key).slice(0, 110).replace(/\|/g, "/")} | ${String(a.where).slice(0, 150).replace(/\|/g, "/")} | ${a.runs.size} | ${a.count} | ${a.examples.join("; ")} |`));
+ranked
+  .slice(0, 40)
+  .forEach((a, i) =>
+    out.push(
+      `| ${i + 1} | ${a.type} | ${String(a.key).slice(0, 110).replace(/\|/g, "/")} | ${String(a.where).slice(0, 150).replace(/\|/g, "/")} | ${a.runs.size} | ${a.count} | ${a.examples.join("; ")} |`,
+    ),
+  );
 out.push("", "## Every run", "");
-out.push("| pool | incident | window | median ms | p95 | max | slow/min | arrival ms (× median) | worst in 10 s (× median) | programs after boot | new combos | pictures >128² | frames >64 KB | forced reads | 0-tick / 2+-tick frames | garbage MB/s | top function at the worst frame |");
+out.push(
+  "| pool | incident | window | median ms | p95 | max | slow/min | arrival ms (× median) | worst in 10 s (× median) | programs after boot | new combos | pictures >128² | frames >64 KB | forced reads | 0-tick / 2+-tick frames | garbage MB/s | top function at the worst frame |",
+);
 out.push("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
-for (const { S } of runs.sort((a, b) => (a.S.meta.pool + a.S.meta.force).localeCompare(b.S.meta.pool + b.S.meta.force))) {
+for (const { S } of runs.sort((a, b) =>
+  (a.S.meta.pool + a.S.meta.force).localeCompare(b.S.meta.pool + b.S.meta.force),
+)) {
   const a = S.arrivals.find((x) => x.forced) || S.arrivals.slice().sort((x, y) => y.ratio - x.ratio)[0];
   const worst = S.slowFrames.worst[0];
   const top = worst?.profile?.owners?.[0]?.fn || (worst?.why ? "stage " + worst.why.stage : "");
-  out.push(`| ${S.meta.pool || "page"} | ${(S.meta.force || "(director)").split("@")[0]}${S.drift ? " ⚠DRIFT" : ""} | ${S.window ? S.window.from + "–" + S.window.to : ""} s | ${S.script.median} | ${S.script.p95} | ${S.script.max} | ${S.slowFrames.perMinute} | ${a ? a.near + " (" + a.ratio + "×) " + a.kind : "–"} | ${a ? a.worst10 + " (" + a.worst10Ratio + "×)" : "–"} | ${S.late.programCount} | ${S.late.comboCount} | ${S.late.textures.length} | ${S.late.bigBufferFrames.length} | ${S.page.forcedReads} | ${S.rhythm.zero}/${S.rhythm.two} | ${f1(S.memory.upMBperS)} | ${String(top).slice(0, 70)} |`);
+  out.push(
+    `| ${S.meta.pool || "page"} | ${(S.meta.force || "(director)").split("@")[0]}${S.drift ? " ⚠DRIFT" : ""} | ${S.window ? S.window.from + "–" + S.window.to : ""} s | ${S.script.median} | ${S.script.p95} | ${S.script.max} | ${S.slowFrames.perMinute} | ${a ? a.near + " (" + a.ratio + "×) " + a.kind : "–"} | ${a ? a.worst10 + " (" + a.worst10Ratio + "×)" : "–"} | ${S.late.programCount} | ${S.late.comboCount} | ${S.late.textures.length} | ${S.late.bigBufferFrames.length} | ${S.page.forcedReads} | ${S.rhythm.zero}/${S.rhythm.two} | ${f1(S.memory.upMBperS)} | ${String(top).slice(0, 70)} |`,
+  );
 }
 const text = out.join("\n") + "\n";
 if (val("out")) writeFileSync(val("out"), text);
