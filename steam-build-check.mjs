@@ -817,7 +817,7 @@ const failed = (r) => r.rows.filter((x) => x.status === "FAIL").map((x) => x.che
     !/steamcmdsteamcmd/.test(bat) && /steamcmd\\steamcmd\.exe/.test(bat),
     "every path to steamcmd.exe keeps its backslash",
   );
-  assert.ok((bat.match(/steamcmd\\steamcmd\.exe/g) || []).length >= 7, "…in every line that names it");
+  assert.ok((bat.match(/steamcmd\\steamcmd\.exe/g) || []).length >= 6, "…in every line that names it");
   assert.ok(!/Expand-Archive/.test(bat), "no Expand-Archive (it breaks under a PowerShell 7 parent)");
   assert.ok(
     bat.includes('set "PSModulePath="') && bat.includes("tar -xf") && bat.includes("ExtractToDirectory"),

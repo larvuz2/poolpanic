@@ -169,15 +169,18 @@ async function start(label) {
   child.stderr.on("data", (d) => (output += d));
   let exited = null;
   child.on("exit", (code, signal) => (exited = { code, signal }));
-  let stopBegan = 0,
+  let politeSaid = "",
+    stopBegan = 0,
     quitMs = null,
     forced = false;
   const stop = async () => {
     if (exited) return;
     stopBegan = Date.now();
-    if (win)
-      spawnSync("taskkill", ["/PID", String(child.pid), "/T"]); // a polite close first: the window's own quit path
-    else child.kill("SIGTERM");
+    if (win) {
+      // a polite close first: the window's own quit path
+      const r = spawnSync("taskkill", ["/PID", String(child.pid), "/T"], { encoding: "utf8" });
+      politeSaid = `taskkill said (exit ${r.status}): ${(r.stdout + r.stderr).trim().replace(/\s+/g, " ").slice(0, 300)}`;
+    } else child.kill("SIGTERM");
     for (let i = 0; i < 40 && !exited; i++) await sleep(250);
     if (exited) quitMs = Date.now() - stopBegan;
     if (!exited) {
@@ -196,7 +199,7 @@ async function start(label) {
     // Valve closes the window with its X: the polite close (a WM_CLOSE, as Alt+F4 sends) must make the app quit within five seconds.
     if (quitMs === null || quitMs > 5000)
       found.push(
-        `the app did not quit within 5 s of being closed politely (${forced ? "it had to be killed" : quitMs + " ms"})`,
+        `the app did not quit within 5 s of being closed politely (${forced ? "it had to be killed" : quitMs + " ms"}); ${politeSaid}`,
       );
     else console.error(`quit in ${quitMs} ms after a polite close`);
   } else {
