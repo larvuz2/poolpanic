@@ -33,6 +33,7 @@ import {
 import { carriedModel, loadProp, propAsked, propReady, CARRY_PROPS } from "./prop-models.mjs";
 import { itemGlow, GLOW } from "./item-glow.mjs";
 import { hammerObject } from "./leak-view.mjs";
+import { flickerLevel, lightningLevel } from "../flicker.mjs";
 
 const hash = (n) => {
   const s = Math.sin(n * 127.1) * 43758.5453;
@@ -68,6 +69,7 @@ export class IncidentView {
     this.flashlight.target = new THREE.Object3D();
     w.scene.add(this.flashlight, this.flashlight.target);
     this.flash = 0;
+    this.strikeAge = null;
     this.nextLightning = 3;
     this.light = 1;
     // Door beacons shown while leading the dog out.
@@ -175,8 +177,8 @@ export class IncidentView {
     const o = sim.outage;
     let k = 1;
     if (o?.stage === "flicker") {
-      const beat = Math.floor(time * 11);
-      k = hash(beat) < 0.3 + (1 - o.t / 7) * 0.4 ? 0.28 + hash(beat + 7) * 0.3 : 1;
+      // (slow and uneven, never more than two and a half flashes a second, and a slow fade with Reduce motion: dist/flicker.mjs)
+      k = flickerLevel(o.elapsed || 0, 1 - o.t / 7, this.w.reducedMotion.matches);
     } else if (o?.stage === "dark") k = 0.1;
     else if (o?.stage === "restored") k = Math.min(1, 0.1 + (1.2 - o.t) * 1.5);
     const flash = Math.max(this.flash, this.w.sky?.flash || 0);
@@ -750,15 +752,20 @@ export class IncidentView {
     w.scene.environmentIntensity = base.env * Math.max(0.12, Math.min(1, k));
     const dark = o?.stage === "dark";
     w.emergency.intensity = dark ? 0.36 + 0.08 * Math.sin(time * 3) : 0;
-    this.flash = Math.max(0, this.flash - dt * 4);
-    if (dark && !w.reducedMotion.matches) {
+    const calm = w.reducedMotion.matches;
+    if (dark) {
       this.nextLightning -= dt;
       if (this.nextLightning <= 0) {
-        this.flash = 1;
-        this.struck = true;
+        this.strikeAge = 0;
+        this.struck = true; // (the thunder: with Reduce motion the strike is a slow, gentle glow, flicker.mjs)
         this.nextLightning = 4 + hash(time) * 5;
       }
     }
+    if (this.strikeAge !== null) {
+      this.strikeAge += dt;
+      this.flash = lightningLevel(this.strikeAge, calm);
+      if (this.flash <= 0 && this.strikeAge > 0.3) this.strikeAge = null;
+    } else this.flash = 0;
     const stormy = o && o.stage !== "restored";
     for (const glass of w.windowGlass || [])
       glass.material.color.setScalar(stormy ? Math.min(1, 0.22 + this.flash) : 1);
@@ -783,9 +790,10 @@ export class IncidentView {
       this.flashlight.target.updateMatrixWorld();
     }
     if (w.fuseSparks) {
-      const beat = Math.floor(time * 14);
-      w.fuseSparks.material.opacity = stormy ? hash(beat) * 0.95 : 0;
-      w.fuseLight.intensity = stormy ? hash(beat + 3) * 4 : 0;
+      // (the sparks stay small, and steady with Reduce motion)
+      const beat = Math.floor(time * 6);
+      w.fuseSparks.material.opacity = stormy ? (calm ? 0.5 : hash(beat) * 0.95) : 0;
+      w.fuseLight.intensity = stormy ? (calm ? 2 : hash(beat + 3) * 4) : 0;
     }
     if (w.fuseLever)
       w.fuseLever.rotation.z = dark

@@ -6459,6 +6459,9 @@ body.calm .grain {
   justify-items: center;
   max-width: 460px;
 }
+.credits-inner section[hidden] {
+  display: none;
+}
 .credits-inner small {
   font:
     700 11px/1 "DM Sans",

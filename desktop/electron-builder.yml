@@ -11,7 +11,6 @@ directories:
 # files that changed when the game is updated.
 asar: false
 npmRebuild: false
-# Files a released app does not need are never packed. The native Steam module comes with all three systems' files; each build keeps its own.
 # Electron's fuses, flipped on the finished executable: a released app cannot be run as plain Node (ELECTRON_RUN_AS_NODE), cannot be steered by
 # NODE_OPTIONS and cannot be opened with --inspect. (The app is plain files, not an asar, so the asar fuses stay off.)
 electronFuses:
@@ -20,6 +19,8 @@ electronFuses:
   enableNodeCliInspectArguments: false
   onlyLoadAppFromAsar: false
   enableEmbeddedAsarIntegrityValidation: false
+# What is packed: the app, the game and the native Steam module. That module comes with all three systems' files (steamworks.js/dist/win64, linux64,
+# osx): each system's list below leaves the other two out, and the Windows one also the import library (.lib) nobody loads.
 files:
   - main.cjs
   - preload.cjs
@@ -34,8 +35,15 @@ win:
     - target: dir
       arch: x64
   icon: build/icon.png
-  legalTrademarks: Pool Panic
   files:
+    - "main.cjs"
+    - "preload.cjs"
+    - "lib.cjs"
+    - "steam.cjs"
+    - "steam.config.json"
+    - "package.json"
+    - "game/**/*"
+    - "node_modules/steamworks.js/**/*"
     - "!node_modules/steamworks.js/dist/linux64/**"
     - "!node_modules/steamworks.js/dist/osx/**"
     - "!node_modules/steamworks.js/dist/win64/*.lib"
@@ -48,6 +56,14 @@ mac:
   category: public.app-category.games
   icon: build/icon.png
   files:
+    - "main.cjs"
+    - "preload.cjs"
+    - "lib.cjs"
+    - "steam.cjs"
+    - "steam.config.json"
+    - "package.json"
+    - "game/**/*"
+    - "node_modules/steamworks.js/**/*"
     - "!node_modules/steamworks.js/dist/linux64/**"
     - "!node_modules/steamworks.js/dist/win64/**"
   # No signing here: Steam does not need it on the Mac either (Steam launches the app itself), but Apple's notarisation will if the
@@ -60,5 +76,13 @@ linux:
   category: Game
   icon: build/icon.png
   files:
+    - "main.cjs"
+    - "preload.cjs"
+    - "lib.cjs"
+    - "steam.cjs"
+    - "steam.config.json"
+    - "package.json"
+    - "game/**/*"
+    - "node_modules/steamworks.js/**/*"
     - "!node_modules/steamworks.js/dist/osx/**"
     - "!node_modules/steamworks.js/dist/win64/**"

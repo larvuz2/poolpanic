@@ -1,4 +1,4 @@
-// The story: what a shift pays into the Ocean Fund (and that it cannot be farmed), Marina's texts, sane saved data,
+// The story: what a shift pays into the fund (and that it cannot be farmed), Marina's texts, sane saved data,
 // well-formed scenes, and the cinematic player (next, skip, auto-advance, once-only finish) against a fake dialog.
 import assert from "node:assert/strict";
 import {
@@ -106,14 +106,13 @@ for (const [name, scenes] of [
     );
   });
 }
-assert.ok(
-  INTRO.some((p) => p.text.includes(STORY.love)) &&
-    INTRO.some((p) => p.text.includes(String(STORY.goal).slice(0, 1))),
-);
-assert.ok(
-  INTRO.some((p) => p.layers.some((l) => l.b?.includes("{fund}"))),
-  "The intro shows the live fund",
-);
+assert.ok(INTRO.some((p) => p.text.includes(STORY.love)));
+// The story tells the game as it is: the Date Fund and a week of shifts, not the old campaign's Ocean Fund and $1,500.
+for (const p of [...INTRO, ...ENDING]) {
+  const words = p.text + p.layers.map((l) => l.b || "").join(" ");
+  assert.ok(!/Ocean Fund|Splash Park|\$1,500|Riskier/.test(words), "No old-campaign words: " + words);
+}
+assert.ok(INTRO.some((p) => p.text.includes("Date Fund")));
 assert.ok(
   !panelHtml({ bg: "pool", layers: [{ b: "<img onerror=1>", x: 1, y: 1 }] }).includes("<img"),
   "Bubbles are escaped",

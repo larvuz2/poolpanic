@@ -726,7 +726,7 @@ function renderFund(bump = false) {
     $("fund-goal").textContent = "/ " + money(STORY.goal);
     pill.setAttribute(
       "aria-label",
-      `Ocean Fund: ${$("fund-now").textContent} of ${money(STORY.goal)}. Watch the story.`,
+      `Date Fund: ${$("fund-now").textContent} of ${money(STORY.goal)}. Watch the story.`,
     );
   }
   if (bump && !reducedMotion.matches) {
@@ -1194,6 +1194,7 @@ function showCrash(session, { live = false } = {}) {
   $("crash-issue").textContent = "Report on GitHub ↗";
   // A Steam build offers no link to GitHub and sends nothing: the report is copied and support is reached from Steam (channel.mjs).
   $("crash-issue").hidden = LOCKED;
+  $("crash-dismiss").textContent = LOCKED ? "Back to the menu" : "Not now";
   if (LOCKED)
     $("crash-note").textContent =
       "A report lists this device, the error and the last things that happened in the game: no name, no account, nothing about you. Nothing is sent by the game. Copy it and include it when you ask for help. " +
@@ -2307,6 +2308,8 @@ function applySettings(s = settings) {
   if ($("set-look")) $("set-look").hidden = !devMode() || LOCKED;
   // (the Developer section is for the creator's builds: a Steam build has no switch, and the reviewers' variant has dev mode on for good)
   if ($("set-developer")) $("set-developer").hidden = LOCKED;
+  // (the Credits' "making of it, in numbers" is dated: it stays on the web and in tester builds, and is not in a Steam build)
+  document.querySelector(".credits-stats")?.toggleAttribute("hidden", LOCKED);
   syncSteamLine();
   devUi?.sync();
   document.body.classList.toggle("calm", reducedMotion.matches);
@@ -5495,7 +5498,11 @@ function bind() {
 // so; the desktop app plays at once and never shows it.
 function watchSoundHold() {
   const held = () =>
-    document.body.classList.toggle("sound-held", !!audio.ctx && audio.ctx.state !== "running");
+    // (the desktop app lets sound start with no click: the browser-only hint never shows there)
+    document.body.classList.toggle(
+      "sound-held",
+      !isDesktop() && !!audio.ctx && audio.ctx.state !== "running",
+    );
   audio.ctx?.addEventListener?.("statechange", held);
   held();
 }

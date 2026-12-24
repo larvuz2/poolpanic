@@ -87,7 +87,8 @@ const log = (...a) => !quiet && console.error(...a);
       },
       [m.pool, m.levelId, m.seed],
     );
-    await p.waitForFunction(() => window.__pool.mode === "countdown", null, { timeout: 120000 });
+    for (let i = 0; i < 40 && (await p.evaluate(() => window.__pool.mode)) !== "countdown"; i++) await p.waitForTimeout(1000);
+    log("mode", await p.evaluate(() => window.__pool.mode));
     log("shift started in the page");
     // The rig: the simulation's own methods, driven by the record.
     const info = await p.evaluate(
@@ -107,8 +108,6 @@ const log = (...a) => !quiet && console.error(...a);
         });
         const orig = {};
         for (const n of ["setMovement", "tick"]) orig[n] = s[n].bind(s);
-        // (the page's own movement vector must not override the record's)
-        s.setMovement = () => {};
         const feed = () => {
           while (rig.next < run.inputs.length && run.inputs[rig.next][0] <= rig.ticks) {
             const [, name, ...args] = run.inputs[rig.next++];
@@ -128,6 +127,7 @@ const log = (...a) => !quiet && console.error(...a);
           orig.tick(1 / 60);
           rig.ticks++;
           const want = rig.checks.get(rig.ticks);
+          if (hold.dump && rig.ticks === hold.dump) rig.snap = JSON.stringify({ score: s.score, time: s.time, arr: s.arrivalTime, c: [s.coach.x, s.coach.z], pe: s.people.map((p) => [p.id, p.x, p.z, p.status]), vi: (s.visitors || []).map((p) => [p.id, p.x, p.z]) });
           if (want !== undefined && !rig.drift && stateHash(s) !== want) rig.drift = { tick: rig.ticks, want, got: stateHash(s) };
         };
         // the page's own accumulator calls land here: in "step" mode (P.step) they are the ticks, in "frame" mode this script ticks and they do nothing
@@ -137,7 +137,7 @@ const log = (...a) => !quiet && console.error(...a);
         if (hold.noSlowmo) P.moments.timeScale = () => 1;
         return { level: s.level, seed: s.seed, venue: s.venue.id, status: s.status };
       },
-      [run, { edits, noSlowmo: !flag("slowmo") }],
+      [run, { edits, noSlowmo: !flag("slowmo"), dump: Number(val("dump", 0)) }],
     );
     log("rig:", JSON.stringify(info));
     const seconds = (n) => (n - 0.5) / 60;
@@ -206,6 +206,8 @@ const log = (...a) => !quiet && console.error(...a);
       tickAtFrame.push(tick);
     }
     const drift = await p.evaluate(() => window.__rig.drift);
+    if (flag("debug")) console.log(await p.evaluate(() => JSON.stringify({ body: document.body.className, venue: window.__pool.world.venue?.id ?? window.__pool.world.venue, view: window.__pool.world.viewMode, log: String(window.__pool.crashlog.report?.()).slice(-1800) })));
+    if (flag("dump") || val("dump")) console.log("SNAP", await p.evaluate(() => window.__rig.snap));
     const st = await p.evaluate(() => ({ mode: window.__pool.mode, time: window.__pool.sim.time, score: window.__pool.sim.score }));
     const mean = times.reduce((a, c) => a + c, 0) / times.length;
     console.log(

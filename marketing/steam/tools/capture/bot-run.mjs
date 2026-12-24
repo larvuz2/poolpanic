@@ -32,7 +32,7 @@ export function makeShift(pool, levelId, seed, known = []) {
   return shift;
 }
 
-export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {} }) {
+export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {}, force = null }) {
   const shift = makeShift(pool, levelId, seed, known);
   const s = new PoolSimulation(shift.tier, seed, {
     config: shift.config,
@@ -54,7 +54,10 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   }, { inputs: 1e6 });
   const events = [];
   const tick = s.tick;
+  // force: "kind@seconds[,kind@seconds]": the DEV menu's way, an incident called up through triggerChaos (an input: it is recorded)
+  const forced = (force ? String(force).split(",") : []).map((f) => f.split("@")).map(([k, t]) => ({ k, tick: Math.round(Number(t) * 60) }));
   s.tick = (dt) => {
+    while (forced.length && forced[0].tick <= rec.ticks) s.triggerChaos(forced.shift().k);
     const r = tick.call(s, dt);
     for (const e of s.events) events.push([rec.ticks, { ...JSON.parse(JSON.stringify(e)), ...(isNoisy(e) && { n: 1 }) }]);
     return r;
@@ -111,7 +114,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     seed = Number(arg("seed", 1)),
     out = arg("out", `run-${pool}-${levelId}-${seed}.json`);
   const t0 = Date.now();
-  const r = playShift({ pool, levelId, seed, stop: Number(arg("stop", Infinity)) });
+  const r = playShift({ pool, levelId, seed, force: arg("force", null), stop: Number(arg("stop", Infinity)) });
   writeFileSync(out, JSON.stringify({ ...r.record, events: r.events }));
   console.log(
     `${out}: ${pool}/${levelId} seed ${seed}: ${r.record.ticks} ticks (${(r.record.ticks / 60).toFixed(1)} s), ${r.record.inputs.length} inputs, ${r.events.length} events, score ${Math.round(r.sim.score)}, ${((Date.now() - t0) / 1000).toFixed(1)} s to play`,

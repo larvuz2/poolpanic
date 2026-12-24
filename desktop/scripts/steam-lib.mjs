@@ -9,7 +9,9 @@ export const configFile = join(desktopDir, "steam.config.json");
 export const TEST_APP_ID = 480; // Valve's own test app (Spacewar)
 
 // Files of the game only a developer uses: a Steam build (the release and the reviewers' variant) leaves them out. Paths are inside dist/.
-export const DEV_ONLY = ["hunt"]; // the crash hunt's recorded shift (?bisect=shift, dist/hunt/)
+export const DEV_ONLY = ["hunt"];
+// …and the working notes in Markdown (README.md files beside the assets): licence texts are never .md
+export const isNote = (file) => /\.md$/i.test(file); // the crash hunt's recorded shift (?bisect=shift, dist/hunt/)
 
 export function readSteamConfig(file = configFile) {
   try {

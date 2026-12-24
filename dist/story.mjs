@@ -1,5 +1,5 @@
-// The story, as data: Coach Waters wants to take Marina to the ocean and has to earn the trip, one shift at a time. Every
-// shift pays into the Ocean Fund; a riskier booking pays more. Pure module (no DOM, no globals) so a check can drive it.
+// The story, as data: Coach Waters wants to take Marina to the ocean, and every date costs money, so he works six shifts a week
+// at the town's pools to fill the Date Fund by Sunday. Pure module (no DOM, no globals) so a check can drive it.
 //
 // The scenes are plain data (see cinematic.mjs). Since 15 October 2026 each has a still, `img`, generated from the creator's own
 // pictures of Coach Waters, Marina, the swimmers and the swim club (dist/assets/story/); the emoji layers stay as the fallback
@@ -92,7 +92,7 @@ export const INTRO = [
     bg: "pool",
     img: ART.coachPool,
     hold: 3800,
-    text: `${STORY.coach} guards Splash Park. Every splash, every swimmer, every day.`,
+    text: `${STORY.coach} looks after the town's pools. Every splash, every swimmer, every day.`,
     layers: [
       { e: "🏊", x: 22, y: 74, s: 9, a: "bob" },
       { e: "🏊", x: 78, y: 78, s: 8, a: "bob2" },
@@ -129,12 +129,12 @@ export const INTRO = [
     bg: "jar",
     img: ART.fundJar,
     hold: 0,
-    text: `But the trip costs ${money(STORY.goal)}. Time to work! Every shift pays into the Ocean Fund. Riskier gigs pay more.`,
+    text: "But a date costs money. Six shifts a week, and the Date Fund has to be full by Sunday. Time to work!",
     layers: [
       { e: "💰", x: 50, y: 56, s: 22, a: "pulse" },
       { e: "🎟️", x: 30, y: 40, s: 9, a: "float" },
       { e: "🎟️", x: 70, y: 42, s: 9, a: "float2" },
-      { b: `Ocean Fund: {fund} / ${money(STORY.goal)}`, x: 50, y: 18 },
+      { b: "Date Fund: full by Sunday!", x: 50, y: 18 },
     ],
   },
 ];
@@ -144,7 +144,7 @@ export const ENDING = [
     bg: "sea",
     img: ART.marinaReady,
     hold: 3800,
-    text: `The Ocean Fund is full! ${STORY.coach} picks ${STORY.love} up at eight.`,
+    text: `The Date Fund is full! ${STORY.coach} picks ${STORY.love} up at eight.`,
     layers: [
       { e: "🚌", x: 40, y: 66, s: 20, a: "drive" },
       { e: "☀️", x: 84, y: 20, s: 10, a: "pulse" },

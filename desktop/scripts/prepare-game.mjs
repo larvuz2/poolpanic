@@ -37,10 +37,13 @@ if (!tester && !notForUpload) {
 rmSync(target, { recursive: true, force: true });
 // A Steam build leaves out what only a developer uses (DEV_ONLY), and what a depot never holds.
 const steamBuild = !tester;
+// (working notes in Markdown, such as dist/assets/audio/README.md, stay out of a Steam package; licence texts are .txt or LICENSE files and stay)
+const isNote = (file) => /\.md$/i.test(file);
 cpSync(source, target, {
   recursive: true,
   filter: (file) =>
     !file.endsWith(".DS_Store") &&
+    !(steamBuild && isNote(file)) &&
     !(steamBuild && DEV_ONLY.some((dir) => file === join(source, dir) || file.startsWith(join(source, dir) + "/") || file.startsWith(join(source, dir) + "\\"))),
 });
 
