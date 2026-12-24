@@ -1,1039 +1,430 @@
 {
   "note": "what perf.yml measures: a push that changes this file starts it (tools/perf/perf-remote.sh sets base and requested, and sends tools/perf/patch.diff)",
   "base": "c7f18bc157c2f9834736d7e6c5d285248d1daa04",
-  "requested": "2026-12-24T05:12:08.350Z",
+  "requested": "2026-12-24T06:48:30.643Z",
   "defaults": {
     "level": "hard",
     "seed": 7,
     "hz": 60,
-    "size": "640x360",
-    "profile": 500,
-    "settle": 4
+    "size": "320x180",
+    "settle": 4,
+    "quality": "low"
   },
   "jobs": [
     {
       "id": "onsen",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "onsen-monkey",
+          "id": "onsen-natural",
           "pool": "onsen",
-          "force": "monkey@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
-          "id": "onsen-cramp",
+          "id": "onsen-monkey",
           "pool": "onsen",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "force": "monkey@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "onsen-dog",
           "pool": "onsen",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "onsen-fish",
           "pool": "onsen",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "onsen-carl",
-          "pool": "onsen",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "onsen-outage",
-          "pool": "onsen",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "force": "fish@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "onsen-karen",
           "pool": "onsen",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "onsen-natural",
-          "pool": "onsen",
-          "from": 0,
-          "to": 45
+          "force": "karen@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "club",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "club-cramp",
+          "id": "club-natural",
           "pool": "club",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "club-dog",
           "pool": "club",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "club-fish",
-          "pool": "club",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "club-carl",
-          "pool": "club",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "club-outage",
-          "pool": "club",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "club-karen",
-          "pool": "club",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "club-natural",
-          "pool": "club",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "resort",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "resort-cramp",
+          "id": "resort-natural",
           "pool": "resort",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "resort-dog",
           "pool": "resort",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "resort-fish",
-          "pool": "resort",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "resort-carl",
-          "pool": "resort",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "resort-outage",
-          "pool": "resort",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "resort-karen",
-          "pool": "resort",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "resort-natural",
-          "pool": "resort",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "lagoon",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "lagoon-cramp",
+          "id": "lagoon-natural",
           "pool": "lagoon",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "lagoon-dog",
           "pool": "lagoon",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "lagoon-fish",
-          "pool": "lagoon",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "lagoon-carl",
-          "pool": "lagoon",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "lagoon-outage",
-          "pool": "lagoon",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "lagoon-karen",
-          "pool": "lagoon",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "lagoon-massage",
-          "pool": "lagoon",
-          "force": "massage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "lagoon-natural",
-          "pool": "lagoon",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "aquatic",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "aquatic-cramp",
+          "id": "aquatic-natural",
           "pool": "aquatic",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "aquatic-dog",
           "pool": "aquatic",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "aquatic-fish",
-          "pool": "aquatic",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "aquatic-carl",
-          "pool": "aquatic",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "aquatic-outage",
-          "pool": "aquatic",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "aquatic-karen",
-          "pool": "aquatic",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "aquatic-massage",
-          "pool": "aquatic",
-          "force": "massage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "aquatic-leak",
-          "pool": "aquatic",
-          "force": "leak@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "aquatic-natural",
-          "pool": "aquatic",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "disco",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "disco-cramp",
+          "id": "disco-natural",
           "pool": "disco",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "disco-dog",
           "pool": "disco",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "disco-fish",
-          "pool": "disco",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "disco-carl",
-          "pool": "disco",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "disco-outage",
-          "pool": "disco",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "disco-karen",
-          "pool": "disco",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "disco-influencer",
-          "pool": "disco",
-          "force": "influencer@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "disco-natural",
-          "pool": "disco",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "kids",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "kids-cramp",
+          "id": "kids-natural",
           "pool": "kids",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "kids-dog",
           "pool": "kids",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "kids-fish",
-          "pool": "kids",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "kids-carl",
-          "pool": "kids",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "kids-outage",
-          "pool": "kids",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "kids-karen",
-          "pool": "kids",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "kids-natural",
-          "pool": "kids",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "senior",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "senior-cramp",
+          "id": "senior-natural",
           "pool": "senior",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "senior-dog",
           "pool": "senior",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "senior-fish",
-          "pool": "senior",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "senior-carl",
-          "pool": "senior",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "senior-outage",
-          "pool": "senior",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "senior-karen",
-          "pool": "senior",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "senior-massage",
-          "pool": "senior",
-          "force": "massage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "senior-natural",
-          "pool": "senior",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "river",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "river-cramp",
+          "id": "river-natural",
           "pool": "river",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "river-dog",
           "pool": "river",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "river-fish",
-          "pool": "river",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "river-carl",
-          "pool": "river",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "river-outage",
-          "pool": "river",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "river-karen",
-          "pool": "river",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "river-influencer",
-          "pool": "river",
-          "force": "influencer@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "river-natural",
-          "pool": "river",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "wave",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "wave-cramp",
+          "id": "wave-natural",
           "pool": "wave",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "wave-dog",
           "pool": "wave",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "wave-fish",
-          "pool": "wave",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "wave-carl",
-          "pool": "wave",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "wave-outage",
-          "pool": "wave",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "wave-karen",
-          "pool": "wave",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "wave-influencer",
-          "pool": "wave",
-          "force": "influencer@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "wave-natural",
-          "pool": "wave",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "beach",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "beach-cramp",
+          "id": "beach-natural",
           "pool": "beach",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "beach-dog",
           "pool": "beach",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "beach-fish",
-          "pool": "beach",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "beach-carl",
-          "pool": "beach",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "beach-outage",
-          "pool": "beach",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "beach-karen",
-          "pool": "beach",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "beach-shark",
-          "pool": "beach",
-          "force": "shark@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "beach-natural",
-          "pool": "beach",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "roof",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "roof-cramp",
+          "id": "roof-natural",
           "pool": "roof",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "roof-dog",
           "pool": "roof",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "roof-fish",
-          "pool": "roof",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "roof-carl",
-          "pool": "roof",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "roof-outage",
-          "pool": "roof",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "roof-karen",
-          "pool": "roof",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "roof-natural",
-          "pool": "roof",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "cruise",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "cruise-cramp",
+          "id": "cruise-natural",
           "pool": "cruise",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "cruise-dog",
           "pool": "cruise",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "cruise-fish",
-          "pool": "cruise",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "cruise-carl",
-          "pool": "cruise",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "cruise-outage",
-          "pool": "cruise",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "cruise-karen",
-          "pool": "cruise",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "cruise-natural",
-          "pool": "cruise",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "dive",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "dive-cramp",
+          "id": "dive-natural",
           "pool": "dive",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "dive-dog",
           "pool": "dive",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "dive-fish",
-          "pool": "dive",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "dive-carl",
-          "pool": "dive",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "dive-outage",
-          "pool": "dive",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "dive-karen",
-          "pool": "dive",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "dive-massage",
-          "pool": "dive",
-          "force": "massage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "dive-natural",
-          "pool": "dive",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     },
     {
       "id": "arena",
       "runs": [
-        "base"
+        "base",
+        "patch"
       ],
       "cases": [
         {
-          "id": "arena-cramp",
+          "id": "arena-natural",
           "pool": "arena",
-          "force": "cramp@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
+          "from": 4,
+          "to": 17,
+          "ff": true,
+          "settle": 3
         },
         {
           "id": "arena-dog",
           "pool": "arena",
-          "force": "dog@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "arena-fish",
-          "pool": "arena",
-          "force": "fish@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "arena-carl",
-          "pool": "arena",
-          "force": "carl@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "arena-outage",
-          "pool": "arena",
-          "force": "outage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "arena-karen",
-          "pool": "arena",
-          "force": "karen@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "arena-massage",
-          "pool": "arena",
-          "force": "massage@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "arena-influencer",
-          "pool": "arena",
-          "force": "influencer@12",
-          "from": 10,
-          "to": 28,
-          "ff": true
-        },
-        {
-          "id": "arena-natural",
-          "pool": "arena",
-          "from": 0,
-          "to": 45
+          "force": "dog@10",
+          "from": 8,
+          "to": 19,
+          "ff": true,
+          "settle": 3
         }
       ]
     }

@@ -44,7 +44,7 @@ It prints a summary and writes `PREFIX.json` (every frame), `PREFIX.summary.json
 
 ## How to read it
 
-Per run (`summary.json` / the printout): the shift's median script time; **after boot** (the first two drawn frames are the warm-up) the programs linked, new combinations,
+Per run (`summary.json` / the printout): the shift's median script time; **after boot** (the first six drawn frames are the warm-up) the programs linked, new combinations,
 pictures over 128 × 128, frames with over 64 KB of geometry, second warm-ups; the ticks per frame histogram; the evenness of the coach's and a guest's motion; every
 **arrival** (a guest, a VIP, a golden guest, an incident, a monkey, a rescue, the big moment, the last call; the forced one first) with its frame against the median and the
 worst frame in the ten seconds after it, what was compiled or sent then and the functions that took the time; and a list of **causes** with their count and where in the code
@@ -66,3 +66,16 @@ This machine, and GitHub's runners, have **no graphics card**: Chromium draws wi
 
 * `selftest.mjs`: a page with eight planted problems (a shader, a 1024 picture, a 30 ms block, a forced layout, a new blend state, a big buffer, a storage write, a root style write); the rig must find and name each. `node tools/perf/selftest.mjs`.
 * `job.mjs`, `merge.mjs`, `queue.json`, `../../.github/workflows/perf.yml`: the measurement on GitHub's machines, the untouched game against the patched one (base, patch, patch, base on one machine). Only the measuring agent sends it (`perf-remote.sh`).
+
+## The ordinary frame's tools (24 December 2026)
+
+For what a frame costs when nothing arrives (counts and bytes are exact on any machine; times here are the game's own script only):
+
+* `scene-audit.mjs --pool onsen`: the scene's objects (visible, hidden, skinned, culled), which of them ever move in a shift (the rest are static), what is drawn for nothing
+  (a transparent mesh of opacity 0, a mesh of scale 0), how many guests are stepped every frame, every second frame or not at all (`rigThin`), and what the matrices of the whole scene cost
+  in a frame as they are, with the static roots' flags off and with their walk cut.
+* `sync-alloc.mjs --pool kids [--dist DIR]`: the bytes a frame of `world.sync` makes (the heap's sampling profiler at 512 bytes over 900 frames), and which function made them (three's own
+  named after the game's). Run it on two trees with `--dist` to compare them.
+* `frame-diff.mjs --pool onsen --dist DIR --out a.png` and `png-diff.py a.png b.png`: the same frozen frame (a fixed clock, a fixed `Math.random`, no CSS animation, the 3D picture alone) from two trees, compared
+  pixel by pixel. Two runs of one tree are the same picture to a few pixels; a camera that moves by 2 cm is 12 000 of them.
+* `run.mjs --heap 1` names the heap profile's owners down to three's own functions (`[three setValueM4] ← render`), with the game function that called them.

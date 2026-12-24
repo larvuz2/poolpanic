@@ -1,7 +1,7 @@
 # Measures the game's smoothness on GitHub's machines (24 December 2026): for each job of tools/perf/queue.json, the untouched game (queue.base) and
 # the patched one (tools/perf/patch.diff applied to it) are played on the SAME machine, one after the other, twice each in the order
 # base, patch, patch, base, with the rig in tools/perf (the same files for both); a last job merges every job's numbers into one before/after table.
-# What starts it: a push to claude/** that changes tools/perf/queue.json (tools/perf/perf-remote.sh), or a manual run. At most 20 jobs at once. It has no
+# What starts it: a push to claude/** that changes tools/perf/queue.json (tools/perf/perf-remote.sh), or a manual run. At most 8 jobs at once (so that filming goes on beside it). It has no
 # write permission, no secret and publishes nothing.
 name: Performance (before and after)
 
@@ -34,10 +34,10 @@ jobs:
   measure:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 25
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 8
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4

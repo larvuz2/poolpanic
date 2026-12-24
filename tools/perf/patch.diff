@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index de83009..20fd70b 100644
+index de83009..0b985b1 100644
 --- a/README.md
 +++ b/README.md
 @@ -589,7 +589,7 @@ three, over Steam.
@@ -113,7 +113,7 @@ index de83009..20fd70b 100644
  ### Performance: the second pass (13 November 2026)
  
  The creator: "analyze the full game and make it better in terms of efficiency and performance… whenever we have incidents appearing,
-@@ -3388,6 +3410,51 @@ drawing; the sting, its sound and the new tag's one layout are the rest), not fi
+@@ -3388,6 +3410,183 @@ drawing; the sting, its sound and the new tag's one layout are the rest), not fi
  later. Not measured, as ever: the creator's Mac and Windows PC. Whether the lag they see is gone is theirs to say, and the `hitch`
  lines are there to say what is left. Checked by `perf-check.mjs` (sections 6 to 12).
  
@@ -162,10 +162,142 @@ index de83009..20fd70b 100644
 +filters and shadows of the HUD are small and still. Checked by `hud-perf-check.mjs` and `launch-check.mjs`. Not measured: a real
 +graphics card, a 4K screen, the desktop app's disk.
 +
++### Performance: the graphics card and a weak PC (24 December 2026)
++
++**Which card (desktop app).** A Windows laptop with two cards runs a Chromium app on the weak built-in one unless told, and the page's
++`powerPreference: "high-performance"` is only a request that Windows' own per-program setting may outrank. `desktop/main.cjs` now sets
++Electron's `force_high_performance_gpu` (its documented switch: "force using discrete GPU when there are multiple GPUs available"; Chromium's
++own `force-high-performance-gpu` is in the same binary, both are set) **on Windows only** (`lib.gpuSwitches`): a Mac has one card or already
++gets the discrete one asked for by the page, Linux's drivers choose by their own variables, and with one card the switch does nothing. The
++Steam overlay's switches (`in-process-gpu`, `disable-direct-composition`) are another list; the graphics process then runs inside the main one, and whether the card choice still holds there is for a two-card laptop with the overlay on to show. `POOLPANIC_GPU=default` (not
++in a Steam build) leaves it to the system, `low` asks for the built-in one. After the window opens the log says **which card and driver the
++game draws with and whether a second card exists** (`app.getGPUInfo("complete")`, `lib.describeGpus`: "Graphics: drawing with … driver …
++[ANGLE …]; a second card exists: …"). Only a laptop with two cards can show that the switch picked the right one: ask for the log line.
++
++**What a pool asks of the card** (1366×768 on a screen with a pixel ratio of 1, the busiest moment of a Hard shift forty seconds in, six
++guests: each further guest adds about 10,000 triangles to the main pass and as many to the shadow pass; counted with `renderer.info`,
++a probe of our own, the pools not listed were not counted). Software drawing (SwiftShader, 640×360, other work on the machine) is a stand-in
++that only ranks: Low = 1.
++
++| pool | draw calls main + shadow | triangles main + shadow | transparent | materials | textures (MB, all mipmapped) | software time Low : Medium : Standard |
++| --- | --- | --- | --- | --- | --- | --- |
++| Community Pool | 210 + 105 | 359 k + 329 k | 24 | 156 | 93 | 1 : 1.8 : 5.2 |
++| Splash Park | 236 + 113 | 366 k + 316 k | 26 | 176 | 113 | 1 : 2.3 : 3.4 |
++| Mountain Hot Springs | 136 + 67 | 284 k + 271 k | 25 | 109 | 83 | 1 : 3.4 : 4.2 |
++| Cruise Ship | 337 + 163 | 248 k + 219 k | 40 | 191 | 151 | 1 : 1.9 : 3.0 |
++| Senior Aqua Fit | 346 + 249 | 261 k + 234 k | 50 | 163 | 106 | 1 : 2.1 : 2.8 |
++| Rooftop Pool | 263 + 117 | 244 k + 175 k | 54 | 221 | 143 | 1 : 1.6 : 2.9 |
++
++Every pool has one shadow-casting light (the sun, 54 m square), four to six point lights, one spot, two directional and two hemisphere
++lights per pixel. **The shadow pass is 42 to 49% of a Standard frame's triangles and about a third of its draw calls**; a guest is about 10,400
++triangles and is drawn in both passes. Every picture has mipmaps; nothing is kept twice. Low saves the whole shadow pass, the shadow lookups
++in every lit pixel and the multisampling; Medium keeps the shadows at 1024 and (new) draws them every second frame, so its average
++frame has half the shadow-pass work (measured: 237 draw calls, then 149, then 237…).
++
++**Low and Medium after this.** Low's budget is 1.1 million drawing pixels (before, a 1080p screen was drawn whole at Low, 2.07 million): a
++1366×768 laptop is drawn whole, 1080p at 73% of its pixels, softer. Medium's shadow map is updated every second frame (`shadowEvery`). The
++picture of Standard and above is as it was. A settled estimate for an Intel UHD 620 at 1366×768 (about 400 GFLOPS peak, shared memory), from
++pixels, passes and triangles, not from a test: **Low about 45 to 60 frames a second** (1.05 million pixels, one pass, about 250 to 380
++thousand triangles, 150 to 340 draw calls), **Medium about 35 to 45**, **Standard about 25 to 35** (four-times multisampling, a 2048 shadow
++map and its soft filter). Sureness: low to middling, a factor of 1.5 either way; the real card decides, and the store page's minimum
++should be written only after Low is played on one.
++
++**The offer after a slow shift** (`gfx.mjs` `FrameWatch`, `lighterAdvice`, `app.mjs` `offerLighter`, `gfx-check.mjs`). The automatic
++resolution governor stays gone. The page keeps the gaps between the screen's animation frames while a shift is played (so the game's own
++frame limit and a 75 Hz screen's skipped draws never read as slow; the first five seconds, gaps over 250 ms and a hidden page are left
++out). When at least 20 one-second windows were counted and 60% of them ran under 45 frames a second, the results say: "That shift ran
++at about 34 pictures a second. Try lighter graphics?" with **Lighter graphics** (the next level down is saved in Settings and takes
++effect as any new quality does, back on the menu) and **Keep it as it is** (never asked again). Once per level whatever the answer.
++Only in the desktop app, never in co-op, in the lessons or in a hunt. The key `pool-panic.gfxadvice.v1` is mirrored with the saves.
++
++**What Auto is.** Auto is Standard, in the desktop app and in a browser: it never changes by itself, before or during a shift. What
++changes is what the player is told: Settings says "Auto: Standard graphics" or the name of the level in use, and a shift that ran slowly
++is followed by the one-line offer above. A player who accepts has chosen Medium (or Low, a second time) in Settings' own words.
++
++### Performance: the ordinary frame (24 December 2026)
++
++The fourth look, and the one that is not about an arrival: what a frame costs when nothing comes in, in script and in the garbage it
++leaves, which is what a slow laptop misses its time on when a busy frame lands (30 guests, four incidents). Measured here with the
++game's own tools (`tools/perf/`: `sync-alloc.mjs`, `scene-audit.mjs`, `frame-diff.mjs`, `run.mjs --profile`), in Chromium under
++software drawing: bytes, objects and draw calls are exact anywhere, times are this machine's script and only for comparing two trees.
++
++**Where a frame goes** (a busy Expert shift in the Community Pool, 7 guests, a CPU profile of 960 frames): of a frame's script (15 ms
++median here) the drawing call is 77%, three's own JavaScript 7.2 ms and the WebGL calls 6.0 ms (software drawing: what a card's
++driver does with them is what this machine cannot say), `world.sync` 11% (1.9 ms: the coach 39%, his rig, face, camera and prompts; the
++guests 28%, two thirds of it their mixers, `AnimationMixer.update`, which interpolates and writes 72 tracks for each guest each frame;
++the incidents' views 8%). The simulation's tick is 0.2 to 0.35 ms.
++
++What was done, each with its count:
++
++1. **The mixers' tracks that say nothing** (`scene/clip-prune.mjs`). Every clip of the five swimmers, the cannonball men, the fish kid
++   and the six coaches has a position, a rotation and a scale track for every bone: 72 for 24 bones (80 with a belly's four). Every
++   scale is 1 and every position but the hips' is the bone's rest position to a ten-thousandth of a centimetre, so about 47 of the 72
++   write into the bones the numbers they already have. They are taken out when the file is loaded (only a track at rest in *every* clip
++   of the file, so a blend has nothing to lose: the hips' travel, the bellies' jiggle and the fish kid's bucket mount stay). A
++   swimmer's 14 clips go from 1008 tracks to 350 (72 to 25 a clip), Carl and the leopard man's from 717 to 273, the fish kid's from 804
++   to 283, Coach Waters' (and Rivers', Storm's, Fontaine's) from 1152 to 400, Brooks' and Marsh's from 1278 to 487. Thirty guests' mixers
++   for one frame: 0.279 ms to 0.128 ms (−54%, Node, same machine), every bone's world matrix after 2100 frames the same to 2·10⁻⁶ of
++   the file's centimetres. It takes garbage out too: three's interpolants box a number for each value they read (`[three evaluate]` is
++   the biggest maker of bytes in a frame).
++2. **A guest need not be stepped every frame** (`SwimmerRig.thin`, `PoolWorld.thinFor`). A guest standing in the queue (the idle or
++   the head-scratch clip, nothing posing its limbs, not the one the player picked nor the one the guide points at, never the coach) has
++   its mixer run every second frame, alternating, the time not run owed to the next run; a guest more than 8 m outside the picture's
++   frustum (a long evening shadow's length) is not stepped at all, and is stepped at once, with the time it missed (a second at most),
++   when it comes back; a new rig is never thinned in its first four frames (never a guest in the model's bind pose). Off in the Coach
++   Cam, the intro, the plant room and on the ship (`?nothin` turns it off for a comparison). `scene-audit.mjs` says how many are which
++   (`rigThin`).
++3. **A guest's skinned mesh has a bound of its own** (`bounded` in swimmer-models.mjs): all the models' meshes were marked never to be
++   culled (their bind pose's sphere is wrong in a clip), so a guest outside the picture was still skinned, sent to the card (a bone
++   texture) and drawn twice (the picture and the shadow). The five swimmers now have the bind pose's sphere grown by half; the largest
++   reach of any vertex in any of their 14 clips is 1.12 of the bind sphere (`ordinary-frame-check.mjs` sweeps every clip and fails if one
++   gets within a quarter of the edge). The cannonball men dive under the floor (1.9) and stay uncullable; the warm-up draws all, culled
++   or not, as it does for everything hidden. In the overview camera the picture holds nearly every guest, so this is for the wide pools.
++4. **Garbage a frame.** `sync-alloc.mjs` samples the heap every 512 bytes through 900 frames after 1500 warm ones (what a long shift's
++   frame makes once the engine has made the hot functions fast), the simulation stepping beside it: `world.sync` alone made
++   **34.1, 47.8 and 39.9 KB a frame** in the Community Pool, the Kids Pool and the Aquatic Centre; it makes **19.5, 29.4 and 25.2 KB**
++   (−43%, −39%, −37%). Gone: the coach's face made a new set of numbers, five lists and a closure for each eye each frame (it eases the
++   same numbers in place now, bit for bit: the check hashes every bone of his face through 3000 frames); the follow camera made a
++   dozen vectors, a raycaster, a plane, a list of points and a place on screen for each of them (`FOLLOW`); each guest made the
++   rig's arguments, a spread of its seat state, the place it stood last frame and a closure for each limb; `seatState` and `bumpLean` return one
++   shared object for the guests they say nothing of; the lane glows filtered the guests for each lane every frame; the loose props'
++   `bump` called `Math.hypot` (which returns a new number each call) for every pair of props and made a list for each touching one; the
++   crowds made a list of two for every spectator; `stockRigs` looked through both lists of models every frame to find them stocked; a
++   set was made for the guests' ids each frame; the loudest problem's list was sorted and the coach's face read it every frame (now every
++   twentieth of a second).
++5. **Drawn for nothing.** The lane (and spring) glows, the dog's two door beacons and the fuse box's sparks have an opacity of nothing
++   when they show nothing, and were drawn: a transparent draw call each, every frame. `visible` follows them now. Draw calls in the
++   frame drawn after 24 s of a shift, before and after: Community Pool 122 to 117, Kids Pool 107 to 104, Aquatic Centre 202 to 195, Hot
++   Springs 86 to 80, Wave Pool 134 to 131, Rooftop 181 to 178 (`scene-audit.mjs` lists what else is drawn at nothing: the near-zero scale
++   of the carried props' meshes, 1.2·10⁻⁴, is their file's unit, not nothing).
++6. **The same picture.** `frame-diff.mjs` draws the same frame (the shift's 24th second, a fixed clock and `Math.random`, the 3D
++   picture alone) from the tree before and after, in six pools, and compares pixel by pixel; looked at side by side too. Pixels that
++   differ by more than 6/255: Wave Pool 0, Kids Pool 0, Aquatic Centre 1, Community Pool 8 (largest 39), Hot Springs 20 (largest 18): a
++   queueing guest's pose is one frame old on the frames its mixer skips, and the bones are 10⁻⁶ cm from where they were. The Rooftop's
++   265 (largest 95) are its neon sign's random flicker: the same tree run twice differs by 268.
++7. **What it came to, in script** (the game's own, 1500 warm frames and then 900, `sync-alloc.mjs`, this machine, one run each: read
++   as ratios): `world.sync` and the simulation's tick together, Community Pool 0.84 to 0.67 ms a frame, Kids Pool 1.63 to 0.84, Aquatic
++   Centre 1.13 to 0.93; and in a CPU profile of eight seconds of an Expert shift in the Community Pool (`run.mjs --profile`, the
++   machine alone, before the engine has made the hot functions fast): script per frame median 6.1 to 5.2 ms, 95th 13.2 to 10.7, 99th
++   19.2 to 15.3, `world.sync` 1.37 to 1.18 ms.
++
++**Left alone, and why.** *Freezing what never moves*: the scenes are 660 to 1190 objects, a third to a half of them hidden, 250 to 500
++that never move in a shift; `scene.updateMatrixWorld` for the whole scene is 60 to 130 µs a frame, and freezing every static root would
++save 28 to 80 µs of it (`scene-audit.mjs matrixUs`, measured by doing it in a page that is thrown away): too little for what a frozen
++thing that should move would cost (the walk cannot be cut for a root without knowing every writer of every node under it). *The simulation*:
++its tick is 0.2 to 0.35 ms, `resolveDeck` makes 3 to 6.6 KB and `collectInteractions` 2 to 3 KB a frame, `sim.nearestInteraction` is
++asked twice a frame (the coach's halo, the prompt); not touched, the order of its sums is the replay's. *three's own garbage*: the
++uniform uploads (`setValueM4`, `setValueV3f`, `setValueM3`) make about 45 KB a frame at 130 draws, a quarter of all the heap
++allocated; it follows the number of objects drawn, not our code. The game's script alone (simulation 18 to 27 KB, sync 20 to 29 KB) is
++still 2.5 to 3.4 MB a second, not under 0.5: the three's mixers' boxed numbers, the deck physics and the interaction lists are what is left.
++
++Checked by `ordinary-frame-check.mjs` (fast, Node). **What a real machine must tell:** the frame's script time on a Mac and a Windows
++PC with 30 guests (half the mixers' bytes and calls are gone, the share of the frame is not known), whether the half-rate queue is seen
++(`?nothin` to compare), and the garbage collector's pauses (`hitch` lines).
++
  ### The Look tuner (3 November 2026)
  
  For the art pass, the creator asked for "a developer sidebar… a lot of sliders that alter the materials, the textures, and the
-@@ -3554,6 +3621,7 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
+@@ -3554,6 +3753,7 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
  | `node cinematic-check.mjs` | The intro cinematic: three shots in about five seconds in every venue (the coach's in front of him, the sweep low on the deck), the venues' own beats (the snow monkey, Valentina, the DJ and the bartender close up, the Jumping Pool's crane from low to high, the coach out of them), the world's camera and the coach's acting while it runs, the overview's lens back after (by itself or skipped), the shift held, the skip and the Settings switch, never in co-op, the Coach Cam or a replay |
  | `node fun-check.mjs` | The fun plan of 14 November 2026: the third star's pay; the day's doors (a later pool swaps the two days, never two days running, every rule fits its pool) and what each day rule makes of a shift; the pick (one free with a catch, six slots, a build that lasts the run) and what a build pays; overtime, the carry, a deluxe date and Marina's gift; a veteran's Monday; the challenges and the scrapbook; an endless week's conditions; the last call, making it up, the golden guest, the perks the simulation reads, the director's hold, breath and fill, the crossovers; a built shift played the same twice and a bot through a week of doors and picks; the page wired to it |
  | `node stickers-check.mjs` | The HUD of 13 November 2026: 25 stickers with their pictures, made by the tool from the game's own characters; a sticker and one line for every sting; one card an incident pending (three at once, the rescue first), a name and one short line that never names a key, in bot-played shifts in all 14 venues; the page with the stickers' row and card and no banner, status box or steps; no lane buttons, the chips that are left, and in every venue a place to click that glows softly while a waiting guest is selected and answers the mouse. |
@@ -1917,7 +2049,7 @@ index 0000000..02bb0c2
 +  }
 +}
 diff --git a/dist/scene.mjs b/dist/scene.mjs
-index a8b64a5..e867271 100644
+index a8b64a5..73eb02b 100644
 --- a/dist/scene.mjs
 +++ b/dist/scene.mjs
 @@ -50,7 +50,7 @@ import { carriedModel, propModel } from "./scene/prop-models.mjs";
@@ -1940,7 +2072,7 @@ index a8b64a5..e867271 100644
  import {
    finsObject,
    lifeRingObject,
-@@ -530,8 +532,42 @@ function withDome(name, venue) {
+@@ -530,8 +532,41 @@ function withDome(name, venue) {
  
  // The pictures of a material that are sharpened at a slant (PoolWorld.sharpenTextures).
  // (a point on its way to the screen, project and screenPoint: every tag asks every frame, so not a new vector each time)
@@ -1948,7 +2080,7 @@ index a8b64a5..e867271 100644
  const SCREEN_A = new THREE.Vector3(),
    SCREEN_B = new THREE.Vector3();
 +// What the follow camera (PoolWorld.followCoach) works with, made once: the target, the points it keeps on screen (a pool of vectors
-+// and the list of them), the ray and plane that bring a point back, and the screen's bounds and a place on it (24 December 2026).
++// and the list of them), the ray and plane that bring a point back, and a place on the screen (24 December 2026).
 +const FOLLOW = {
 +  target: new THREE.Vector3(),
 +  pool: [],
@@ -1960,7 +2092,6 @@ index a8b64a5..e867271 100644
 +  ndc: new THREE.Vector2(),
 +  up: new THREE.Vector3(0, 1, 0),
 +  screen: { x: 0, y: 0, visible: false },
-+  bounds: { left: 0, right: 0, top: 0, bottom: 0 },
 +};
 +// What decides which guests the mixer may skip a frame for (PoolWorld.thinFor): the picture's frustum, made once a frame.
 +const THIN = {
@@ -1983,7 +2114,7 @@ index a8b64a5..e867271 100644
  // The lanes' glow: a soft frame of light just inside the lane's edge, a fainter fill within, nothing at the edge itself (so
  // three lanes side by side read as three places to click, not three tiles). One picture for every lane of every venue: 3 m by
  // 16 m at 6 cm a pixel.
-@@ -708,6 +744,10 @@ export class PoolWorld extends SceneKit {
+@@ -708,6 +743,10 @@ export class PoolWorld extends SceneKit {
      this.people = new Map();
      this.drops = new Map();
      this.particles = [];
@@ -1994,7 +2125,7 @@ index a8b64a5..e867271 100644
      this.flags = [];
      this.lockerDoors = [];
      this.wheelchairs = null;
-@@ -1056,13 +1096,18 @@ export class PoolWorld extends SceneKit {
+@@ -1056,13 +1095,18 @@ export class PoolWorld extends SceneKit {
    }
  
    addPerson(p) {
@@ -2014,7 +2145,7 @@ index a8b64a5..e867271 100644
      }
      this.people.set(p.id, g);
      this.scene.add(g);
-@@ -1083,6 +1128,9 @@ export class PoolWorld extends SceneKit {
+@@ -1083,6 +1127,9 @@ export class PoolWorld extends SceneKit {
      clearWheelchairs(this);
      this.incidentView.clearVisitors();
      this.warmPending = true; // (the first frame of the shift compiles what its incidents will show: warmShaders)
@@ -2024,7 +2155,7 @@ index a8b64a5..e867271 100644
      this.loose?.reset(); // (the loose props stand where they stood)
      this.introPlan = null; // the coach walks in again
      this.coachMoments = null; // and nothing has startled him yet
-@@ -1203,7 +1251,7 @@ export class PoolWorld extends SceneKit {
+@@ -1203,7 +1250,7 @@ export class PoolWorld extends SceneKit {
      u.puppet.arms = u.puppet.legs = true;
    }
  
@@ -2033,7 +2164,7 @@ index a8b64a5..e867271 100644
    sync(sim, time, dt = 0.016, realDt = dt) {
      this.clock = time;
      this.realDt = realDt;
-@@ -1213,6 +1261,7 @@ export class PoolWorld extends SceneKit {
+@@ -1213,6 +1260,7 @@ export class PoolWorld extends SceneKit {
        door.hinge.rotation.y = door.side * 1.35 * doorOpening(sim.doors?.[door.side] || 0);
      const guide = guidanceState(sim),
        pulse = cuePulse(time, this.reducedMotion.matches);
@@ -2041,7 +2172,7 @@ index a8b64a5..e867271 100644
      this.syncSanitation(sim, time);
      syncLeak(this, sim, time, realDt); // (the pool's water level and the plant room: scene/leak-view.mjs)
      const light = this.incidentView.lightLevel(sim, time);
-@@ -1230,7 +1279,8 @@ export class PoolWorld extends SceneKit {
+@@ -1230,7 +1278,8 @@ export class PoolWorld extends SceneKit {
      this.flags.forEach((f, i) => {
        f.rotation.x = Math.sin(time * 1.4 + i * 0.5) * 0.06;
      });
@@ -2051,7 +2182,7 @@ index a8b64a5..e867271 100644
      this.crowd = !!sim.crowdPanic?.(); // a cannonball man is in the pool: the swimmers in it hold still, and everyone panics
      for (const p of sim.people) {
        if (p.status === "gone") continue;
-@@ -1274,6 +1324,16 @@ export class PoolWorld extends SceneKit {
+@@ -1274,6 +1323,16 @@ export class PoolWorld extends SceneKit {
      }
      // The places a guest can be sent glow while one is selected: softly, a slow breath; the one under the mouse brighter, with
      // its rim, so it is plain that a click there sends them (`hoverLane`, bindInput).
@@ -2068,7 +2199,7 @@ index a8b64a5..e867271 100644
      for (let i = 0; i < this.laneHighlights.length; i++) {
        const m = this.laneHighlights[i],
          danger = sim.laneLocked ? sim.laneLocked(i) : false,
-@@ -1285,7 +1345,7 @@ export class PoolWorld extends SceneKit {
+@@ -1285,7 +1344,7 @@ export class PoolWorld extends SceneKit {
            (i === this.hoverLane || (this.laneHighlights.length === 1 && this.hoverLane >= 0)),
          // (a glow with soft edges, the lanes', can be stronger than one that tints a whole spring or the river)
          soft = !!m.material.map,
@@ -2077,7 +2208,23 @@ index a8b64a5..e867271 100644
        m.material.opacity = danger
          ? 0.1 + pulse * 0.16
          : hot
-@@ -1324,8 +1384,16 @@ export class PoolWorld extends SceneKit {
+@@ -1299,7 +1358,14 @@ export class PoolWorld extends SceneKit {
+             : unhappy
+               ? 0.07
+               : 0;
+-      m.material.color.set(danger ? 0xff7a3d : open ? 0xffd84a : 0xff5d31);
++      // (a glow that is not there is not drawn: it was, with an opacity of nothing, a transparent draw call for every lane in every frame;
++      // the colour is worked out when it changes, not 3 powers a lane a frame; 24 December 2026. The warm-up draws it, as it does all that is hidden.)
++      m.visible = m.material.opacity > 0.001;
++      const hex = danger ? 0xff7a3d : open ? 0xffd84a : 0xff5d31;
++      if (m.userData.glowHex !== hex) {
++        m.userData.glowHex = hex;
++        m.material.color.set(hex);
++      }
+       const rim = this.laneRims[i];
+       if (rim) {
+         rim.visible = open && !danger;
+@@ -1324,8 +1390,16 @@ export class PoolWorld extends SceneKit {
        if (p.life <= 0) {
          this.scene.remove(p.mesh);
          this.particles.splice(i, 1);
@@ -2094,7 +2241,91 @@ index a8b64a5..e867271 100644
    }
  
    // Time of day, weather and the world beyond the deck. Indoor venues keep their fixed light. A shift with
-@@ -1663,33 +1731,87 @@ export class PoolWorld extends SceneKit {
+@@ -1472,7 +1546,8 @@ export class PoolWorld extends SceneKit {
+     g.rotation.set(0, p.angle || 0, 0);
+     u.root.rotation.set(0, 0, 0);
+     u.root.position.set(0, 0, 0);
+-    u.legs.forEach((l) => (l.visible = !u.rig)); // a swimmer model's own legs show instead
++    // (the guests' limbs are set in loops, not by a closure each: a few for every guest in every frame, 24 December 2026)
++    for (let i = 0; i < u.legs.length; i++) u.legs[i].visible = !u.rig; // a swimmer model's own legs show instead
+     u.f.visible = p.hasFins && !sim.venue?.river && !sim.venue?.waves; // (a tube there, under the arm)
+     u.hit.position.y = swim ? 0.25 : 0.9;
+     u.shadow.visible = !swim && !held && p.status !== "swim";
+@@ -1490,12 +1565,10 @@ export class PoolWorld extends SceneKit {
+           : p.problem
+             ? 0
+             : Math.max(p.actualSpeed, p.status === "switch" ? 2 : 0) * 3.2;
+-      u.arms.forEach((a, i) => {
+-        a.rotation.set(Math.sin(time * tempo + u.phase + i * Math.PI) * 1.4, 0, i === 0 ? -0.2 : 0.2);
+-      });
+-      u.legs.forEach((l, i) => {
+-        l.rotation.x = Math.sin(time * tempo * 1.4 + i * Math.PI) * 0.35;
+-      });
++      for (let i = 0; i < u.arms.length; i++)
++        u.arms[i].rotation.set(Math.sin(time * tempo + u.phase + i * Math.PI) * 1.4, 0, i === 0 ? -0.2 : 0.2);
++      for (let i = 0; i < u.legs.length; i++)
++        u.legs[i].rotation.x = Math.sin(time * tempo * 1.4 + i * Math.PI) * 0.35;
+       if (p.h < 35) u.root.rotation.z = Math.sin(time * 10) * 0.06;
+     } else {
+       u.root.scale.setScalar(standing);
+@@ -1506,13 +1579,12 @@ export class PoolWorld extends SceneKit {
+       // everyone else: the model plays its Walk clip and the classic arms swing plainly (the warm-up laid over a walk was the
+       // flailing "spaghetti" arms the creator saw at the Aqua Disco, 17 October 2026).
+       const aerobics = p.type === "aqua" && !walking;
+-      u.arms.forEach((a, i) => {
+-        a.rotation.set(
++      for (let i = 0; i < u.arms.length; i++)
++        u.arms[i].rotation.set(
+           Math.sin(tempo + u.phase + i * Math.PI) * movement,
+           0,
+           aerobics ? Math.sin(tempo) * 0.9 * (i ? 1 : -1) : 0,
+         );
+-      });
+       // (The aerobics arms are in none of the clips; a dancer whose model has the routine's clip dances with it instead.)
+       if (aerobics && !(dancer && u.rig?.actions[move.clip])) u.puppet.arms = true;
+       // The Aqua Disco's class dances the instructor's routine, on the beat: a model plays the dance clips (syncModel below), a
+@@ -1523,9 +1595,8 @@ export class PoolWorld extends SceneKit {
+           (0.55 + 0.45 * Math.cos(move.phase * Math.PI * 2));
+         u.arms.forEach((a, i) => a.rotation.set(0, 0, (i ? -1 : 1) * (0.4 + 2.4 * up(i))));
+       }
+-      u.legs.forEach((l, i) => {
+-        l.rotation.x = walking ? Math.sin(tempo + i * Math.PI) * 0.52 : 0;
+-      });
++      for (let i = 0; i < u.legs.length; i++)
++        u.legs[i].rotation.x = walking ? Math.sin(tempo + i * Math.PI) * 0.52 : 0;
+       u.root.position.y = Math.sin(tempo * 2) * (walking ? 0.025 : 0.017);
+       if (p.queasy) u.root.rotation.z = Math.sin(time * 2.6) * 0.085;
+     }
+@@ -1605,9 +1676,9 @@ export class PoolWorld extends SceneKit {
+       u.root.scale.setScalar(base);
+       u.shadow.visible = false;
+       u.hit.position.y = 0.9;
+-      u.arms.forEach((a, i) => {
++      for (let i = 0; i < u.arms.length; i++) {
+         const paddle = Math.sin(time * (struggling ? 10 : 3) + u.phase + i * Math.PI) * motion;
+-        a.rotation.set(
++        u.arms[i].rotation.set(
+           struggling ? 0.25 + paddle * 0.5 : paddle * 0.08,
+           0,
+           p.rescueRecover || dazed
+@@ -1616,11 +1687,11 @@ export class PoolWorld extends SceneKit {
+               : 0.6
+             : (i ? -1 : 1) * (2.7 + paddle * (struggling ? 0.3 : 0.07)),
+         );
+-      });
+-      u.legs.forEach((l) => {
+-        l.rotation.x = 0;
+-        l.visible = false;
+-      });
++      }
++      for (let i = 0; i < u.legs.length; i++) {
++        u.legs[i].rotation.x = 0;
++        u.legs[i].visible = false;
++      }
+       u.f.visible = false;
+       u.puppet.arms = u.puppet.legs = true;
+     }
+@@ -1663,33 +1734,89 @@ export class PoolWorld extends SceneKit {
      }
      this.syncModel(p, g, swim, dt, panicClip, dancer ? move : null);
    }
@@ -2154,7 +2385,7 @@ index a8b64a5..e867271 100644
 +        az = u.stepZ;
 +      u.stepX = p.x;
 +      u.stepZ = p.z;
-+      if (dt > 0) u.footSpeed = Math.hypot(p.x - ax, p.z - az) / dt;
++      if (dt > 0) u.footSpeed = Math.sqrt((p.x - ax) * (p.x - ax) + (p.z - az) * (p.z - az)) / dt;
 +    } else {
 +      u.stepSeen = true;
 +      u.stepX = p.x;
@@ -2197,12 +2428,14 @@ index a8b64a5..e867271 100644
 +      args.stand = seat.stand;
 +      args.puppet = u.puppet;
 +      args.classic = u;
++      // (the thinning is for this one call: another path that steps this rig, the river's, the roof's, a visitor's, is never thinned by it)
 +      u.rig.thin = this.thinFor(p, g, u, u.rig);
 +      u.rig.update(dt, args);
++      u.rig.thin = 0;
      } catch (error) {
        // A failing model must not stop the shift: this swimmer is classic from here on.
        console.error(error);
-@@ -1811,7 +1933,11 @@ export class PoolWorld extends SceneKit {
+@@ -1811,7 +1938,11 @@ export class PoolWorld extends SceneKit {
      // (Wading in the rooftop pool: his feet on its floor.)
      if (sim.venue?.chill && c.wading) cg.position.y = (this.chillFloorAt || roofFloorAt)(c.x);
      const angle = intro ? intro.angle : c.angle || 0;
@@ -2215,7 +2448,7 @@ index a8b64a5..e867271 100644
      // (down in the plant room: on what he stands on, or hanging from the pipe, turned with the swing: scene/leak-view.mjs)
      const hanging = poseCoachBelow(cg, c, cu.look || c.look);
      if (!hanging && cg.rotation.x) cg.rotation.x = cg.rotation.z = 0;
-@@ -1819,7 +1945,8 @@ export class PoolWorld extends SceneKit {
+@@ -1819,7 +1950,8 @@ export class PoolWorld extends SceneKit {
        air = (c.y || 0) > 0.03;
      cu.root.position.set(0, 0, 0);
      cu.root.rotation.set(0, 0, 0);
@@ -2225,7 +2458,7 @@ index a8b64a5..e867271 100644
      cu.carry.rotation.set(0, 0, 0);
      cu.arms.forEach((a) => (a.rotation.z = 0));
      cu.arms.forEach(
-@@ -1952,7 +2079,16 @@ export class PoolWorld extends SceneKit {
+@@ -1952,7 +2084,16 @@ export class PoolWorld extends SceneKit {
          const since = (k) => (moments[k] == null ? null : moments.clock - moments[k]);
          const speed = Math.hypot(c.vx || 0, c.vz || 0);
          const heavy = !!c.busy && HEAVY_JOBS.has(c.busy.kind);
@@ -2243,7 +2476,7 @@ index a8b64a5..e867271 100644
          // (the intro cinematic: he stands where he will walk in from, then jumps and freaks out on cue)
          const cine = local && this.cinematic ? this.cinematic.coach : null;
          const startle = !!moments.fresh || !!cine?.startle;
-@@ -2062,7 +2198,7 @@ export class PoolWorld extends SceneKit {
+@@ -2062,7 +2203,7 @@ export class PoolWorld extends SceneKit {
            g.rotation.z = 0.5;
          } else g.rotation.y = f.id * 1.3;
          const hit = new THREE.Mesh(
@@ -2252,7 +2485,7 @@ index a8b64a5..e867271 100644
            new THREE.MeshBasicMaterial({ visible: false }),
          );
          hit.userData = { kind: "clutter", id: f.id };
-@@ -2131,120 +2267,184 @@ export class PoolWorld extends SceneKit {
+@@ -2131,120 +2272,184 @@ export class PoolWorld extends SceneKit {
      }
    }
  
@@ -2504,7 +2737,7 @@ index a8b64a5..e867271 100644
    }
  
    // Switch between the overview camera and the first-person Coach Cam (hands, head bob, mouse look).
-@@ -2511,21 +2711,26 @@ export class PoolWorld extends SceneKit {
+@@ -2511,21 +2716,26 @@ export class PoolWorld extends SceneKit {
    burst(x, z, big = true) {
      if (this.noParticles) return;
      this.cheer = Math.min(1, this.cheer + (big ? 0.7 : 0.3));
@@ -2542,47 +2775,36 @@ index a8b64a5..e867271 100644
      }
    }
    cameraBounds() {
-@@ -2533,22 +2738,27 @@ export class PoolWorld extends SceneKit {
-       portrait = w <= 620;
-     // (the left strip holds the column of messages, the right one the water check; nothing over the top since 5 November 2026,
-     // the coins and the clock at the bottom corners: index.html `#hud-rail`, `.hud-plaque`)
--    return {
--      left: portrait ? 24 : Math.min(300, w * 0.22),
--      right: w - (portrait ? 24 : Math.min(245, w * 0.22)),
--      top: portrait ? 151 : 72,
--      bottom: portrait ? Math.max(300, h - 366) : h <= 540 ? h - 145 : h - 135,
--    };
-+    const out = FOLLOW.bounds;
-+    out.left = portrait ? 24 : Math.min(300, w * 0.22);
-+    out.right = w - (portrait ? 24 : Math.min(245, w * 0.22));
-+    out.top = portrait ? 151 : 72;
-+    out.bottom = portrait ? Math.max(300, h - 366) : h <= 540 ? h - 145 : h - 135;
-+    return out;
+@@ -2550,6 +2760,28 @@ export class PoolWorld extends SceneKit {
+       ...Object.values(v.fixtures || {}).filter((p) => p && Number.isFinite(p.x)),
+     ];
    }
-   // Points the follow camera keeps on screen when the coach stands near them.
-+  // (made once for a venue: its stations and fixtures stand where they stand, and the list was made again every frame until 24 December 2026)
-   cameraAnchors() {
-     const v = this.venue;
--    return [
--      ...Object.values(v.stations),
--      v.sanitation.rack,
--      v.sanitation.bin,
--      ...Object.values(v.fixtures || {}).filter((p) => p && Number.isFinite(p.x)),
--    ];
-+    if (this.anchorsOf !== v) {
-+      this.anchorsOf = v;
-+      this.anchorList = [
-+        ...Object.values(v.stations),
-+        v.sanitation.rack,
-+        v.sanitation.bin,
-+        ...Object.values(v.fixtures || {}).filter((p) => p && Number.isFinite(p.x)),
-+      ];
++  // The same points, put on the follow camera's list one by one (24 December 2026: the list of them was made again every frame; it cannot
++  // be kept, the fin station's place arrives with its model after the first frame): in the order `cameraAnchors` has them.
++  anchorPoints(points, c) {
++    const v = this.venue;
++    for (const key in v.stations) this.anchorPoint(points, c, v.stations[key]);
++    this.anchorPoint(points, c, v.sanitation.rack);
++    this.anchorPoint(points, c, v.sanitation.bin);
++    const fixtures = v.fixtures;
++    if (fixtures)
++      for (const key in fixtures) {
++        const p = fixtures[key];
++        if (p && Number.isFinite(p.x)) this.anchorPoint(points, c, p);
++      }
++  }
++  anchorPoint(points, c, p) {
++    const dx = c.x - p.x,
++      dz = c.z - p.z;
++    if (dx * dx + dz * dz < 3.3 * 3.3) {
++      followPoint(points, p.x, 0.1, p.z - 0.65);
++      followPoint(points, p.x, 2.7, p.z + 0.65);
 +    }
-+    return this.anchorList;
-   }
++  }
    // Big moments the camera should frame alongside the coach: the trampoline tower during a jump, the stranded
    // victims of a crash, and (for the length of its sting) wherever a new incident just started.
-@@ -2573,8 +2783,10 @@ export class PoolWorld extends SceneKit {
+   attention(sim) {
+@@ -2573,8 +2805,10 @@ export class PoolWorld extends SceneKit {
    }
    followCoach(c, dt, focus = []) {
      const follow = this.venue.cameraFollow || { kx: 0.22, maxX: 2.4 };
@@ -2594,7 +2816,7 @@ index a8b64a5..e867271 100644
        clamp(c.x * follow.kx, -follow.maxX, follow.maxX) + (follow.biasX || 0),
        0.45,
        clamp(c.z * 0.13, -1.5, 1.5) - 3.2,
-@@ -2584,7 +2796,7 @@ export class PoolWorld extends SceneKit {
+@@ -2584,7 +2818,7 @@ export class PoolWorld extends SceneKit {
      const ease = 1 - Math.exp(-dt * 2.5),
        bounds = this.cameraBounds();
      if (focus.length) {
@@ -2603,7 +2825,7 @@ index a8b64a5..e867271 100644
          settled = Math.abs(this.autoZoom - (this.zoomGoal ?? 0.9)) < 0.015;
        this.zoomGoal = clamp(
          (this.zoomGoal ?? 0.9) +
-@@ -2599,27 +2811,34 @@ export class PoolWorld extends SceneKit {
+@@ -2599,27 +2833,30 @@ export class PoolWorld extends SceneKit {
      this.placeCamera();
      // Keep the close view, but pan far enough to retain the coach and nearby equipment. Focus points go
      // first so the coach always wins when both cannot fit.
@@ -2613,6 +2835,9 @@ index a8b64a5..e867271 100644
 -      new THREE.Vector3(c.x, c.y + 0.1, c.z - 0.5),
 -      new THREE.Vector3(c.x, c.y + 2.15, c.z + 0.5),
 -    ];
+-    for (const p of this.cameraAnchors())
+-      if (Math.hypot(c.x - p.x, c.z - p.z) < 3.3)
+-        points.push(new THREE.Vector3(p.x, 0.1, p.z - 0.65), new THREE.Vector3(p.x, 2.7, p.z + 0.65));
 +    const points = FOLLOW.points;
 +    points.length = 0;
 +    for (const p of focus) {
@@ -2622,13 +2847,7 @@ index a8b64a5..e867271 100644
 +    FOLLOW.made = 0;
 +    followPoint(points, c.x, c.y + 0.1, c.z - 0.5);
 +    followPoint(points, c.x, c.y + 2.15, c.z + 0.5);
-     for (const p of this.cameraAnchors())
--      if (Math.hypot(c.x - p.x, c.z - p.z) < 3.3)
--        points.push(new THREE.Vector3(p.x, 0.1, p.z - 0.65), new THREE.Vector3(p.x, 2.7, p.z + 0.65));
-+      if (Math.hypot(c.x - p.x, c.z - p.z) < 3.3) {
-+        followPoint(points, p.x, 0.1, p.z - 0.65);
-+        followPoint(points, p.x, 2.7, p.z + 0.65);
-+      }
++    this.anchorPoints(points, c);
      const { w, h } = this.viewSize(),
 -      ray = new THREE.Raycaster(),
 -      plane = new THREE.Plane(),
@@ -2654,7 +2873,7 @@ index a8b64a5..e867271 100644
          if (ray.ray.intersectPlane(plane, hit)) {
            // Only correct the clamped axis (screen up/down is world X, left/right is world Z) so fixes never
            // drift sideways with the perspective. Focus points only ever pull the view up or down; a new
-@@ -2744,14 +2963,17 @@ export class PoolWorld extends SceneKit {
+@@ -2744,14 +2981,17 @@ export class PoolWorld extends SceneKit {
      };
    }
    project(x, y, z) {
@@ -2677,7 +2896,7 @@ index a8b64a5..e867271 100644
    }
    bindInput() {
      const canvas = this.renderer.domElement;
-@@ -2877,9 +3099,94 @@ export class PoolWorld extends SceneKit {
+@@ -2877,9 +3117,94 @@ export class PoolWorld extends SceneKit {
      (this.warmLog ||= []).push(this.warmed);
      if (this.warmLog.length > 6) this.warmLog.shift();
    }
@@ -2773,7 +2992,7 @@ index a8b64a5..e867271 100644
        this.warmPending = false;
        try {
          this.warmShaders();
-@@ -2889,6 +3196,14 @@ export class PoolWorld extends SceneKit {
+@@ -2889,6 +3214,14 @@ export class PoolWorld extends SceneKit {
      }
      // (the Look tuner's values, dev mode only: look-tuner.mjs, scene/look.mjs; what it leans on for this frame is put back after)
      const undo = lookBefore(this, this.lookSource?.(this.venue?.id));
@@ -3054,6 +3273,55 @@ index 2a97f6b..af11db5 100644
      new THREE.MeshBasicMaterial({ visible: false }),
    );
    hit.position.y = 0.6;
+diff --git a/dist/scene/clip-prune.mjs b/dist/scene/clip-prune.mjs
+new file mode 100644
+index 0000000..72f4c4f
+--- /dev/null
++++ b/dist/scene/clip-prune.mjs
+@@ -0,0 +1,43 @@
++// The tracks of a model's clips that say nothing (24 December 2026, the ordinary frame): the models' clips come out of Blender with a position, a rotation and a
++// scale track for every bone, 72 for a skeleton of 24, and the mixer evaluates, blends and writes every one of them for every guest in every frame. The scale of
++// every bone is 1 in every clip, and the position of every bone but the hips is its rest position to a ten-thousandth of a centimetre (a skeleton's bones do not
++// slide), so those 47 tracks write into the bones the very numbers they have: a third and then some of the mixer's work, for nothing. A track that does move
++// anything (the hips' travel, a bucket's mount that the carrying clips carry, a rotation) is kept, and a track is dropped only when it is at rest in EVERY clip of the
++// file, so nothing is left to blend with. The bones keep the rest pose the file gave them, which is where the mixer was putting them.
++//
++// `scene`: the model (the nodes the clips name); `clips`: its AnimationClips (changed in place). Returns how many tracks it took out.
++export const REST_EPS = 1e-3; // (the file's own units, centimetres: ten micrometres)
++export function pruneRestTracks(scene, clips, eps = REST_EPS) {
++  const nodes = new Map();
++  scene.traverse((o) => o.name && !nodes.has(o.name) && nodes.set(o.name, o));
++  const rest = new Map(); // track name -> still at rest in every clip seen so far
++  for (const clip of clips)
++    for (const t of clip.tracks) {
++      const dot = t.name.lastIndexOf("."),
++        prop = t.name.slice(dot + 1);
++      if (prop !== "position" && prop !== "scale") continue;
++      const node = nodes.get(t.name.slice(0, dot));
++      let ok = !!node && rest.get(t.name) !== false;
++      if (ok) {
++        const at = prop === "position" ? node.position : node.scale,
++          v = t.values;
++        for (let i = 0; i < v.length; i += 3)
++          if (
++            Math.abs(v[i] - at.x) > eps ||
++            Math.abs(v[i + 1] - at.y) > eps ||
++            Math.abs(v[i + 2] - at.z) > eps
++          ) {
++            ok = false;
++            break;
++          }
++      }
++      rest.set(t.name, ok);
++    }
++  let dropped = 0;
++  for (const clip of clips) {
++    const kept = clip.tracks.filter((t) => rest.get(t.name) !== true);
++    dropped += clip.tracks.length - kept.length;
++    clip.tracks = kept;
++  }
++  return dropped;
++}
 diff --git a/dist/scene/coach-face.mjs b/dist/scene/coach-face.mjs
 index 422cffb..13429c0 100644
 --- a/dist/scene/coach-face.mjs
@@ -3264,6 +3532,56 @@ index 422cffb..13429c0 100644
  // Rotations without three's classes (the module is shared with Anim Bench, which has its own copy of three): a turn about
  // the x (0) or z (2) axis, and a look (a turn about y, then about x).
  function turn(q, axis, angle) {
+diff --git a/dist/scene/coach-model.mjs b/dist/scene/coach-model.mjs
+index 11cea98..3ff6e69 100644
+--- a/dist/scene/coach-model.mjs
++++ b/dist/scene/coach-model.mjs
+@@ -15,6 +15,7 @@
+ // while something urgent goes unanswered. His face (coach-face.mjs) is posed after the clips, every frame.
+ import { CARRY_PLACES } from "./carry-places.mjs";
+ import { THREE } from "./kit.mjs";
++import { pruneRestTracks } from "./clip-prune.mjs";
+ import { CoachFace, coachMood } from "./coach-face.mjs";
+ 
+ export const COACH_KEY = "pool-panic.coach.v1";
+@@ -285,6 +286,7 @@ async function loadCoachFile(url, who) {
+       import("../assets/SkeletonUtils.js"),
+     ]);
+     const gltf = await new GLTFLoader().loadAsync(url);
++    pruneRestTracks(gltf.scene, gltf.animations); // (the tracks that write what the bones already have: a mixer's work for nothing)
+     const clips = {};
+     for (const clip of gltf.animations) clips[clip.name] = clip;
+     const missing = REQUIRED.map((key) => CLIPS[key]).filter((name) => !clips[name]);
+diff --git a/dist/scene/crowd-models.mjs b/dist/scene/crowd-models.mjs
+index 019fbca..54c13fe 100644
+--- a/dist/scene/crowd-models.mjs
++++ b/dist/scene/crowd-models.mjs
+@@ -229,7 +229,10 @@ export class ModelCrowd {
+   update(time, cheer = 0) {
+     const d = this.dummy,
+       wavePos = time * 2.2;
+-    for (const b of this.bodies) b.n = { sit: 0, cheer: 0 };
++    for (const b of this.bodies) {
++      if (b.n) b.n.sit = b.n.cheer = 0;
++      else b.n = { sit: 0, cheer: 0 };
++    }
+     this.seats.forEach((s, i) => {
+       const p = this.people[i],
+         b = this.bodies[p.kind],
+diff --git a/dist/scene/crowd.mjs b/dist/scene/crowd.mjs
+index 84add80..47099ac 100644
+--- a/dist/scene/crowd.mjs
++++ b/dist/scene/crowd.mjs
+@@ -72,7 +72,8 @@ export class Crowd {
+       d.updateMatrix();
+       this.heads.setMatrixAt(i, d.matrix);
+       // Arms: down by the sides at rest, straight up in the air during a cheer.
+-      for (const side of [-1, 1]) {
++      for (let sd = 0; sd < 2; sd++) {
++        const side = sd ? 1 : -1; // (a list of the two was made for every spectator in every frame, until 24 December 2026)
+         const lift = Math.min(1, wave * 1.4 + cheer * 0.3 * Math.max(0, Math.sin(time * 6 + p.phase + side)));
+         d.rotation.set(0, s.ry, 0);
+         const cos = Math.cos(s.ry),
 diff --git a/dist/scene/dog-model.mjs b/dist/scene/dog-model.mjs
 index 50ebb83..8dc31fb 100644
 --- a/dist/scene/dog-model.mjs
@@ -3319,7 +3637,7 @@ index 50ebb83..8dc31fb 100644
    // with the head through every clip)
    g.updateMatrixWorld(true);
 diff --git a/dist/scene/incident-view.mjs b/dist/scene/incident-view.mjs
-index 364e135..3912381 100644
+index 364e135..1b0544f 100644
 --- a/dist/scene/incident-view.mjs
 +++ b/dist/scene/incident-view.mjs
 @@ -4,8 +4,14 @@ import { syncWetSpots, mopObject } from "./wet-view.mjs";
@@ -3356,7 +3674,20 @@ index 364e135..3912381 100644
      this.puddleMat = new THREE.MeshStandardMaterial({
        color: 0x8fd8e6,
        transparent: true,
-@@ -285,23 +294,24 @@ export class IncidentView {
+@@ -203,7 +212,11 @@ export class IncidentView {
+     if (w.medkitRack) w.medkitRack.visible = !(sim.coaches || [sim.coach]).some((c) => c.carry === "medkit");
+     const leading = sim.dog?.stage === "following";
+     const pulse = 0.5 + 0.5 * Math.sin(time * 4);
+-    for (const b of this.doorBeacons) b.material.opacity = leading ? 0.35 + pulse * 0.35 : 0;
++    // (a beacon that is not lit is not drawn: it was, at an opacity of nothing, a transparent draw call each, every frame; 24 December 2026)
++    for (const b of this.doorBeacons) {
++      b.material.opacity = leading ? 0.35 + pulse * 0.35 : 0;
++      b.visible = !!leading;
++    }
+     if (this.wave) {
+       this.wave.t += dt;
+       const t = this.wave.t / 1.4;
+@@ -285,23 +298,24 @@ export class IncidentView {
          g = null;
        }
        if (!g) {
@@ -3388,7 +3719,7 @@ index 364e135..3912381 100644
            } catch (error) {
              console.error(error);
              dropSwimmerModel(g);
-@@ -334,7 +344,10 @@ export class IncidentView {
+@@ -334,7 +348,10 @@ export class IncidentView {
    warmCast() {
      const w = this.w,
        cast = [],
@@ -3400,7 +3731,7 @@ index 364e135..3912381 100644
      const tryAdd = (make) => {
        try {
          const g = make();
-@@ -344,22 +357,61 @@ export class IncidentView {
+@@ -344,22 +361,61 @@ export class IncidentView {
        }
      };
      tryAdd(() => {
@@ -3467,7 +3798,7 @@ index 364e135..3912381 100644
        attachSwimmerModel(g, influencerLook(v));
        const phone = held(w, g, "phone", phoneObject);
        if (phone?.userData.flash) phone.userData.flash.visible = true;
-@@ -368,7 +420,7 @@ export class IncidentView {
+@@ -368,7 +424,7 @@ export class IncidentView {
      if (!w.headless) {
        const karen = karenWarmCopy();
        if (karen) cast.push(karen);
@@ -3476,7 +3807,7 @@ index 364e135..3912381 100644
      }
      tryAdd(() => {
        const g = new THREE.Group();
-@@ -377,12 +429,22 @@ export class IncidentView {
+@@ -377,12 +433,22 @@ export class IncidentView {
        g.add(w.decal(w.glowMap, 0.9, 0.9, 0xfff1b0, 0.7, true));
        return g;
      });
@@ -3502,7 +3833,7 @@ index 364e135..3912381 100644
          const g = new THREE.Group();
          for (const kind of [
            "fins",
-@@ -401,7 +463,10 @@ export class IncidentView {
+@@ -401,7 +467,10 @@ export class IncidentView {
          g.add(this.carryModel("medkit"), this.carryModel("flashlight"));
          itemGlow(THREE, g, w.glowLook || GLOW); // (its shaders and pictures too)
          return g;
@@ -3514,6 +3845,14 @@ index 364e135..3912381 100644
      }
      for (const extra of w.warmExtras || []) tryAdd(extra);
      return cast;
+@@ -795,6 +864,7 @@ export class IncidentView {
+       // (the sparks stay small, and steady with Reduce motion)
+       const beat = Math.floor(time * 6);
+       w.fuseSparks.material.opacity = stormy ? (calm ? 0.5 : hash(beat) * 0.95) : 0;
++      w.fuseSparks.visible = !!stormy; // (not drawn when it shows nothing)
+       w.fuseLight.intensity = stormy ? (calm ? 2 : hash(beat + 3) * 4) : 0;
+     }
+     if (w.fuseLever)
 diff --git a/dist/scene/karen-view.mjs b/dist/scene/karen-view.mjs
 index 13b3d51..9b46f2d 100644
 --- a/dist/scene/karen-view.mjs
@@ -3656,10 +3995,28 @@ index fad33d0..1bdcafa 100644
          map: texture,
          color,
 diff --git a/dist/scene/loose.mjs b/dist/scene/loose.mjs
-index cee24b3..d1df5ee 100644
+index cee24b3..5ff820a 100644
 --- a/dist/scene/loose.mjs
 +++ b/dist/scene/loose.mjs
-@@ -517,12 +517,15 @@ export class LooseProps {
+@@ -496,11 +496,14 @@ export class LooseProps {
+   }
+   bump(a, b) {
+     if (a.water !== b.water) return;
++    // (24 December 2026: `Math.hypot` hands back a new number each call, and this is asked of every pair of props in every frame: a square
++    // first, the root only for the pairs that touch)
+     const dx = b.x - a.x,
+       dz = b.z - a.z,
+-      dist = Math.hypot(dx, dz),
+-      reach = a.r + b.r;
+-    if (dist >= reach || dist < 1e-4) return;
++      reach = a.r + b.r,
++      d2 = dx * dx + dz * dz;
++    if (d2 >= reach * reach || d2 < 1e-8) return;
++    const dist = Math.sqrt(d2);
+     const nx = dx / dist,
+       nz = dz / dist,
+       over = (reach - dist) / 2;
+@@ -517,12 +520,15 @@ export class LooseProps {
      a.vz -= nz * share * wb;
      b.vx += nx * share * wa;
      b.vz += nz * share * wa;
@@ -4131,10 +4488,18 @@ index 4da979a..8fd9989 100644
    w.wheelchairs?.clear();
  }
 diff --git a/dist/scene/swimmer-models.mjs b/dist/scene/swimmer-models.mjs
-index 5d77645..bf90428 100644
+index 5d77645..8f6ffba 100644
 --- a/dist/scene/swimmer-models.mjs
 +++ b/dist/scene/swimmer-models.mjs
-@@ -290,11 +290,14 @@ const va = new THREE.Vector3();
+@@ -16,6 +16,7 @@
+ // one-shot Cannonball, which the world sync plays frame by frame as the incident goes (figure-pose.mjs). Only the one the level
+ // has is loaded, when the level starts.
+ import { THREE } from "./kit.mjs";
++import { pruneRestTracks } from "./clip-prune.mjs";
+ import { TYPES, swimmerLook } from "../sim.mjs";
+ 
+ export const SWIMMER_KEY = "pool-panic.swimmers.v1";
+@@ -290,11 +291,14 @@ const va = new THREE.Vector3();
  
  // The orientation of `node` in the frame of `top`, from the local rotations on the way down (the bones are posed by the
  // mixer, so this is where they are now).
@@ -4150,7 +4515,7 @@ index 5d77645..bf90428 100644
    return out;
  }
  
-@@ -333,6 +336,21 @@ function measure(scene) {
+@@ -333,8 +337,24 @@ function measure(scene) {
    };
  }
  
@@ -4171,8 +4536,27 @@ index 5d77645..bf90428 100644
 +}
  // For checks: stand-ins {id: {scene, clips, clone}} (a scene with the bones named as the real ones).
  export function useSwimmerTemplates(list) {
++  stockedAt = -1;
    templates.clear();
-@@ -364,7 +382,9 @@ async function fetchTemplate(look, base, required) {
+   for (const look of SWIMMERS) {
+     const t = list?.[look.id];
+@@ -342,6 +362,7 @@ export function useSwimmerTemplates(list) {
+   }
+ }
+ export function useFigureTemplates(list) {
++  stockedAt = -1;
+   figures.clear();
+   for (const look of FIGURES) {
+     const t = list?.[look.id];
+@@ -355,6 +376,7 @@ async function fetchTemplate(look, base, required) {
+     import("../assets/SkeletonUtils.js"),
+   ]);
+   const gltf = await new GLTFLoader().loadAsync(base + look.file);
++  pruneRestTracks(gltf.scene, gltf.animations); // (the tracks that write what the bones already have: a mixer's work for nothing)
+   const clips = {};
+   for (const clip of gltf.animations) clips[clip.name] = clip;
+   const missing = required.map((key) => CLIPS[key]).filter((name) => !clips[name]);
+@@ -364,7 +386,9 @@ async function fetchTemplate(look, base, required) {
      o.castShadow = true;
      o.frustumCulled = false; // a skinned mesh's bounds are those of its bind pose
    });
@@ -4183,7 +4567,7 @@ index 5d77645..bf90428 100644
  }
  // Fetch and parse the five models once. A model that does not load is left out (and with none, the classic swimmers play).
  export async function loadSwimmerModels(base = new URL("../assets/", import.meta.url).href) {
-@@ -425,6 +445,7 @@ export const wantsModel = (p) => !!p.figure || (!!TYPES[p.type] && !p.carl && !p
+@@ -425,6 +449,7 @@ export const wantsModel = (p) => !!p.figure || (!!TYPES[p.type] && !p.carl && !p
  
  // ---- the clips -----------------------------------------------------------------------------------------------------
  
@@ -4191,7 +4575,7 @@ index 5d77645..bf90428 100644
  const RATED = new Set(["run", "walk", "swim", "carryRun", "carryWalk"]); // the clips played at a rate that follows the speed
  
  // Chooses the clip from what the swimmer is doing, and lays the classic poses over the clips where the game asks for one.
-@@ -447,6 +468,12 @@ export class SwimmerRig {
+@@ -447,6 +472,13 @@ export class SwimmerRig {
      this.idleFor = Math.random() * 5; // so a queue does not scan and scratch in step
      this.scratchAfter = SwimmerRig.scratchDelay();
      this.weights = { arms: 0, legs: 0 };
@@ -4200,15 +4584,17 @@ index 5d77645..bf90428 100644
 +    // run, which plays it. Never the coach's (his rig is the CoachRig), never one that is selected, posed or read.
 +    this.thin = 0;
 +    this.owed = 0;
++    this.lived = 0; // (frames stepped: a rig is never thinned in its first few, so no guest is ever drawn in the model's bind pose)
 +    this.flip = (RIGS++ & 1) === 1; // (so the guests who skip a frame are not all the same frames; no random number for it)
      this.to("idle", 0);
      const idle = actions.idle.getClip?.();
      if (idle) actions.idle.time = Math.random() * idle.duration;
-@@ -584,6 +611,15 @@ export class SwimmerRig {
+@@ -584,6 +616,16 @@ export class SwimmerRig {
      // The rate follows smoothly; the idles play as they are.
      this.rate += (rate - this.rate) * Math.min(1, dt * 12);
      if (RATED.has(this.current)) this.actions[this.current].setEffectiveTimeScale(this.rate);
-+    if (this.thin) {
++    if (this.lived < 5) this.lived++;
++    if (this.thin && this.lived > 4) {
 +      this.owed = Math.min(1, this.owed + dt);
 +      if (this.thin > 1 || (this.flip = !this.flip)) return; // (the bones keep what they had: the pose layer waits for the mixer's frame too)
 +      dt = this.owed;
@@ -4220,7 +4606,7 @@ index 5d77645..bf90428 100644
      this.mixer.update(dt);
      if (this.body && puppet && classic) this.pose(dt, puppet, classic);
    }
-@@ -591,7 +627,8 @@ export class SwimmerRig {
+@@ -591,7 +633,8 @@ export class SwimmerRig {
    // pose does not snap on.
    pose(dt, puppet, classic) {
      const { top, bones, template } = this.body;
@@ -4230,7 +4616,7 @@ index 5d77645..bf90428 100644
        const w = (this.weights[key] += ((puppet[key] ? 1 : 0) - this.weights[key]) * Math.min(1, dt * 14));
        if (w < 0.01) continue;
        for (let i = 0; i < 2; i++) {
-@@ -600,8 +637,14 @@ export class SwimmerRig {
+@@ -600,8 +643,14 @@ export class SwimmerRig {
          const parent = relative(first.parent, top, qa).invert();
          qb.setFromEuler(classic[key][i].rotation).multiply(template.hang[key][i]);
          first.quaternion.slerp(parent.multiply(qb), w);
@@ -4247,7 +4633,7 @@ index 5d77645..bf90428 100644
        }
      }
    }
-@@ -700,6 +743,72 @@ function dressChild(model, p) {
+@@ -700,6 +749,80 @@ function dressChild(model, p) {
    });
  }
  
@@ -4283,7 +4669,14 @@ index 5d77645..bf90428 100644
 +// swimmers, one of each other model that is loaded (a figure is asked for by the level that needs it). One is made per call, so
 +// a frame pays for at most one (1 to 4 ms); false when everything is stocked.
 +const STOCK = 3;
++// (24 December 2026: asked for every frame, it looked through both lists of models even when all were stocked, making a list of lists and
++// a record for each of the thirteen models: 35 µs and 1 KB a frame for nothing. Once everything is found stocked it says so at once, until a guest
++// takes a rig (`taken`) or a model comes or goes.)
++let taken = 0,
++  stockedAt = -1;
 +export function stockRigs(want = STOCK) {
++  const sig = taken * 4096 + templates.size * 64 + figures.size;
++  if (want === STOCK && sig === stockedAt) return false;
 +  for (const group of [templates, figures])
 +    for (const [id, t] of group) {
 +      const target = group === templates ? want : id === "kid" ? 6 : 1; // (the Kids Pool's children all wear the kid's model)
@@ -4293,6 +4686,7 @@ index 5d77645..bf90428 100644
 +      t.spares.push({ model: mixerModel, mixer, actions: makeActions(mixer, t, t.look || { id }) });
 +      return true;
 +    }
++  if (want === STOCK) stockedAt = sig;
 +  return false;
 +}
 +// Whether `attachSwimmerModel(group, p)` will dress this guest in a model (so the classic body need not be built: actors.mjs `bare`).
@@ -4320,18 +4714,19 @@ index 5d77645..bf90428 100644
  // Swaps the look of a character() group built as a swimmer: the classic parts stay (hidden, still posed by the rest of
  // the game), the model goes in beside them, and the little things that sit on a body (the sore eyes, the bandage, a VIP's
  // crown and sash, a daredevil's star and cape) are moved onto it. Returns the rig, or null when the classic swimmer is
-@@ -710,7 +819,9 @@ export function attachSwimmerModel(group, p, choice = activeSwimmerChoice()) {
+@@ -710,7 +833,10 @@ export function attachSwimmerModel(group, p, choice = activeSwimmerChoice()) {
    if (!look) return null;
    const t = templateFor(look.id);
    const u = group.userData;
 -  const model = t.clone(t.scene);
 +  // (the model, its mixer and every clip's action are made ahead, a frame at a time: `stockRigs`; one is made now only when none is ready)
 +  const spare = t.spares?.pop() || null;
++  if (spare) taken++;
 +  const model = spare?.model || t.clone(t.scene);
    const trimmings = new Set([u.carry, u.f, u.crown, u.sash, u.star, u.cape, u.kidBucket]);
    u.classic = u.root.children.filter((child) => !trimmings.has(child));
    for (const part of u.classic) part.visible = false;
-@@ -789,27 +900,8 @@ export function attachSwimmerModel(group, p, choice = activeSwimmerChoice()) {
+@@ -789,27 +915,8 @@ export function attachSwimmerModel(group, p, choice = activeSwimmerChoice()) {
      foot: names[side.foot],
      toe: names[side.toe],
    }));
@@ -4895,10 +5290,10 @@ index b477a57..fcb2405 100644
  console.log(
 diff --git a/ordinary-frame-check.mjs b/ordinary-frame-check.mjs
 new file mode 100644
-index 0000000..46121ba
+index 0000000..efa7d55
 --- /dev/null
 +++ b/ordinary-frame-check.mjs
-@@ -0,0 +1,235 @@
+@@ -0,0 +1,303 @@
 +// The ordinary frame (24 December 2026, the creator: "this lag should never happen in the app"): what a frame does for nothing, kept from coming
 +// back. It checks, in Node and in a few seconds, what a real graphics card and a profile are needed to measure: that nothing a guest, a coach or the
 +// camera does every frame makes a new object, that the guests' skinned meshes have bounds of their own that hold every clip (so they can be left
@@ -5034,22 +5429,24 @@ index 0000000..46121ba
 +    off = mk();
 +  second.rig.thin = 1;
 +  off.rig.thin = 2;
-+  for (let i = 0; i < 120; i++) for (const m of [everyFrame, second, off]) m.rig.update(1 / 60, { speed: 0 });
-+  assert.equal(everyFrame.mixer.calls, 120);
-+  assert.equal(second.mixer.calls, 60, "every second frame");
-+  assert.equal(off.mixer.calls, 0, "not at all");
++  for (let i = 0; i < 124; i++) for (const m of [everyFrame, second, off]) m.rig.update(1 / 60, { speed: 0 });
++  assert.equal(everyFrame.mixer.calls, 124);
++  // (a rig is never thinned in its first four frames: a guest is not drawn in the model's bind pose)
++  assert.equal(off.mixer.calls, 4, "not at all, but for the first four frames");
++  assert.equal(second.mixer.calls, 4 + 60, "every second frame, after the first four");
 +  assert.ok(
-+    Math.abs(second.mixer.advanced + second.rig.owed - 2) < 1e-9,
++    Math.abs(second.mixer.advanced + second.rig.owed - 124 / 60) < 1e-9,
 +    "the time not run is owed, not lost",
 +  );
 +  assert.ok(
 +    Math.abs(off.rig.owed - 1) < 1e-9,
 +    "(a second's worth at most is kept for one that has been away longer)",
 +  );
++  const before = off.mixer.advanced;
 +  off.rig.thin = 0;
 +  off.rig.update(1 / 60, { speed: 0 });
-+  assert.equal(off.mixer.calls, 1, "back in the picture it is stepped at once");
-+  assert.ok(Math.abs(off.mixer.advanced - (1 + 1 / 60)) < 1e-9, "and plays what it missed");
++  assert.equal(off.mixer.calls, 5, "back in the picture it is stepped at once");
++  assert.ok(Math.abs(off.mixer.advanced - before - (1 + 1 / 60)) < 1e-9, "and plays what it missed");
 +  assert.equal(off.rig.owed, 0);
 +}
 +
@@ -5110,6 +5507,68 @@ index 0000000..46121ba
 +  }
 +}
 +
++// ---- a clip's tracks that write what the bones already have are not played (the mixer's biggest cost, a third and more of it) ----------------------
++{
++  const { pruneRestTracks } = await import("./dist/scene/clip-prune.mjs");
++  const { clone } = await import("./dist/assets/SkeletonUtils.js");
++  const load = async (file) => {
++    const buf = readFileSync(new URL("./dist/assets/" + file, import.meta.url));
++    return new Promise((ok, no) =>
++      new GLTFLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), "", ok, no),
++    );
++  };
++  for (const file of ["swimmer-boy.glb", "swimmer-heavy-man.glb", "coach-panic.glb"]) {
++    const a = await load(file),
++      b = await load(file);
++    const before = a.animations.reduce((n, c) => n + c.tracks.length, 0);
++    const dropped = pruneRestTracks(b.scene, b.animations);
++    const bones = [...new Set(b.animations[0].tracks.map((t) => t.name.slice(0, t.name.lastIndexOf("."))))]
++      .length;
++    for (const clip of b.animations)
++      assert.ok(
++        clip.tracks.length <= bones + 3,
++        `${file} ${clip.name}: a rotation for each bone, the hips' travel and little else (${clip.tracks.length} of ${bones} bones)`,
++      );
++    assert.ok(dropped >= before * 0.6, `${file}: most of the tracks said nothing (${dropped} of ${before})`);
++    // the same shift of poses, with and without: every bone where it was
++    const play = (g) => {
++      const m = clone(g.scene),
++        mixer = new THREE.AnimationMixer(m);
++      for (const name of [/idle/i, /walk/i, /run/i]) {
++        const clip = g.animations.find((c) => name.test(c.name));
++        if (!clip) continue;
++        const act = mixer.clipAction(clip);
++        act.play();
++        act.setEffectiveWeight(0.4);
++      }
++      for (let i = 0; i < 400; i++) mixer.update(1 / 60);
++      m.updateMatrixWorld(true);
++      const out = [];
++      m.traverse((o) => o.isBone && out.push(...o.matrixWorld.elements));
++      return out;
++    };
++    const pa = play(a),
++      pb = play(b);
++    let worst = 0;
++    for (let i = 0; i < pa.length; i++) worst = Math.max(worst, Math.abs(pa[i] - pb[i]));
++    assert.ok(
++      worst < 1e-3,
++      `${file}: the bones are where they were (${worst.toExponential(1)} in the file's own centimetres)`,
++    );
++  }
++  // a track that moves a bone in any clip is kept in all of them (a blend needs both sides)
++  const scene = new THREE.Group(),
++    bone = new THREE.Object3D();
++  bone.name = "Mount";
++  scene.add(bone);
++  const still = new THREE.VectorKeyframeTrack("Mount.position", [0, 1], [0, 0, 0, 0, 0, 0]),
++    moves = new THREE.VectorKeyframeTrack("Mount.position", [0, 1], [0, 0, 0, 0, 5, 0]),
++    one = new THREE.VectorKeyframeTrack("Mount.scale", [0, 1], [1, 1, 1, 1, 1, 1]);
++  const clips = [new THREE.AnimationClip("a", 1, [still, one]), new THREE.AnimationClip("b", 1, [moves])];
++  assert.equal(pruneRestTracks(scene, clips), 1, "only the scale, that is 1 in every clip, goes");
++  assert.equal(clips[0].tracks.length, 1, "the position that moves in another clip stays in this one");
++}
++
 +// ---- the camera and the guests make nothing in a frame (read from the code: the cheapest guard there is) ------------------------
 +{
 +  const scene = readFileSync(new URL("./dist/scene.mjs", import.meta.url), "utf8");
@@ -5127,12 +5586,16 @@ index 0000000..46121ba
 +  for (const bad of ["...seatState", "u.lastAt = {", "u.rig.update(dt, {"])
 +    assert.ok(!model.includes(bad), `syncModel makes no "${bad}" for a guest each frame`);
 +  assert.ok(
++    /u\.rig\.update\(dt, args\);\s*u\.rig\.thin = 0;/.test(model),
++    "a guest is thinned for the one call only: the river's, the roof's and a visitor's paths step the same rig unthinned",
++  );
++  assert.ok(
 +    !/sim\.lanePeople\(i\)/.test(body("  sync(sim, time", "  makeAhead")),
 +    "the lanes' glow asks no list of each lane",
 +  );
 +}
 +console.log(
-+  "Ordinary-frame checks passed: the face's numbers kept to the bit through 3000 frames without a list a frame, the guests' answers shared, a guest stepped every second frame or not at all keeping its time, a bound of its own on each of the five swimmers that holds every vertex of every clip with a quarter to spare, and nothing made by the follow camera or a guest's sync.",
++  "Ordinary-frame checks passed: the face's numbers kept to the bit through 3000 frames without a list a frame, the guests' answers shared, a guest stepped every second frame or not at all keeping its time, the tracks that say nothing left out of the clips (the mixers' work cut by half, the bones where they were), a bound of its own on each of the five swimmers that holds every vertex of every clip with a quarter to spare, and nothing made by the follow camera or a guest's sync.",
 +);
 diff --git a/pace-check.mjs b/pace-check.mjs
 new file mode 100644

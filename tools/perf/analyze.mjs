@@ -330,9 +330,10 @@ export function summarize(res, outPrefix) {
     if (ix >= 0) arrivals.unshift({ row: ix, kind: "FORCED " + (meta.force || "").split("@")[0], frame: rows[ix].i, tk: rows[ix].tk, forced: true });
   }
   S.arrivals = [];
+  const firstAfterBoot = rows.findIndex((r) => r.phase !== "boot");
   for (const a of arrivals) {
     const r = rows[a.row];
-    if (r.phase === "boot" || r.phase === "pre") continue;
+    if (r.phase === "boot" || (r.phase === "pre" && a.row - firstAfterBoot < 30) || a.row - firstAfterBoot < 30) continue;
     const win = [];
     for (let j = a.row; j < rows.length && rows[j].t - r.t <= 10000; j++) win.push(rows[j]);
     const worst = win.reduce((m, x) => (x.script > m.script ? x : m), win[0]);
@@ -346,7 +347,20 @@ export function summarize(res, outPrefix) {
     });
   }
   S.stageMedians = Object.fromEntries(Object.entries(stageMed).map(([k, v]) => [k, r2(v)]));
-  S.profileTop = P && res.clock && play.length ? windowProfile(P, res.clock, play[0].w0, play[play.length - 1].w1, 16) : null;
+  // (the profile over the frames' own script time only: the waits between frames, where the rig and the browser work, are left out)
+  if (P && res.clock && play.length) {
+    const own = new Map(),
+      leaf = new Map();
+    let tot = 0;
+    for (const r of play) {
+      const w = windowProfile(P, res.clock, r.w0, r.w1, 1e6);
+      tot += w.totalMs;
+      for (const o of w.owners) own.set(o.fn, (own.get(o.fn) || 0) + o.ms);
+      for (const o of w.leaves) leaf.set(o.fn, (leaf.get(o.fn) || 0) + o.ms);
+    }
+    const t = (m) => [...m.entries()].sort((x, y) => y[1] - x[1]).slice(0, 16).map(([fn, ms]) => ({ fn, ms: r2(ms) }));
+    S.profileTop = { totalMs: r2(tot), owners: t(own), leaves: t(leaf) };
+  } else S.profileTop = null;
   S.series = { script: rows.map((r) => r1(r.script)), ticks: rows.map((r) => r.ticks).join(""), phase: rows.map((r) => r.phase[0]).join("") };
   S.causes = causesOf(S, res);
   return S;

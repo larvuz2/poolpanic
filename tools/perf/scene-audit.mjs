@@ -136,6 +136,39 @@ try {
     const flagsAs = timeIt(200);
     for (const r of roots) r.updateMatrixWorld = () => {};
     const cutAs = timeIt(200);
+    // what is drawn for nothing: visible meshes (all their parents visible too) that show nothing
+    const shown = (o) => {
+      for (let q = o; q; q = q.parent) if (!q.visible) return false;
+      return true;
+    };
+    const vis = all.filter((o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && shown(o) && (o.material?.visible ?? true));
+    const mats = (o) => (Array.isArray(o.material) ? o.material : [o.material]);
+    const nothing = vis.filter((o) => mats(o).every((m) => m && m.transparent && m.opacity === 0));
+    const zeroScale = vis.filter((o) => { o.updateWorldMatrix(true, false); return Math.abs(o.matrixWorld.determinant()) < 1e-12; });
+    // (where it is and what holds it, since most are unnamed)
+    const describe = (o) => {
+      o.updateWorldMatrix(true, false);
+      const at = o.matrixWorld.elements,
+        chain = [];
+      for (let q = o; q && q !== w.scene && chain.length < 6; q = q.parent) chain.push(q.name || q.type + (q.userData?.kind ? ":" + q.userData.kind : ""));
+      const scales = [];
+      for (let q = o, n = 0; q && q !== w.scene && n < 5; q = q.parent, n++) scales.push(q.scale.toArray().map((v) => +v.toPrecision(2)).join("/"));
+      return `${chain.join("<")} scale ${scales.join(" < ")} @${at[12].toFixed(1)},${at[13].toFixed(1)},${at[14].toFixed(1)} ${o.geometry?.type || ""} ${mats(o)[0]?.name || mats(o)[0]?.type || ""} color ${mats(o)[0]?.color?.getHexString?.() || "-"} order ${o.renderOrder} map ${mats(o)[0]?.map ? mats(o)[0].map.name || mats(o)[0].map.image?.width || "yes" : "no"} fn ${[...Object.keys(o.userData || {})].join(",")}`;
+    };
+    const wasted = {
+      drawn: vis.length,
+      transparent: vis.filter((o) => mats(o).some((m) => m && m.transparent)).length,
+      castShadow: vis.filter((o) => o.castShadow).length,
+      opacityZero: nothing.length,
+      opacityZeroNames: nothing.slice(0, 12).map((o) => describe(o)),
+      scaleZero: zeroScale.length,
+      scaleZeroNames: zeroScale.slice(0, 12).map((o) => describe(o)),
+    };
+    const rigThin = {};
+    for (const [, g] of w.people) {
+      const t = g.userData.rig ? g.userData.rig.thin : "none";
+      rigThin[t] = (rigThin[t] || 0) + 1;
+    }
     const skinned = all.filter((o) => o.isSkinnedMesh);
     const bonesN = skinned.reduce((n, o) => n + (o.skeleton?.bones.length || 0), 0);
     return {
@@ -155,6 +188,8 @@ try {
       worldFree: all.filter((o) => free(o)).length,
       movers: movers.map((o) => [names(o), moved.get(o), o.type]).sort((a, b) => b[1] - a[1]).slice(0, 400),
       topStatic: staticRoots.map((o) => [names(o), size(o)]).sort((a, b) => b[1] - a[1]).slice(0, 25),
+      wasted,
+      rigThin,
       matrixUs: { asIs: +walkAs.toFixed(1), flagsOff: +flagsAs.toFixed(1), walkCut: +cutAs.toFixed(1), staticRootNodes: rootN, roots: roots.length },
       stage: { ...P.stageMs },
     };

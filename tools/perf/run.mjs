@@ -254,7 +254,7 @@ export async function runCase(opt) {
           const last = X.frames[X.frames.length - 1];
           return { drew: last.drew, tick: window.__rig ? window.__rig.ticks : 0, mode: window.__pool?.mode, status: window.__pool?.sim?.status };
         },
-        [clock, drawnFrames >= 2, from, to, !isGame],
+        [clock, drawnFrames >= 6, from, to, !isGame],
       );
       frames++;
       if (st.drew > 0) drawnFrames++;
@@ -283,16 +283,23 @@ export async function runCase(opt) {
       const hp = (await cdp.send("HeapProfiler.stopSampling")).profile;
       const owners = new Map();
       let total = 0;
-      const walk = (n, game) => {
+      // (every allocation by the function that made it: three's own functions named too, with the game function that called them; 24 December 2026)
+      const walk = (n, game, lib) => {
         const cf = n.callFrame;
-        const isG = cf.url && /^https?:\/\/127\.0\.0\.1/.test(cf.url) && !/\/assets\/(three|GLTF|Skeleton|BufferGeo|Rounded)|probe\.js/.test(cf.url);
-        const g = isG ? `${cf.functionName || "(anonymous)"} ${cf.url.replace(/^https?:\/\/[^/]+\//, "")}:${cf.lineNumber + 1}` : game;
+        const url = cf.url || "";
+        const isG = /^https?:\/\/127\.0\.0\.1/.test(url) && !/\/assets\/(three|GLTF|Skeleton|BufferGeo|Rounded)|probe\.js/.test(url);
+        const isLib = /\/assets\/(three|SkeletonUtils)/.test(url);
+        const g = isG ? `${cf.functionName || "(anonymous)"} ${url.replace(/^https?:\/\/[^/]+\//, "")}:${cf.lineNumber + 1}` : game;
+        const l = isLib ? `${cf.functionName || "(anonymous)"}:${cf.lineNumber + 1}` : isG ? null : lib;
         total += n.selfSize;
-        if (n.selfSize) owners.set(g || "(browser)", (owners.get(g || "(browser)") || 0) + n.selfSize);
-        for (const c of n.children) walk(c, g);
+        if (n.selfSize) {
+          const k = (l ? "[three " + l + "] ← " : "") + (g || "(browser)");
+          owners.set(k, (owners.get(k) || 0) + n.selfSize);
+        }
+        for (const c of n.children) walk(c, g, l);
       };
-      walk(hp.head, null);
-      result.heapAlloc = { totalMB: total / 1048576, top: [...owners.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([fn, b]) => ({ fn, kb: Math.round(b / 1024) })) };
+      walk(hp.head, null, null);
+      result.heapAlloc = { totalMB: total / 1048576, top: [...owners.entries()].sort((a, b) => b[1] - a[1]).slice(0, 70).map(([fn, b]) => ({ fn, kb: Math.round(b / 1024) })) };
     }
     const drift = isGame ? await p.evaluate(() => window.__rig.drift) : null;
     if (opt.dump) result.refSnaps = run.snaps;
