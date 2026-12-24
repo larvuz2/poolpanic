@@ -483,9 +483,13 @@ async function smoke(dir) {
       } catch {}
     }
     if (!out.menu) throw new Error("the main menu never came");
-    await sleep(4000);
     out.fullscreen = win.isFullScreen();
-    out.menuPicture = await picture("menu.png");
+    // (drawing in software is slow: the stage's picture is waited for, up to a minute, until it holds more than a flat backdrop)
+    for (let i = 0; i < 30; i++) {
+      await sleep(2000);
+      out.menuPicture = await picture("menu.png");
+      if (out.menuPicture.colours >= 60) break;
+    }
     out.devItem = await run(visible("ts-dev"));
     out.playtestButton = await run(visible("playtest"));
     await run('document.getElementById("ts-settings").click()');

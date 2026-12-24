@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { CrashLog, LIMITS, CRASHLOG_KEY, ISSUE_URL } from "./dist/crashlog.mjs";
 import { installCrashLog, describeEnvironment, describeGpu } from "./dist/crashlog-hooks.mjs";
 import { BUILD } from "./dist/version.mjs";
+import { GAME_NAME } from "./dist/name.mjs";
 
 const memory = () => {
   const data = new Map();
@@ -587,7 +588,7 @@ assert.equal(typeof BUILD.commit, "string");
   con.error("THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false");
   con.error("some other error", new Error("inner"));
   con.warn("THREE.WebGLRenderer: Context Lost.");
-  con.error("Pool Panic frame error", "scene", boom());
+  con.error(GAME_NAME + " frame error", "scene", boom());
   con.warn("The AudioContext was not allowed to start.");
   assert.equal(calls.length, 5, "Every console call still reaches the console");
   assert.ok(log.session.errors.some((e) => e.src === "three" && /Shader Error/.test(e.message)));
@@ -596,7 +597,9 @@ assert.equal(typeof BUILD.commit, "string");
   );
   assert.ok(log.session.crumbs.some((c) => c[1] === "console.warn" && /Context Lost/.test(c[2])));
   assert.ok(
-    !log.session.crumbs.some((c) => /Pool Panic|AudioContext/.test(c[2])),
+    !log.session.crumbs.some((c) =>
+      new RegExp(GAME_NAME.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "|AudioContext").test(c[2]),
+    ),
     "The game's own reports and audio chatter are not repeated",
   );
   const second = installCrashLog({

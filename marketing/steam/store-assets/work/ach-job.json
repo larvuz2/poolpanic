@@ -46,7 +46,11 @@
   },
   {
    "id": "POOL_CRAWL",
-   "out": "ach/POOL_CRAWL"
+   "out": "ach/POOL_CRAWL",
+   "cam": {
+    "el": 0.65,
+    "az": 0.2
+   }
   },
   {
    "id": "GOLD_STANDARD",
@@ -78,7 +82,11 @@
   },
   {
    "id": "KAREN_CALMED",
-   "out": "ach/KAREN_CALMED"
+   "out": "ach/KAREN_CALMED",
+   "frameY": [
+    0.5,
+    1
+   ]
   },
   {
    "id": "BREAKER",

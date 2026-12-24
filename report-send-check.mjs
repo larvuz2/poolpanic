@@ -16,6 +16,7 @@ import {
   sendReport,
   sendProblem,
 } from "./dist/report-send.mjs";
+import { GAME_NAME } from "./dist/name.mjs";
 
 const memory = () => {
   const data = new Map();
@@ -169,7 +170,7 @@ const DEVICE = /^[A-Z2-7]{8}$/;
   assert.equal(payload.id, log.session.id);
   assert.match(payload.headline, /^frame:sim: TypeError: Cannot read/);
   assert.ok(payload.headline.length <= 200);
-  assert.match(payload.report, /# Pool Panic crash report/);
+  assert.ok(payload.report.includes("# " + GAME_NAME + " crash report"));
   assert.match(
     payload.report,
     /\*\*Device code:\*\* K7Q2M5XA/,
@@ -194,7 +195,7 @@ const DEVICE = /^[A-Z2-7]{8}$/;
     null,
     "too big for the service: the report alone",
   );
-  assert.match(reportPayload(log, log.session, "K7Q2M5XA").report, /Pool Panic crash report/);
+  assert.ok(reportPayload(log, log.session, "K7Q2M5XA").report.includes(GAME_NAME + " crash report"));
 }
 
 // 5) Sending: one POST of JSON to the site's own address; every way it can fail is an answer, never a throw.
@@ -337,7 +338,7 @@ const DEVICE = /^[A-Z2-7]{8}$/;
   assert.ok(size(JSON.stringify(lots)) <= REPORT_LIMITS.body, "it fits: " + size(JSON.stringify(lots)));
   assert.match(lots.report, /line 999 /);
   assert.ok(!lots.report.includes("## Replay"), "the recorded shift goes when it has to");
-  assert.ok(lots.report.includes("# Pool Panic crash report"));
+  assert.ok(lots.report.includes("# " + GAME_NAME + " crash report"));
 }
 
 console.log(

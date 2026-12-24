@@ -72,6 +72,9 @@ const log = (...a) => !quiet && console.error(...a);
     const m = run.meta;
     await p.goto(`http://127.0.0.1:${PORT}/?debug&dev=1&nocine` + (val("query", "")));
     await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 180000 });
+    // START says LOADING while the swimmers and the Community Pool's Harbourside come in behind the menu: a shift started before has the
+    // classic stand-ins (balls, the old pool). (The polling is by interval: requestAnimationFrame is held later, not yet.)
+    await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 120000, polling: 500 });
     await p.waitForTimeout(1500);
     // Freeze the page's frame loop before the shift starts (the doors' watchdog starts the shift without frames), then start it with the record's seed.
     await p.evaluate(
@@ -90,6 +93,8 @@ const log = (...a) => !quiet && console.error(...a);
     );
     for (let i = 0; i < 40 && (await p.evaluate(() => window.__pool.mode)) !== "countdown"; i++) await p.waitForTimeout(1000);
     log("mode", await p.evaluate(() => window.__pool.mode));
+    // (a dressed venue and the shift's props and guests finish loading in the background: nothing is drawn while the page's frames are held)
+    await p.waitForTimeout(Number(val("loadwait", 5000)));
     log("shift started in the page");
     // The rig: the simulation's own methods, driven by the record.
     const info = await p.evaluate(

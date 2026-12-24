@@ -180,6 +180,13 @@ export function verify(
       "Windows depot id",
       depots.windows ? String(depots.windows) : "not set",
     );
+    add(
+      "INFO",
+      "co-op in this build",
+      steamConfig.coop === true
+        ? "ON: PLAY WITH FRIENDS is offered (it has to work, and be listed on the store page)"
+        : "OFF: PLAY WITH FRIENDS is hidden and invites are ignored (npm run steam:coop -- on, to change)",
+    );
   }
 
   // ---- the game's files, complete against dist/ -----------------------------------------------------------------------------------------
@@ -421,7 +428,14 @@ export function verify(
   return { rows, ok, notes, imports, vcNeeded, build };
 }
 
-const colour = { PASS: "\x1b[32m", FAIL: "\x1b[31m", WARN: "\x1b[33m", ACTION: "\x1b[35m", SKIP: "\x1b[90m" };
+const colour = {
+  INFO: "\x1b[36m",
+  PASS: "\x1b[32m",
+  FAIL: "\x1b[31m",
+  WARN: "\x1b[33m",
+  ACTION: "\x1b[35m",
+  SKIP: "\x1b[90m",
+};
 export function print(result, { colours = process.stdout.isTTY } = {}) {
   const w = Math.max(...result.rows.map((r) => r.check.length));
   for (const r of result.rows) {

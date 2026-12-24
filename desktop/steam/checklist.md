@@ -70,7 +70,7 @@ Roughly in the order that costs a player the most if it is missing:
 | Accessibility: colour-blind safe tags, text size, reduced motion | Valve and players ask; reduced motion is in | Partly |
 | **Localisation** | The first translations (French, German, Spanish, Portuguese, Chinese, Russian) buy a lot of sales | Not started; all text is in a few modules |
 | Real **icon**, window title art, a proper **logo** | `desktop/build/icon.png` is a placeholder | Placeholder |
-| **Dev mode off** by default | Dev mode (Settings, Developer) opens every pool and difficulty in FREE PLAY for testing; a player must earn them | On for the creator's tests: set `DEV_DEFAULT` to `false` in `dist/dev.mjs` before the release build |
+| **Dev mode off** by default | Dev mode (Settings, Developer) opens every pool and difficulty in FREE PLAY for testing; a player must earn them | **Done by channel** (24 December 2026): the Steam build (`context: "steam"`) has no dev mode at all, whatever a save or an address says (`dist/channel.mjs`); tester builds and the web keep `DEV_DEFAULT = true` for the creator's tests |
 
 ## E. The last pass before Release
 
@@ -80,11 +80,14 @@ these are the items it had and this file did not. Tick them on the release candi
 
 **The build**
 
-- [ ] **Dev mode off**: `DEV_DEFAULT` is `false` in `dist/dev.mjs` (section D), and a fresh install shows FREE PLAY with 3 pools.
-- [ ] **No tester leftovers**: the Steam build has no `tester.json`, starts outside playtest mode, has no 🐞 button and no *Send report*
-  in the crash dialog (a Steam build never sends anything: `dist/report-send.mjs`). `?debug`, `?dev` and `?bisect` do nothing a player
-  can reach.
-- [ ] **A version number** in the build (`dist/version.mjs` names the commit) and the same commit **tagged in git** (`v1.0.0`), so a
+- [x] **Dev mode off**: the Steam release is a channel with no dev mode, no DEV item, no Developer section, no Look tuner (`dist/channel.mjs`; `steam-build-check.mjs`; a pack of the release was started here and its menu and Settings looked at). Still to see on the real install: FREE PLAY with 3 pools.
+- [x] **No tester leftovers**: checked by `npm run steam:verify` on every pack (no `tester.json`, no `steam_appid.txt`, no secrets, no GitHub or
+  Netlify address in reach, no `.pdb` or source maps), and by the game: no 🐞, no *Send report*, no link to GitHub, no address switches.
+- [ ] **The Visual C++ Redistributable ticked** in Steamworks > Installation > Redistributables ("Visual C++ 2015-2022 x64"): the Steam module
+  imports `VCRUNTIME140.dll`, which a clean Windows machine lacks (the verifier names it as an ACTION row). Without it Steam silently does not work.
+- [ ] **Played from Steam's Play button for five minutes** from a beta branch, within seven days of submitting (Valve's checklist now asks).
+  Settings shows *Steam: connected as …*.
+- [ ] **A version number** in the build (`dist/version.mjs` names the commit) and the same commit **tagged in git** (`v1.0.0`; the build's stamp and the exe's version say 1.0.0 already), so a
   crash report or a review can be traced to the exact code.
 - [ ] **Installs clean from a fresh account**: on a machine (or a new user account) that never ran the game, install from the beta branch
   and play the first shift. A test on the machine that built it can hide a missing file behind old saves.

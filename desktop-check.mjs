@@ -685,7 +685,7 @@ function trackedGameFiles() {
   );
   assert.match(
     builder,
-    /executableName: PoolPanic/,
+    new RegExp("executableName: \"?" + lib.parseName(read("dist/name.mjs")).slug + "\\b"),
     "an executable with no space in its name, for the launch options",
   );
   for (const file of ["main.cjs", "preload.cjs", "lib.cjs", "steam.cjs", "steam.config.json"])
@@ -699,7 +699,7 @@ function trackedGameFiles() {
   );
   assert.ok(!/"SetLive" "default"/.test(vdf));
   const ignore = read(".gitignore");
-  for (const path of ["desktop/node_modules/", "desktop/game/", "desktop/out/", "desktop/steam/output/"])
+  for (const path of ["desktop/node_modules/", "desktop/game/", "desktop/out", "desktop/steam/output/"])
     assert.ok(ignore.includes(path), `${path} is not committed`);
   assert.ok(
     read("dist/style.css").startsWith("/* The two typefaces are bundled"),

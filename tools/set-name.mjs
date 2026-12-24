@@ -80,7 +80,7 @@ export function setName(name, root = repo) {
       .replace(/export const GAME_SLUG = "[^"]*";/, `export const GAME_SLUG = ${JSON.stringify(slug)};`)
       .replace(
         /export const LEGACY_SLUGS = \[[^\]]*\];/,
-        `export const LEGACY_SLUGS = ${JSON.stringify(legacy)};`,
+        `export const LEGACY_SLUGS = [${legacy.map((l) => JSON.stringify(l)).join(", ")}];`,
       );
     put("dist/name.mjs", text);
   }
@@ -126,7 +126,11 @@ export function setName(name, root = repo) {
   {
     const text = read(root, "desktop/lib.cjs").replace(
       /const DEFAULT_NAME = \{ name: "(?:[^"\\]|\\.)*", slug: "[^"]*", legacy: \[[^\]]*\] \};/,
-      `const DEFAULT_NAME = { name: ${JSON.stringify(name)}, slug: ${JSON.stringify(slug)}, legacy: ${JSON.stringify(currentName(root).legacy)} };`,
+      `const DEFAULT_NAME = { name: ${JSON.stringify(name)}, slug: ${JSON.stringify(slug)}, legacy: [${currentName(
+        root,
+      )
+        .legacy.map((l) => JSON.stringify(l))
+        .join(", ")}] };`,
     );
     put("desktop/lib.cjs", text);
   }
@@ -170,7 +174,13 @@ const stripComments = (file, text) =>
 
 // Every line of dist/ and desktop/ (comments and the docs aside) that says `oldName` (or its slug, in the desktop app). `pending`: known to be someone else's.
 export function scan(oldName, oldSlug, root = repo) {
-  const files = [...walk(join(root, "dist")), ...walk(join(root, "desktop"))]
+  // (the repository's own checks too: a check that types the name breaks at the next rename)
+  const checks = existsSync(root)
+    ? readdirSync(root)
+        .filter((f) => f.endsWith("-check.mjs"))
+        .map((f) => join(root, f))
+    : [];
+  const files = [...walk(join(root, "dist")), ...walk(join(root, "desktop")), ...checks]
     .filter((f) => /\.(mjs|js|cjs|html|json|yml|css|vdf)$/.test(f) && !/package-lock\.json$/.test(f))
     .concat(
       existsSync(join(root, "desktop/steam"))

@@ -181,12 +181,12 @@ function sound(c, where) {
   const [a, b] = queasy.people.filter((p) => p.status !== "gone");
   Object.assign(a, { stomachWarning: true, sicknessTimer: 3, sicknessDuration: 12 });
   let tummy = incidentCards(queasy).find((c) => c.id === "tummy");
-  assert.equal(tummy.line, "Send " + a.name + " to the locker room");
+  assert.equal(tummy.line, "Send " + a.name + " to the changing rooms");
   assert.equal(tummy.timer, 0.25);
   assert.ok(tummy.urgent, "a fuse nearly burnt presses");
   Object.assign(b, { stomachWarning: true, sicknessTimer: 9, sicknessDuration: 12 });
   tummy = incidentCards(queasy).find((c) => c.id === "tummy");
-  assert.equal(tummy.line, "2 guests need the locker room");
+  assert.equal(tummy.line, "2 guests need the changing rooms");
   sound(tummy, "tummy");
 
   // Every venue's own incidents have their cards: bot-played shifts in all 14 venues, every card that comes up looked at.

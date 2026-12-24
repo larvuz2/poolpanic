@@ -61,7 +61,7 @@ const COL = {
 const add = (g, m, x = 0, y = 0, z = 0, parent = null) => {
   const o = new THREE.Mesh(g, m);
   o.position.set(x, y, z);
-  o.castShadow = true;
+  o.castShadow = !g.userData?.noShadow;
   o.receiveShadow = true;
   if (parent) parent.add(o);
   return o;
@@ -91,7 +91,7 @@ const extrude = (shape, depth, bev = 0.05) => {
 };
 const starPts = (R, r, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI / 2 + (i * Math.PI) / n, k = i % 2 ? r : R; return [Math.cos(a) * k, Math.sin(a) * k]; });
 const starGeo = (R, depth = 0.2 * R) => extrude(roundedShape(starPts(R, R * 0.5), R * 0.16), depth, R * 0.07);
-const sparkleGeo = (R) => extrude(roundedShape(starPts(R, R * 0.26, 4), R * 0.05), R * 0.08, R * 0.03);
+const sparkleGeo = (R) => { const g = extrude(roundedShape(starPts(R, R * 0.26, 4), R * 0.05), R * 0.08, R * 0.03); g.userData.noShadow = true; return g; };
 const heartGeo = (S = 1) => {
   const h = new THREE.Shape();
   h.moveTo(0, -0.55); h.bezierCurveTo(-0.15, -0.4, -0.7, -0.1, -0.7, 0.2); h.bezierCurveTo(-0.7, 0.55, -0.2, 0.62, 0, 0.3);
@@ -210,14 +210,13 @@ B.FIRST_SHIFT = async (g) => { // Coach Waters' whistle on its lanyard in front 
   const hr = add(rbox(0.1, 0.46, 0.05, 0.04), toy(COL.navy), 0, 0, 0.16, clock); hr.geometry.translate(0, 0.2, 0); hr.rotation.z = Math.PI / 2; // nine o'clock: hour hand at 9
   add(rbox(0.07, 0.64, 0.05, 0.03), toy(COL.navy), 0, 0, 0.19, clock).geometry.translate(0, 0.28, 0);
   add(ball(0.07), toy(COL.red), 0, 0, 0.22, clock);
-  const wh = grp(g); wh.position.set(0.05, -0.62, 0.55); wh.scale.setScalar(1.15);
+  const wh = grp(g); wh.position.set(0.35, -0.7, 0.6); wh.scale.setScalar(1.3); wh.rotation.z = 0.25;
   const sm = toy(0xe3eaf2, { r: 0.22, cc: 0.9 });
   add(new THREE.SphereGeometry(0.3, 36, 24), sm, 0, 0, 0, wh).scale.set(1.3, 1, 0.9);
   add(rbox(0.62, 0.2, 0.26, 0.09), sm, -0.55, 0.04, 0, wh);
   add(cyl(0.09, 0.09, 0.3, 24), toy(0x1c2a3a), 0.05, 0.02, 0, wh).rotation.x = Math.PI / 2;
   add(new THREE.TorusGeometry(0.1, 0.035, 12, 24), sm, 0.38, 0.22, 0, wh);
-  const lan = add(new THREE.TorusGeometry(0.72, 0.05, 12, 60, Math.PI * 1.25), toy(COL.red, { r: 0.6 }), 0.7, 0.8, 0.05, wh);
-  lan.rotation.z = Math.PI * 0.25 + 0.3;
+  const lan = add(new THREE.TorusGeometry(0.2, 0.04, 12, 40), toy(COL.red, { r: 0.6 }), 0.38, 0.45, 0, wh);
 };
 B.FIRST_STAR = async (g) => {
   const sp = splash(g, 0.55, 0.5);
@@ -232,7 +231,7 @@ B.THREE_STARS = async (g) => {
   const t = trophy(g); t.position.set(0, 0, 0); t.scale.setScalar(1.15);
 };
 B.STREAK_TOP = async (g) => {
-  const prof = new THREE.SplineCurve([[0.0, 0], [0.42, 0.06], [0.62, 0.38], [0.56, 0.8], [0.38, 1.25], [0.2, 1.7], [0.0, 2.2]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(60);
+  const prof = new THREE.SplineCurve([[0.0, 0], [0.55, 0.06], [0.85, 0.42], [0.78, 0.95], [0.5, 1.5], [0.24, 1.95], [0.0, 2.5]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(60);
   const mk = (sc, col, ei, z = 0) => {
     const geo = new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(Math.max(0, p.x) * sc, p.y * sc)), 40);
     const pos = geo.attributes.position;
@@ -245,16 +244,16 @@ B.STREAK_TOP = async (g) => {
   s2.scale.z = 0.8;
   for (const sd of [-1, 1]) { const f = add(new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(Math.max(0, p.x) * 0.4, p.y * 0.5)), 32), toy(COL.orange, { r: 0.5, e: COL.orange, ei: 0.35 }), sd * 0.62, 0.08, 0, g); f.rotation.z = -sd * 0.42; }
   const ring = await model('props/carry-lifering.glb');
-  const r = fitTo(ring, 0.95); r.position.set(0, 0.55, 0.42); r.rotation.x = Math.PI / 2 - 0.15; g.add(r);
+  const r = fitTo(ring, 1.3); r.position.set(-0.05, 0.95, 0.55); r.rotation.x = Math.PI / 2; g.add(r);
   const tex = canvasTex((c, W, H) => {
     c.fillStyle = '#ffd21a'; c.beginPath(); c.arc(W / 2, H / 2, W / 2 - 6, 0, 7); c.fill();
     c.lineWidth = 22; c.strokeStyle = '#b8620a'; c.stroke();
     c.fillStyle = '#6b2a00'; c.font = '900 270px "Barlow Condensed", Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText('x2.5', W / 2, H / 2 + 14);
   });
-  const dk = add(cyl(0.5, 0.5, 0.1, 48), [toy(COL.goldDeep), new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.4, clearcoat: 0.3 }), toy(COL.goldDeep)], 0.55, 0.95, 0.85, g);
-  dk.rotation.set(Math.PI / 2, 0, 0); dk.rotation.z = 0; dk.rotation.x = Math.PI / 2; dk.rotation.y = 0;
-  dk.rotation.z = -0.25;
+  const st = grp(g); st.position.set(0.7, 0.45, 0.95); st.rotation.z = -0.22;
+  add(cyl(0.52, 0.52, 0.12, 48), toy(COL.goldDeep), 0, 0, 0, st).rotation.x = Math.PI / 2;
+  add(new THREE.CircleGeometry(0.5, 48), new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.4, clearcoat: 0.3, transparent: true }), 0, 0, 0.07, st);
 };
 B.FLAWLESS_SHIFT = async (g) => {
   const tile = add(rbox(2.0, 2.0, 0.14, 0.18), toy(0x35c4e6, { r: 0.25, cc: 0.9 }), 0, 0.95, -0.25, g);
@@ -288,7 +287,7 @@ B.OCEAN_FUND = async (g) => {
   add(extrude(roundedShape([[-1.0, 0.1], [-0.8, 0.5], [0.1, 0.95], [0.9, 0.7], [1.0, 0.1]], 0.1), 0.22, 0.05), toy(0x7fd8ff, { r: 0.1, cc: 1 }), 0, 0.02, -0.5, g);
   for (const [x, y] of [[-0.2, 1.7], [0.2, 1.55], [0.55, 1.75]]) add(ball(0.07), toy(COL.white), x, y, -0.45, g);
   const towel = add(rbox(2.0, 0.08, 1.25, 0.04), new THREE.MeshPhysicalMaterial({ map: canvasTex((c, W, H) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#e8322e'; c.fillRect(i * W / 8, 0, W / 8 + 1, H); } }), roughness: 0.8 }), 0, 0.04, 0.35, g);
-  const t = trophy(g); t.position.set(0, 0.08, 0.35); t.scale.setScalar(1.0);
+  const t = trophy(g); t.position.set(0, 0.08, 0.35); t.scale.setScalar(1.45);
 };
 B.DELUXE_DATE = async (g) => {
   const gold = toy(COL.gold, { r: 0.3, cc: 0.8, e: 0x442200, ei: 0.2 }), red = toy(COL.red, { r: 0.3, cc: 0.8 });
@@ -310,24 +309,25 @@ B.STAR_COLLECTOR = async (g) => {
   const gold = toy(COL.gold, { r: 0.3, cc: 0.8, e: 0x442200, ei: 0.25 });
   const stars = grp(g);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 26; i++) {
-    const t = i / 26, y = 0.28 + t * (H - 0.1) * 0.95, rr = (R - 0.3) * Math.sqrt(rnd());
+  for (let i = 0; i < 44; i++) {
+    const t = i / 44, y = 0.28 + t * (H - 0.1) * 0.95, rr = (R - 0.3) * Math.sqrt(rnd());
     const a = rnd() * 6.28;
-    const st = add(starGeo(0.26 + rnd() * 0.06), gold, Math.cos(a) * rr, y, Math.sin(a) * rr, stars);
+    const st = add(starGeo(0.3 + rnd() * 0.06), gold, Math.cos(a) * rr, y, Math.sin(a) * rr, stars);
     st.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6);
   }
-  add(cyl(R, R, H, 56, 1, true), toy(0xcfeaff, { r: 0.04, cc: 1, a: 0.2, side: THREE.DoubleSide }), 0, H / 2 + 0.05, 0, g).castShadow = false;
+  add(cyl(R, R, H, 56, 1, true), toy(0xcfeaff, { r: 0.04, cc: 1, a: 0.12, side: THREE.DoubleSide }), 0, H / 2 + 0.05, 0, g).castShadow = false;
   add(cyl(R * 0.97, R * 0.97, 0.1, 56), toy(0xcfeaff, { r: 0.1, cc: 1, a: 0.45 }), 0, 0.05, 0, g);
   add(new THREE.TorusGeometry(R * 0.93, 0.07, 12, 56), toy(0xe9f6ff, { r: 0.1, cc: 1, a: 0.75 }), 0, H + 0.04, 0, g).rotation.x = Math.PI / 2;
   add(cyl(R * 0.88, R * 0.88, 0.2, 48), toy(COL.red, { r: 0.35 }), 0.5, H + 0.34, 0.2, g).rotation.set(0.1, 0, -0.45);
   const star = add(starGeo(0.34, 0.1), gold, -0.55, H + 0.7, 0.3, g); star.rotation.z = 0.3;
 };
 B.POOL_CRAWL = async (g) => {
-  const cols = [0x2f9bff, 0x35c4e6, 0x2f9bff, 0x35c4e6, 0x2f9bff];
-  const pts = [[-1.5, 0, 0.5], [-0.75, 0, -0.3], [0, 0, 0.35], [0.75, 0, -0.35], [1.5, 0, 0.3]];
-  pts.slice(0, 4).forEach((p, i) => add(rbox(0.62, 0.14, 0.62, 0.1), toy(cols[i], { r: 0.2, cc: 1 }), p[0], 0.07, p[2], g).rotation.y = i * 0.3 - 0.4);
-  for (let i = 0; i < pts.length - 1; i++) for (let k = 1; k <= 3; k++) { const t = k / 4, a = pts[i], b = pts[i + 1]; add(ball(0.055), toy(COL.cream, { r: 0.4 }), a[0] + (b[0] - a[0]) * t, 0.07, a[2] + (b[2] - a[2]) * t, g); }
-  const pin = grp(g); pin.position.set(1.5, 0, 0.3);
+  const cols = [0x2f9bff, 0x35c4e6, 0x2f9bff, 0x35c4e6];
+  const pts = [[-1.2, 0, 1.3], [-0.2, 0, 0.7], [-1.0, 0, -0.1], [0.1, 0, -0.5]];
+  pts.forEach((p, i) => add(rbox(0.9, 0.16, 0.9, 0.12), toy(cols[i], { r: 0.2, cc: 1 }), p[0], 0.08, p[2], g).rotation.y = i * 0.35 - 0.4);
+  const all = pts.concat([[1.2, 0, -1.2]]);
+  for (let i = 0; i < all.length - 1; i++) for (let k = 1; k <= 3; k++) { const t = k / 4, a = all[i], b = all[i + 1]; add(ball(0.075), toy(COL.cream, { r: 0.4 }), a[0] + (b[0] - a[0]) * t, 0.1, a[2] + (b[2] - a[2]) * t, g); }
+  const pin = grp(g); pin.position.set(1.2, 0, -1.2); pin.scale.setScalar(1.35);
   add(new THREE.ConeGeometry(0.34, 0.95, 36), toy(COL.red, { r: 0.3, cc: 0.9 }), 0, 0.48, 0, pin).rotation.x = Math.PI;
   add(ball(0.5), toy(COL.red, { r: 0.3, cc: 0.9 }), 0, 1.25, 0, pin);
   add(starGeo(0.3, 0.1), toy(COL.white, { r: 0.3, e: 0xffffff, ei: 0.3 }), 0, 1.27, 0.46, pin);
@@ -345,17 +345,17 @@ B.GOLD_STANDARD = async (g) => {
   g.rotation.x = 0;
 };
 B.RESCUE = async (g) => {
-  waterDisc(g, 1.1);
+  waterDisc(g, 1.25);
   const ring = await model('props/carry-lifering.glb');
-  const r = fitTo(ring, 1.05); r.position.set(0, 0.18, 0); r.rotation.x = 0; g.add(r);
+  const r = fitTo(ring, 1.7); r.position.set(0, 0.18, 0); r.rotation.x = 0; g.add(r);
   r.traverse((q) => { if (q.isMesh) { q.castShadow = true; } });
   splash(g, 0.0001, 0.0001, 0);
   for (const [x, z, k] of [[0.9, 0.5, 0.07], [-0.8, 0.7, 0.06], [0.3, -0.9, 0.05], [-0.6, -0.6, 0.06]]) add(dropGeo(k), toy(0x9fe4ff, { r: 0.1, cc: 1, a: 0.9 }), x, 0.45 + k * 4, z, g);
 };
 B.CLEANUP = async (g) => {
   const net = await model('props/carry-skimmer.glb');
-  const n = fitTo(net, 2.4); n.rotation.set(0, 0, -0.7); n.position.set(0.3, 0.0, -0.3); g.add(n);
-  const sp = grp(g); sp.position.set(-0.45, 0.0, 0.45);
+  const n = fitTo(net, 2.0); n.rotation.set(0, 0, -0.55); n.position.set(0.5, 0.0, -0.5); g.add(n);
+  const sp = grp(g); sp.position.set(-0.4, 0.0, 0.7); sp.scale.setScalar(1.25);
   add(rbox(1.2, 0.5, 0.8, 0.14), toy(0xffd92e, { r: 0.7, cc: 0.05 }), 0, 0.25, 0, sp);
   add(rbox(1.22, 0.14, 0.82, 0.07), toy(0x38b84a, { r: 0.8, cc: 0 }), 0, 0.58, 0, sp);
   let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -377,9 +377,9 @@ B.FISH_STOPPED = async (g) => {
 };
 B.FISH_CAUGHT = async (g) => {
   const fish = await model('fish.glb', { color: 0xff8a1c });
-  const f = fitTo(fish, 1.5); f.position.set(0, 0.7, 0); f.rotation.set(0.2, 0.3, 0.45); g.add(f);
+  const f = fitTo(fish, 1.7); f.position.set(0.1, 0.5, 0.9); f.rotation.set(0.1, 0.5, 0.35); g.add(f);
   const net = await model('props/carry-fishnet.glb');
-  const n = fitTo(net, 3.3); n.rotation.set(0, 0, 0.0); n.position.set(0, 0, 0.2); g.add(n);
+  const n = fitTo(net, 2.6); n.rotation.set(0, 0, 0.0); n.position.set(0, 0, -0.3); g.add(n);
   splash(g, 0.0001, 0.0001, 0);
   for (const [x, y, k] of [[1.0, 1.4, 0.08], [-1.0, 1.6, 0.06], [0.7, 2.0, 0.05], [-0.7, 0.4, 0.07]]) add(dropGeo(k), toy(0x7fdcff, { r: 0.1, cc: 1, a: 0.92 }), x, y, 0.3, g);
 };
@@ -393,11 +393,11 @@ B.DOG_OUT = async (g) => {
 };
 B.RED_CARD = async (g) => {
   splash(g, 0.8, 0.7, 14);
-  g.children[0].position.set(0, 0.02, -0.55); g.children[0].scale.setScalar(1.15);
+  g.children[0].position.set(0, 0.02, -1.0); g.children[0].scale.setScalar(1.5);
   const card = grp(g);
   add(rbox(0.95, 1.35, 0.07, 0.1), toy(COL.red, { r: 0.25, cc: 0.8, e: 0x660000, ei: 0.2 }), 0, 0, 0, card);
   add(rbox(0.8, 1.2, 0.02, 0.07), toy(0xff4a3d, { r: 0.25, cc: 0.9 }), 0, 0, 0.045, card);
-  card.position.set(0, 1.55, 0.2); card.rotation.z = -0.13;
+  card.position.set(0, 1.55, 0.3); card.rotation.z = -0.13; card.scale.setScalar(1.1);
   const fist = grp(card); fist.position.set(0, -0.82, 0.1);
   const sm = toy(COL.skin, { r: 0.55, cc: 0.15 });
   add(rbox(0.8, 0.62, 0.5, 0.22), sm, 0, 0, 0, fist);
@@ -432,9 +432,9 @@ B.LOCAL_KNOWLEDGE = async (g) => {
   const fin = new THREE.Shape();
   fin.moveTo(-0.5, 0); fin.bezierCurveTo(-0.2, 0.3, 0.1, 1.0, 0.35, 1.9); fin.bezierCurveTo(0.55, 1.4, 0.78, 0.5, 0.95, 0); fin.closePath();
   const f = add(extrude(fin, 0.1, 0.05), toy(0x7a8aa0, { r: 0.4, cc: 0.5 }), 0, 0.13, 0, g);
-  const arm = (y, sx) => { const t = add(new THREE.TorusGeometry(0.2, 0.09, 14, 28), toy(COL.orange, { r: 0.3, cc: 0.8 }), 0, y, 0, g); t.scale.set(sx, 0.001, 1); };
-  for (const [y, sx] of [[0.0, 1]]) void y;
-  for (const sd of [-1, 1]) { const ab = add(new THREE.TorusGeometry(0.17, 0.085, 14, 28), toy(COL.orange, { r: 0.3, cc: 0.8 }), 0, 0, 0, g); ab.position.set(sd * 0.26 + 0.3, 0.9, 0); ab.rotation.y = Math.PI / 2; ab.scale.set(1.2, 1.6, 1.0); void arm; }
+  const band = add(cyl(0.5, 0.44, 0.34, 40, 1, true), toy(COL.orange, { r: 0.3, cc: 0.8, side: THREE.DoubleSide }), 0.28, 0.85, 0.0, g);
+  band.scale.z = 0.3;
+  add(cyl(0.505, 0.505, 0.06, 40, 1, true), toy(COL.white, { r: 0.3, side: THREE.DoubleSide }), 0.28, 0.85, 0.0, g).scale.z = 0.3;
   for (const [x, z, k] of [[0.9, 0.7, 0.07], [-0.8, 0.6, 0.06]]) add(dropGeo(k), toy(0x9fe4ff, { r: 0.1, cc: 1, a: 0.9 }), x, 0.5, z, g);
   g.userData.fin = f;
 };
@@ -480,7 +480,9 @@ window.__studio = {
     stage.position.set(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k);
     stage.updateMatrixWorld(true);
     box = new THREE.Box3().setFromObject(stage, true);
-    shadowGround.position.y = item.float ? box.min.y - item.float : 0.0;
+    const full = box.clone();
+    if (item.frameY) { const h = full.max.y - full.min.y; box.min.y = full.min.y + item.frameY[0] * h; box.max.y = full.min.y + item.frameY[1] * h; }
+    shadowGround.position.y = item.float ? full.min.y - item.float : 0.0;
     // the camera first (the lights turn with it)
     const cam = w.camera;
     frame(cam, box, item.cam || {});

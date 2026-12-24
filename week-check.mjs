@@ -1,4 +1,4 @@
-// The week (dist/week.mjs, dist/week-ui.mjs, dist/marina.mjs): Pool Panic's main loop since 16 October 2026. Six shifts, Monday to
+// The week (dist/week.mjs, dist/week-ui.mjs, dist/marina.mjs): the game's main loop since 16 October 2026. Six shifts, Monday to
 // Saturday, to fill the Date Fund for a Sunday date with Marina; a shift not passed pays nothing but the week goes on; a Sunday short of
 // the goal is game over (the run starts again at week 1); the levels are random from the week's band (difficulty by week, Phase 2),
 // the incidents drawn, not written; the shop's perks are paid out of the Date Fund (one money, Phase 2); a level passed opens in free

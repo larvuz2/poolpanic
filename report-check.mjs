@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import * as mod from "./netlify/functions/report.mjs";
+import { GAME_NAME } from "./dist/name.mjs";
 
 const { handle } = mod;
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
@@ -91,7 +92,7 @@ function world({ env = {} } = {}) {
   return w;
 }
 
-const report = "# Pool Panic crash\n\nTypeError: x is undefined (Écran noyé 🏊)\n";
+const report = "# " + GAME_NAME + " crash\n\nTypeError: x is undefined (Écran noyé 🏊)\n";
 const session = {
   build: { commit: "abc1234", context: "deploy-preview", branch: "claude/crash-sink" },
   errors: [{ message: "x is undefined", at: 12345 }],
