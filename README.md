@@ -2849,7 +2849,7 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
 - **The Wave Pool's near palms** (`dist/scene/waveclub.mjs` `NEAR_CROWNS`): it was always so (the first commit of the dressed
   venue, 1 November 2026, has the same fronds over the lower 40% of the picture when the coach stands on the near beach, where the
   TUBE HUT and the fins are). The cut-out fronds above 2.5 m of the nine crowns along the near wall and its corners are taken out
-  of the model as it loads (`cutBaked`, as at Splash Park's corner palm); the trunks and the potted plants stay.
+  of the model as it loads (`cutBaked`, as at Splash Park's corner palm), and so do their trunks (`NEAR_TRUNKS`: the matte columns found in the model's palm geometry, 17 of them); the potted plants stay.
 - **The streak card and the left column** (`dist/style.css` `.hud-rail`): the column clips what runs past its foot, and it clipped
   the card's own pop (scaled 1.2 from its left edge, 270 px wide) and shake at the column's right edge. The column now has a margin
   of padding round the cards (24 px left, 16 right, 12 top, the box taken out again), the streak card is at most 90% of the column
@@ -2859,6 +2859,8 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   item's box or a chip steps up above it when its guest is in the picture and is not drawn when the guest is behind the HUD or off
   the screen. The boxes are measured in a ResizeObserver's callback (a size changes, the window changes), never in a frame. The
   stamp over a tag is not handled.
+
+- **The Coach Cam's arms are the coach's own** (`dist/scene/coach-cam.mjs` `ARM_LOOKS`, 24 December 2026): a bare forearm in his skin (sampled from the hands of his own texture), a towelling sweatband in his shirt's trim, a short sleeve of his shirt at the elbow's end, thicker or thinner by coach; the three materials are the camera's own, set by `dress` when the coach changes (`sim.coach.look`, so in co-op each player sees their own). Hands' poses untouched.
 
 ## Incident moments: stings, the loud alert, and payoffs
 

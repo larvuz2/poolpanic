@@ -91,17 +91,23 @@ export const NEAR_CROWNS = [
 // matte columns from 0.45 m up, one round area for each, found in the model's palm geometry; the planters at their feet and the
 // shadows on the sand stay.
 export const NEAR_TRUNKS = [
-  [-13.5, -14.2, 1.3],
-  [-15, -18.5, 1.3],
-  [-14.6, 16.3, 1.4],
-  [-10.8, 17, 1.1],
-  [-8, 16.2, 1.1],
-  [-17.7, 0, 1.3],
-  [-17.5, -4.5, 1.3],
-  [-17.5, -8, 1.2],
-  [-17.5, -11, 1.3],
-  [-17.5, 3, 1.3],
-  [-17.9, 16, 1.2],
+  [-13.7, -14.3, 1.0],
+  [-14.2, 0.3, 1.0],
+  [-15, -18.5, 1.0],
+  [-14.6, 16.3, 1.0],
+  [-11.1, 17.3, 1.0],
+  [-8.3, 16, 1.0],
+  [-6, 16.6, 1.0],
+  [-19.1, -20, 1.3],
+  [-18.9, -16.4, 1.3],
+  [-17.1, -11.2, 1.3],
+  [-17.7, -8.1, 1.3],
+  [-18.2, -4.3, 1.3],
+  [-18.5, 0.2, 1.3],
+  [-17.7, 3.3, 1.3],
+  [-19.5, 7.1, 1.3],
+  [-19.2, 11.8, 1.3],
+  [-18.9, 15.7, 1.5],
 ];
 
 // The model (dist/assets/wave-club/) and its horizon: a painted surf coast (palm groves on the dunes, a little town of pastel
@@ -136,7 +142,7 @@ export function buildWaveClub(w, venue) {
     caustics: box,
   });
   for (const [x, z] of NEAR_CROWNS) cutBaked(root, { x, z, r: 4.4 }, { minY: 2.5, classes: ["cut"] });
-  for (const [x, z, r] of NEAR_TRUNKS) cutBaked(root, { x, z, r }, { minY: 0.45, classes: ["matte"] });
+  for (const [x, z, r] of NEAR_TRUNKS) cutBaked(root, { x, z, r }, { minY: 0.3, classes: ["matte"] });
   water(ctx);
   if (A.Surge) surges(ctx, A.Surge);
   if (A.LED)

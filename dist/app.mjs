@@ -4059,6 +4059,7 @@ function placeTags(tagTop) {
 const hudRects = [];
 let hudWatch = null;
 const HUD_KEEP_OFF = [
+  ".brand", // (the logo, top left)
   "#hud-coins",
   "#hud-clock",
   "#pause-btn",
@@ -4080,7 +4081,7 @@ function hudBoxes() {
     hudWatch = typeof ResizeObserver === "function" ? new ResizeObserver(measureHud) : { none: true };
     if (!hudWatch.none) {
       for (const el of document.querySelectorAll(
-        "#hud-coins,#hud-clock,#coach-state,#care-actions,#lane-controls",
+        ".brand,#hud-coins,#hud-clock,#coach-state,#care-actions,#lane-controls",
       ))
         hudWatch.observe(el);
       hudWatch.observe(document.body);

@@ -42,7 +42,7 @@ def shot(id, job, rec, beats, camspec=None, kind="shot"):
     T.append(t); b += beats
 D = lambda beats: beats * BEAT
 # 0 the morning: the game's own opening at the Community Pool, the coach close and the sweep
-shot("open", "t-cine-club", 3.3, 6, cine(0, D(6), 0.3, 2.9))
+shot("open", "t-cine-club", 3.3, 6, cine(0, D(6), 1.55, 3.35))
 card("rules"); card("r1")
 # 1 NO RUNNING: the coach sprints across the painted NO RUNNING (Splash Park), then slips on a wet spot
 shot("sprint", "t-resort", 24.55, 4, cam(seg(0, 0.7, "coach", 4.6, 1.0, 180, 0.8, 38, d2=4.0), seg(0.7, D(4), "coach", 3.2, 0.5, 0, 0.8, 42, d2=2.4, fov2=38, rel=True)))
