@@ -2,7 +2,7 @@
 """build_app_icon.py: the game's icon from the studio render of Coach Waters' panicked face (face.png in the work folder, made by
 tools/poster/studio.cjs with icons-lib.js's WATERS_FACE: cap, moustache, huge eyes, no mouth) on a splash-cyan ground with a thick
 navy edge. Writes desktop/build/icon.png (1024, rounded transparent corners), store-assets/shortcut_icon_512.png,
-shortcut_icon.ico (16 to 256) and app_icon_184.jpg (square, no transparency), and a strip of it at the sizes it is seen.
+shortcut_icon.ico (16 to 256, into the work folder: not a Steamworks upload) and app_icon_184.jpg (square, no transparency), and a strip of it at the sizes it is seen.
 The work folder is store-assets/work, or $STORE_WORK."""
 import os
 import numpy as np
@@ -75,7 +75,7 @@ def main():
     os.makedirs(os.path.join(ROOT, "desktop", "build"), exist_ok=True)
     icon.save(os.path.join(ROOT, "desktop", "build", "icon.png"), optimize=True)
     icon.resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, "shortcut_icon_512.png"), optimize=True)
-    icon.save(os.path.join(OUT, "shortcut_icon.ico"), sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
+    icon.save(os.path.join(WORK, "shortcut_icon.ico"), sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
     make(False).convert("RGB").resize((184, 184), Image.LANCZOS).save(os.path.join(OUT, "app_icon_184.jpg"), quality=95, subsampling=0)
     for p, s in ((os.path.join(ROOT, "desktop", "build", "icon.png"), (1024, 1024)), (os.path.join(OUT, "shortcut_icon_512.png"), (512, 512)), (os.path.join(OUT, "app_icon_184.jpg"), (184, 184))):
         assert Image.open(p).size == s, p

@@ -1,4 +1,0 @@
-canvas: [1,[1024,1024]]
-ok FIRST_SHIFT 5.9s {"k":0.7,"meshes":24,"dbg":null}
-ok POOL_CRAWL 7.1s {"k":0.714,"meshes":25,"dbg":null}
-errors []

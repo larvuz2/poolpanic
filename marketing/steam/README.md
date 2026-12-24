@@ -100,13 +100,17 @@ library capsule), the hero render and, for the page background, a blurred, navy-
   trouble red, pools blue), with a navy outline, and greys the locked one. Judged at 64 and 32 px on `reports/achievements-sheet.jpg`.
 - **The game's icon** (`desktop/build/icon.png`, `store-assets/shortcut_icon_512.png`, `shortcut_icon.ico`, `app_icon_184.jpg`):
   Coach Waters' panicked face (the studio's `WATERS_FACE`) on splash cyan with a navy edge, `tools/build_app_icon.py`.
-- **The library hero**: `tools/poster/hero-lib.js` (after icons-lib.js) builds a signless open-air pool from toys and the cast, renders
-  3840x1240 in one frame.
+- **The library hero**: staged in Splash Park at golden hour like the posters (same studio tool and `poster-lib.js`): `tools/poster/hero_wide.py`
+  writes the job (the cast in three planes: Waters freaking out at the pool's edge, Carl falling at him, Karen pointing at Carl, the dog
+  running at the camera, a coach slipping, the wheelchair lady; the venue's sign atlas and floor paint swapped for blanks through
+  `studio.cjs`'s `swap`), `studio.cjs` renders it at 3840x1240, and `tools/finish_hero.py` paints the three door/name plates out of the
+  wall (3D text in the venue model) and grades the lower left calmer for Steam's logo. No words anywhere. (An earlier all-toy set,
+  `tools/poster/hero-lib.js`, was dropped: it read a class below the posters.)
 
 To render again (the intermediate renders are not kept in the repository): serve `dist/` (`cd dist && python3 -m http.server 8231`),
 write a job file (`{size, matte, libs, items}`, see the header of `tools/poster/studio.cjs`), then
-`NODE_PATH=$(npm root -g) node tools/poster/studio.cjs job.json`; point `STORE_WORK` at the folder holding `ach/<API>.white.png`
-and `.black.png` (and `face.*`) for the build scripts. Software drawing: about 2.5 minutes to start and 6 to 40 s a picture.
+`NODE_PATH=$(npm root -g) node tools/poster/studio.cjs job.json`; point `STORE_WORK` at the folder holding `ach/<API>.white.png` and `.black.png`, each turned into `<API>.png` by an
+alpha-from-white-and-black merge (alpha = 1 - mean(white - black), colour = black / alpha), and `face.png`, for the build scripts. Software drawing: about 2.5 minutes to start and 6 to 40 s a picture.
 Pieces that would gain from a paid image pass: the hero (a studio set, not a painted scene), the achievement icons' fine detail
 (Karen, the dog, the shark fin), and the portrait capsules' extended sky.
 

@@ -5,11 +5,11 @@ Lays the game's logo on the clean art layers and writes every finished store pic
 marketing/steam/store-assets/:
   capsule_header_920x430.png   capsule_small_462x174.png   capsule_main_1232x706.png   capsule_vertical_748x896.png
   library_capsule_600x900.png  library_header_920x430.png  library_logo_1280.png (transparent)
-  library_hero_3840x1240.png/.jpg (the clean 3D render, no logo: Steam lays the logo itself)   page_background_1438x810.jpg
+  library_hero_3840x1240.png (the clean 3D render, no logo: Steam lays the logo itself)   page_background_1438x810.jpg
   contact_sheet.jpg
 Layers (nothing here draws or generates anything): caps/art/c1-panic.jpg (wide key art), caps/art/c1-vertical-clean.png and
 c1-library-clean.png (portrait, calm sky on top), store-assets/library_hero_3840x1240.png (made by tools/poster/studio.cjs +
-hero-lib.js) and brand/logo-master.png (default --logo; read afresh on every run) and brand/logo-tight.png (default --tight,
+hero_wide.py + finish_hero.py) and brand/logo-master.png (default --logo; read afresh on every run) and brand/logo-tight.png (default --tight,
 for the small capsule: the lettering nearly fills it).
 The logo never covers a face: for the wide capsules the key art is placed (scaled, shifted down under extended sky) so the
 logo's rectangle clears the boxes in PROTECT (Waters, Carl, the dog, the swimmers, in the key art's own pixels); the portrait
@@ -43,7 +43,6 @@ SPECS = {  # name: size
     "library_capsule_600x900.png": (600, 900),
     "library_header_920x430.png": (920, 430),
     "library_hero_3840x1240.png": (3840, 1240),
-    "library_hero_3840x1240.jpg": (3840, 1240),
     "page_background_1438x810.jpg": (1438, 810),
 }
 
@@ -350,7 +349,6 @@ def main():
     hero = os.path.join(OUT, "library_hero_3840x1240.png")
     if not os.path.exists(hero):
         die("library hero missing: %s (render it with tools/poster/studio.cjs, see README)" % hero)
-    Image.open(hero).convert("RGB").save(os.path.join(OUT, "library_hero_3840x1240.jpg"), quality=93, subsampling=0)
     page_background(1438, 810, hero).save(os.path.join(OUT, "page_background_1438x810.jpg"), quality=92)
     # checks
     for name, size in SPECS.items():
@@ -381,8 +379,9 @@ def main():
     hy = y + rowh + 12
     S.paste(lg_over.resize((1476, 477), Image.LANCZOS), (12, hy))
     S = S.crop((0, 0, 1500, hy + 477 + 12))
-    S.save(os.path.join(OUT, "contact_sheet.jpg"), quality=90)
-    if a.sheet:
-        S.save(a.sheet, quality=90)
+    sheet = a.sheet or os.path.join(os.environ.get("STORE_WORK", os.path.join(OUT, "work")), "contact_sheet.jpg")
+    os.makedirs(os.path.dirname(sheet), exist_ok=True)
+    S.save(sheet, quality=90)
+    print("contact sheet", sheet)
 
 main()
