@@ -55,12 +55,15 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
     hacks: { noCramps: true },
   }, { inputs: 1e6 });
   const events = [];
+  // where the coach and the visitors are, every 12 ticks (5 Hz): the scanner ranks a moment by how near the coach is to it
+  const trace = [];
   const tick = s.tick;
   // force: "kind@seconds[,kind@seconds]": the DEV menu's way, an incident called up through triggerChaos (an input: it is recorded)
   const forced = (force ? String(force).split(",") : []).map((f) => f.split("@")).map(([k, t]) => ({ k, tick: Math.round(Number(t) * 60) }));
   s.tick = (dt) => {
     while (forced.length && forced[0].tick <= rec.ticks) s.triggerChaos(forced.shift().k);
     const r = tick.call(s, dt);
+    if (rec.ticks % 12 === 0) trace.push([rec.ticks, Math.round(s.coach.x * 100) / 100, Math.round(s.coach.z * 100) / 100, (s.visitors || []).map((v) => [v.kind, Math.round(v.x * 10) / 10, Math.round(v.z * 10) / 10])]);
     for (const e of s.events) events.push([rec.ticks, { ...JSON.parse(JSON.stringify(e)), ...(isNoisy(e) && { n: 1 }) }]);
     return r;
   };
@@ -103,7 +106,7 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
     bot.tickFrame();
   }
   rec.record.checks.sort((a, b) => a[0] - b[0]);
-  return { sim: s, record: rec.record, events, bot, shift };
+  return { sim: s, record: rec.record, events, trace, bot, shift };
 }
 
 function arg(name, d) {
@@ -117,7 +120,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     out = arg("out", `run-${pool}-${levelId}-${seed}.json`);
   const t0 = Date.now();
   const r = playShift({ pool, levelId, seed, force: arg("force", null), man: arg("man", null), stop: Number(arg("stop", Infinity)) });
-  writeFileSync(out, JSON.stringify({ ...r.record, events: r.events }));
+  writeFileSync(out, JSON.stringify({ ...r.record, events: r.events, trace: r.trace }));
   console.log(
     `${out}: ${pool}/${levelId} seed ${seed}: ${r.record.ticks} ticks (${(r.record.ticks / 60).toFixed(1)} s), ${r.record.inputs.length} inputs, ${r.events.length} events, score ${Math.round(r.sim.score)}, ${((Date.now() - t0) / 1000).toFixed(1)} s to play`,
   );

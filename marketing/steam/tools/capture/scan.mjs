@@ -39,7 +39,9 @@ export function scanOne(pool, seed, levelId = "hard", force = null, man = null) 
     for (const [name, k] of Object.entries(KINDS))
       if (k.test(e)) {
         const busy = ev.filter(([t, f]) => Math.abs(t - tick) < 180 && ["incident", "save", "chaos", "splash"].includes(f.type)).length;
-        out.push({ pool, seed, tick, t: +(tick / 60).toFixed(2), kind: name, type: e.type, w: k.w, busy, x: e.x, z: e.z });
+        const tr = r.trace.find((q) => q[0] >= tick) || r.trace[r.trace.length - 1];
+        const near = Number.isFinite(e.x) && tr ? +Math.hypot(tr[1] - e.x, tr[2] - e.z).toFixed(1) : null;
+        out.push({ pool, seed, tick, t: +(tick / 60).toFixed(2), kind: name, type: e.type, w: k.w, busy, near, x: e.x, z: e.z });
       }
   return out;
 }
@@ -49,13 +51,15 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
   const force = arg("force", null);
   const all = [];
   for (const pool of pools) for (let seed = a; seed <= (b || a); seed++) all.push(...scanOne(pool, seed, arg("level", "hard"), force, arg("man", null)));
-  all.sort((x, y) => y.w - x.w || y.busy - x.busy || x.t - y.t);
+  // (weight first, then busy, then how near the coach stands to it: the camera follows the coach, so a near moment fills the picture)
+  const score = (m) => m.w * 10 + Math.min(m.busy, 12) - (m.near ?? 8) * 1.5;
+  all.sort((x, y) => score(y) - score(x));
   writeFileSync(arg("out", "scan.json"), JSON.stringify(all));
   const top = Number(arg("top", 4)),
     seen = {};
   for (const m of all) {
     const key = m.pool + ":" + m.kind;
     seen[key] = (seen[key] || 0) + 1;
-    if (seen[key] <= top) console.log(key.padEnd(24), "seed", String(m.seed).padEnd(4), "t", String(m.t).padEnd(7), "busy", m.busy, m.type);
+    if (seen[key] <= top) console.log(key.padEnd(24), "seed", String(m.seed).padEnd(4), "t", String(m.t).padEnd(7), "busy", String(m.busy).padEnd(3), "near", m.near, m.type);
   }
 }
