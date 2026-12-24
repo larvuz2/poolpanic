@@ -1,0 +1,3460 @@
+{
+ "meta": {
+  "pool": "club",
+  "levelId": "hard",
+  "seed": 11,
+  "known": [],
+  "force": "dog@12",
+  "idle": false,
+  "forcedList": [
+   {
+    "kind": "dog",
+    "ok": true,
+    "tick": 900,
+    "at": 12
+   }
+  ],
+  "forced": {
+   "kind": "dog",
+   "ok": true,
+   "tick": 900,
+   "at": 12
+  },
+  "hz": 60,
+  "size": [
+   320,
+   180
+  ],
+  "light": false,
+  "from": "10",
+  "to": "24",
+  "ff": true,
+  "first": false,
+  "probe": "full",
+  "node": "v22.23.5",
+  "started": "2026-12-24T10:15:35.413Z",
+  "outPrefix": "p-club-dog"
+ },
+ "frames": {
+  "all": 1081,
+  "boot": 6,
+  "pre": 234,
+  "play": 841,
+  "drawn": 841,
+  "notDrawn": 0
+ },
+ "script": {
+  "median": 3.7,
+  "p95": 6.1,
+  "p99": 7.8,
+  "max": 18.4,
+  "mean": 3.97
+ },
+ "gl": {
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "info": {
+   "calls": 131,
+   "tris": 339343,
+   "programs": 61,
+   "textures": 90,
+   "geometries": 331
+  }
+ },
+ "drift": null,
+ "errors": [],
+ "window": {
+  "from": 10,
+  "to": 24,
+  "settle": 4
+ },
+ "boot": {
+  "frames": 6,
+  "scriptMs": 687.6,
+  "worstMs": 656.1,
+  "progLinks": 14,
+  "combos": 17,
+  "texPix": 7499440,
+  "bufBytes": 4942676
+ },
+ "late": {
+  "programs": [],
+  "combos": [],
+  "textures": [],
+  "buffers": [],
+  "syncs": [],
+  "storage": [
+   {
+    "kind": "storage",
+    "frame": 206,
+    "phase": "pre",
+    "t": 23911.1,
+    "call": "setItem",
+    "key": "pool-panic.crashlog.v1.my1eojtp22",
+    "bytes": 2746,
+    "ms": 0.2,
+    "at": 9.5,
+    "game": "CrashLog.write crashlog.mjs:395",
+    "path": "CrashLog.write crashlog.mjs:395 ← CrashLog.flush crashlog.mjs:384 ← (anon) crashlog.mjs:377 ← idle.timeout crashlog-hooks.mjs:62",
+    "script": 3.4
+   },
+   {
+    "kind": "storage",
+    "frame": 457,
+    "phase": "play",
+    "t": 25928.2,
+    "call": "setItem",
+    "key": "pool-panic.crashlog.v1.my1eojtp22",
+    "bytes": 2757,
+    "ms": 0.1,
+    "at": 13.6,
+    "game": "CrashLog.write crashlog.mjs:395",
+    "path": "CrashLog.write crashlog.mjs:395 ← CrashLog.flush crashlog.mjs:384 ← (anon) crashlog.mjs:377 ← idle.timeout crashlog-hooks.mjs:62",
+    "script": 8.3
+   },
+   {
+    "kind": "storage",
+    "frame": 540,
+    "phase": "play",
+    "t": 26587.2,
+    "call": "setItem",
+    "key": "pool-panic.crashlog.v1.my1eojtp22",
+    "bytes": 3377,
+    "ms": 0.2,
+    "at": 15,
+    "game": "CrashLog.write crashlog.mjs:395",
+    "path": "CrashLog.write crashlog.mjs:395 ← CrashLog.flush crashlog.mjs:384 ← events app.mjs:5102 ← stage app.mjs:1730",
+    "script": 18.4
+   },
+   {
+    "kind": "storage",
+    "frame": 681,
+    "phase": "play",
+    "t": 27942.9,
+    "call": "setItem",
+    "key": "pool-panic.crashlog.v1.my1eojtp22",
+    "bytes": 3719,
+    "ms": 0.1,
+    "at": 17.4,
+    "game": "CrashLog.write crashlog.mjs:395",
+    "path": "CrashLog.write crashlog.mjs:395 ← CrashLog.flush crashlog.mjs:384 ← (anon) crashlog.mjs:377 ← idle.timeout crashlog-hooks.mjs:62",
+    "script": 4.2
+   },
+   {
+    "kind": "storage",
+    "frame": 868,
+    "phase": "play",
+    "t": 29957.5,
+    "call": "setItem",
+    "key": "pool-panic.crashlog.v1.my1eojtp22",
+    "bytes": 4260,
+    "ms": 0.1,
+    "at": 20.5,
+    "game": "CrashLog.write crashlog.mjs:395",
+    "path": "CrashLog.write crashlog.mjs:395 ← CrashLog.flush crashlog.mjs:384 ← (anon) crashlog.mjs:377 ← idle.timeout crashlog-hooks.mjs:62",
+    "script": 3.8
+   }
+  ],
+  "fetches": [],
+  "decodes": [],
+  "sounds": [],
+  "mipmaps": [],
+  "bigBufferFrames": [],
+  "programCount": 0,
+  "comboCount": 0
+ },
+ "warmAgain": [],
+ "rhythm": {
+  "hz": 60,
+  "expect": 1,
+  "hist": {
+   "1": 841
+  },
+  "zero": 0,
+  "two": 0,
+  "skippedByCap": 0
+ },
+ "slowRuns": [],
+ "motion": {
+  "coach": {
+   "frames": 840,
+   "moving": 348,
+   "medianPxPerTick": 1.52,
+   "stalls": 0,
+   "jumps": 94,
+   "doubledSteps": 0
+  },
+  "guest": {
+   "frames": 277,
+   "moving": 276,
+   "medianPxPerTick": 0.56,
+   "stalls": 0,
+   "jumps": 40,
+   "doubledSteps": 0
+  }
+ },
+ "page": {
+  "forcedReads": 1,
+  "reads": 5,
+  "forcedSites": [
+   {
+    "what": "getBoundingClientRect",
+    "count": 1,
+    "ms": 5.4,
+    "game": "LevelMap.layout map.mjs:115",
+    "path": "LevelMap.layout map.mjs:115 ← LevelMap.update map.mjs:176 ← updateMenu app.mjs:2551 ← (anon) app.mjs:6149",
+    "first": -1,
+    "phase": "boot"
+   },
+   {
+    "what": "getBoundingClientRect",
+    "count": 1,
+    "ms": 0.5,
+    "game": "measureHud app.mjs:4212",
+    "path": "measureHud app.mjs:4212 ← hudBoxes app.mjs:4227 ← placeTags app.mjs:4142 ← updateBubbles app.mjs:4558",
+    "first": -1,
+    "phase": "boot"
+   },
+   {
+    "what": "clientWidth",
+    "count": 1,
+    "ms": 0.4,
+    "game": "PoolWorld.viewSize scene.mjs:2622",
+    "path": "PoolWorld.viewSize scene.mjs:2622 ← PoolWorld.resize scene.mjs:2632 ← new PoolWorld scene.mjs:725 ← (anon) app.mjs:6033",
+    "first": -1,
+    "phase": "boot"
+   },
+   {
+    "what": "getBoundingClientRect",
+    "count": 2,
+    "ms": 0.2,
+    "game": "ResizeObserver.measureHud app.mjs:4212",
+    "path": "ResizeObserver.measureHud app.mjs:4212",
+    "first": -1,
+    "phase": "boot"
+   }
+  ],
+  "rootStyleWrites": 0,
+  "rootClassChanges": 2,
+  "rootSites": [
+   {
+    "what": "root style --grain",
+    "count": 1,
+    "game": "applySettings app.mjs:2408 ← (anon) app.mjs:6117"
+   }
+  ],
+  "layoutsPerFrame": 0.5,
+  "stylesPerFrame": 0.6,
+  "styleMsPerFrame": 0.48,
+  "layoutMsPerFrame": 0.13,
+  "framesWithLayout": 417,
+  "worstStyleMs": 3.36,
+  "mutationsPerFrame": 6.46,
+  "storageWrites": 6,
+  "storageBytes": 16884,
+  "fetches": 0,
+  "imageDecodes": 0,
+  "soundDecodes": 0,
+  "longTasks": 30
+ },
+ "perFrame": {
+  "draws": 122,
+  "tris": 310890,
+  "glMs": 0,
+  "syncPerFrame": 0,
+  "texKB": 14.6,
+  "bufKB": 0,
+  "syncBy": {
+   "sync:getProgramInfoLog": 65,
+   "sync:getShaderInfoLog": 130,
+   "sync:getProgramParameter": 195,
+   "sync:getActiveUniform": 1866,
+   "sync:getUniformLocation": 1866,
+   "sync:getActiveAttrib": 171,
+   "sync:getAttribLocation": 171
+  }
+ },
+ "heapAlloc": null,
+ "memory": {
+  "startMB": 116.8,
+  "endMB": 134.9,
+  "upMBperS": 12.03,
+  "collections": 6,
+  "collectedMB": 150.3,
+  "spanS": 14,
+  "note": "up = the heap's rise between frames, a lower bound of what was made (a collection hides some); the sampling heap profile (--heap) counts it all"
+ },
+ "profiled": true,
+ "slowFrames": {
+  "count": 11,
+  "perMinute": 47.1,
+  "worst": [
+   {
+    "i": 540,
+    "at": 15,
+    "script": 18.4,
+    "ratio": 5,
+    "why": {
+     "stage": "events",
+     "ex": 5.7,
+     "ms": 5.8
+    },
+    "drew": 108,
+    "progLinks": 0,
+    "combos": 0,
+    "texPix": 944,
+    "bufKB": 0,
+    "forced": 0,
+    "profile": {
+     "totalMs": 18.31,
+     "owners": [
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 4.72
+      },
+      {
+       "fn": "tone audio.mjs:493",
+       "ms": 2.21
+      },
+      {
+       "fn": "footprint scene/footprint.mjs:27",
+       "ms": 1.32
+      },
+      {
+       "fn": "syncVisitors scene/incident-view.mjs:290",
+       "ms": 1.06
+      },
+      {
+       "fn": "part app.mjs:4046",
+       "ms": 1.05
+      },
+      {
+       "fn": "makeDogRig scene/dog-model.mjs:52",
+       "ms": 0.74
+      },
+      {
+       "fn": "showSting app.mjs:532",
+       "ms": 0.71
+      },
+      {
+       "fn": "describeEvent trace.mjs:62",
+       "ms": 0.37
+      }
+     ],
+     "leaves": [
+      {
+       "fn": "tone audio.mjs:493",
+       "ms": 1.86
+      },
+      {
+       "fn": "traverse three.module.js:7759",
+       "ms": 1.32
+      },
+      {
+       "fn": "syncVisitors incident-view.mjs:290",
+       "ms": 1.06
+      },
+      {
+       "fn": "part app.mjs:4046",
+       "ms": 1.05
+      },
+      {
+       "fn": "setValue three.module.js:19240",
+       "ms": 0.67
+      },
+      {
+       "fn": "getY three.module.js:10210",
+       "ms": 0.43
+      },
+      {
+       "fn": "applyMatrix4 three.module.js:4207",
+       "ms": 0.41
+      },
+      {
+       "fn": "fromBufferAttribute three.module.js:2987",
+       "ms": 0.39
+      }
+     ],
+     "inclusive": [
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 17.97
+      },
+      {
+       "fn": "frame app.mjs:5382",
+       "ms": 17.97
+      },
+      {
+       "fn": "animate app.mjs:5317",
+       "ms": 17.97
+      },
+      {
+       "fn": "blended app.mjs:5239",
+       "ms": 10.57
+      },
+      {
+       "fn": "(anonymous) app.mjs:5505",
+       "ms": 9.18
+      },
+      {
+       "fn": "events app.mjs:4859",
+       "ms": 6.33
+      },
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 4.72
+      },
+      {
+       "fn": "(anonymous) app.mjs:5511",
+       "ms": 4.72
+      }
+     ]
+    }
+   },
+   {
+    "i": 676,
+    "at": 17.3,
+    "script": 11.1,
+    "ratio": 3,
+    "why": {
+     "stage": "render",
+     "ex": 5.6,
+     "ms": 8.2
+    },
+    "drew": 118,
+    "progLinks": 0,
+    "combos": 0,
+    "texPix": 944,
+    "bufKB": 0,
+    "forced": 0,
+    "profile": {
+     "totalMs": 11.39,
+     "owners": [
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 8.15
+      },
+      {
+       "fn": "collectInteractions sanitation.mjs:67",
+       "ms": 0.4
+      },
+      {
+       "fn": "(anonymous) scene.mjs:1344",
+       "ms": 0.39
+      },
+      {
+       "fn": "putStyle app.mjs:4038",
+       "ms": 0.39
+      },
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 0.37
+      },
+      {
+       "fn": "(get memory)",
+       "ms": 0.37
+      },
+      {
+       "fn": "makeAhead scene.mjs:1436",
+       "ms": 0.35
+      },
+      {
+       "fn": "$ app.mjs:166",
+       "ms": 0.35
+      }
+     ],
+     "leaves": [
+      {
+       "fn": "drawn probe.js:218",
+       "ms": 0.77
+      },
+      {
+       "fn": "projectObject three.module.js:30184",
+       "ms": 0.74
+      },
+      {
+       "fn": "updateMatrixWorld three.module.js:7811",
+       "ms": 0.68
+      },
+      {
+       "fn": "saveCache three.module.js:15432",
+       "ms": 0.53
+      },
+      {
+       "fn": "setValueV1i three.module.js:18593",
+       "ms": 0.5
+      },
+      {
+       "fn": "getTextureCacheKey three.module.js:24745",
+       "ms": 0.48
+      },
+      {
+       "fn": "setProgram three.module.js:30647",
+       "ms": 0.47
+      },
+      {
+       "fn": "setValueV1f three.module.js:18398",
+       "ms": 0.42
+      }
+     ],
+     "inclusive": [
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 11.02
+      },
+      {
+       "fn": "frame app.mjs:5382",
+       "ms": 11.02
+      },
+      {
+       "fn": "animate app.mjs:5317",
+       "ms": 11.02
+      },
+      {
+       "fn": "blended app.mjs:5239",
+       "ms": 9.96
+      },
+      {
+       "fn": "(anonymous) app.mjs:5505",
+       "ms": 9.22
+      },
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 8.15
+      },
+      {
+       "fn": "(anonymous) app.mjs:5511",
+       "ms": 8.15
+      },
+      {
+       "fn": "sync scene.mjs:1288",
+       "ms": 1.07
+      }
+     ]
+    }
+   },
+   {
+    "i": 685,
+    "at": 17.4,
+    "script": 9,
+    "ratio": 2.4,
+    "why": {
+     "stage": "render",
+     "ex": 4.3,
+     "ms": 6.9
+    },
+    "drew": 117,
+    "progLinks": 0,
+    "combos": 0,
+    "texPix": 944,
+    "bufKB": 0,
+    "forced": 0,
+    "profile": {
+     "totalMs": 8.28,
+     "owners": [
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 6.87
+      },
+      {
+       "fn": "roofLook app.mjs:3428",
+       "ms": 0.49
+      },
+      {
+       "fn": "liftCarry scene/coach-model.mjs:158",
+       "ms": 0.48
+      },
+      {
+       "fn": "collectInteractions chaos.mjs:617",
+       "ms": 0.46
+      }
+     ],
+     "leaves": [
+      {
+       "fn": "projectObject three.module.js:30184",
+       "ms": 3.5
+      },
+      {
+       "fn": "copy three.module.js:4066",
+       "ms": 0.5
+      },
+      {
+       "fn": "roofLook app.mjs:3428",
+       "ms": 0.49
+      },
+      {
+       "fn": "updateWorldMatrix three.module.js:7851",
+       "ms": 0.48
+      },
+      {
+       "fn": "collectInteractions chaos.mjs:617",
+       "ms": 0.46
+      },
+      {
+       "fn": "multiplyMatrices three.module.js:6301",
+       "ms": 0.4
+      },
+      {
+       "fn": "getNextRenderItem three.module.js:21386",
+       "ms": 0.39
+      },
+      {
+       "fn": "needsUpdate three.module.js:15387",
+       "ms": 0.37
+      }
+     ],
+     "inclusive": [
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 8.28
+      },
+      {
+       "fn": "(anonymous) app.mjs:5505",
+       "ms": 8.28
+      },
+      {
+       "fn": "blended app.mjs:5239",
+       "ms": 8.28
+      },
+      {
+       "fn": "frame app.mjs:5382",
+       "ms": 8.28
+      },
+      {
+       "fn": "animate app.mjs:5317",
+       "ms": 8.28
+      },
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 6.87
+      },
+      {
+       "fn": "(anonymous) app.mjs:5511",
+       "ms": 6.87
+      },
+      {
+       "fn": "syncOneCoach scene.mjs:1945",
+       "ms": 0.93
+      }
+     ]
+    }
+   },
+   {
+    "i": 841,
+    "at": 20,
+    "script": 8.7,
+    "ratio": 2.4,
+    "why": {
+     "stage": "render",
+     "ex": 4.1,
+     "ms": 6.7
+    },
+    "drew": 136,
+    "progLinks": 0,
+    "combos": 0,
+    "texPix": 1088,
+    "bufKB": 0,
+    "forced": 0,
+    "profile": {
+     "totalMs": 8.73,
+     "owners": [
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 6.49
+      },
+      {
+       "fn": "tick sim.mjs:1798",
+       "ms": 0.46
+      },
+      {
+       "fn": "(evaluate)",
+       "ms": 0.42
+      },
+      {
+       "fn": "nearestInteraction coach.mjs:466",
+       "ms": 0.38
+      },
+      {
+       "fn": "playDog scene/dog-model.mjs:121",
+       "ms": 0.36
+      },
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 0.32
+      },
+      {
+       "fn": "update scene/swimmer-models.mjs:520",
+       "ms": 0.31
+      }
+     ],
+     "leaves": [
+      {
+       "fn": "setValueV3f three.module.js:18439",
+       "ms": 0.66
+      },
+      {
+       "fn": "setValueV1i three.module.js:18593",
+       "ms": 0.62
+      },
+      {
+       "fn": "multiplyMatrices three.module.js:6301",
+       "ms": 0.48
+      },
+      {
+       "fn": "update three.module.js:17640",
+       "ms": 0.46
+      },
+      {
+       "fn": "tick sim.mjs:1798",
+       "ms": 0.46
+      },
+      {
+       "fn": "uniformMatrix3fv :0",
+       "ms": 0.43
+      },
+      {
+       "fn": "bindVertexArray :0",
+       "ms": 0.42
+      },
+      {
+       "fn": "evaluate :305",
+       "ms": 0.42
+      }
+     ],
+     "inclusive": [
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 8.31
+      },
+      {
+       "fn": "frame app.mjs:5382",
+       "ms": 8.31
+      },
+      {
+       "fn": "animate app.mjs:5317",
+       "ms": 8.31
+      },
+      {
+       "fn": "(anonymous) app.mjs:5505",
+       "ms": 7.85
+      },
+      {
+       "fn": "blended app.mjs:5239",
+       "ms": 7.85
+      },
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 6.49
+      },
+      {
+       "fn": "(anonymous) app.mjs:5511",
+       "ms": 6.49
+      },
+      {
+       "fn": "sync scene.mjs:1288",
+       "ms": 1.04
+      }
+     ]
+    }
+   },
+   {
+    "i": 848,
+    "at": 20.2,
+    "script": 8.4,
+    "ratio": 2.3,
+    "why": {
+     "stage": "render",
+     "ex": 3.5,
+     "ms": 6.1
+    },
+    "drew": 133,
+    "progLinks": 0,
+    "combos": 0,
+    "texPix": 1088,
+    "bufKB": 0,
+    "forced": 0,
+    "profile": {
+     "totalMs": 7.88,
+     "owners": [
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 6.34
+      },
+      {
+       "fn": "update scene/swimmer-models.mjs:520",
+       "ms": 0.5
+      },
+      {
+       "fn": "updateLane sim.mjs:2001",
+       "ms": 0.41
+      },
+      {
+       "fn": "apply scene/coach-face.mjs:302",
+       "ms": 0.35
+      },
+      {
+       "fn": "interactions incidents/wet.mjs:49",
+       "ms": 0.28
+      }
+     ],
+     "leaves": [
+      {
+       "fn": "setProgram three.module.js:30647",
+       "ms": 0.73
+      },
+      {
+       "fn": "multiplyMatrices three.module.js:6301",
+       "ms": 0.72
+      },
+      {
+       "fn": "bindVertexArray :0",
+       "ms": 0.67
+      },
+      {
+       "fn": "getBindingState three.module.js:15320",
+       "ms": 0.61
+      },
+      {
+       "fn": "apply three.module.js:49401",
+       "ms": 0.5
+      },
+      {
+       "fn": "set three.module.js:1138",
+       "ms": 0.43
+      },
+      {
+       "fn": "renderObject three.module.js:30469",
+       "ms": 0.43
+      },
+      {
+       "fn": "updateLane sim.mjs:2001",
+       "ms": 0.41
+      }
+     ],
+     "inclusive": [
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 7.88
+      },
+      {
+       "fn": "frame app.mjs:5382",
+       "ms": 7.88
+      },
+      {
+       "fn": "animate app.mjs:5317",
+       "ms": 7.88
+      },
+      {
+       "fn": "blended app.mjs:5239",
+       "ms": 7.47
+      },
+      {
+       "fn": "(anonymous) app.mjs:5505",
+       "ms": 7.19
+      },
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 6.34
+      },
+      {
+       "fn": "(anonymous) app.mjs:5511",
+       "ms": 6.34
+      },
+      {
+       "fn": "sync scene.mjs:1288",
+       "ms": 0.85
+      }
+     ]
+    }
+   },
+   {
+    "i": 457,
+    "at": 13.6,
+    "script": 8.3,
+    "ratio": 2.2,
+    "why": {
+     "stage": "render",
+     "ex": 4.7,
+     "ms": 7.3
+    },
+    "drew": 120,
+    "progLinks": 0,
+    "combos": 0,
+    "texPix": 800,
+    "bufKB": 0,
+    "forced": 0,
+    "profile": {
+     "totalMs": 8.86,
+     "owners": [
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 6.49
+      },
+      {
+       "fn": "world.lookSource app.mjs:6050",
+       "ms": 0.93
+      },
+      {
+       "fn": "personTag chaos.mjs:623",
+       "ms": 0.77
+      },
+      {
+       "fn": "syncSwimmer scene.mjs:1526",
+       "ms": 0.34
+      },
+      {
+       "fn": "(get memory)",
+       "ms": 0.33
+      }
+     ],
+     "leaves": [
+      {
+       "fn": "multiplyMatrices three.module.js:6301",
+       "ms": 1.71
+      },
+      {
+       "fn": "setValue three.module.js:19350",
+       "ms": 1.24
+      },
+      {
+       "fn": "world.lookSource app.mjs:6050",
+       "ms": 0.93
+      },
+      {
+       "fn": "copy three.module.js:6013",
+       "ms": 0.82
+      },
+      {
+       "fn": "personTag chaos.mjs:623",
+       "ms": 0.77
+      },
+      {
+       "fn": "refreshUniformsCommon three.module.js:28060",
+       "ms": 0.55
+      },
+      {
+       "fn": "arraysEqual three.module.js:18344",
+       "ms": 0.53
+      },
+      {
+       "fn": "copyArray three.module.js:18358",
+       "ms": 0.51
+      }
+     ],
+     "inclusive": [
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 8.53
+      },
+      {
+       "fn": "(anonymous) app.mjs:5505",
+       "ms": 8.53
+      },
+      {
+       "fn": "blended app.mjs:5239",
+       "ms": 8.53
+      },
+      {
+       "fn": "frame app.mjs:5382",
+       "ms": 8.53
+      },
+      {
+       "fn": "animate app.mjs:5317",
+       "ms": 8.53
+      },
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 7.42
+      },
+      {
+       "fn": "(anonymous) app.mjs:5511",
+       "ms": 7.42
+      },
+      {
+       "fn": "world.lookSource app.mjs:6050",
+       "ms": 0.93
+      }
+     ]
+    }
+   },
+   {
+    "i": 846,
+    "at": 20.1,
+    "script": 8.3,
+    "ratio": 2.2,
+    "why": {
+     "stage": "render",
+     "ex": 4.4,
+     "ms": 7
+    },
+    "drew": 136,
+    "progLinks": 0,
+    "combos": 0,
+    "texPix": 1088,
+    "bufKB": 0,
+    "forced": 0,
+    "profile": {
+     "totalMs": 8.18,
+     "owners": [
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 7.14
+      },
+      {
+       "fn": "cueFrame app.mjs:5369",
+       "ms": 0.36
+      },
+      {
+       "fn": "syncSwimmer scene.mjs:1526",
+       "ms": 0.35
+      },
+      {
+       "fn": "update scene/coach-model.mjs:346",
+       "ms": 0.34
+      }
+     ],
+     "leaves": [
+      {
+       "fn": "WebGLRenderer.renderBufferDirect three.module.js:29609",
+       "ms": 1.19
+      },
+      {
+       "fn": "useProgram :0",
+       "ms": 1.15
+      },
+      {
+       "fn": "applyMatrix4 three.module.js:5367",
+       "ms": 1.13
+      },
+      {
+       "fn": "setValue three.module.js:19240",
+       "ms": 0.5
+      },
+      {
+       "fn": "updateMatrixWorld three.module.js:7811",
+       "ms": 0.48
+      },
+      {
+       "fn": "intersectsObject three.module.js:13499",
+       "ms": 0.47
+      },
+      {
+       "fn": "setProgram three.module.js:30647",
+       "ms": 0.43
+      },
+      {
+       "fn": "bindTexture :0",
+       "ms": 0.38
+      }
+     ],
+     "inclusive": [
+      {
+       "fn": "frame app.mjs:5382",
+       "ms": 8.18
+      },
+      {
+       "fn": "animate app.mjs:5317",
+       "ms": 8.18
+      },
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 7.82
+      },
+      {
+       "fn": "(anonymous) app.mjs:5505",
+       "ms": 7.82
+      },
+      {
+       "fn": "blended app.mjs:5239",
+       "ms": 7.82
+      },
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 7.14
+      },
+      {
+       "fn": "(anonymous) app.mjs:5511",
+       "ms": 7.14
+      },
+      {
+       "fn": "sync scene.mjs:1288",
+       "ms": 0.69
+      }
+     ]
+    }
+   },
+   {
+    "i": 489,
+    "at": 14.2,
+    "script": 7.8,
+    "ratio": 2.1,
+    "why": {
+     "stage": "render",
+     "ex": 4.4,
+     "ms": 7
+    },
+    "drew": 118,
+    "progLinks": 0,
+    "combos": 0,
+    "texPix": 800,
+    "bufKB": 0,
+    "forced": 0,
+    "profile": {
+     "totalMs": 7.81,
+     "owners": [
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 7.11
+      },
+      {
+       "fn": "sync scene.mjs:1288",
+       "ms": 0.35
+      },
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 0.35
+      }
+     ],
+     "leaves": [
+      {
+       "fn": "refreshTransformUniform three.module.js:27951",
+       "ms": 3.68
+      },
+      {
+       "fn": "refreshUniformsCommon three.module.js:28060",
+       "ms": 0.74
+      },
+      {
+       "fn": "WebGLRenderer.renderBufferDirect three.module.js:29609",
+       "ms": 0.73
+      },
+      {
+       "fn": "(anonymous) probe.js:326",
+       "ms": 0.57
+      },
+      {
+       "fn": "update three.module.js:13833",
+       "ms": 0.38
+      },
+      {
+       "fn": "sync scene.mjs:1288",
+       "ms": 0.35
+      },
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 0.35
+      },
+      {
+       "fn": "multiplyMatrices three.module.js:6301",
+       "ms": 0.35
+      }
+     ],
+     "inclusive": [
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 7.81
+      },
+      {
+       "fn": "frame app.mjs:5382",
+       "ms": 7.81
+      },
+      {
+       "fn": "animate app.mjs:5317",
+       "ms": 7.81
+      },
+      {
+       "fn": "(anonymous) app.mjs:5505",
+       "ms": 7.46
+      },
+      {
+       "fn": "blended app.mjs:5239",
+       "ms": 7.46
+      },
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 7.11
+      },
+      {
+       "fn": "(anonymous) app.mjs:5511",
+       "ms": 7.11
+      },
+      {
+       "fn": "sync scene.mjs:1288",
+       "ms": 0.35
+      }
+     ]
+    }
+   },
+   {
+    "i": 639,
+    "at": 16.7,
+    "script": 7.8,
+    "ratio": 2.1,
+    "why": {
+     "stage": "scene",
+     "ex": 2.3,
+     "ms": 2.8
+    },
+    "drew": 114,
+    "progLinks": 0,
+    "combos": 0,
+    "texPix": 944,
+    "bufKB": 0,
+    "forced": 0,
+    "profile": {
+     "totalMs": 7.91,
+     "owners": [
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 3.71
+      },
+      {
+       "fn": "build scene/item-glow.mjs:220",
+       "ms": 0.75
+      },
+      {
+       "fn": "solidParts scene/item-glow.mjs:150",
+       "ms": 0.46
+      },
+      {
+       "fn": "(native)",
+       "ms": 0.42
+      },
+      {
+       "fn": "update scene/item-glow.mjs:194",
+       "ms": 0.41
+      },
+      {
+       "fn": "sim.<computed> replay.mjs:116",
+       "ms": 0.39
+      },
+      {
+       "fn": "updateCoach rescue.mjs:341",
+       "ms": 0.38
+      },
+      {
+       "fn": "events app.mjs:4859",
+       "ms": 0.38
+      }
+     ],
+     "leaves": [
+      {
+       "fn": "projectObject three.module.js:30184",
+       "ms": 0.76
+      },
+      {
+       "fn": "uniformMatrix4fv :0",
+       "ms": 0.55
+      },
+      {
+       "fn": "drawn probe.js:218",
+       "ms": 0.5
+      },
+      {
+       "fn": "Material three.module.js:9216",
+       "ms": 0.42
+      },
+      {
+       "fn": "(anonymous) :1",
+       "ms": 0.42
+      },
+      {
+       "fn": "update item-glow.mjs:194",
+       "ms": 0.41
+      },
+      {
+       "fn": "enable three.module.js:23197",
+       "ms": 0.4
+      },
+      {
+       "fn": "refreshUniformsCommon three.module.js:28060",
+       "ms": 0.39
+      }
+     ],
+     "inclusive": [
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 7.49
+      },
+      {
+       "fn": "frame app.mjs:5382",
+       "ms": 7.49
+      },
+      {
+       "fn": "animate app.mjs:5317",
+       "ms": 7.49
+      },
+      {
+       "fn": "(anonymous) app.mjs:5505",
+       "ms": 6.33
+      },
+      {
+       "fn": "blended app.mjs:5239",
+       "ms": 6.33
+      },
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 3.71
+      },
+      {
+       "fn": "(anonymous) app.mjs:5511",
+       "ms": 3.71
+      },
+      {
+       "fn": "syncOneCoach scene.mjs:1945",
+       "ms": 2.62
+      }
+     ]
+    }
+   },
+   {
+    "i": 972,
+    "at": 22.2,
+    "script": 7.8,
+    "ratio": 2.1,
+    "why": {
+     "stage": "render",
+     "ex": 2.9,
+     "ms": 5.5
+    },
+    "drew": 133,
+    "progLinks": 0,
+    "combos": 0,
+    "texPix": 1088,
+    "bufKB": 0,
+    "forced": 0,
+    "profile": {
+     "totalMs": 7.6,
+     "owners": [
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 5.58
+      },
+      {
+       "fn": "updateLane sim.mjs:2001",
+       "ms": 0.49
+      },
+      {
+       "fn": "putStyle app.mjs:4038",
+       "ms": 0.45
+      },
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 0.4
+      },
+      {
+       "fn": "(runFrame)",
+       "ms": 0.36
+      },
+      {
+       "fn": "update scene/coach-face.mjs:266",
+       "ms": 0.31
+      }
+     ],
+     "leaves": [
+      {
+       "fn": "drawn probe.js:218",
+       "ms": 2.34
+      },
+      {
+       "fn": "applyMatrix4 three.module.js:2590",
+       "ms": 0.61
+      },
+      {
+       "fn": "(anonymous) :606",
+       "ms": 0.54
+      },
+      {
+       "fn": "updateLane sim.mjs:2001",
+       "ms": 0.49
+      },
+      {
+       "fn": "putStyle app.mjs:4038",
+       "ms": 0.45
+      },
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 0.4
+      },
+      {
+       "fn": "updateMatrix three.module.js:7803",
+       "ms": 0.37
+      },
+      {
+       "fn": "runFrame probe.js:1129",
+       "ms": 0.36
+      }
+     ],
+     "inclusive": [
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 7.24
+      },
+      {
+       "fn": "frame app.mjs:5382",
+       "ms": 7.24
+      },
+      {
+       "fn": "animate app.mjs:5317",
+       "ms": 7.24
+      },
+      {
+       "fn": "blended app.mjs:5239",
+       "ms": 6.3
+      },
+      {
+       "fn": "(anonymous) app.mjs:5505",
+       "ms": 5.89
+      },
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 5.58
+      },
+      {
+       "fn": "(anonymous) app.mjs:5511",
+       "ms": 5.58
+      },
+      {
+       "fn": "updateLane sim.mjs:2001",
+       "ms": 0.49
+      }
+     ]
+    }
+   },
+   {
+    "i": 973,
+    "at": 22.2,
+    "script": 7.8,
+    "ratio": 2.1,
+    "why": {
+     "stage": "render",
+     "ex": 3.7,
+     "ms": 6.3
+    },
+    "drew": 133,
+    "progLinks": 0,
+    "combos": 0,
+    "texPix": 1088,
+    "bufKB": 0,
+    "forced": 0,
+    "profile": {
+     "totalMs": 7.76,
+     "owners": [
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 6.3
+      },
+      {
+       "fn": "updateCoach rescue.mjs:341",
+       "ms": 0.33
+      },
+      {
+       "fn": "liftCarry scene/coach-model.mjs:158",
+       "ms": 0.33
+      },
+      {
+       "fn": "syncSwimmer scene.mjs:1526",
+       "ms": 0.32
+      },
+      {
+       "fn": "placeTags app.mjs:4128",
+       "ms": 0.28
+      },
+      {
+       "fn": "(get memory)",
+       "ms": 0.21
+      }
+     ],
+     "leaves": [
+      {
+       "fn": "WebGLRenderer.renderBufferDirect three.module.js:29609",
+       "ms": 1.19
+      },
+      {
+       "fn": "update three.module.js:13833",
+       "ms": 1.15
+      },
+      {
+       "fn": "(anonymous) probe.js:326",
+       "ms": 0.4
+      },
+      {
+       "fn": "vaoOf :195",
+       "ms": 0.37
+      },
+      {
+       "fn": "updateMatrixWorld three.module.js:7811",
+       "ms": 0.37
+      },
+      {
+       "fn": "setValueV3f three.module.js:18439",
+       "ms": 0.35
+      },
+      {
+       "fn": "(anonymous) probe.js:343",
+       "ms": 0.34
+      },
+      {
+       "fn": "texSubImage2D :0",
+       "ms": 0.33
+      }
+     ],
+     "inclusive": [
+      {
+       "fn": "stage app.mjs:1727",
+       "ms": 7.55
+      },
+      {
+       "fn": "frame app.mjs:5382",
+       "ms": 7.55
+      },
+      {
+       "fn": "animate app.mjs:5317",
+       "ms": 7.55
+      },
+      {
+       "fn": "(anonymous) app.mjs:5505",
+       "ms": 7.22
+      },
+      {
+       "fn": "blended app.mjs:5239",
+       "ms": 7.22
+      },
+      {
+       "fn": "render scene.mjs:3293",
+       "ms": 6.3
+      },
+      {
+       "fn": "(anonymous) app.mjs:5511",
+       "ms": 6.3
+      },
+      {
+       "fn": "sync scene.mjs:1288",
+       "ms": 0.65
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "arrivals": [
+  {
+   "kind": "FORCED dog",
+   "forced": true,
+   "at": 15,
+   "frame": 540,
+   "script": 18.4,
+   "near": 18.4,
+   "ratio": 5,
+   "extraMs": 14.7,
+   "worst10": 18.4,
+   "worst10Ratio": 5,
+   "worstAt": 15,
+   "worstWhy": {
+    "stage": "events",
+    "ex": 5.7,
+    "ms": 5.8
+   },
+   "progLinks": 0,
+   "combos": 0,
+   "texBig": 0,
+   "texKPix": 559,
+   "bufKB": 0,
+   "forced10": 1,
+   "ticks": "1111111111111111111111111111111111111111",
+   "sent": {
+    "programs": 0,
+    "combos": 0,
+    "picturesKB": 40,
+    "bigPictures": 0,
+    "geometryKB": 0
+   },
+   "stagesAtArrival": {
+    "scene": 4.3,
+    "render": 4.8,
+    "tags": 0.5,
+    "sound": 0.1,
+    "alert": 0.4,
+    "ui": 1,
+    "sim": 1.2,
+    "events": 5.8
+   },
+   "profile": {
+    "totalMs": 18.31,
+    "owners": [
+     {
+      "fn": "render scene.mjs:3293",
+      "ms": 4.72
+     },
+     {
+      "fn": "tone audio.mjs:493",
+      "ms": 2.21
+     },
+     {
+      "fn": "footprint scene/footprint.mjs:27",
+      "ms": 1.32
+     },
+     {
+      "fn": "syncVisitors scene/incident-view.mjs:290",
+      "ms": 1.06
+     },
+     {
+      "fn": "part app.mjs:4046",
+      "ms": 1.05
+     },
+     {
+      "fn": "makeDogRig scene/dog-model.mjs:52",
+      "ms": 0.74
+     },
+     {
+      "fn": "showSting app.mjs:532",
+      "ms": 0.71
+     },
+     {
+      "fn": "describeEvent trace.mjs:62",
+      "ms": 0.37
+     }
+    ],
+    "leaves": [
+     {
+      "fn": "tone audio.mjs:493",
+      "ms": 1.86
+     },
+     {
+      "fn": "traverse three.module.js:7759",
+      "ms": 1.32
+     },
+     {
+      "fn": "syncVisitors incident-view.mjs:290",
+      "ms": 1.06
+     },
+     {
+      "fn": "part app.mjs:4046",
+      "ms": 1.05
+     },
+     {
+      "fn": "setValue three.module.js:19240",
+      "ms": 0.67
+     },
+     {
+      "fn": "getY three.module.js:10210",
+      "ms": 0.43
+     },
+     {
+      "fn": "applyMatrix4 three.module.js:4207",
+      "ms": 0.41
+     },
+     {
+      "fn": "fromBufferAttribute three.module.js:2987",
+      "ms": 0.39
+     }
+    ],
+    "inclusive": [
+     {
+      "fn": "stage app.mjs:1727",
+      "ms": 17.97
+     },
+     {
+      "fn": "frame app.mjs:5382",
+      "ms": 17.97
+     },
+     {
+      "fn": "animate app.mjs:5317",
+      "ms": 17.97
+     },
+     {
+      "fn": "blended app.mjs:5239",
+      "ms": 10.57
+     },
+     {
+      "fn": "(anonymous) app.mjs:5505",
+      "ms": 9.18
+     },
+     {
+      "fn": "events app.mjs:4859",
+      "ms": 6.33
+     },
+     {
+      "fn": "render scene.mjs:3293",
+      "ms": 4.72
+     },
+     {
+      "fn": "(anonymous) app.mjs:5511",
+      "ms": 4.72
+     }
+    ]
+   }
+  },
+  {
+   "kind": "guest",
+   "forced": false,
+   "at": 11.8,
+   "frame": 347,
+   "script": 6.9,
+   "near": 6.9,
+   "ratio": 1.9,
+   "extraMs": 3.2,
+   "worst10": 18.4,
+   "worst10Ratio": 5,
+   "worstAt": 15,
+   "worstWhy": {
+    "stage": "events",
+    "ex": 5.7,
+    "ms": 5.8
+   },
+   "progLinks": 0,
+   "combos": 0,
+   "texBig": 0,
+   "texKPix": 565,
+   "bufKB": 0,
+   "forced10": 1,
+   "ticks": "1111111111111111111111111111111111111111",
+   "sent": {
+    "programs": 0,
+    "combos": 0,
+    "picturesKB": 38,
+    "bigPictures": 0,
+    "geometryKB": 0
+   },
+   "stagesAtArrival": {
+    "scene": 2.1,
+    "render": 3.2,
+    "tags": 0.7,
+    "context": 0.1,
+    "sim": 0.7
+   },
+   "profile": null
+  },
+  {
+   "kind": "visitor",
+   "forced": false,
+   "at": 15,
+   "frame": 540,
+   "script": 18.4,
+   "near": 18.4,
+   "ratio": 5,
+   "extraMs": 14.7,
+   "worst10": 18.4,
+   "worst10Ratio": 5,
+   "worstAt": 15,
+   "worstWhy": {
+    "stage": "events",
+    "ex": 5.7,
+    "ms": 5.8
+   },
+   "progLinks": 0,
+   "combos": 0,
+   "texBig": 0,
+   "texKPix": 559,
+   "bufKB": 0,
+   "forced10": 1,
+   "ticks": "1111111111111111111111111111111111111111",
+   "sent": {
+    "programs": 0,
+    "combos": 0,
+    "picturesKB": 40,
+    "bigPictures": 0,
+    "geometryKB": 0
+   },
+   "stagesAtArrival": {
+    "scene": 4.3,
+    "render": 4.8,
+    "tags": 0.5,
+    "sound": 0.1,
+    "alert": 0.4,
+    "ui": 1,
+    "sim": 1.2,
+    "events": 5.8
+   },
+   "profile": {
+    "totalMs": 18.31,
+    "owners": [
+     {
+      "fn": "render scene.mjs:3293",
+      "ms": 4.72
+     },
+     {
+      "fn": "tone audio.mjs:493",
+      "ms": 2.21
+     },
+     {
+      "fn": "footprint scene/footprint.mjs:27",
+      "ms": 1.32
+     },
+     {
+      "fn": "syncVisitors scene/incident-view.mjs:290",
+      "ms": 1.06
+     },
+     {
+      "fn": "part app.mjs:4046",
+      "ms": 1.05
+     },
+     {
+      "fn": "makeDogRig scene/dog-model.mjs:52",
+      "ms": 0.74
+     },
+     {
+      "fn": "showSting app.mjs:532",
+      "ms": 0.71
+     },
+     {
+      "fn": "describeEvent trace.mjs:62",
+      "ms": 0.37
+     }
+    ],
+    "leaves": [
+     {
+      "fn": "tone audio.mjs:493",
+      "ms": 1.86
+     },
+     {
+      "fn": "traverse three.module.js:7759",
+      "ms": 1.32
+     },
+     {
+      "fn": "syncVisitors incident-view.mjs:290",
+      "ms": 1.06
+     },
+     {
+      "fn": "part app.mjs:4046",
+      "ms": 1.05
+     },
+     {
+      "fn": "setValue three.module.js:19240",
+      "ms": 0.67
+     },
+     {
+      "fn": "getY three.module.js:10210",
+      "ms": 0.43
+     },
+     {
+      "fn": "applyMatrix4 three.module.js:4207",
+      "ms": 0.41
+     },
+     {
+      "fn": "fromBufferAttribute three.module.js:2987",
+      "ms": 0.39
+     }
+    ],
+    "inclusive": [
+     {
+      "fn": "stage app.mjs:1727",
+      "ms": 17.97
+     },
+     {
+      "fn": "frame app.mjs:5382",
+      "ms": 17.97
+     },
+     {
+      "fn": "animate app.mjs:5317",
+      "ms": 17.97
+     },
+     {
+      "fn": "blended app.mjs:5239",
+      "ms": 10.57
+     },
+     {
+      "fn": "(anonymous) app.mjs:5505",
+      "ms": 9.18
+     },
+     {
+      "fn": "events app.mjs:4859",
+      "ms": 6.33
+     },
+     {
+      "fn": "render scene.mjs:3293",
+      "ms": 4.72
+     },
+     {
+      "fn": "(anonymous) app.mjs:5511",
+      "ms": 4.72
+     }
+    ]
+   }
+  },
+  {
+   "kind": "incident:dog",
+   "forced": false,
+   "at": 15,
+   "frame": 540,
+   "script": 18.4,
+   "near": 18.4,
+   "ratio": 5,
+   "extraMs": 14.7,
+   "worst10": 18.4,
+   "worst10Ratio": 5,
+   "worstAt": 15,
+   "worstWhy": {
+    "stage": "events",
+    "ex": 5.7,
+    "ms": 5.8
+   },
+   "progLinks": 0,
+   "combos": 0,
+   "texBig": 0,
+   "texKPix": 559,
+   "bufKB": 0,
+   "forced10": 1,
+   "ticks": "1111111111111111111111111111111111111111",
+   "sent": {
+    "programs": 0,
+    "combos": 0,
+    "picturesKB": 40,
+    "bigPictures": 0,
+    "geometryKB": 0
+   },
+   "stagesAtArrival": {
+    "scene": 4.3,
+    "render": 4.8,
+    "tags": 0.5,
+    "sound": 0.1,
+    "alert": 0.4,
+    "ui": 1,
+    "sim": 1.2,
+    "events": 5.8
+   },
+   "profile": {
+    "totalMs": 18.31,
+    "owners": [
+     {
+      "fn": "render scene.mjs:3293",
+      "ms": 4.72
+     },
+     {
+      "fn": "tone audio.mjs:493",
+      "ms": 2.21
+     },
+     {
+      "fn": "footprint scene/footprint.mjs:27",
+      "ms": 1.32
+     },
+     {
+      "fn": "syncVisitors scene/incident-view.mjs:290",
+      "ms": 1.06
+     },
+     {
+      "fn": "part app.mjs:4046",
+      "ms": 1.05
+     },
+     {
+      "fn": "makeDogRig scene/dog-model.mjs:52",
+      "ms": 0.74
+     },
+     {
+      "fn": "showSting app.mjs:532",
+      "ms": 0.71
+     },
+     {
+      "fn": "describeEvent trace.mjs:62",
+      "ms": 0.37
+     }
+    ],
+    "leaves": [
+     {
+      "fn": "tone audio.mjs:493",
+      "ms": 1.86
+     },
+     {
+      "fn": "traverse three.module.js:7759",
+      "ms": 1.32
+     },
+     {
+      "fn": "syncVisitors incident-view.mjs:290",
+      "ms": 1.06
+     },
+     {
+      "fn": "part app.mjs:4046",
+      "ms": 1.05
+     },
+     {
+      "fn": "setValue three.module.js:19240",
+      "ms": 0.67
+     },
+     {
+      "fn": "getY three.module.js:10210",
+      "ms": 0.43
+     },
+     {
+      "fn": "applyMatrix4 three.module.js:4207",
+      "ms": 0.41
+     },
+     {
+      "fn": "fromBufferAttribute three.module.js:2987",
+      "ms": 0.39
+     }
+    ],
+    "inclusive": [
+     {
+      "fn": "stage app.mjs:1727",
+      "ms": 17.97
+     },
+     {
+      "fn": "frame app.mjs:5382",
+      "ms": 17.97
+     },
+     {
+      "fn": "animate app.mjs:5317",
+      "ms": 17.97
+     },
+     {
+      "fn": "blended app.mjs:5239",
+      "ms": 10.57
+     },
+     {
+      "fn": "(anonymous) app.mjs:5505",
+      "ms": 9.18
+     },
+     {
+      "fn": "events app.mjs:4859",
+      "ms": 6.33
+     },
+     {
+      "fn": "render scene.mjs:3293",
+      "ms": 4.72
+     },
+     {
+      "fn": "(anonymous) app.mjs:5511",
+      "ms": 4.72
+     }
+    ]
+   }
+  },
+  {
+   "kind": "guest",
+   "forced": false,
+   "at": 18.1,
+   "frame": 724,
+   "script": 6.8,
+   "near": 6.8,
+   "ratio": 1.8,
+   "extraMs": 3.1,
+   "worst10": 8.7,
+   "worst10Ratio": 2.4,
+   "worstAt": 20,
+   "worstWhy": {
+    "stage": "render",
+    "ex": 4.1,
+    "ms": 6.7
+   },
+   "progLinks": 0,
+   "combos": 0,
+   "texBig": 0,
+   "texKPix": 390,
+   "bufKB": 0,
+   "forced10": 0,
+   "ticks": "1111111111111111111111111111111111111111",
+   "sent": {
+    "programs": 0,
+    "combos": 0,
+    "picturesKB": 51,
+    "bigPictures": 0,
+    "geometryKB": 0
+   },
+   "stagesAtArrival": {
+    "scene": 1.9,
+    "render": 3.1,
+    "tags": 0.4,
+    "context": 0.1,
+    "alert": 0.1,
+    "ui": 0.4,
+    "sim": 0.5,
+    "events": 0.1
+   },
+   "profile": null
+  },
+  {
+   "kind": "guest",
+   "forced": false,
+   "at": 23.7,
+   "frame": 1059,
+   "script": 5.9,
+   "near": 5.9,
+   "ratio": 1.6,
+   "extraMs": 2.2,
+   "worst10": 6.2,
+   "worst10Ratio": 1.7,
+   "worstAt": 24,
+   "worstWhy": {
+    "stage": "render",
+    "ex": 1.2,
+    "ms": 3.8
+   },
+   "progLinks": 0,
+   "combos": 0,
+   "texBig": 0,
+   "texKPix": 27,
+   "bufKB": 0,
+   "forced10": 0,
+   "ticks": "1111111111111111111111",
+   "sent": {
+    "programs": 0,
+    "combos": 0,
+    "picturesKB": 58,
+    "bigPictures": 0,
+    "geometryKB": 0
+   },
+   "stagesAtArrival": {
+    "scene": 1.7,
+    "render": 3.1,
+    "tags": 0.4,
+    "context": 0.1,
+    "sim": 0.5,
+    "events": 0.1
+   },
+   "profile": null
+  }
+ ],
+ "stageMedians": {
+  "scene": 0.5,
+  "render": 2.6,
+  "tags": 0.1,
+  "context": 0.1,
+  "sim": 0.2,
+  "alert": 0.1,
+  "sound": 0.1,
+  "ui": 0.4,
+  "events": 0.1,
+  "sting": 0.1
+ },
+ "profileTop": {
+  "totalMs": 3338.42,
+  "owners": [
+   {
+    "fn": "render scene.mjs:3293",
+    "ms": 2298.58
+   },
+   {
+    "fn": "update scene/swimmer-models.mjs:520",
+    "ms": 53.3
+   },
+   {
+    "fn": "(get memory)",
+    "ms": 44.02
+   },
+   {
+    "fn": "((program))",
+    "ms": 39.09
+   },
+   {
+    "fn": "sync scene.mjs:1288",
+    "ms": 33.92
+   },
+   {
+    "fn": "stage app.mjs:1727",
+    "ms": 33.39
+   },
+   {
+    "fn": "tick sim.mjs:1798",
+    "ms": 29.47
+   },
+   {
+    "fn": "syncOneCoach scene.mjs:1945",
+    "ms": 28.54
+   },
+   {
+    "fn": "updateBubbles app.mjs:4283",
+    "ms": 26.68
+   },
+   {
+    "fn": "update scene/coach-model.mjs:346",
+    "ms": 22.87
+   },
+   {
+    "fn": "placeTags app.mjs:4128",
+    "ms": 22.66
+   },
+   {
+    "fn": "syncSwimmer scene.mjs:1526",
+    "ms": 18.77
+   },
+   {
+    "fn": "cueFrame app.mjs:5369",
+    "ms": 18.66
+   },
+   {
+    "fn": "(anonymous) app.mjs:5507",
+    "ms": 18.61
+   },
+   {
+    "fn": "get matches app.mjs:185",
+    "ms": 17.99
+   },
+   {
+    "fn": "updateUI app.mjs:3544",
+    "ms": 17.8
+   }
+  ],
+  "leaves": [
+   {
+    "fn": "updateMatrixWorld three.module.js:7811",
+    "ms": 165.82
+   },
+   {
+    "fn": "WebGLRenderer.renderBufferDirect three.module.js:29609",
+    "ms": 147.08
+   },
+   {
+    "fn": "setProgram three.module.js:30647",
+    "ms": 118.32
+   },
+   {
+    "fn": "drawn probe.js:218",
+    "ms": 91.94
+   },
+   {
+    "fn": "multiplyMatrices three.module.js:6301",
+    "ms": 84.6
+   },
+   {
+    "fn": "setValue three.module.js:19240",
+    "ms": 75.66
+   },
+   {
+    "fn": "bindVertexArray :0",
+    "ms": 75.05
+   },
+   {
+    "fn": "projectObject three.module.js:30184",
+    "ms": 74.8
+   },
+   {
+    "fn": "copyArray three.module.js:18358",
+    "ms": 74.23
+   },
+   {
+    "fn": "setValueV3f three.module.js:18439",
+    "ms": 70.04
+   },
+   {
+    "fn": "refreshUniformsCommon three.module.js:28060",
+    "ms": 65.64
+   },
+   {
+    "fn": "uniformMatrix4fv :0",
+    "ms": 57.13
+   },
+   {
+    "fn": "update three.module.js:17640",
+    "ms": 55.4
+   },
+   {
+    "fn": "upload three.module.js:19366",
+    "ms": 50.83
+   },
+   {
+    "fn": "get memory :0",
+    "ms": 44.02
+   },
+   {
+    "fn": "needsUpdate three.module.js:15387",
+    "ms": 40.9
+   }
+  ]
+ },
+ "series": {
+  "script": [
+   656.1,
+   5.6,
+   9.7,
+   5.8,
+   4.7,
+   5.7,
+   4.1,
+   4.1,
+   7,
+   4.6,
+   5,
+   5.9,
+   3.8,
+   3.6,
+   5.2,
+   3.8,
+   2.9,
+   3.2,
+   3.4,
+   5.7,
+   3.6,
+   2.7,
+   3.6,
+   2.6,
+   6.1,
+   2.7,
+   2.6,
+   3.5,
+   3.9,
+   3.2,
+   3,
+   3.3,
+   3.7,
+   3.4,
+   3.1,
+   4.2,
+   3.9,
+   3.8,
+   2.9,
+   3.1,
+   2.8,
+   3,
+   3,
+   3.2,
+   3.3,
+   3,
+   3.9,
+   4.3,
+   3.2,
+   3.7,
+   4.6,
+   3.9,
+   3.7,
+   4.3,
+   4.5,
+   3.4,
+   4.2,
+   3.4,
+   4,
+   4,
+   3.2,
+   2.8,
+   3.1,
+   3.2,
+   3.6,
+   4.2,
+   3.8,
+   3.3,
+   4,
+   2.9,
+   4.4,
+   2.5,
+   4.1,
+   2.6,
+   4,
+   3.2,
+   3.8,
+   4,
+   2.7,
+   2.5,
+   2.9,
+   3,
+   3.3,
+   3.1,
+   3.4,
+   2.4,
+   2.9,
+   2.8,
+   3.3,
+   3.2,
+   4,
+   3.1,
+   3.8,
+   4,
+   3.4,
+   4.3,
+   3.6,
+   4.1,
+   3.5,
+   4.1,
+   2.9,
+   3.2,
+   3.5,
+   5.2,
+   3.4,
+   5,
+   3.5,
+   3.5,
+   3.4,
+   3.1,
+   3.3,
+   2.5,
+   2.4,
+   3.2,
+   3.7,
+   2.9,
+   4.9,
+   4,
+   2.5,
+   3.2,
+   3.7,
+   3.7,
+   2.8,
+   2.9,
+   4.3,
+   3.6,
+   3,
+   2.9,
+   3.5,
+   6.3,
+   3.3,
+   3.3,
+   4.2,
+   2.9,
+   4.4,
+   3.2,
+   3.9,
+   4.2,
+   6,
+   3.4,
+   3.4,
+   4.5,
+   4,
+   3.1,
+   3.1,
+   3.5,
+   3.8,
+   2.7,
+   3.9,
+   4,
+   3.3,
+   4.3,
+   3.5,
+   6.7,
+   6.3,
+   3.3,
+   3.3,
+   3.1,
+   4,
+   4.8,
+   3.4,
+   3.1,
+   3.8,
+   4.4,
+   5.2,
+   3.9,
+   3.6,
+   3.9,
+   3.4,
+   3.9,
+   3,
+   3.2,
+   3.8,
+   2.8,
+   2.5,
+   3.2,
+   3.1,
+   2.1,
+   2.8,
+   2.2,
+   3,
+   3.6,
+   3.4,
+   2.8,
+   4.6,
+   3.2,
+   3.5,
+   2.9,
+   5.2,
+   2.8,
+   2.7,
+   2.8,
+   2.4,
+   4,
+   2.5,
+   2.5,
+   3.7,
+   3.4,
+   3.6,
+   3.6,
+   4.7,
+   2.9,
+   3.1,
+   3.7,
+   3.7,
+   4.5,
+   3.4,
+   2.8,
+   2.7,
+   3.2,
+   3.1,
+   4,
+   5.7,
+   4.6,
+   3.9,
+   4.3,
+   4,
+   4.2,
+   3.3,
+   5.5,
+   4.7,
+   3.3,
+   3.2,
+   2.9,
+   3.6,
+   2.6,
+   4.4,
+   3.1,
+   3.4,
+   4.1,
+   5,
+   3.3,
+   2.8,
+   3.1,
+   3.4,
+   2.8,
+   5.9,
+   3.1,
+   3.6,
+   3.6,
+   3.8,
+   3.7,
+   3.3,
+   3.4,
+   6.6,
+   4.8,
+   2.9,
+   2.5,
+   4.6,
+   3.7,
+   2.8,
+   3.9,
+   3.8,
+   4.2,
+   3.3,
+   4.9,
+   3,
+   3.6,
+   2.6,
+   3.5,
+   3.7,
+   3.1,
+   2.9,
+   2.9,
+   2.6,
+   3,
+   3.5,
+   4.5,
+   3.6,
+   3.2,
+   3,
+   3.3,
+   3,
+   3,
+   3.2,
+   3,
+   3.8,
+   2.6,
+   2.9,
+   2.5,
+   3.2,
+   3.5,
+   3,
+   4.8,
+   3.2,
+   3.4,
+   2.9,
+   4.3,
+   3,
+   7.2,
+   3.4,
+   3.7,
+   4.2,
+   4.6,
+   2.8,
+   4,
+   3.1,
+   3.2,
+   2.2,
+   3.3,
+   3,
+   3.7,
+   3,
+   3.3,
+   3.6,
+   3.4,
+   2.1,
+   3.2,
+   2.9,
+   2.7,
+   4.8,
+   3.4,
+   2.9,
+   3.1,
+   2.9,
+   2.8,
+   2.9,
+   2.8,
+   3.1,
+   3.5,
+   2.8,
+   2.7,
+   2.4,
+   3.5,
+   4.3,
+   3,
+   3,
+   3.2,
+   3.2,
+   2.4,
+   2.9,
+   3.1,
+   3.6,
+   4.8,
+   3.4,
+   3.6,
+   3.6,
+   3.5,
+   2.9,
+   2.6,
+   4.3,
+   3,
+   3.2,
+   2.5,
+   2.3,
+   3.1,
+   3.2,
+   6.9,
+   4.4,
+   3.1,
+   2.4,
+   2.9,
+   3,
+   3.6,
+   4.2,
+   5.3,
+   3.2,
+   3.5,
+   3.3,
+   3.6,
+   3.7,
+   3.5,
+   3.6,
+   3.4,
+   3.7,
+   3.4,
+   3.2,
+   3.8,
+   3.4,
+   3.4,
+   4.9,
+   3.2,
+   3.7,
+   3.5,
+   3.7,
+   3.2,
+   3.4,
+   4,
+   2.9,
+   3.6,
+   3.2,
+   3.2,
+   3.7,
+   3.4,
+   5.2,
+   3.7,
+   3.4,
+   3.8,
+   4.8,
+   3.7,
+   3.3,
+   3.3,
+   2.4,
+   3.6,
+   3,
+   3,
+   3.4,
+   3.5,
+   2.8,
+   2.9,
+   3.1,
+   3,
+   3.3,
+   3.2,
+   3.4,
+   3.5,
+   3.3,
+   3.8,
+   3.4,
+   3.3,
+   5.6,
+   4,
+   3.9,
+   3.1,
+   3.1,
+   4.1,
+   3.3,
+   3.6,
+   3.2,
+   5.7,
+   3.5,
+   3.3,
+   3.2,
+   3.6,
+   3.2,
+   3,
+   3.9,
+   4.8,
+   3.8,
+   3.5,
+   3.7,
+   2.8,
+   3.2,
+   3.1,
+   3.2,
+   3.3,
+   3.9,
+   2.6,
+   2.5,
+   2.6,
+   3,
+   2.7,
+   2.4,
+   2.9,
+   2.8,
+   3.2,
+   3.4,
+   2.4,
+   4,
+   3.4,
+   3.3,
+   3.9,
+   3.7,
+   4.5,
+   3.8,
+   2.7,
+   3.6,
+   8.3,
+   4.2,
+   3.7,
+   2.8,
+   3.5,
+   2.7,
+   3.1,
+   2.5,
+   2.6,
+   2.5,
+   2.7,
+   4,
+   2.9,
+   3.2,
+   2.8,
+   2.2,
+   2.8,
+   2.5,
+   3.5,
+   4,
+   3,
+   2.5,
+   2.7,
+   2.8,
+   3.1,
+   4.5,
+   2.3,
+   2.5,
+   2.9,
+   3.4,
+   2.8,
+   2.3,
+   7.8,
+   3.6,
+   2.8,
+   3.9,
+   3.8,
+   4.3,
+   5.1,
+   2.3,
+   2.7,
+   3.1,
+   3.3,
+   2.4,
+   3.8,
+   2.9,
+   3.4,
+   4.2,
+   4,
+   5.8,
+   7.4,
+   4.2,
+   4.4,
+   4.8,
+   4,
+   3.4,
+   4,
+   3.7,
+   2.9,
+   4.2,
+   4.9,
+   2.7,
+   4.3,
+   3.3,
+   3.5,
+   5.1,
+   3,
+   3.2,
+   4.9,
+   2.3,
+   3.2,
+   2.5,
+   2.7,
+   3.3,
+   3,
+   2.8,
+   2.3,
+   2.8,
+   2.4,
+   3.2,
+   3.4,
+   2,
+   3.2,
+   18.4,
+   7.5,
+   3.9,
+   3.7,
+   4.5,
+   6.2,
+   3.3,
+   4.2,
+   3.9,
+   4.1,
+   5.1,
+   4.4,
+   4.2,
+   3.3,
+   4.3,
+   4,
+   3.5,
+   3.7,
+   3.8,
+   3.8,
+   3.6,
+   3.5,
+   2.7,
+   3.6,
+   4.3,
+   4,
+   3.4,
+   3.3,
+   5.2,
+   4,
+   2.9,
+   3.5,
+   4.5,
+   4.1,
+   3.7,
+   4.7,
+   5,
+   4.1,
+   3.9,
+   2.7,
+   3.2,
+   3.3,
+   4.2,
+   3,
+   4.1,
+   2.7,
+   2.9,
+   3.8,
+   4.1,
+   3.7,
+   3.7,
+   2.7,
+   3,
+   3.2,
+   3.9,
+   3.8,
+   3.3,
+   4,
+   3.6,
+   3.3,
+   3.8,
+   3.2,
+   3.5,
+   4.6,
+   4.4,
+   4.5,
+   3.5,
+   3.2,
+   3.4,
+   3.2,
+   3.7,
+   4.2,
+   4.9,
+   4.7,
+   4.6,
+   3.8,
+   3.7,
+   3.3,
+   3.7,
+   3.9,
+   4.4,
+   4.7,
+   6.1,
+   7,
+   7.4,
+   5.7,
+   5.7,
+   4.8,
+   4.7,
+   4.3,
+   4.7,
+   3.3,
+   3.6,
+   2.9,
+   3.6,
+   3.9,
+   4.7,
+   4.1,
+   3.2,
+   7.8,
+   5.5,
+   4.5,
+   3.4,
+   3.7,
+   3.5,
+   3.8,
+   5.7,
+   4.4,
+   4,
+   3.4,
+   3.6,
+   4.2,
+   3.5,
+   3.3,
+   3.9,
+   3.1,
+   3.6,
+   4.2,
+   4.6,
+   4,
+   4,
+   6.3,
+   4.4,
+   5,
+   4.3,
+   6.2,
+   4.6,
+   3,
+   4.3,
+   3.4,
+   4.5,
+   4.6,
+   4.1,
+   3.4,
+   4.9,
+   4.3,
+   11.1,
+   4.4,
+   6.4,
+   3.4,
+   3.9,
+   4.2,
+   4.1,
+   4.5,
+   3.7,
+   9,
+   3.7,
+   4,
+   4.5,
+   4.4,
+   5.6,
+   3.5,
+   3,
+   5.1,
+   5.3,
+   5.1,
+   4.2,
+   6.1,
+   4.3,
+   4.6,
+   6,
+   3.3,
+   4.3,
+   6.9,
+   3.5,
+   3.9,
+   3.9,
+   3.6,
+   5,
+   3,
+   5,
+   6,
+   3.5,
+   4.6,
+   3.6,
+   4.1,
+   5.1,
+   4.2,
+   4.8,
+   4.2,
+   6.5,
+   4.4,
+   5.1,
+   4.1,
+   6.8,
+   3.1,
+   3,
+   4.9,
+   3.3,
+   5.3,
+   2.9,
+   4.7,
+   5.1,
+   6.1,
+   5.3,
+   5.1,
+   5,
+   5.8,
+   4,
+   4.3,
+   6.4,
+   6.1,
+   5.9,
+   7.1,
+   5.9,
+   4.6,
+   3.5,
+   4.5,
+   4.7,
+   4.9,
+   3.9,
+   4.7,
+   3.6,
+   4.5,
+   4.7,
+   4,
+   4.3,
+   7.7,
+   4.8,
+   6.5,
+   5.6,
+   4.1,
+   4.9,
+   4.1,
+   3.9,
+   4.8,
+   6.6,
+   6.1,
+   5.1,
+   4.3,
+   3.8,
+   4.6,
+   4,
+   5.1,
+   4.5,
+   4.5,
+   4.7,
+   5.1,
+   5.8,
+   5.4,
+   4.7,
+   5.3,
+   5.8,
+   5.7,
+   5.5,
+   5.9,
+   5.6,
+   5.8,
+   6,
+   5.8,
+   6.4,
+   5.3,
+   5.4,
+   4.1,
+   4.5,
+   5,
+   6.2,
+   4.3,
+   4.2,
+   3.4,
+   4.7,
+   4.5,
+   4.5,
+   3.4,
+   3.3,
+   4.2,
+   4.5,
+   3.6,
+   4,
+   4.7,
+   3.5,
+   3.7,
+   4.6,
+   4.3,
+   3.9,
+   4.5,
+   6,
+   4.5,
+   5,
+   3.9,
+   5.3,
+   3.6,
+   4.9,
+   4.5,
+   5,
+   4.5,
+   5.7,
+   3.6,
+   5.8,
+   5,
+   3.6,
+   4.3,
+   4.7,
+   4.6,
+   6,
+   5.1,
+   5.2,
+   4.8,
+   5.1,
+   5.1,
+   4.1,
+   8.7,
+   5,
+   4.5,
+   5,
+   4.1,
+   8.3,
+   4.6,
+   8.4,
+   3.7,
+   4.3,
+   4.9,
+   4.6,
+   6.8,
+   4.3,
+   5.2,
+   5.1,
+   3.5,
+   3.6,
+   3.7,
+   3.7,
+   3.6,
+   3.2,
+   3.7,
+   3.9,
+   3.7,
+   4.2,
+   3.7,
+   3.8,
+   3.6,
+   3.9,
+   3.7,
+   3.9,
+   3.8,
+   3.2,
+   4.4,
+   4.8,
+   3.1,
+   5.9,
+   3.4,
+   3.9,
+   3,
+   3.3,
+   3.3,
+   4.8,
+   3.8,
+   4.2,
+   3.7,
+   3.1,
+   3.5,
+   3,
+   2.7,
+   4,
+   3.2,
+   3.6,
+   3,
+   3,
+   3.4,
+   4.2,
+   4.2,
+   6.4,
+   5.4,
+   4.5,
+   4.6,
+   3.5,
+   3.1,
+   3.7,
+   4,
+   3.7,
+   4.1,
+   3.6,
+   3.5,
+   3.7,
+   3.2,
+   4,
+   4.5,
+   4.8,
+   4.8,
+   3.4,
+   2.6,
+   4,
+   2.7,
+   3,
+   2.6,
+   4.8,
+   6.5,
+   3,
+   3,
+   3,
+   3.9,
+   3.1,
+   3.5,
+   3.2,
+   3.8,
+   4.9,
+   2.8,
+   4.6,
+   3.5,
+   3,
+   3.1,
+   4.3,
+   2.8,
+   2.8,
+   4.2,
+   3.1,
+   3,
+   2.9,
+   2.7,
+   3.8,
+   2.8,
+   2.8,
+   3.3,
+   2.7,
+   3.2,
+   3,
+   2.9,
+   3.2,
+   4.3,
+   3.2,
+   3.4,
+   2.9,
+   5.7,
+   4.8,
+   3.8,
+   4.1,
+   3.4,
+   3.1,
+   2.9,
+   4.3,
+   3,
+   2.9,
+   3.7,
+   7.8,
+   7.8,
+   6.4,
+   4.2,
+   5.3,
+   5.7,
+   4.3,
+   4.3,
+   3.2,
+   3.3,
+   3.9,
+   4.3,
+   4.1,
+   5.1,
+   4.1,
+   2.9,
+   6.5,
+   3.6,
+   5,
+   3.9,
+   3.6,
+   5.2,
+   4.9,
+   7.5,
+   5.3,
+   4.5,
+   4.6,
+   3.5,
+   4.2,
+   5.7,
+   5,
+   7.6,
+   4.2,
+   3.5,
+   3,
+   3.5,
+   3.5,
+   3.4,
+   4.1,
+   3.1,
+   4.2,
+   3.2,
+   5.4,
+   3.6,
+   3.1,
+   3.6,
+   3.8,
+   3.4,
+   3.9,
+   3.7,
+   3,
+   3.2,
+   3.4,
+   2.9,
+   3.9,
+   2.7,
+   3.1,
+   3.5,
+   2.8,
+   3.2,
+   3.4,
+   2.9,
+   3.9,
+   4.2,
+   2.8,
+   3.9,
+   3.3,
+   2.8,
+   2.9,
+   2.9,
+   2.9,
+   2.7,
+   2.9,
+   4.7,
+   2.7,
+   3.1,
+   2.8,
+   4.7,
+   3.9,
+   3.1,
+   4.3,
+   3.3,
+   2.7,
+   3.2,
+   2.9,
+   3.1,
+   4.2,
+   5.9,
+   3.1,
+   4.1,
+   3.1,
+   3.1,
+   3.1,
+   3.7,
+   2.7,
+   4.5,
+   4.6,
+   4.2,
+   3.3,
+   3.9,
+   4.5,
+   3.9,
+   4.1,
+   4.5,
+   5,
+   4.8,
+   6.2,
+   5.2,
+   3.7
+  ],
+  "ticks": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+  "phase": "bbbbbbppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
+ },
+ "causes": [
+  {
+   "type": "style written on the page's root",
+   "key": "root style --grain",
+   "where": "applySettings app.mjs:2408 ← (anon) app.mjs:6117",
+   "count": 1
+  },
+  {
+   "type": "storage write over 2 KB or 0.5 ms",
+   "key": "pool-panic.crashlog.v1.my1eojtp22",
+   "where": "CrashLog.write crashlog.mjs:395 ← CrashLog.flush crashlog.mjs:384 ← (anon) crashlog.mjs:377 ← idle.timeout crashlog-hooks.mjs:62",
+   "count": 5,
+   "kb": 16
+  },
+  {
+   "type": "slow frame (script over 1.3 × the usual and 4 ms more)",
+   "key": "render scene.mjs:3293",
+   "where": "render scene.mjs:3293",
+   "count": 1,
+   "ms": 18.4,
+   "at": 15,
+   "why": "events +5.7 ms"
+  },
+  {
+   "type": "slow frame (script over 1.3 × the usual and 4 ms more)",
+   "key": "render scene.mjs:3293",
+   "where": "render scene.mjs:3293",
+   "count": 1,
+   "ms": 11.1,
+   "at": 17.3,
+   "why": "render +5.6 ms"
+  },
+  {
+   "type": "slow frame (script over 1.3 × the usual and 4 ms more)",
+   "key": "render scene.mjs:3293",
+   "where": "render scene.mjs:3293",
+   "count": 1,
+   "ms": 9,
+   "at": 17.4,
+   "why": "render +4.3 ms"
+  },
+  {
+   "type": "slow frame (script over 1.3 × the usual and 4 ms more)",
+   "key": "render scene.mjs:3293",
+   "where": "render scene.mjs:3293",
+   "count": 1,
+   "ms": 8.7,
+   "at": 20,
+   "why": "render +4.1 ms"
+  },
+  {
+   "type": "slow frame (script over 1.3 × the usual and 4 ms more)",
+   "key": "render scene.mjs:3293",
+   "where": "render scene.mjs:3293",
+   "count": 1,
+   "ms": 8.4,
+   "at": 20.2,
+   "why": "render +3.5 ms"
+  },
+  {
+   "type": "slow frame (script over 1.3 × the usual and 4 ms more)",
+   "key": "render scene.mjs:3293",
+   "where": "render scene.mjs:3293",
+   "count": 1,
+   "ms": 8.3,
+   "at": 13.6,
+   "why": "render +4.7 ms"
+  },
+  {
+   "type": "slow frame (script over 1.3 × the usual and 4 ms more)",
+   "key": "render scene.mjs:3293",
+   "where": "render scene.mjs:3293",
+   "count": 1,
+   "ms": 8.3,
+   "at": 20.1,
+   "why": "render +4.4 ms"
+  },
+  {
+   "type": "slow frame (script over 1.3 × the usual and 4 ms more)",
+   "key": "render scene.mjs:3293",
+   "where": "render scene.mjs:3293",
+   "count": 1,
+   "ms": 7.8,
+   "at": 14.2,
+   "why": "render +4.4 ms"
+  },
+  {
+   "type": "slow frame (script over 1.3 × the usual and 4 ms more)",
+   "key": "render scene.mjs:3293",
+   "where": "render scene.mjs:3293",
+   "count": 1,
+   "ms": 7.8,
+   "at": 16.7,
+   "why": "scene +2.3 ms"
+  },
+  {
+   "type": "slow frame (script over 1.3 × the usual and 4 ms more)",
+   "key": "render scene.mjs:3293",
+   "where": "render scene.mjs:3293",
+   "count": 1,
+   "ms": 7.8,
+   "at": 22.2,
+   "why": "render +2.9 ms"
+  },
+  {
+   "type": "slow frame (script over 1.3 × the usual and 4 ms more)",
+   "key": "render scene.mjs:3293",
+   "where": "render scene.mjs:3293",
+   "count": 1,
+   "ms": 7.8,
+   "at": 22.2,
+   "why": "render +3.7 ms"
+  },
+  {
+   "type": "garbage over 0.5 MB a second (lower bound)",
+   "key": "12.03 MB/s",
+   "where": "(not in the game's code)",
+   "count": 1
+  }
+ ]
+}
