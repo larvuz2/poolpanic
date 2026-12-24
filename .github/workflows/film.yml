@@ -72,6 +72,7 @@ jobs:
             ${{ runner.temp }}/out/*.mkv
             ${{ runner.temp }}/out/*.png
             ${{ runner.temp }}/out/*.json
+            ${{ runner.temp }}/out/*.jpg
           if-no-files-found: warn
           retention-days: 7
           compression-level: 0

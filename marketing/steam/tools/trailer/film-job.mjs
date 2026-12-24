@@ -21,19 +21,25 @@ const sh = (cmd, args, ok = [0], env = process.env) => {
 };
 const t0 = Date.now();
 const runFile = join(out, "run.json");
-sh("node", [join(CAP, "bot-run.mjs"), "--pool", job.pool, "--level", job.level || "hard", "--seed", String(job.seed), ...(job.force ? ["--force", job.force] : []), ...(job.man ? ["--man", job.man] : []), "--out", runFile]);
+sh("node", [job.bot === "glow" ? join(HERE, "bot-run-glow.mjs") : join(CAP, "bot-run.mjs"), "--pool", job.pool, "--level", job.level || "hard", "--seed", String(job.seed), ...(job.force ? ["--force", job.force] : []), ...(job.man ? ["--man", job.man] : []), "--out", runFile]);
 const frames = join(out, "frames");
 const envx = { ...process.env, ...(job.env || {}) };
+// the director's camera (cam-page.js): job.cam (one spec for the whole job), job.cams ({range name: spec}); job.stills [{name, t, cam}] → <id>-<name>.jpg
+if (job.cams) writeFileSync(join(out, "cams.json"), JSON.stringify(job.cams));
+if (job.cam) writeFileSync(join(out, "cam.json"), JSON.stringify(job.cam));
+if (job.stills) writeFileSync(join(out, "stills.json"), JSON.stringify(job.stills));
+job.ranges = job.ranges || [];
 const ranges = job.ranges.map((r) => `${r.name}:${r.from}-${r.to}`).join(",");
 // (job.zoom: the player's zoom; job.edits: ["T:js"] run in the page at record time T; range.still: also keep its PNG frames)
-const extra = [...(job.args ? String(job.args).split(" ").filter(Boolean) : []), ...(job.zoom ? ["--zoom", String(job.zoom)] : []), ...(job.edits || []).flatMap((e) => ["--edit", e])];
+const extra = [...(job.cams ? ["--cams", join(out, "cams.json")] : []), ...(job.cam ? ["--cam", join(out, "cam.json")] : []), ...(job.stills ? ["--stills", join(out, "stills.json")] : []), ...(job.args ? String(job.args).split(" ").filter(Boolean) : []), ...(job.zoom ? ["--zoom", String(job.zoom)] : []), ...(job.edits || []).flatMap((e) => ["--edit", e])];
 const code = sh(
   "node",
-  [join(HERE, "film-multi.cjs"), runFile, "--png", "--fps", String(job.fps || 60), "--size", job.size || "1920x1080", ...(job.quality ? ["--quality", job.quality] : []), ...(job.warm !== undefined ? ["--warm", String(job.warm)] : []), "--out", frames, "--ranges", ranges, ...extra],
+  [join(HERE, "film-multi.cjs"), runFile, "--png", "--fps", String(job.fps || 60), "--size", job.size || "1920x1080", ...(job.quality ? ["--quality", job.quality] : []), ...(job.warm !== undefined ? ["--warm", String(job.warm)] : []), "--out", frames, ...(ranges ? ["--ranges", ranges] : []), ...extra],
   [0, 3],
   envx,
 );
 const report = { id, drift: code === 3, ranges: [], secondsTotal: 0 };
+if (job.stills) for (const f of readdirSync(frames).filter((x) => x.endsWith(".jpg"))) sh("cp", [join(frames, f), join(out, `${id}-${f}`)]);
 for (const r of job.ranges) {
   const dir = join(frames, r.name);
   const files = readdirSync(dir).filter((f) => f.endsWith(".png")).sort();

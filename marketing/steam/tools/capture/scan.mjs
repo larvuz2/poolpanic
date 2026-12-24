@@ -43,8 +43,12 @@ export function scanOne(pool, seed, levelId = "hard", force = null, man = null) 
         const busy = ev.filter(([t, f]) => Math.abs(t - tick) < 180 && ["incident", "save", "chaos", "splash"].includes(f.type)).length;
         const tr = r.trace.find((q) => q[0] >= tick) || r.trace[r.trace.length - 1];
         const near = Number.isFinite(e.x) && tr ? +Math.hypot(tr[1] - e.x, tr[2] - e.z).toFixed(1) : null;
+        // (the dog with the fins: how close the coach gets behind it in the 3 s after the theft)
+        let near2 = null, at2 = tick;
+        if (name === "dog-fins")
+          for (const q of r.trace) if (q[0] >= tick && q[0] <= tick + 180) { const d = q[3].find((v) => v[0] === "dog"); if (d) { const dist = Math.hypot(q[1] - d[1], q[2] - d[2]); if (near2 === null || dist < near2) { near2 = dist; at2 = q[0]; } } }
         const cluster = name.startsWith("dive") ? ev.filter(([t2, f]) => f.type === "dive-splash" && Math.abs(t2 - tick) < 75).length : 0;
-        out.push({ pool, seed, tick, t: +(tick / 60).toFixed(2), kind: name, type: e.type, w: k.w, busy, near, crowd: tr ? tr[4] : 0, cluster, x: e.x, z: e.z });
+        out.push({ pool, seed, tick: at2, t: +(at2 / 60).toFixed(2), kind: name, type: e.type, w: k.w, busy, near: near2 !== null ? +near2.toFixed(1) : near, crowd: tr ? tr[4] : 0, cluster, x: e.x, z: e.z });
       }
   return out;
 }
