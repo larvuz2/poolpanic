@@ -134,10 +134,15 @@ export function readQuality(storage) {
 
 // What this device draws with: the chosen `quality`, capped by the crash `tier` (a tier is never undone by choosing more). `dprCap`
 // is a pixel ratio the address asked for (`?dpr=1`): it wins, and nothing then changes it.
+// `deviceRatio` and `zoom` may be functions, asked each time: a window goes to another screen, or full screen, while the game runs. `zoom` is how many
+// times as big the desktop app draws the interface on a big window (desktop/lib.cjs pageZoom): a CSS pixel is that much bigger then, and gets that many
+// more drawing pixels, so the 3D picture is the same with it and without.
+const asked = (v) => (typeof v === "function" ? v() : v) || 1;
 export function graphicsPlan({
   tier = 0,
   touch = false,
   deviceRatio = 1,
+  zoom = 1,
   dprCap = null,
   testing = false,
   quality = "auto",
@@ -171,12 +176,14 @@ export function graphicsPlan({
     govern: false,
     // The pixel ratio for a drawing surface of w×h CSS pixels, times the governor's scale.
     ratio(w, h, scale = 1) {
-      if (fixed) return Math.min(deviceRatio, Math.max(0.5, dprCap));
+      const screen = asked(deviceRatio),
+        big = asked(zoom);
+      if (fixed) return Math.min(screen, Math.max(0.5, dprCap) * big);
       // Ultra draws more pixels than the screen has (supersampling); every other level at most the screen's own.
-      let r = Math.min(maxRatio, deviceRatio * (crashed ? 1 : q.supersample || 1));
+      let r = Math.min(maxRatio * big, screen * (crashed ? 1 : q.supersample || 1));
       // (Only Ultra's supersampling and Low have a budget; a touch device draws at its quality's own ratio like any other.)
       if ((q.supersample || q.budget) && w > 0 && h > 0) r = Math.min(r, Math.sqrt(maxPixels / (w * h)));
-      return Math.max(0.5, Math.floor(r * scale * 1000) / 1000); // rounded down: never past a budget
+      return Math.max(0.5 * big, Math.floor(r * scale * 1000) / 1000); // rounded down: never past a budget
     },
   };
 }

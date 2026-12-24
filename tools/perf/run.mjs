@@ -179,6 +179,10 @@ export async function runCase(opt) {
     const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     const errs = [];
     p.on("pageerror", (e) => errs.push(e.message));
+    p.on(
+      "console",
+      (m) => m.type() === "error" && errs.length < 12 && errs.push("console: " + m.text().slice(0, 300)),
+    );
     const cdp = await p.context().newCDPSession(p);
     await cdp.send("Performance.enable");
     if (opt.light) await p.addInitScript(() => (window.__perfLight = true));
@@ -265,8 +269,9 @@ export async function runCase(opt) {
           window.__fixedNow = null;
           const { stateHash } = await import("/replay.mjs");
           const onsenMod = await import("/onsen.mjs");
+          const devMod = await import("/dev-menu.mjs");
           const rig = (window.__rig = {
-            helpers: { spawnMonkey: onsenMod.spawnMonkey },
+            helpers: { spawnMonkey: onsenMod.spawnMonkey, crampCandidate: devMod.crampCandidate },
             ticks: 0,
             next: 0,
             drift: null,
@@ -291,6 +296,8 @@ export async function runCase(opt) {
               if (name === "m") orig.setMovement(...run.vecs[args[0]]);
               else if (name === "look") s.coach.lookAngle = args[0];
               else if (name === "setMovement") orig.setMovement(...args);
+              // (a cramp forced through the dev menu is logged with no argument: the swimmer is the one the menu picks, `crampCandidate`)
+              else if (name === "startCramp" && !args.length) s.startCramp(rig.helpers.crampCandidate(s));
               else s[name](...args);
             }
             while (rig.edits.length && rig.edits[0][0] <= rig.ticks)
@@ -392,7 +399,9 @@ export async function runCase(opt) {
     let clock = await p.evaluate(() => performance.now());
     const startWall = Date.now();
     let drawnFrames = 0,
-      frames = 0;
+      frames = 0,
+      lastTick = -1,
+      stillFor = 0;
     if (isGame && opt.ff && from - settle > 0) {
       await p.evaluate(
         async (tick) => {
@@ -472,6 +481,15 @@ export async function runCase(opt) {
             : frames >= Number(opt.frames || 200)
         )
           break;
+        // (the shift stopped ticking: a card or a pause holds it; say what, and stop)
+        if (st.tick === lastTick) {
+          if (++stillFor > 400) {
+            result.stuck = { tick: st.tick, mode: st.mode, status: st.status };
+            log("the shift stopped at tick", st.tick, "in mode", st.mode);
+            break;
+          }
+        } else stillFor = 0;
+        lastTick = st.tick;
         if (frames >= maxFrames) break;
       }
     // a frame after the last, for the last one's counters

@@ -827,12 +827,13 @@ function trackedGameFiles() {
       coop: false,
       ...boot,
     };
-    const ticks = [];
+    const ticks = [],
+      given = {};
     const sandbox = {
       require: (name) =>
         name === "electron"
           ? {
-              contextBridge: { exposeInMainWorld() {} },
+              contextBridge: { exposeInMainWorld: (name, api) => (given[name] = api) },
               ipcRenderer: {
                 sendSync: (channel, values) =>
                   channel === "desktop:boot" ? hello : (sent.push(values), true),
@@ -847,8 +848,41 @@ function trackedGameFiles() {
       setInterval: (fn) => ticks.push(fn),
     };
     vm.runInNewContext(read("desktop/preload.cjs"), sandbox);
-    return { items, local, sent, look: () => ticks.forEach((t) => t()) };
+    return { items, local, sent, given, look: () => ticks.forEach((t) => t()) };
   };
+  // The interface grows with a window bigger than 1920 × 1080, and never shrinks in a smaller one.
+  for (const [w, h, zoom] of [
+    [1280, 720, 1],
+    [1920, 1080, 1],
+    [1920, 1200, 1],
+    [2560, 1080, 1],
+    [2560, 1440, 1.33],
+    [2560, 1600, 1.33],
+    [3440, 1440, 1.33],
+    [3840, 2160, 2],
+    [7680, 4320, 4],
+    [20000, 12000, 4],
+    [0, 0, 1],
+  ])
+    assert.equal(lib.pageZoom(w, h), zoom, `${w} x ${h}`);
+  assert.match(read("desktop/main.cjs"), /zoomFactor: lib\.pageZoom\(size\.width, size\.height\)/);
+  assert.match(
+    read("desktop/main.cjs"),
+    /\["resize", "enter-full-screen", "leave-full-screen", "maximize", "unmaximize"\]\)\s*win\.on\(event, fitPage\);/,
+    "looked at again whenever the window changes",
+  );
+  // The page is told why the one before it died, once (a game that was only stopped is not offered a crash report: dist/app.mjs).
+  {
+    const boot = lib.createMirror({ dataDir: fresh(), steamId: A, log: logs() }).boot();
+    assert.equal(page(boot, {}).given.desktop.crashed, null, "an ordinary start");
+    assert.equal(page({ ...boot, crashed: "oom" }, {}).given.desktop.crashed, "oom", "after its page died");
+  }
+  assert.match(
+    read("desktop/main.cjs"),
+    /const crashed = pageDied;\s*pageDied = null;\s*event\.returnValue = \{\s*crashed,/,
+    "told once, then forgotten",
+  );
+  assert.match(read("desktop/main.cjs"), /pageDied = details\.reason;/);
   const owned = (m, items) => ({ ...items });
 
   // 1. Two accounts, one after the other, on one machine (and one Windows user): never each other's progress, always the same machine settings.
@@ -1093,7 +1127,7 @@ function trackedGameFiles() {
     preload = read("desktop/preload.cjs"),
     readme = read("desktop/README.md");
   // (driven for real by `node desktop/scripts/smoke.mjs <packed folder> --quit`: a key changed, QUIT or the X within a moment, started again, the key is
-  // there; a page in an endless loop, the process gone within four seconds; the CI workflow does it on Windows)
+  // there; a page in an endless loop, out of sight in two seconds and gone soon after; the CI workflow does it on Windows)
   assert.match(main, /async function leave\(why\)/);
   assert.match(main, /on\("desktop:quit", \(\) => \{[^}]*leave\("QUIT"\)/s, "QUIT goes through `leave`");
   assert.match(
@@ -1115,8 +1149,8 @@ function trackedGameFiles() {
   );
   assert.match(
     main,
-    /process\.platform === "darwin" && win\.isFullScreen\(\)\)\) win\.hide\(\)/,
-    "a Mac's full-screen window is not hidden",
+    /process\.platform === "darwin" && win\.isFullScreen\(\)\)\) \{[^}]*setBackgroundThrottling\(true\);\s*\} catch \{\}\s*win\.hide\(\);/,
+    "a Mac's full-screen window is not hidden; any other stops drawing as it goes out of sight",
   );
   assert.match(
     preload,

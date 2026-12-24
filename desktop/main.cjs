@@ -290,13 +290,39 @@ async function leave(why) {
   quitCleared = true;
   try {
     // (a Mac's full-screen window left hidden leaves a black space behind: it stays in sight until the app is gone)
-    if (win && !win.isDestroyed() && !(process.platform === "darwin" && win.isFullScreen())) win.hide();
+    if (win && !win.isDestroyed() && !(process.platform === "darwin" && win.isFullScreen())) {
+      // (a hidden window of this app goes on drawing, for the shift's clock: not one that is leaving. A slow PC was drawing frames nobody saw, and the
+      // page could only close between two of them, 24 December 2026)
+      try {
+        win.webContents.setBackgroundThrottling(true);
+      } catch {}
+      win.hide();
+    }
   } catch {}
   app.quit();
 }
 
+// The interface grows with the window (lib.cjs pageZoom): looked at whenever the window's size may have changed, told to the page only when it differs.
+// The 3D picture keeps the very pixels it had (dist/gfx.mjs asks the page's zoom).
+let drawnAt = 0;
+function fitPage() {
+  if (!win || win.isDestroyed()) return;
+  const [w, h] = win.getContentSize(),
+    zoom = lib.pageZoom(w, h);
+  if (zoom === drawnAt) return;
+  if (zoom > 1 || drawnAt > 1) log(`A window of ${w} x ${h}: the interface is drawn at ${zoom}`);
+  drawnAt = zoom;
+  win.webContents.setZoomFactor(zoom);
+}
+
 function createWindow() {
   const state = windowState();
+  const full = env.POOLPANIC_FULLSCREEN === "1" || state.fullscreen;
+  const { size } = full
+    ? state.x === undefined
+      ? screen.getPrimaryDisplay()
+      : screen.getDisplayMatching({ x: state.x, y: state.y, width: state.width, height: state.height })
+    : { size: state };
   win = new BrowserWindow({
     ...(state.x === undefined ? {} : { x: state.x, y: state.y }),
     width: state.width,
@@ -304,7 +330,7 @@ function createWindow() {
     // (a small screen, or a big scale factor: the least a window may be never exceeds the screen's work area)
     minWidth: Math.min(960, state.width),
     minHeight: Math.min(540, state.height),
-    fullscreen: env.POOLPANIC_FULLSCREEN === "1" || state.fullscreen,
+    fullscreen: full,
     show: false,
     title: GAME.name,
     backgroundColor: "#103b48",
@@ -315,6 +341,7 @@ function createWindow() {
       sandbox: true,
       nodeIntegration: false,
       spellcheck: false,
+      zoomFactor: lib.pageZoom(size.width, size.height), // (from the first picture on, for the window it opens as)
       backgroundThrottling: false, // the shift clock is the game's own, but the music and a screenshot tool should not stall
       devTools: DEV,
     },
@@ -324,6 +351,8 @@ function createWindow() {
   // (the page's Settings shows full screen as it is, also when F11 or Alt+Enter changed it)
   for (const event of ["enter-full-screen", "leave-full-screen"])
     win.on(event, () => win?.webContents?.send("desktop:fullscreen-changed", win.isFullScreen()));
+  for (const event of ["resize", "enter-full-screen", "leave-full-screen", "maximize", "unmaximize"])
+    win.on(event, fitPage);
   win.on("resize", debounce(rememberWindow, 400));
   win.on("move", debounce(rememberWindow, 400));
   win.on("close", (event) => {
@@ -360,6 +389,7 @@ function createWindow() {
   win.webContents.on("render-process-gone", (_event, details) => {
     log("The game's window process is gone:", details.reason);
     if (details.reason === "clean-exit" || !win || win.isDestroyed()) return;
+    pageDied = details.reason; // (told to the page that takes its place: `desktop:boot`)
     const now = Date.now();
     gone.push(now);
     while (gone.length && now - gone[0] > 60000) gone.shift();
@@ -381,7 +411,11 @@ function createWindow() {
     if (["error", 3].includes(level) || (DEV && ["warning", 2].includes(level)))
       if (++consoleLines <= 300) log("console:", String(message).slice(0, 400));
   });
-  win.webContents.on("did-finish-load", () => log("The game's page has loaded"));
+  win.webContents.on("did-finish-load", () => {
+    log("The game's page has loaded");
+    drawnAt = 0; // (a page started again may have lost it)
+    fitPage();
+  });
   win.webContents.on("did-fail-load", (_event, code, text, url, isMainFrame) =>
     log("The game's page failed to load:", code, text, url, isMainFrame ? "(main frame)" : ""),
   );
@@ -415,8 +449,14 @@ const on = (channel, handler) =>
       : (event.returnValue = null),
   );
 
+// Why the page before this one died, when it did: a game stopped from outside (Steam's STOP, the task manager, a power cut) leaves the same trace in
+// the page's own log as a crash, and only this tells them apart (dist/app.mjs, the launch after).
+let pageDied = null;
 on("desktop:boot", (event) => {
+  const crashed = pageDied;
+  pageDied = null;
   event.returnValue = {
+    crashed,
     version: app.getVersion(),
     platform: process.platform,
     steam: steam.status(),

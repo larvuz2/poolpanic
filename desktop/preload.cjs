@@ -2,7 +2,7 @@
 // Runs in the game's window before its own scripts, with no Node in it (the window is sandboxed): it asks the main process for
 // what the game may know, puts the saved progress back into localStorage before the game reads it, keeps a copy of that
 // progress in a plain file (so Steam Cloud can sync it), and gives the game one small object, `window.desktop`.
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webFrame } = require("electron");
 
 const boot = ipcRenderer.sendSync("desktop:boot");
 
@@ -96,12 +96,16 @@ contextBridge.exposeInMainWorld(
     version: boot.version,
     // Words for the crash dialog ("how to reach support"): dist/channel.mjs `supportLine`.
     support: String(boot.support || ""),
+    // Why the window's page was started again, when the one before it died ("crashed", "oom"); null on an ordinary start.
+    crashed: boot.crashed ? String(boot.crashed) : null,
     // Whether this build offers online co-op (a Steam build only when steam.config.json says so): dist/channel.mjs `coopEnabled`.
     coop: !!boot.coop,
     steam,
     // Only a tester build can post the game's log (desktop/main.cjs says where to; the page cannot choose).
     tester: !!boot.tester,
     ...(boot.tester && { sendReport: (text) => ipcRenderer.invoke("desktop:report", String(text)) }),
+    // How many times as big the interface is drawn now (main.cjs fitPage): the 3D picture keeps its own pixels by it (dist/gfx.mjs).
+    zoom: () => webFrame.getZoomFactor(),
     toggleFullscreen: () => ipcRenderer.send("desktop:fullscreen"),
     isFullscreen: () => !!ipcRenderer.sendSync("desktop:is-fullscreen"),
     onFullscreenChange: (fn) => ipcRenderer.on("desktop:fullscreen-changed", (_event, on) => fn(!!on)),

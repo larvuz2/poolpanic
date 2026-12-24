@@ -170,11 +170,31 @@ export class SceneKit {
   }
 }
 
+// A picture fetched once, for the caches that keep them from pool to pool. Its handlers are let go of when it is in, and they are made here, where
+// there is nothing else to see: one made in a builder kept everything that builder's function could see, the old pool's whole scene too
+// (24 December 2026).
+export const fetchPicture = (url) =>
+  new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      image.onload = image.onerror = null;
+      resolve(image);
+    };
+    image.onerror = (error) => {
+      image.onload = image.onerror = null;
+      reject(error);
+    };
+    image.src = url;
+  });
+
 // Free GPU resources of a retired world build.
 export function disposeScene(scene) {
   const seen = new Set();
   scene.traverse((o) => {
     if (o.isInstancedMesh) o.dispose(); // its instance buffers (spectators, marquee bulbs, palms) are not the geometry's
+    // A light that casts shadows has a map of its own on the card, a picture and its depth: 32 MB for the sun's 2048, 128 MB at High and Ultra. Every
+    // pool has its own sun, and none was let go of: an hour of play filled the card (24 December 2026).
+    if (o.isLight) o.dispose?.();
     // a character's bones go to the GPU as a small picture of their own (the officials, the figures): made again if drawn again
     if (o.isSkinnedMesh) o.skeleton?.dispose();
     if (o.geometry && !seen.has(o.geometry)) {

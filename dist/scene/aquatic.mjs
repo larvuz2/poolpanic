@@ -5,6 +5,7 @@
 // was, and the snack kiosk is the officials' table. The hall above (glass walls, a white steel roof, flags of the clubs, banners) is
 // for the Coach Cam only, like every indoor hall.
 import { THREE } from "./kit.mjs";
+import { Readout, scoreText } from "./readout.mjs";
 import { buildPool, buildDeck } from "./pool.mjs";
 import { checkerTextures } from "./textures.mjs";
 import { poolSurround, commonStations } from "./resort.mjs";
@@ -187,6 +188,7 @@ function hallFloor(ctx) {
 
 // ---- the wall behind the lockers: the timing board, the pace clock, club flags ---------------------------------
 const LANE_NAMES = ["ROSSI", "OKAFOR", "MARCO", "LINDQVIST", "TANAKA"];
+const FIGURES = "0123456789"; // (a place on the board: a letter of it, not a number made into text)
 // (`wall: false`: the dressed Aquatic Centre's model has the wall, the board's frame and the clocks' housings; the board, the clocks'
 // faces and hands, the flags and the banner stay the game's)
 export function timingWall(ctx, { wall = true } = {}) {
@@ -200,13 +202,13 @@ export function timingWall(ctx, { wall = true } = {}) {
     w.box(34.2, 0.22, 0.45, RED, cx, 4.95, z0 + 0.04, 0.02);
     w.box(34.2, 0.32, 0.45, BLUE, cx, 5.35, z0 + 0.04, 0.02);
   }
-  // The timing board: lane, name, time, place, with the lane times ticking while the shift runs.
+  // The timing board: lane, name, time, place, with the lane times running while the shift does. Its picture is drawn once; the numbers are panes in
+  // front of it that pick their figures (scene/readout.mjs): redrawn and sent to the card four to six times a second, the board cost a frame each time
+  // (24 December 2026).
   const W = 1024,
     H = 448,
-    { canvas, texture } = canvasTexture(w, W, H, () => {}),
-    c2 = canvas.getContext("2d");
-  let last = "";
-  const draw = (time, score) => {
+    row = (i) => 112 + i * 68;
+  const { texture } = canvasTexture(w, W, H, (c2) => {
     const g = c2.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, "#071427");
     g.addColorStop(1, "#0d2140");
@@ -219,48 +221,69 @@ export function timingWall(ctx, { wall = true } = {}) {
     c2.textBaseline = "middle";
     c2.textAlign = "left";
     c2.fillText("AQUATIC CENTRE", 24, 38);
-    c2.textAlign = "right";
-    c2.fillStyle = "#ffd76a";
-    c2.font = "800 44px monospace";
-    c2.fillText(String(Math.round(score)).padStart(5, "0") + " PTS", W - 24, 38);
-    // Each lane swims its own pace; the leader is the lowest time on the last length.
-    const times = LANE_NAMES.map((_, i) => 24 + ((time * (0.92 + i * 0.03) + i * 7.3) % 36));
-    const order = [...times.keys()].sort((a, b) => times[a] - times[b]);
     LANE_NAMES.forEach((name, i) => {
-      const y = 112 + i * 68;
+      const y = row(i);
       c2.fillStyle = i % 2 ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.08)";
       c2.fillRect(14, y - 30, W - 28, 60);
-      c2.textAlign = "left";
       c2.fillStyle = "#ffd76a";
       c2.font = "900 44px monospace";
       c2.fillText(String(i + 1), 34, y);
       c2.fillStyle = name === "MARCO" ? "#ff8a6a" : "#ffffff";
       c2.font = "800 42px Arial";
       c2.fillText(name, 110, y);
-      c2.textAlign = "right";
-      c2.fillStyle = "#79e0a0";
-      c2.font = "800 42px monospace";
-      c2.fillText(times[i].toFixed(2), W - 150, y);
-      c2.fillStyle = "#ffffff";
-      c2.fillText(String(order.indexOf(i) + 1), W - 40, y);
     });
-    texture.needsUpdate = true;
-  };
-  draw(0, 0);
+  });
   const face = new THREE.MeshBasicMaterial({ map: texture });
   const board = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 4.2), face);
   board.position.set(cx, 2.55, z0 + 0.25);
   w.scene.add(board);
   (w.liveProps ||= []).push(board);
+  const numbers = new Readout(w, {
+      width: W,
+      height: H,
+      size: [9.6, 4.2],
+      styles: {
+        time: { font: "800 42px monospace", chars: "0123456789." },
+        score: { font: "800 44px monospace", chars: "-0123456789PTS" },
+      },
+    }),
+    total = numbers.field({ x: W - 24, y: 38, align: "right", length: 10, style: "score", color: "#ffd76a" }),
+    times = LANE_NAMES.map((_, i) =>
+      numbers.field({ x: W - 150, y: row(i), align: "right", length: 5, style: "time", color: "#79e0a0" }),
+    ),
+    places = LANE_NAMES.map((_, i) =>
+      numbers.field({ x: W - 40, y: row(i), align: "right", length: 1, style: "time", color: "#ffffff" }),
+    );
+  board.add(numbers.mesh());
   if (wall) w.box(10.1, 4.65, 0.24, NAVY, cx, 2.55, z0 + 0.1, 0.06);
-  w.dimmers.push((k) => face.color.setScalar(Math.min(1, Math.max(0.25, k))));
-  w.updaters.push((time, dt, world, sim) => {
-    const t = sim?.time ?? time,
-      key = Math.floor(t * 4) + ":" + Math.round(sim?.score || 0);
-    if (key === last) return;
-    last = key;
-    draw(t, sim?.score || 0);
+  w.dimmers.push((k) => {
+    const lit = Math.min(1, Math.max(0.25, k));
+    face.color.setScalar(lit);
+    numbers.material.color.setScalar(lit);
   });
+  // (each lane swims its own pace; the leader is the lowest time on the last length)
+  const swum = new Float64Array(LANE_NAMES.length);
+  let step = -1,
+    said = null;
+  const show = (time, score) => {
+    const now = Math.floor(time * 15);
+    if (now !== step) {
+      step = now;
+      for (let i = 0; i < swum.length; i++) {
+        swum[i] = 24 + ((time * (0.92 + i * 0.03) + i * 7.3) % 36);
+        numbers.set(times[i], swum[i].toFixed(2));
+      }
+      for (let i = 0; i < swum.length; i++) {
+        let place = 1;
+        for (let j = 0; j < swum.length; j++) if (swum[j] < swum[i]) place++;
+        numbers.set(places[i], FIGURES[place]);
+      }
+    }
+    const points = Math.round(score);
+    if (points !== said) numbers.set(total, scoreText((said = points), 5) + " PTS");
+  };
+  show(0, 0);
+  w.updaters.push((time, dt, world, sim) => show(sim?.time ?? time, sim?.score || 0));
   // The pace clock: a big face with a red sweep hand, one turn a minute.
   for (const x of [cx - 7.0, cx + 7.0]) {
     const g = w.group(x, 2.55, z0 + 0.3);

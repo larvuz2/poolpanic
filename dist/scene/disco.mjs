@@ -250,38 +250,56 @@ export function backWall(ctx, { wall = true } = {}) {
   signMesh.position.set(0, 5.55, z0 + 0.26);
   w.scene.add(signMesh);
   w.liveProps.push(signMesh);
-  // The equaliser: bars that jump on the beat, in the hall's neon.
-  const eq = canvasTexture(w, 512, 160),
-    c2 = eq.canvas.getContext("2d");
-  const eqMat = new THREE.MeshBasicMaterial({ map: eq.texture, fog: false });
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.3), eqMat);
+  // The equaliser: bars that jump on the beat, in the hall's neon. The bars are boxes of one shape stretched (24 December 2026: it was a picture
+  // drawn again and sent to the graphics card twelve times a second), cyan at the foot, pink, yellow at the top whatever their height.
+  const BARS = 24,
+    PX = 6.4 / 512, // (laid out in the pixels of the 512 × 160 picture it was)
+    eqMat = new THREE.MeshBasicMaterial({ color: 0x07040f, fog: false }),
+    unlit = eqMat.color.clone(),
+    screen = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.3), eqMat);
   screen.position.set(0, 3.6, z0 + 0.26);
   w.scene.add(screen);
   w.liveProps.push(screen);
+  const neon = canvasTexture(w, 4, 128, (c, W, H) => {
+    const g = c.createLinearGradient(0, H, 0, 0);
+    g.addColorStop(0, "#34e6ff");
+    g.addColorStop(0.6, "#ff3fb4");
+    g.addColorStop(1, "#ffd24a");
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+  });
+  const barMat = new THREE.MeshBasicMaterial({ map: neon.texture, fog: false }),
+    bars = new THREE.InstancedMesh(new THREE.PlaneGeometry(15 * PX, 1).translate(0, 0.5, 0), barMat, BARS),
+    heights = bars.instanceMatrix.array,
+    TALL = (140 * 1.3) / 160;
+  {
+    const at = new THREE.Matrix4();
+    for (let i = 0; i < BARS; i++)
+      bars.setMatrixAt(
+        i,
+        at
+          .makeScale(1, TALL * 0.25, 1)
+          .setPosition((15.5 + i * 21 - 256) * PX, -0.65 + (10 * 1.3) / 160, 0.012),
+      );
+  }
+  bars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  bars.frustumCulled = false; // (its bounds are the first bar's)
+  screen.add(bars);
   if (wall) w.box(6.8, 1.6, 0.2, 0x0a0614, 0, 3.6, z0 + 0.12, 0.05);
-  let lastKey = "";
   ctx.beats.push((t, d, p, lit) => {
     signMat.color.setScalar((0.55 + 0.45 * (d.beat % 4 === 0 ? p : 0.4)) * lit);
-    eqMat.color.setScalar(lit);
-    const key = Math.floor(t * 12);
-    if (String(key) === lastKey) return;
-    lastKey = String(key);
-    c2.fillStyle = "#07040f";
-    c2.fillRect(0, 0, 512, 160);
-    for (let i = 0; i < 24; i++) {
-      const level =
-        0.25 +
-        0.55 * p * (0.6 + 0.4 * Math.sin(i * 0.9 + t * 3)) +
-        0.2 * Math.abs(Math.sin(i * 1.7 + t * 7.3 + d.bar));
-      const h = Math.min(1, level) * 140;
-      const g = c2.createLinearGradient(0, 160, 0, 160 - h);
-      g.addColorStop(0, "#34e6ff");
-      g.addColorStop(0.6, "#ff3fb4");
-      g.addColorStop(1, "#ffd24a");
-      c2.fillStyle = g;
-      c2.fillRect(8 + i * 21, 150 - h, 15, h);
-    }
-    eq.texture.needsUpdate = true;
+    eqMat.color.copy(unlit).multiplyScalar(lit);
+    barMat.color.setScalar(lit);
+    for (let i = 0; i < BARS; i++)
+      heights[i * 16 + 5] =
+        TALL *
+        Math.min(
+          1,
+          0.25 +
+            0.55 * p * (0.6 + 0.4 * Math.sin(i * 0.9 + t * 3)) +
+            0.2 * Math.abs(Math.sin(i * 1.7 + t * 7.3 + d.bar)),
+        );
+    bars.instanceMatrix.needsUpdate = true;
   });
 }
 

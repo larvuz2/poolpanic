@@ -15,7 +15,7 @@ number that did not hold.
 | Memory | 8 GB RAM | estimate (a memory-flat shift was seen in Electron here, but no number was taken; one tab-sized Chromium plus venue models loaded on play) |
 | Graphics | Intel UHD Graphics 620 or better (on the Low setting) | conservative estimate; the graphics settings exist (`dist/gfx.mjs`, Settings: Auto, Low, Medium, Standard, High, Ultra) but their frame rates are not measured |
 | DirectX | Version 11 | estimate (Chromium draws through ANGLE on Direct3D 11) |
-| Storage | 1 GB available space | measured size, rounded up: Electron about 290 MB plus the game's `dist` 185 MB is about 475 MB on disk; replace with the zip's real size from the build report |
+| Storage | 1 GB available space | measured, rounded up: the packed game is 552 MB on disk (the Steam build's own report, 24 December 2026), plus the browser part's cache and the saves |
 | Sound card | leave empty | |
 @single | Network | leave empty | |
 @coop | Network | Broadband Internet connection | |

@@ -367,6 +367,14 @@ function migrateSaves(appData, slug, legacy, fs = require("node:fs")) {
   return "";
 }
 
+// How many times as big the page is drawn in a window of `width` × `height` (in the system's units, so after Windows' or the Mac's own scaling). The
+// interface is laid out for a window of 1920 × 1080: on a bigger one, a 1440p or 4K screen at 100%, it grows with it as a game's does (at 4K the day's
+// card was a stamp in the middle of the screen, its small words 2 mm high: 24 December 2026). Never smaller: a small window has layouts of its own.
+function pageZoom(width, height) {
+  const k = Math.min(width / 1920, height / 1080);
+  return k > 1 ? Math.min(4, Math.round(k * 100) / 100) : 1;
+}
+
 // A saved window put back on a screen that exists now (a monitor may have been unplugged since): `displays` are the work areas
 // [{x, y, width, height}]. A window that is entirely off every screen goes to the middle of the first one.
 function fitWindow(saved, displays, defaults = { width: 1280, height: 720 }) {
@@ -498,6 +506,7 @@ module.exports = {
   SAVE_VERSION,
   buildSaveFile,
   fitWindow,
+  pageZoom,
   isSafeExternalUrl,
   mimeFor,
   readSaveFile,

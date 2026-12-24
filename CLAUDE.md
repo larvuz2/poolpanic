@@ -360,6 +360,13 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 - **A venue loads when it is played and leaves the graphics card with it** (3 November 2026, README "Performance"): a new dressed
   venue joins `VENUE_LOADS` in app.mjs (never a load at launch; only the Community Pool is), and a picture only a shader reads goes in
   the world's `textures` so it is freed with the venue. Nothing per frame reads the page's layout (`viewSize`, not `clientWidth`).
+- **Nothing of a pool stays when the next one is built** (24 December 2026: an hour's play grew by 31 MB a shift; README "Performance: what a
+  pool leaves behind"). What waits for a model goes in a `Waiting` (scene/waiting.mjs), never a plain list; a scene's picture comes from
+  `fetchPicture` (kit.mjs), never `new Image()` in a builder; a shape kept outside the scene is let go of in `disposeUnseen`, a light with its
+  shadow map in `disposeScene`. Measure at the player's quality: Low has no shadows, and hid 32 MB a shift.
+  `memory-check.mjs` plays every pool in turn and fails if one is kept; `tools/perf/retain.mjs` says who keeps it.
+- **A sign whose numbers change is a `Readout`** (scene/readout.mjs, 24 December 2026; README "Performance: signs that change"), never a canvas
+  drawn again: each time that sends the whole picture to the graphics card. `spawn-check.mjs` counts it in every pool.
 - **Real-world sounds are recordings, musical cues are synthesised** (3 November 2026, README "Recorded sound effects"): a water,
   weather, animal, crowd or object sound goes in `tools/sfx/sounds.mjs` (ElevenLabs Sound Effects v3 on fal, `tools/sfx/make.mjs`)
   and is played from `PoolAudio.recorded` with its synthesised version kept as the fallback; its level matched to what it replaces.

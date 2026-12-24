@@ -11,14 +11,14 @@
 // FISH_LENGTH long with its middle at the origin, so a group's scale is the size of the fish, as it is for the classic koi. The wave
 // works on the mesh's own coordinates, so the file's nodes carry no transform (`game_export.py` bakes them into the vertices).
 import { THREE } from "./kit.mjs";
+import { Waiting } from "./waiting.mjs";
 
 export const FISH_LENGTH = 1.2; // metres, nose to tail, at a scale of 1 (the classic koi is 1.4 m with its tail, but much slimmer)
 const BRIGHTNESS = 1.4; // Meshy's colours come out darker than the picture they were made from, and the pool's water dims a fish in it
 
 let template = null; // {scene, nose, length}: the model in its group, and where its nose is along z in the file, and how long it is there
 let loading = null;
-const waiting = new Set(); // classic fish made before the model was here (a few: the pool's, the net's)
-const WAITING_MAX = 32;
+const waiting = new Waiting(); // classic fish made before the model was here (a few: the pool's, the net's), not kept by it (waiting.mjs)
 
 export const fishModelReady = () => !!template;
 
@@ -56,8 +56,7 @@ export function useFishTemplate(scene) {
   model.scale.setScalar(FISH_LENGTH / size.z);
   model.add(scene);
   template = { scene: model, nose: box.max.z, length: size.z };
-  for (const group of waiting) dressFish(group);
-  waiting.clear();
+  for (const group of waiting.take()) dressFish(group);
   return template;
 }
 
@@ -89,7 +88,6 @@ function swimmingMaterial(material, swim) {
 export function dressFish(group) {
   if (group.userData.fishModel) return true;
   if (!template) {
-    if (waiting.size >= WAITING_MAX) waiting.delete(waiting.values().next().value);
     waiting.add(group);
     return false;
   }

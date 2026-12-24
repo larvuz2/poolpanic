@@ -87,3 +87,21 @@ For what a frame costs when nothing arrives (counts and bytes are exact on any m
 * `--force kind@s,kind@s`: also `poo` and `wee` (a tummy ache now), `selfie` (the rooftop's), `monkeys3` (three snow monkeys in one tick); `--man leopard` for the leopard man's cannonball.
 * `queue.json` may say `"patchRef": "<commit>"`: the second tree is a git worktree of that commit (no `patch.diff` any more); a job's cases may say `"repeats": 5` (seeds seed, seed+1 …, the trees alternating which goes first).
   `gen-final.mjs` writes the queue of every arrival (two pools or more each), `final.mjs DIR` the report from the downloaded jobs, `perf-final.sh` (next to `perf-remote.sh`, outside the repository) sends it.
+
+### The finished game against the old one, arrivals (24 December 2026, `final-arrivals.md`)
+
+| arrival | before (c7f18bc) | after (d35e32e) |
+| --- | --- | --- |
+| guest (Community Pool) | 8.7 ms | 3.6 |
+| VIP | 11.0 | 4.4 |
+| dog | 19.5 | 7.7 |
+| Karen (Grand Gala Arena) | 24.3 | 7.9 |
+| fish kid | 13.9 | 6.4 |
+| Carl | 20.1 | 7.9 |
+| snow monkey | 26.1 | 6.5 |
+| three snow monkeys | 43.4 | 8.5 |
+| shark | 14.3 | 5.8 |
+| leak | 17.3 | 15.0 |
+| outage | 10.6 | 5.4 |
+
+The median of the arrival frame (the slowest of it and the two after it) over five seeds, with the drawing left out, in milliseconds of this runner's CPU: the game's own work, not a player's frame time and nothing of what a graphics card does.

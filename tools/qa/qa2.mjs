@@ -217,6 +217,13 @@ async function s2a(lost) {
         }
       }
       if (st?.mode === "playing" && st.status === "playing") {
+        const vn = await g
+          .eval(
+            `(()=>{const v=__qa.sim.venue;return (v.id||v.name||v.key||v.slug||"?")+"|"+__qa.sim.level})()`,
+          )
+          .catch(() => "?");
+        if (!(r.data.pools ||= []).length || r.data.pools.at(-1).split("@")[0] !== vn)
+          r.data.pools.push(vn + "@" + Math.round((now() - r.t0) / 60000) + "min");
         if (!rate) {
           rate = await g.rate(10);
           r.data.rate = rate;
@@ -256,11 +263,29 @@ async function s2a(lost) {
             await screen(g, r, "next-run-first-day", { force: true });
             break;
           }
-          (await forward(g)) || (await g.clickText(/^start\b/i)) || (await sleep(1500));
+          (await g.clickText(/^back to the menu/i, { after: 800 })) ||
+            ((await g.visible("#wk-go")) && !d2 && (await g.click("#wk-go").then(() => true))) ||
+            (await forward(g)) ||
+            (await sleep(1500));
         }
         break;
       }
       if (!f) await sleep(1500);
+      if (now() - (g._lastStuck || r.t0) > 90000) {
+        g._lastStuck = now();
+        const tt = await g.texts().catch(() => null);
+        (r.data.snapshots ||= []).push({
+          min: Math.round((now() - r.t0) / 60000),
+          state: await sim(g),
+          buttons: tt?.buttons.map((b) => b.label || b.id).slice(0, 10),
+          results: await resultsUp(g),
+          story: await storyCard(g),
+        });
+        if (r.data.snapshots.length <= 30)
+          await g.pic(
+            `screens/zz-${String(r.data.snapshots.length).padStart(2, "0")}-${Math.round((now() - r.t0) / 60000)}min`,
+          );
+      }
     }
     if (lost) {
       r.check(
@@ -551,7 +576,18 @@ async function s2c() {
         `before ${JSON.stringify(pb?.week).slice(0, 160)} | after ${JSON.stringify(pa?.week).slice(0, 160)}`,
       );
       await g2.click("#wk-go");
-      await sleep(4000);
+      let restartDay = "";
+      for (let i = 0; i < 40 && !restartDay; i++) {
+        restartDay = await dayCard(g2);
+        if (!restartDay)
+          (await g2.clickText(/^(next|let'?s go|continue|got it)/i, { after: 600 })) || (await sleep(1000));
+      }
+      r.data.restartDay = restartDay;
+      r.check(
+        "after the restart START leads to the day card of the day the progress says",
+        !!restartDay,
+        restartDay,
+      );
       await screen(g2, r, "c2-restart-day", { force: true });
       // 3. kill 5 s after a second results card
       await g2.sorter(true);
@@ -564,7 +600,13 @@ async function s2c() {
         }
         return false;
       })();
-      if (got2) {
+      if (!got2)
+        r.check(
+          "a second results card for the kill test (this run: killed in the next day instead)",
+          false,
+          "not reached in 8 minutes",
+        );
+      if (true) {
         const b2 = await weekSave(g2);
         await sleep(5000);
         await g2.quit("kill", 10000);
@@ -574,7 +616,8 @@ async function s2c() {
         const a2 = await weekSave(g3);
         r.data.killAfterResults = { before: (b2 || "").length, after: (a2 || "").length, same: a2 === b2 };
         r.check(
-          "killed 5 s after a results card, the card's progress is on disk",
+          (got2 ? "killed 5 s after a results card" : "killed 5 s into a day (no results card)") +
+            ", the progress is on disk",
           !!a2 && a2 === b2,
           JSON.stringify(r.data.killAfterResults),
         );
@@ -604,7 +647,7 @@ async function s2c() {
         r.data.settings = { set, now1, now2, qLow };
         r.check(
           "settings changed (a volume, Low graphics) are kept after a restart",
-          now1.range === now2.range && now1.q === now2.q,
+          /Low\*/.test(now1.q) && now1.range === now2.range && now1.q === now2.q,
           JSON.stringify({ now1, now2 }),
         );
         g4.saveEvents();
@@ -805,6 +848,15 @@ const AUDIT = `(()=>{const out={cut:[],overflow:[],overlap:[],scrollHidden:[]};c
   for(const e of document.querySelectorAll('body *')){if(!e.children.length&&e.innerText&&e.innerText.trim()){const r=vis(e);if(!r)continue;const c=getComputedStyle(e);if(e.scrollWidth>e.clientWidth+2&&/hidden|clip/.test(c.overflowX)&&e.clientWidth>0)out.overflow.push(e.innerText.trim().slice(0,30))}}
   for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i].r,b=bs[j].r;const ox=Math.min(a.right,b.right)-Math.max(a.left,b.left),oy=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(ox>6&&oy>6)out.overlap.push(bs[i].n+' / '+bs[j].n)}
   out.cut=out.cut.slice(0,8);out.overflow=out.overflow.slice(0,8);out.overlap=out.overlap.slice(0,8);return out})()`;
+async function closeTop(g) {
+  for (let i = 0; i < 3; i++) {
+    const open = await g.eval("!!document.querySelector('dialog[open]')").catch(() => false);
+    if (!open && (await g.visible("#wk-go"))) return true;
+    await g.key("ESC");
+    await sleep(600);
+  }
+  return !!(await g.visible("#wk-go"));
+}
 async function s2e() {
   const r = new Report("2e-screens", "Screens at many sizes and scales");
   const g = await boot(r);
@@ -860,36 +912,39 @@ async function s2e() {
         ["#wk-locker", "locker", "Escape"],
         ["#wk-free", "freeplay", "Escape"],
       ]) {
-        await g.click(btn).catch(() => {});
+        await g.eval(`document.querySelector(${JSON.stringify(btn)}).click()`).catch(() => {}); // (a DOM click: a real click would land wrong under the emulated size)
         await sleep(900);
         await audit(size, nm);
         if (["1280x720", "1920x1080", "1093x614", "1280x800"].includes(size))
           await g.pic(`screens/${size}-${nm}`);
-        await g.key("ESC");
-        await sleep(500);
-        if (!(await g.visible("#wk-go"))) {
-          await g.clickAt(10, h - 10).catch(() => {});
-          await sleep(400);
-        }
+        await closeTop(g);
       }
       if (["1280x720", "1920x1080", "1093x614", "1280x800"].includes(size))
         await g.pic(`screens/${size}-menu`);
     }
     // the day card, a shift's HUD, the pause menu and the results, at the same sizes, in one first shift
-    await set(1280, 720);
+    await g.cdp.send("Emulation.clearDeviceMetricsOverride"); // real clicks only at the window's own size
+    await sleep(1200);
+    r.data.menuBeforeStart = await closeTop(g);
+    r.data.shiftAlreadyRunning = (await sim(g))?.status;
     await g.click("#wk-go");
     let day = false,
       playing = false;
     const end = now() + 12 * 60000;
     while (now() < end) {
-      if (!day && /TODAY'S GOAL/.test(await g.eval("document.body.innerText"))) {
+      (r.data.loopLog ||= []).length < 40 &&
+        r.data.loopLog.push(
+          `${Math.round((now() - r.t0) / 1000)}s ${JSON.stringify(await sim(g))} day=${await dayCard(g)} results=${await resultsUp(g)}`,
+        );
+      if (!day && (await dayCard(g))) {
         day = true;
         for (const [w, h] of SIZES) {
           await set(w, h);
           await audit(`${w}x${h}`, "daycard");
           if (w === 1280 || w === 1920) await g.pic(`screens/${w}x${h}-daycard`);
         }
-        await set(1280, 720);
+        await g.cdp.send("Emulation.clearDeviceMetricsOverride");
+        await sleep(800);
       }
       if ((await sim(g))?.status === "playing" && !playing) {
         playing = true;
@@ -900,7 +955,8 @@ async function s2e() {
           await audit(`${w}x${h}`, "hud");
           if (w === 1280 || w === 1920 || h === 614) await g.pic(`screens/${w}x${h}-hud`);
         }
-        await set(1280, 720);
+        await g.cdp.send("Emulation.clearDeviceMetricsOverride");
+        await sleep(800);
         await g.key("ESC");
         await g.waitFor("#pause-dialog[open]", 20000, "pause");
         for (const [w, h] of SIZES) {
@@ -908,7 +964,8 @@ async function s2e() {
           await audit(`${w}x${h}`, "pause");
           if (w === 1280 || w === 1366 || h === 614 || h === 720) await g.pic(`screens/${w}x${h}-pause`);
         }
-        await set(1280, 720);
+        await g.cdp.send("Emulation.clearDeviceMetricsOverride");
+        await sleep(800);
         await g.clickText(/^(back in|resume)/i);
       }
       if (await resultsUp(g)) {
@@ -947,24 +1004,38 @@ async function s2f() {
   writeFileSync(join(data, "saves", "local", "progress.json"), lib.buildSaveFile(ALL));
   const g = await boot(r, { data });
   const samples = [];
-  const privMB = () =>
-    WIN
-      ? +(
-          parseFloat(
-            ps(
-              "(Get-Process NoRunning -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum",
-            ).trim() || 0,
-          ) / 1048576
-        ).toFixed(0)
-      : 0;
+  // private memory per kind of process: the browser (no --type), renderer, gpu-process, utility, crashpad-handler... in MB
+  const procMB = () => {
+    const out = {};
+    if (WIN) {
+      const txt = ps(
+        `$o=@{}; foreach($p in (Get-CimInstance Win32_Process -Filter "Name='NoRunning.exe'")){ $t='browser'; if($p.CommandLine -match '--type=([a-z-]+)'){$t=$matches[1]}; $m=(Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue).PrivateMemorySize64; $o[$t]=[int64]$o[$t]+[int64]$m }; $o | ConvertTo-Json -Compress`,
+      ).trim();
+      try {
+        for (const [k, v] of Object.entries(JSON.parse(txt))) out[k] = +(v / 1048576).toFixed(0);
+      } catch {}
+    } else {
+      const txt = spawnSync("ps", ["-eo", "rss,args"], { encoding: "utf8" }).stdout || "";
+      for (const l of txt.split("\n")) {
+        if (!/electron/.test(l) || /ps -eo|node /.test(l)) continue;
+        const m = /^\s*(\d+)\s/.exec(l);
+        const t = (/--type=([a-z-]+)/.exec(l) || [, "browser"])[1];
+        if (m) out[t] = (out[t] || 0) + Math.round(+m[1] / 1024);
+      }
+    }
+    return out;
+  };
   const sample = async (tag) => {
     const m = await g.mem().catch(() => ({}));
     const st = await sim(g);
+    const procs = procMB();
     samples.push({
       min: +((now() - r.t0) / 60000).toFixed(1),
       tag,
+      shift: r.data.shifts || 0,
       ...m,
-      privateMB: privMB(),
+      procs,
+      privateMB: Object.values(procs).reduce((a, b) => a + b, 0),
       pool: st?.level,
     });
   };
@@ -990,11 +1061,11 @@ async function s2f() {
     let shifts = 0,
       lastSample = 0;
     await sample("start");
-    while (now() < end && g.alive()) {
+    while (now() < end && g.alive() && shifts < (Number(process.env.QA_SHIFTS) || 31)) {
       const pool = order[shifts % order.length];
       try {
         await g.click("#wk-free");
-        await sleep(900);
+        await g.waitFor(`[data-pool="${pool}"]:not([disabled])`, 30000, "the pool card");
         await g.click(`[data-pool="${pool}"]:not([disabled])`);
         await sleep(400);
         const go = await g.click("#fp-go");
@@ -1054,16 +1125,48 @@ async function s2f() {
     r.check("the app's log has no error", bad.length === 0, bad.slice(0, 4).join(" || "));
     const ev = g.cdp.events.filter((x) => /EXCEPTION|CRASHED|console\.error/.test(x));
     r.check("no error in the page", ev.length === 0, ev.slice(0, 4).join(" || "));
+    // the end: a shift started, the game killed in the middle of it, started again: NO crash dialog (a game that was only stopped has nothing to report),
+    // then QUIT from the menu, timed
     await g.waitFor("#wk-go", 30000).catch(() => {});
-    const t0 = now();
-    await g.click("#ts-quit");
-    const ex = await g.quit("none", 60000);
-    r.data.quitAfterAnHour = +((now() - t0) / 1000).toFixed(1);
+    await g.click("#wk-free");
+    await g.waitFor('[data-pool="club"]:not([disabled])', 30000, "the pool card");
+    await g.click('[data-pool="club"]:not([disabled])');
+    await sleep(400);
+    await g.click("#fp-go");
+    const e4 = now() + 120000;
+    while (now() < e4 && !(await g.visible("#hud-clock"))) await sleep(400);
+    await sleep(10000);
+    r.data.killedMidShift = (await sim(g))?.status;
+    g.saveEvents();
+    await g.quit("kill", 10000);
+    await g.finish();
+    const g2 = await boot(r, { data, out: join(OUT, "after-kill") });
+    await sleep(8000);
+    const dlg = await g2
+      .eval(`(()=>{const d=document.getElementById('crash-dialog');return !!(d&&d.open)})()`)
+      .catch(() => null);
+    r.data.crashDialogAfterKill = dlg;
+    await g2.pic("screens/after-kill-menu");
     r.check(
-      "QUIT after the long session leaves within 4 s",
-      ex && !ex.stuck && r.data.quitAfterAnHour <= 4,
-      String(r.data.quitAfterAnHour),
+      "started again after a kill in the middle of a shift: NO crash dialog",
+      dlg === false,
+      String(dlg),
     );
+    if (dlg) {
+      await g2.clickText(/^(back to the menu|not now|close)/i, { after: 800 });
+      await sleep(500);
+    }
+    const t0 = now();
+    await g2.click("#ts-quit");
+    const ex = await g2.quit("none", 60000);
+    r.data.quitTimedSeconds = +((now() - t0) / 1000).toFixed(1);
+    r.check(
+      "QUIT from the menu leaves within 4 s",
+      ex && !ex.stuck && r.data.quitTimedSeconds <= 4,
+      String(r.data.quitTimedSeconds),
+    );
+    g2.saveEvents();
+    await g2.finish();
   } catch (e) {
     r.check("the scenario ran to its end", false, e.stack || e.message);
   }

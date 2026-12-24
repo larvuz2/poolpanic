@@ -396,6 +396,11 @@ export class Game {
       s.selected=null}catch(e){globalThis.__qaSortErr=String(e)}},400)})()`);
   }
   async rate(seconds = 10) {
+    // (wait until two animation frames in a row come within 40 ms, 30 s at most: a picture taken just before leaves the software renderer busy)
+    await this.eval(
+      `new Promise(r=>{let last=0,ok=0;const t0=performance.now();const f=t=>{if(last&&t-last<40)ok++;else ok=0;last=t;if(ok>=2||performance.now()-t0>30000)r();else requestAnimationFrame(f)};requestAnimationFrame(f)})`,
+      60000,
+    ).catch(() => {});
     return this.eval(
       `new Promise(r=>{const q=globalThis.__qa;const t0=performance.now(),s0=q?.sim?.time??0;let n=0;const f=()=>{n++;if(performance.now()-t0<${seconds * 1000})requestAnimationFrame(f);else r({fps:+(n/${seconds}).toFixed(1),simSeconds:+((q?.sim?.time??0)-s0).toFixed(2),wallSeconds:+((performance.now()-t0)/1000).toFixed(2)})};requestAnimationFrame(f)})`,
       120000,

@@ -1,6 +1,7 @@
 // The crash log: what it keeps, what it counts as a crash, what a report says, and that it can never get in the game's
 // way. Drives CrashLog and the browser wiring with a fake device (storage, clock, window, console, locks).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { CrashLog, LIMITS, CRASHLOG_KEY, ISSUE_URL } from "./dist/crashlog.mjs";
 import { installCrashLog, describeEnvironment, describeGpu } from "./dist/crashlog-hooks.mjs";
 import { BUILD } from "./dist/version.mjs";
@@ -232,6 +233,42 @@ assert.equal(typeof BUILD.commit, "string");
   assert.match(next.headline(after), /ended in the middle of a shift/);
   assert.match(next.report(after), /Ended:\*\* without closing/);
   assert.match(next.report(after), /level 5/, "…and the report says what it was playing");
+  // A Steam build that was only stopped (Steam's STOP button, the task manager, a power cut: 24 December 2026) offers no report for it; one with an
+  // error in it still does, and both stay in the log.
+  {
+    const store = memory(),
+      now = clock();
+    const stopped = fresh(store, now);
+    stopped.start();
+    stopped.setState({ mode: "playing" });
+    now.tick(20_000);
+    stopped.crumb("x", "y");
+    stopped.flush(true);
+    const broken = fresh(store, now);
+    broken.start();
+    broken.setState({ mode: "playing" });
+    now.tick(20_000);
+    broken.error("window", new Error("boom"));
+    broken.flush(true);
+    now.tick(LIMITS.stale + 1000);
+    const next = fresh(store, now);
+    next.start();
+    next.settle(new Set());
+    assert.equal(next.pending().length, 2, "both ended without closing");
+    next.dismissStopped();
+    assert.deepEqual(
+      next.pending().map((s) => s.id),
+      [broken.session.id],
+      "only the one with an error is offered",
+    );
+    assert.equal(next.troubled().length, 2, "the log keeps both");
+    const app = readFileSync("dist/app.mjs", "utf8");
+    assert.match(
+      app,
+      /if \(LOCKED && !globalThis\.desktop\?\.crashed\) crashlog\.dismissStopped\(\);\s*if \(wantsLog\)/,
+      "a Steam build does so before it offers anything, unless the app saw its page die",
+    );
+  }
   // Without the browser's answer (no Web Locks), a session quiet for a while is gone; a recent one might not be.
   const s2 = memory(),
     n2 = clock(),
@@ -820,7 +857,7 @@ assert.equal(typeof BUILD.commit, "string");
   calm.session.crash = "unclean";
   assert.match(
     calm.headline(calm.session),
-    /^Playtest L2 · 1 flagged: other · The page ended in the middle of a shift/,
+    /^Playtest L2 · 1 flagged: other · The game ended in the middle of a shift/,
   );
   const menu = fresh(memory(), now);
   menu.start({});

@@ -720,6 +720,9 @@ AAA", the calm before the storm; everything the menu had kept but sorted differe
   (`triggerChaos`, `startCramp`), so the shift's recording replays it and nothing in the simulation changed; `?leak` goes the
   same way now. Never in co-op or a replay. Check: `dev-menu-check.mjs` (the item only in dev mode, every pool listed, every
   link's pool, The Leak forcing the leak, and every link's incident really starting in a headless shift the coach bot plays).
+- **Three stars** (24 December 2026, `dist/stars.mjs`): wherever three are shown (the results, the locker, Free Play, the Gala's scoreboard) the
+  ones not earned are the same ★, dim (`.star-off`). They were the character ☆, which Windows takes from another font and draws so thick that a
+  failed shift seemed to have earned three: seen in the pictures of the Windows tests, invisible on a Mac.
 - **Checks** (`title-check.mjs`): the settings' defaults and limits, the tips and the loading label, the two mixes and Settings'
   volumes on a fake audio context, the menu music's loop points, fade in and out, and a stop cancelling a track still loading, the
   painting's size and where the doors and their glass are, the guests (each one's clips in its own file, all behind the doors and in
@@ -3260,6 +3263,7 @@ The game keeps a black box of its own (`dist/crashlog.mjs`, wired to the browser
 - **Getting a report to the developer.** After a crash the next launch opens a dialog with the report: **Send report** (one tap: it goes to this site's own `/api/report`, see below), **Copy report** (paste it into the chat) or **Report on GitHub** (opens a prefilled issue in `larvuz2/poolpanic`, with the whole report on the clipboard because the link carries a shortened one). The Help dialog has "Open the game log" any time (it can send the log of a shift that did not crash, too), and `?log` opens it on load. An error that stops a shift opens the same dialog on the spot, with Restart and Back to the map. The box *Send crash reports by themselves from now on* is ticked the first time and is the player's say: tap Send with it ticked and every later report from this device goes by itself at the next launch (a toast says so; one that cannot be sent stays on the device and the dialog offers it as before), untick it and none does. Sending is only offered on a page served over http(s), never in the desktop app.
 - **What is sent, and what is not.** The report as the dialog shows it (the build, the device's browser, screen and GPU, the error, the game's state and the diary) and the raw launch it was made from, nothing else: no name, no account, no address, no cookies; the server keeps the browser's user-agent line and never the IP address. The *device code* (eight characters, e.g. `K7Q2M5XA`, made on the device the first time it is needed and kept in `pool-panic.reports.v1`) is the only label: the reports a device sends are found by it. Anyone who knows the code can read that device's reports, so it is shown only in the dialog (with a **Copy code** button, to paste into the chat: reading letters out by voice goes wrong) and in the header of a report that is copied or sent.
 - **Reading what a device sent (the developer's side).** `netlify/functions/report.mjs` is a Netlify Function at `/api/report` (the site's `[functions]` setting is in `netlify.toml`) that keeps each report in Netlify Blobs, at most 40 per device (the oldest go), and answers plain GET requests, so anyone who can open a URL can read them: `GET /api/report?device=K7Q2M5XA` lists them newest first, `&latest=1` is the newest as Markdown, `&id=<launch id>` one of them, and `&format=json` the raw record. Sending is limited (a size cap, 40 new reports an hour per device, 400 new reports and 2400 replacements of a report already held an hour for the whole site) and never takes the game down; a server that is not Netlify (`npm start`) answers the POST with an error and the dialog says the service is not there. Set `REPORT_ADMIN_KEY` in Netlify (Site configuration → Environment variables, with the **Functions** scope, then redeploy) to also list every device's newest reports at `?admin=<key>`; without it that path answers 404 as if it did not exist. There is no expiry and no delete endpoint: a device keeps its newest 40 reports, and test records can be removed in Netlify's Blobs page. `report-check.mjs` drives the function against an in-memory store and `report-send-check.mjs` the game's side.
+- **Stopped is not crashed, in a Steam build** (24 December 2026). Steam's own STOP button, the task manager and a power cut end the game in the middle of a shift and leave the same trace as a crash, so the next launch said "The game had a problem last time", to a reviewer who had only pressed STOP too. The desktop app knows when its page really died (`render-process-gone`) and tells the page that takes its place (`desktop.crashed`); without that, a Steam build drops a launch that only ended, with no error in it, from what it offers (`dismissStopped`; it stays in the log). A tester build and the web still offer it. Checked by `crashlog-check.mjs` and `desktop-check.mjs`.
 - **Errors no longer stop the game by themselves.** Each stage of the frame loop is guarded (`stage()` in `dist/app.mjs`): drawing, tags, alerts and the HUD log their error and are skipped, and each event in a batch is handled on its own. Only the simulation throwing, or a stage that fails for 1.5 seconds straight, pauses the shift and shows the report.
 - **Which build.** `dist/version.mjs` says `dev` from a checkout. Netlify runs `node stamp-version.mjs` before the checks (see `netlify.toml`), which writes the commit, deploy context and branch into it, so a report names the exact build.
 - **Reading one.** A report is Markdown: the build, device (user agent, viewport, pixel ratio, GPU, the drawing surface, cores, memory), the game's state, each error with its stack and the game state at the time, and the timeline (the newest 400 breadcrumbs, each with the seconds since the page opened and, in the diary's lines, the shift's own clock). `?debug` exposes `window.__pool.crashlog` for QA; `crashlog-check.mjs` drives the whole thing with a fake browser.
@@ -3545,6 +3549,72 @@ steps, code met for the first time. Checked by `spawn-check.mjs`, `perf-check.mj
 machine can say:** GitHub's Macs have a graphics device, but its frames jump by hundreds of milliseconds by themselves, so nothing could be
 read from them; the creator's own log (`hitch`, `pace` and `venue` lines) is the test.
 
+### Performance: what a pool leaves behind (24 December 2026)
+
+Found by the hour-long test on Windows (`tools/qa/`): shift after shift, one pool after another, the page's own memory went from 116 to 365 MB,
+the whole app's from 1.4 to 3.2 GB (about 31 MB a shift) and the shapes on the graphics card from 331 to 1,811. No frame was late for it in that
+hour; on a small computer after an evening it would have been. Every change of pool left something of the old one behind, in five ways:
+
+1. **What waits for a model kept its pool.** The classic fish and the plain props are dressed in their models when those come; a plain list of
+   them, and `parent`, held the whole scene each stood in, and a model that is never fetched (the fish, in a shift without the fish kid) never
+   let go. `Waiting` (`scene/waiting.mjs`) remembers them with weak references.
+2. **A picture's handler kept its pool.** `image.onload` written inside a builder holds everything that function can see for as long as the
+   picture is kept, and the venues' pictures are. `fetchPicture` (`scene/kit.mjs`) is the one place a scene makes an `Image`, and lets its
+   handlers go when the picture is in.
+3. **Shapes that were not in the scene when it was taken down** stayed on the card, about 45 each time: `disposeScene` frees what it finds. The
+   kit's shared shapes, the spares and what the warm-up's cast had made for itself are let go of too (`disposeUnseen`, scene.mjs).
+4. **Fields only some venues set** (the ropes, the trampoline's bed, the medkit on its rack, the parrots, the hot tub's light, the camera on the
+   scene the Coach Cam walked in) pointed into the old pool until the next venue that has one. `forget` (scene.mjs) clears, at the end of every
+   build, whatever on the world still points into the pool taken down, so a new field needs no line of its own.
+5. **The sun's shadow map**, the biggest of all: every pool has its own sun, a light that casts shadows has a map of its own on the card (a picture
+   and its depth: 32 MB at the standard quality, 128 MB at High and Ultra), and `disposeScene` freed shapes, pictures and skeletons, never a
+   light. With the first four fixed the hour on Windows was flat in the page and still grew by 22 MB a shift outside it; the numbers taken here
+   had missed it because they were taken on Low, which has no shadows. A light is let go of with its pool now (kit.mjs).
+
+What the page has asked the card to hold after a shift at the Community Pool, on its first, second and third visit with two other pools between
+(standard quality): 269, 381 and 477 MB before, 269, 285 and 285 after. On High, six shifts: 362 to 1,103 MB before, 362 to 463 after. Every pool twice: 266 to 423 MB on the first lap, 284 to 414 on the second, the
+same pool within a few MB once the models all pools share are in.
+
+Counted in Chromium, every pool in turn, twice (`tools/perf/memory.cjs`, the shift played at once, no graphics card), the Community Pool on its first visit
+and on its second, fifteen pools later:
+
+| | scenes alive | objects | shapes on the card | page memory |
+| --- | --- | --- | --- | --- |
+| before, first visit | 5 | 3,300 | 331 | 24 MB |
+| before, second visit | 13 | 11,892 | 1,029 | 53 MB |
+| after, first visit | 4 | 2,078 | 329 | 20 MB |
+| after, second visit | 4 | 3,516 | 336 | 30 MB |
+
+Four is what is on: the pool, the Coach Cam's and the menu's. What still rises on the first lap is what is loaded once and kept for the next visit (a pool's model
+and its people); on the second lap nothing does (the Grand Gala Arena: 498 shapes on the 15th shift and on the 30th).
+
+Checked by `memory-check.mjs` (every pool in turn, warmed up and played with its incidents: each scene collected, each shape and shadow map let go
+of once the next is built; each of the five put back made it fail). To find who keeps something: `tools/perf/memory.cjs --snapshot FILE`, then
+`tools/perf/retain.mjs FILE Scene`, which names the path from the page to each scene alive. `memory.cjs` also counts what the page has asked the
+graphics card to hold, in bytes at the WebGL calls (`glbytes.js`, the `cardMB` column), and says what is still there from the pools before.
+
+### Performance: signs that change (24 December 2026)
+
+The Aquatic Centre's timing board was a canvas of 1024 × 448, drawn again and sent to the graphics card with all its smaller copies four to six times
+a second; the Aqua Disco's equaliser one of 512 × 160, twelve times a second; the Gala's scoreboard one of 512 × 256, once a second in the Coach
+Cam; the wave machine's board again for every flash of its colour. A canvas sent to the card holds the page up each time, on a weak PC for a few
+milliseconds: a frame in ten late, all shift long, in those pools only.
+
+- **Numbers are panes** (`scene/readout.mjs`, `Readout`): every letter is drawn once, in its cell of one picture made with the venue; a number is a
+  row of panes that say which cell they show. A change is a few hundred bytes, so the lanes' times run fifteen times a second now instead of
+  jumping four times. A sign with a number on it uses this, never a canvas drawn again. A score under nothing reads "-600", not "0-600".
+- **The equaliser is 24 bars** of one shape, stretched (an `InstancedMesh`), every frame instead of every fifth.
+- **The wave machine's words** are drawn white when they change and lit by their material.
+- Found on the way: **the Gala's scoreboard had been black.** Its faces lay in the very sides of the box they are on, and the box is what showed;
+  they stand 3 cm out of it.
+
+In fifteen seconds of play the Aquatic Centre sent 76 pictures and the disco 227; now none. The script's time at the Aquatic Centre (this machine, the
+drawing left out, the same shift twice each way): the slowest frame of a hundred 13.1 and 11.8 ms before, 9.0 and 10.6 after, the slowest of all 38 and 18
+before, 12 and 14 after. What the card does with a picture sent is not in these numbers; it is what a weak PC feels most.
+
+Over all fifteen pools a picture is sent again in play only for the wave machine's new words. Checked by `readout-check.mjs` (what each sign says, that
+its panes face the reader, that nothing is sent) and `spawn-check.mjs` (`resent`, in every pool), and by eye, old beside new, in Chromium.
+
 ### Performance: the graphics card and a weak PC (24 December 2026)
 
 **Which card (desktop app).** A Windows laptop with two cards runs a Chromium app on the weak built-in one unless told, and the page's
@@ -3704,6 +3774,15 @@ A tester played the packed build on Windows and found what a Valve reviewer meet
 - **QUIT is logged at the click** (`quit` crumb in the game's log, "Quit asked by the page" in the app's `main.log`, and "The app
   has quit N ms after QUIT was asked"); the window goes out of sight at once, so the seconds the page and the graphics process take
   to stop are not a game that seems to hang. Nothing else waits there (the three-second guard only runs after the last window closed).
+  A window of this app goes on drawing while hidden (the shift's clock), so one that was leaving drew frames nobody saw and could close only
+  between two of them: it stops drawing as it goes out of sight (`leave`, desktop/main.cjs). The build's test on Windows judges what a player
+  sees and keeps: out of sight within two seconds, the last copy of the progress saved, the process gone within eight.
+- **The interface grows with the window** (`pageZoom` in desktop/lib.cjs, `fitPage` in main.cjs). It is laid out for a window of 1920 × 1080, and
+  on a 1440p or a 4K screen at 100% it stayed that size: at 4K the day's card was a stamp in the middle of the screen. Past 1920 × 1080 the app
+  draws the page bigger, by the smaller of the two sides' ratios (1.33 at 2560 × 1440, 2 at 3840 × 2160, ultrawides by their height), at the start,
+  full screen, maximised and as the window is dragged; never smaller. The 3D picture keeps the very pixels it had: the graphics plan asks the page's
+  zoom (`desktop.zoom()`) and the screen's ratio each time (gfx.mjs), which also keeps it sharp when a window moves to another screen. In a browser
+  nothing changes (its own zoom is the player's). Checked by `desktop-check.mjs` and `gfx-check.mjs`, and seen in the app in a 2560 × 1440 window.
 
 ### The Look tuner (3 November 2026)
 
@@ -3874,6 +3953,8 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node stickers-check.mjs` | The HUD of 13 November 2026: 25 stickers with their pictures, made by the tool from the game's own characters; a sticker and one line for every sting; one card an incident pending (three at once, the rescue first), a name and one short line that never names a key, in bot-played shifts in all 14 venues; the page with the stickers' row and card and no banner, status box or steps; no lane buttons, the chips that are left, and in every venue a place to click that glows softly while a waiting guest is selected and answers the mouse. |
 | `node pace-check.mjs` | The game's clock: the limit counted in frames at every screen rate (60 to 240 Hz, with jitter), the rate measured from the frames, exactly k ticks a frame on a locked screen, steps even (under 2%) at every other rate, a dropped frame, a stall, a pause and a hidden page forgiven, the in-between values exact and restored (also when the draw throws), and every pool played with them on keeping the same hash at every tick |
 | `node spawn-check.mjs` | Nothing made when something arrives: the stocks of bodies made ahead and what a spare may not be in (the lists of what can be clicked, over ten shifts), the warm-up leaving everything as it was, late models never seen, the props asked for before the shift, a body whose model fails given a plain one, the walk planner's budget |
+| `node readout-check.mjs` | Signs whose numbers change in play: panes that pick their letters (left, right, middle, facing the reader), the timing board, the Gala's scoreboard out of its box, the equaliser's bars, the wave machine's words; none sends its picture again |
+| `node memory-check.mjs` | Nothing of a pool stays when the next one is built: all fifteen one after another, warmed up and played a few seconds with their incidents; every scene can be collected, every shape drawn is let go of, the same few shared pictures stay; what waits for a model is remembered and not kept, and a scene's pictures are fetched in one place that keeps nothing |
 | `node onsen-route-check.mjs` | The walk round the hot springs: the quick planner gives the old one's path, number for number (3,000 pairs; `--long` 30,000) |
 | `node ordinary-frame-check.mjs` | A frame when nothing happens: the clips' tracks that say nothing taken out with every bone where it was, guests off screen stepped less, the coach's face the same to the bit, the crowds sent in thirds, the screens redrawn twelve times a second |
 | `node hud-perf-check.mjs` | The page in a frame: no size asked of the page in a shift's frame, animations started again without a layout, one tag parsed for all |

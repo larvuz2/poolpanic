@@ -78,6 +78,7 @@ import { cannonballMan } from "./incidents/carl.mjs";
 import { PoolAudio } from "./audio.mjs";
 import { CoachInput } from "./input.mjs";
 import { MomentDirector, edgeArrow } from "./moments.mjs";
+import { starRow } from "./stars.mjs";
 import { FrameLimit, Pacer, Smoother, STEP } from "./pace.mjs";
 import { installCrashLog, describeGpu } from "./crashlog-hooks.mjs";
 import { Tracer, describeEvent, isNoisy, crowdSummary } from "./trace.mjs";
@@ -252,7 +253,8 @@ const gfx = (globalThis.__poolGfx = {
   plan: graphicsPlan({
     tier: gfxTier,
     touch: touchWebKit,
-    deviceRatio: devicePixelRatio || 1,
+    deviceRatio: () => devicePixelRatio,
+    zoom: () => globalThis.desktop?.zoom?.(),
     dprCap: tuning.number("dpr", null),
     testing,
     quality: gfxQuality,
@@ -2524,7 +2526,6 @@ function syncUnlocks() {
   }
 }
 const two = (n) => String(n).padStart(2, "0");
-const starText = (n) => Array.from({ length: 3 }, (_, i) => (i < n ? "★" : "☆")).join("");
 const pipsHtml = (on, total) =>
   Array.from({ length: total }, (_, i) => `<i class="${i < on ? "on" : ""}" style="--k:${i}"></i>`).join("");
 function selectLevel(n) {
@@ -2567,7 +2568,7 @@ function updatePanel() {
     icons.removeAttribute("aria-label");
     $("panel-zone").textContent = zone.name.toUpperCase();
     $("panel-pips").innerHTML = "";
-    $("panel-stars").textContent = starText(starsForDrill(drill.id, best));
+    $("panel-stars").innerHTML = starRow(starsForDrill(drill.id, best));
     $("best-score").textContent = best
       ? "BEST · " + best.toLocaleString()
       : c.thresholds[0].toLocaleString() + " FOR ★";
@@ -2585,7 +2586,7 @@ function updatePanel() {
     icons.title = notes.map((n) => n.label).join(" · ");
     $("panel-zone").textContent = zone.kind === "finale" ? `ACT ${zone.act} FINALE` : zone.name.toUpperCase();
     $("panel-pips").innerHTML = pipsHtml(status.cleared, zone.nodes.length);
-    $("panel-stars").textContent = starText(starsFor(level, best));
+    $("panel-stars").innerHTML = starRow(starsFor(level, best));
     $("best-score").textContent = best ? "BEST · " + best.toLocaleString() : "NO SCORE YET";
   }
   num.classList.toggle("emoji", selected.kind === "drill");
@@ -2956,7 +2957,7 @@ function finishFree() {
   $("result-chunk").hidden = true;
   $("result-eyebrow").textContent =
     `FREE PLAY · ${sim.config.place.toUpperCase()} · ${freeLevel(f.level).name.toUpperCase()} · SHIFT COMPLETE`;
-  $("result-stars").textContent = Array.from({ length: 3 }, (_, i) => (i < r.stars ? "★" : "☆")).join(" ");
+  $("result-stars").innerHTML = starRow(r.stars, { gap: " " });
   $("result-title").textContent =
     r.stars === 3
       ? "You absolute pool legend."
@@ -2990,7 +2991,7 @@ function finishCoop() {
   $("result-chunk").hidden = true;
   $("result-eyebrow").textContent =
     `CO-OP · ${crew} COACHES · ${sim.config.place.toUpperCase()} · ${freeLevel(f.level).name.toUpperCase()} · SHIFT COMPLETE`;
-  $("result-stars").textContent = Array.from({ length: 3 }, (_, i) => (i < r.stars ? "★" : "☆")).join(" ");
+  $("result-stars").innerHTML = starRow(r.stars, { gap: " " });
   $("result-title").textContent =
     r.stars === 3
       ? "Dream team. The pool never stood a chance."
@@ -3034,7 +3035,7 @@ function finishWeek() {
     (ws.finale ? " · SEASON FINALE" : "") +
     (ws.card && (ws.card.mystery || ws.card.rule !== "regular") ? " · " + ws.card.name.toUpperCase() : "") +
     (res.failed ? " · NOT PASSED" : " · SHIFT COMPLETE");
-  $("result-stars").textContent = Array.from({ length: 3 }, (_, i) => (i < r.stars ? "★" : "☆")).join(" ");
+  $("result-stars").innerHTML = starRow(r.stars, { gap: " " });
   $("result-title").textContent = res.won
     ? res.finale
       ? "The season is yours! And it's a date 💖"
@@ -3120,7 +3121,7 @@ function finish() {
       sim.config.name.toUpperCase() +
       (booked ? " · " + booked.name.toUpperCase() : "") +
       " · SHIFT COMPLETE";
-  $("result-stars").textContent = Array.from({ length: 3 }, (_, i) => (i < r.stars ? "★" : "☆")).join(" ");
+  $("result-stars").innerHTML = starRow(r.stars, { gap: " " });
   $("result-title").textContent =
     r.stars === 3
       ? "You absolute pool legend."
@@ -5727,7 +5728,10 @@ function bind() {
     });
   };
   $("watch-ending").onclick = () => playStory("ending");
-  $("help-log").onclick = () => showCrash(crashlog.troubled()[0] || crashlog.latest());
+  $("help-log").onclick = () => {
+    if (!pausedByHelp) closeHelp(); // (the log is a window of its own: Help does not stay open behind it)
+    showCrash(crashlog.troubled()[0] || crashlog.latest());
+  };
   renderTouchpad();
   $("touchpad-buttons").onclick = (e) => {
     const b = e.target.closest("[data-touchpad]");
@@ -6350,6 +6354,9 @@ try {
   setTimeout(async () => {
     if (reportsOpen() && autoSend()) await sendPending();
     if (mode !== "menu" || document.querySelector("dialog[open]") || testing) return;
+    // A Steam build that was only stopped has nothing to report: Steam's own STOP button, the task manager and a power cut end it in the middle of a
+    // shift, and the next launch said it "had a problem" (24 December 2026). There a report is offered for an error, or when the app saw its page die.
+    if (LOCKED && !globalThis.desktop?.crashed) crashlog.dismissStopped();
     if (wantsLog) showCrash(crashlog.troubled()[0] || crashlog.latest());
     else if (crashlog.pending().length) showCrash(crashlog.pending().slice(-1)[0]);
   }, 1800);

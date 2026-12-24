@@ -6,9 +6,9 @@
 import { actSvg, layoutAct, LAYOUTS } from "./map-art.mjs";
 import { CAMPAIGN, ACT_LENGTH, zoneStatus, levelState, drillStatus, currentLevel } from "./campaign.mjs";
 import { starsFor, starsForDrill } from "./progression.mjs";
+import { starRow } from "./stars.mjs";
 
 const two = (n) => String(n).padStart(2, "0");
-const stars = (n) => "★".repeat(n) + "☆".repeat(3 - n);
 const pct = (v, total) => ((v / total) * 100).toFixed(3) + "%";
 
 const TROPHY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H3.5c0 3 1.4 5 3.6 5.3M17 5h3.5c0 3-1.4 5-3.6 5.3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="10.6" y="13" width="2.8" height="4" fill="currentColor"/><rect x="7.5" y="17" width="9" height="3" rx="1.2" fill="currentColor"/></svg>`;
@@ -216,7 +216,7 @@ export class LevelMap {
               ? `Level ${node.level}, coming soon`
               : `Level ${node.level}, ${node.name}${st === "locked" ? ", locked" : earned ? `, ${earned} stars` : ""}${node.twist ? ", mid-shift twist" : ""}`,
           );
-          el.querySelector(".stars").textContent = st === "cleared" || earned ? stars(earned) : "";
+          el.querySelector(".stars").innerHTML = st === "cleared" || earned ? starRow(earned) : "";
         });
         if (zone.drill) {
           const el = stage.querySelector(`.drill[data-drill="${zone.drill.id}"]`),

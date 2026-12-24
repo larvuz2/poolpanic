@@ -6,7 +6,7 @@
 //
 // Cheap on purpose (it must run in a browser): the towers are three instanced meshes of boxes (one per facade, the facade laid on
 // in world space), the traffic is scrolling dashes on ribbons, everything far is fogged into the haze. Presentation only.
-import { THREE } from "./kit.mjs";
+import { THREE, fetchPicture } from "./kit.mjs";
 import { rngOf } from "./geom.mjs";
 
 export const CITY = {
@@ -46,12 +46,7 @@ export function roofPicture(
   if (!pictures.has(key))
     pictures.set(
       key,
-      new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = new URL("../assets/" + dir + "/" + file, import.meta.url).href;
-      }).catch((error) => {
+      fetchPicture(new URL("../assets/" + dir + "/" + file, import.meta.url).href).catch((error) => {
         console.warn("The picture " + file + " did not load; its stand-in stays.", error);
         pictures.delete(key);
         return null;

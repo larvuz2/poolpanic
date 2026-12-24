@@ -3,6 +3,7 @@
 // and PLAY. It replaced the cloud map of levels: the creator, "we see all of the
 // venues that we can choose to play in". The shift itself is the week's builder at that pool and difficulty (week.mjs
 // `freePlayShift`); its best score and stars per pool and difficulty are kept here (`FREE_KEY`, a save the desktop app keeps).
+import { starRow } from "./stars.mjs";
 import {
   POOLS,
   FREE_LEVELS,
@@ -16,7 +17,6 @@ import {
 export const FREE_KEY = "pool-panic.free.v1";
 const esc = (s) =>
   String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const starsText = (n) => "★".repeat(n) + "☆".repeat(3 - n);
 
 // The saved bests: { "pool:level": { score, stars } } and the last choice.
 export function readFree(storage = globalThis.localStorage) {
@@ -64,17 +64,18 @@ export function installFreePlay({ $, save, storage, onPlay, dev = () => false })
         const p = POOLS[id],
           on = id === chosen.pool,
           best = state.bests[id + ":" + chosen.level],
+          // (words of our own and numbers: HTML as it is)
           note = !open
             ? id === FINALE_POOL
               ? `Week ${FINALE_WEEK} finale`
               : "Work there in a run first"
             : best
-              ? starsText(best.stars) + " · " + best.score.toLocaleString()
+              ? starRow(best.stars) + " · " + best.score.toLocaleString()
               : poolStars(state, id)
-                ? starsText(poolStars(state, id))
+                ? starRow(poolStars(state, id))
                 : "Not played yet";
         // (each card shows its pool as it is played: a shot of the game, assets/menu/pools/; the icon if it will not load)
-        return `<button class="fp-card${on ? " on" : ""}${open ? "" : " locked"}" data-pool="${id}" ${open ? "" : "disabled"} aria-pressed="${on}"><img src="assets/menu/pools/${id}.webp" alt="" loading="lazy" onerror="this.remove()"><i aria-hidden="true">${open ? p.icon : "🔒"}</i><strong>${open ? "" : "🔒 "}${esc(p.name)}</strong><span>${esc(note)}</span></button>`;
+        return `<button class="fp-card${on ? " on" : ""}${open ? "" : " locked"}" data-pool="${id}" ${open ? "" : "disabled"} aria-pressed="${on}"><img src="assets/menu/pools/${id}.webp" alt="" loading="lazy" onerror="this.remove()"><i aria-hidden="true">${open ? p.icon : "🔒"}</i><strong>${open ? "" : "🔒 "}${esc(p.name)}</strong><span>${note}</span></button>`;
       })
       .join("");
     $("fp-levels").innerHTML = FREE_LEVELS.map((l) => {

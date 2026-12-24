@@ -52,11 +52,11 @@ import {
 } from "./week.mjs";
 import { scene, money } from "./marina.mjs";
 import { ART } from "./story.mjs";
+import { starRow } from "./stars.mjs";
 
 const esc = (text) =>
   String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const upper = (s) => String(s).toUpperCase();
-const stars = (n) => "★".repeat(n) + "☆".repeat(Math.max(0, 3 - n));
 
 export function installWeek({
   $,
@@ -414,7 +414,7 @@ export function installWeek({
     );
     const lines = [];
     if (result.passed)
-      lines.push(`<li><span>Shift pay ${stars(result.stars)}</span><b>+${money(result.pay)}</b></li>`);
+      lines.push(`<li><span>Shift pay ${starRow(result.stars)}</span><b>+${money(result.pay)}</b></li>`);
     for (const x of result.wishes)
       lines.push(
         `<li class="${x.met && !result.failed ? "" : "miss"}"><span>${x.met && !result.failed ? "💌" : "✗"} ${esc(x.text)}</span><b>${x.met && !result.failed ? "+" + money(x.pay) : ""}</b></li>`,
@@ -619,11 +619,11 @@ export function installWeek({
           best = save.best[id];
         const note = finale
           ? isOpen
-            ? stars(best || 0)
+            ? starRow(best || 0)
             : "WEEK 4 FINALE"
           : isOpen
             ? save.seen.includes(id)
-              ? stars(best || 0)
+              ? starRow(best || 0)
               : "NEW"
             : i === open
               ? "NEXT DATE"

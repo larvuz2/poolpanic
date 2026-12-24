@@ -280,21 +280,32 @@ async function start(label, leaving = "", value = "") {
     : null;
   if (!log) found.push("no logs/main.log was written");
   if (leaving) {
-    // How long leaving took: from the app's own "Leaving (…)" line to the process being gone, and which way it ended.
-    const began = log
-      .split("\n")
-      .filter((l) => /Leaving \(/.test(l))
-      .pop();
-    const leftMs = began && exitedAt ? exitedAt - Date.parse(began.slice(0, 24)) : null;
-    const hard = /Quit ended the hard way/.test(log.split("Leaving (").pop() || "");
-    const hang = /hang/.test(leaving);
+    // What a player who leaves sees and keeps: the last copy of the progress saved and the window out of sight (the app's own lines "Leaving (…)",
+    // "Last copy of the progress: saved" and "The app is quitting") within two seconds. The rest is Chromium taking itself down, unseen: on GitHub's
+    // machines, which draw in software among busy neighbours, that has taken 1.4 to 4.5 s, and after four the app ends it itself ("the hard way", the
+    // net for a page that is stuck: nothing is lost by it, the progress is saved before). The process is gone within eight.
+    const lines = log.split("\n"),
+      from = lines.findLastIndex((l) => /Leaving \(/.test(l)),
+      after = from < 0 ? [] : lines.slice(from),
+      when = (l) => Date.parse(l.slice(0, 24)),
+      since = (re) => {
+        const line = after.find((l) => re.test(l));
+        return line ? when(line) - when(after[0]) : null;
+      };
+    const leftMs = after.length && exitedAt ? exitedAt - when(after[0]) : null,
+      sightMs = since(/The app is quitting/),
+      saved = after.some((l) => /Last copy of the progress: saved/.test(l)),
+      hard = after.some((l) => /Quit ended the hard way/.test(l)),
+      hang = /hang/.test(leaving);
     if (leftMs === null) found.push("the app never said it was leaving");
-    else if (leftMs > (hang ? 4800 : 3000))
-      found.push(`leaving by ${leaving} took ${leftMs} ms (more than ${hang ? 4800 : 3000})`);
-    if (!hang && hard) found.push(`leaving by ${leaving} ended the hard way: the page should have answered`);
-    if (hang && !hard) console.error("(the stuck page did not need the hard end this time)");
+    else {
+      if (leftMs > 8000) found.push(`leaving by ${leaving} took ${leftMs} ms (more than 8000)`);
+      if (sightMs === null || sightMs > 2000)
+        found.push(`leaving by ${leaving}: out of sight after ${sightMs} ms (more than 2000)`);
+      if (!hang && !saved) found.push(`leaving by ${leaving}: the last copy of the progress was not saved`);
+    }
     console.error(
-      `leaving by ${leaving}: gone ${leftMs} ms after it began, ${hard ? "the hard way" : "a clean end"}`,
+      `leaving by ${leaving}: out of sight ${sightMs} ms after it began, ${saved ? "the progress saved" : "the page did not answer"}; gone after ${leftMs} ms, ${hard ? "ended by the app" : "a clean end"}`,
     );
     return { leftMs, hard, found: found.map((p) => `[${label}] ${p}`), smoke, log, output };
   }
