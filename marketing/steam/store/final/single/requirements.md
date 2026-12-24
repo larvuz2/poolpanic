@@ -11,9 +11,9 @@ number that did not hold.
 | Field | Type this | Basis |
 | --- | --- | --- |
 | OS | Windows 10 (64-bit) | Electron 44 and its Chromium need Windows 10 or later, 64-bit (Valve's own docs say Steam supports Windows 7+, but Chromium dropped 7 and 8): estimate from Electron's published support |
-| Processor | Intel Core i3-6100 or AMD Ryzen 3 1200 | estimate (a dual-core 3.7 GHz and a quad-core class that runs Chromium and a three.js scene) |
+| Processor | Intel Core i5-6500 or AMD Ryzen 3 1200 | estimate (a quad-core class chosen conservatively, since nothing weak was ever tested) |
 | Memory | 8 GB RAM | estimate (a memory-flat shift was seen in Electron here, but no number was taken; one tab-sized Chromium plus venue models loaded on play) |
-| Graphics | A graphics card that supports DirectX 11 and WebGL 2, such as NVIDIA GeForce GTX 650 or Intel UHD Graphics 620 (use the Low or Auto graphics setting) | estimate; the five graphics settings exist (`dist/gfx.mjs`, Settings: Auto, Low, Medium, Standard, High, Ultra) but their frame rates are not measured |
+| Graphics | NVIDIA GeForce GTX 1050, AMD Radeon RX 560 or Intel Iris Xe (DirectX 11 and WebGL 2) | conservative estimate; the graphics settings exist (`dist/gfx.mjs`, Settings: Auto, Low, Medium, Standard, High, Ultra) but their frame rates are not measured |
 | DirectX | Version 11 | estimate (Chromium draws through ANGLE on Direct3D 11) |
 | Storage | 1 GB available space | measured size, rounded up: Electron about 290 MB plus the game's `dist` 185 MB is about 475 MB on disk; replace with the zip's real size from the build report |
 | Sound card | leave empty | |
@@ -27,7 +27,7 @@ number that did not hold.
 | OS | Windows 10 or 11 (64-bit) | estimate |
 | Processor | Intel Core i5-8400 or AMD Ryzen 5 2600 | estimate |
 | Memory | 16 GB RAM | estimate |
-| Graphics | NVIDIA GeForce GTX 1050 Ti or AMD Radeon RX 560 (4 GB) or better | estimate |
+| Graphics | NVIDIA GeForce GTX 1660 or AMD Radeon RX 5600 or better | estimate |
 | DirectX | Version 11 | estimate |
 | Storage | 1 GB available space | as above |
 | Additional notes | Keyboard and mouse. The High and Ultra graphics settings want a recent dedicated graphics card. | |

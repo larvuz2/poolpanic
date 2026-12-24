@@ -162,7 +162,7 @@ for (const set of ["single", "coop"]) {
     const w = `${set}/short option ${i + 1}`;
     if (s.length > 300) bad(w, `${s.length} characters, the limit is 300`);
     if (/\n|\[|\]/.test(s)) bad(w, "plain text only: no line breaks or BBCode");
-    if (!s.includes(name) && i === 0) bad(w, "the recommended option should carry the name's joke");
+    if (!/no running/i.test(s) && i === 0) bad(w, "the recommended option should carry the name's joke");
     rules(w, s);
     if (!/15/.test(s) && i < 2) warn.push(`${w}: does not say 15 pools`);
   }

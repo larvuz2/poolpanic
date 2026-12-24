@@ -61,19 +61,20 @@ Everything is in Steamworks, in your app: **Store Presence > Edit Store Page** (
 - [ ] **B10. Library logo placement.** In the library assets page use the placement tool to see the logo laid over the hero; fix it if the name is covered.
 - [ ] **B11. Screenshots.** Upload at least **five** from `marketing/steam/shots/gameplay/` (1920 x 1080), and tag every one **Gameplay** and **all ages**. ⚠ Only real play: no concept art, no pre-rendered still, no duplicates, none blank.
 - [ ] **B12. Trailer.** Store Page Admin > **Trailers**: upload `marketing/steam/trailer/` (1920 x 1080 MP4, H.264). ⚠ Set its category to **Gameplay**, wait until Steam finishes processing it, then set it **Visible on Store**. Put it first.
-- [ ] **B13. Content survey.** Store Presence > Content Survey & Age Ratings. Follow `content-survey.md` question by question, paste the mature-content line, and fill the AI section from `ai-disclosure.md` (pre-generated: yes; live-generated: no). ⚠ An empty or inaccurate survey is a bounce; the AI section must be filled.
+- [ ] **B13. Content survey.** Store Presence > Content Survey & Age Ratings. Follow `content-survey.md` question by question, leave every mature-content box **unticked** (the reason is in `content-survey.md`), and fill the AI section from `ai-disclosure.md` (pre-generated: yes; live-generated: no). ⚠ An empty or inaccurate survey is a bounce; the AI section must be filled.
 - [ ] **B14. Release date.** Basic Info > Release date: choose a month or "to be announced", never a day you cannot keep (Part F).
 - [ ] **B15. Price.** On your app's landing page click **Adjust pricing**; propose the price you decided, in all currencies (do not leave one empty). Publish it when Valve approves it.
 - [ ] **B16. Check the page like a stranger.** Open the page preview. Is the name the same in the title, the capsules, the text, the screenshots? Does any text say a date, a price, "coming soon", a link, another game? Does it say 15 pools everywhere? Is nothing about co-op there (single-player set)?
 - [ ] **B17. Publish your changes** (Steamworks > your app > Publish). Then on the landing page click **Mark as ready for review** for the Store Presence checklist. ⚠ Valve reviews the page before the build; submit it at least 7 business days before you want it live; the review takes up to about 12 business days now.
-- [ ] **B18. Wait for the email.** If Valve asks for changes, make exactly those, publish, and mark ready again. When approved, **do not** press Post as Coming Soon yet unless the build review is done and you are ready for Part E.
+- [ ] **B18. Wait for the email.** If Valve asks for changes, make exactly those, publish, and mark ready again.
+- [ ] **B19. When the page is approved and the name is cleared (A12), press the green Post as Coming Soon button.** ⚠ Do not wait for the build: this is the moment wishlists start, and the two-week clock (E2) starts here too. It makes the name public, so the trademark check must be done first.
 
 ---
 
 ## PART C: the build
 
 - [ ] **C1. Create the depot.** Steamworks > your app > SteamPipe > Depots: a depot is usually made for you; open it, rename it "No Running! Windows" (OS Windows). You get the **DEPOT_ID**.
-- [ ] **C2. Put the ids in the build.** On the machine that has the build folder: `cd desktop` and `npm run steam:ids -- --app APP_ID --win DEPOT_ID` (or give the two numbers to the person who made the zip). It writes the two upload scripts (the release and the reviewers' variant).
+- [ ] **C2. Give the two numbers to the build.** You do not run any commands. On GitHub open the repository's **Actions** tab, choose the workflow **Steam build**, press **Run workflow**, type the app id (`APP_ID`) and the depot id (`DEPOT_ID`) into its two boxes, and run it; or send the two numbers to the assistant in chat. It makes the zip with the upload scripts in it. *(Exact wording of the workflow's boxes: to be confirmed by the build agent before this is used.)*
 - [ ] **C3. Installation settings.** Application > Installation > General: install folder, launch option (the executable), and the **redistributable** from `steamworks-settings.md`. ⚠ **Tick Visual C++ 2015-2022 x64.** Without it the Steam connection silently fails on a clean machine, which is exactly the machine Valve tests on.
 - [ ] **C4. Packages.** Application > Associated Packages & DLC: open the store package AND the **Developer Comp** package and add `DEPOT_ID` to both (and to any other package listed). ⚠ If the two differ, Valve's check fails, and Steam downloads nothing for the reviewer.
 - [ ] **C5. Steam Cloud.** Application > Cloud: quota, files, the Auto-Cloud row, and **untick "Enable cloud support for developers only"**, from `steamworks-settings.md`. Save, then Publish.
@@ -104,8 +105,8 @@ Everything is in Steamworks, in your app: **Store Presence > Edit Store Page** (
 
 ## PART E: Coming Soon and the release button
 
-- [ ] **E1. When the page is approved, press the green Post as Coming Soon button.** The page goes public: wishlists and the community hub start. ⚠ This is the moment the name becomes public: the trademark check (A12) must be done.
-- [ ] **E2. Keep it Coming Soon for at least two weeks.** Valve will not let a new game release sooner.
+- [ ] **E1. Coming Soon is already up (B19).** Keep posting to it (announcements, the trailer) while the build review runs.
+- [ ] **E2. Keep it Coming Soon for at least two weeks.** Valve will not let a new game release sooner; the weeks count from B19.
 - [ ] **E3. Check both ticks.** Page approved, build approved, 21 days since the fee, two weeks since Coming Soon.
 - [ ] **E4. Release.** On the day you choose, press **Release App** (it appears at the top of the landing page), then **Publish Now** and **Release Now**. The game does not release by itself.
 - [ ] **E5. After release.** Watch the first reviews and the crash reports; keep the previous build handy so you can roll back (set the older build live on `default`).

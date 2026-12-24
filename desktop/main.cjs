@@ -77,22 +77,7 @@ const FORCE_OVERLAY = !SHIPPING && env.POOLPANIC_FORCE_OVERLAY === "1";
 // Steam's Auto-Cloud paths are written against: %APPDATA%/<slug>, ~/Library/Application Support/<slug>, ~/.config/<slug>. The slug is the game's name
 // without spaces or punctuation (dist/name.mjs). After a rename, the first start copies the saves of the old folder across, once.
 const DATA = env.POOLPANIC_DATA || path.join(app.getPath("appData"), GAME.slug);
-let migrated = "";
-if (!env.POOLPANIC_DATA && !fs.existsSync(DATA)) {
-  for (const old of GAME.legacy) {
-    const from = path.join(app.getPath("appData"), old);
-    try {
-      if (old !== GAME.slug && fs.existsSync(path.join(from, "saves"))) {
-        fs.mkdirSync(DATA, { recursive: true });
-        fs.cpSync(path.join(from, "saves"), path.join(DATA, "saves"), { recursive: true });
-        if (fs.existsSync(path.join(from, "window.json")))
-          fs.copyFileSync(path.join(from, "window.json"), path.join(DATA, "window.json"));
-        migrated = old;
-        break;
-      }
-    } catch {}
-  }
-}
+const migrated = env.POOLPANIC_DATA ? "" : lib.migrateSaves(app.getPath("appData"), GAME.slug, GAME.legacy);
 app.setPath("userData", DATA);
 const SAVES = path.join(DATA, "saves", "progress.json");
 const SAVES_PREVIOUS = SAVES.replace(/\.json$/, ".previous.json");

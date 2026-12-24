@@ -171,6 +171,24 @@ function parseName(text) {
   };
 }
 
+// A game that was renamed has a new data folder. On the first start under the new name (no such folder yet), the saves of the earlier name's folder are
+// copied across, once (the old folder stays as it was). Returns the earlier slug that was copied, or "".
+function migrateSaves(appData, slug, legacy, fs = require("node:fs")) {
+  const target = path.join(appData, slug);
+  try {
+    if (fs.existsSync(target)) return "";
+    for (const old of legacy || []) {
+      const from = path.join(appData, old);
+      if (old === slug || !fs.existsSync(path.join(from, "saves"))) continue;
+      fs.mkdirSync(target, { recursive: true });
+      fs.cpSync(path.join(from, "saves"), path.join(target, "saves"), { recursive: true });
+      if (fs.existsSync(path.join(from, "window.json"))) fs.copyFileSync(path.join(from, "window.json"), path.join(target, "window.json"));
+      return old;
+    }
+  } catch {}
+  return "";
+}
+
 // A saved window put back on a screen that exists now (a monitor may have been unplugged since): `displays` are the work areas
 // [{x, y, width, height}]. A window that is entirely off every screen goes to the middle of the first one.
 function fitWindow(saved, displays, defaults = { width: 1280, height: 720 }) {
@@ -240,6 +258,7 @@ module.exports = {
   channelOf,
   isLocked,
   isShipping,
+  migrateSaves,
   parseBuild,
   parseName,
   DEFAULT_REPORTS,

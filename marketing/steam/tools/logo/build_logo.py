@@ -104,7 +104,8 @@ def rot_off(dx, dy, deg):
     return dx * math.cos(r) + dy * math.sin(r), -dx * math.sin(r) + dy * math.cos(r)
 
 
-def piece(S, shape, cx, cy, rot, face_extra=None, scale=1.0):
+def piece(S, shape, cx, cy, rot, face_extra=None, scale=1.0, hi=None, lo=None):
+    hi, lo = hi or YEL_HI, lo or ORANGE_DK
     """One sticker letter. shape: dict(full, outer). Returns (keyline svg, body svg)."""
     gid = S.uid("g")
     oid = S.uid("o")
@@ -154,8 +155,8 @@ def piece(S, shape, cx, cy, rot, face_extra=None, scale=1.0):
         f'<use href="#{gid}" fill="#fff"/><use href="#{gid}" x="{sx/sc:.2f}" y="{sy/sc:.2f}" fill="#000"/></mask>'
     )
     big = 3000
-    b += f'<rect x="-{big}" y="-{big}" width="{2*big}" height="{2*big}" fill="{ORANGE_DK}" opacity="0.85" mask="url(#{ms})"/>'
-    b += f'<rect x="-{big}" y="-{big}" width="{2*big}" height="{2*big}" fill="{YEL_HI}" mask="url(#{mh})"/>'
+    b += f'<rect x="-{big}" y="-{big}" width="{2*big}" height="{2*big}" fill="{lo}" opacity="0.85" mask="url(#{ms})"/>'
+    b += f'<rect x="-{big}" y="-{big}" width="{2*big}" height="{2*big}" fill="{hi}" mask="url(#{mh})"/>'
     b += "</g>"
     return key, b
 
@@ -174,10 +175,10 @@ def runner(S, R):
 
     # whistle on its cord, flying back and up
     parts.append(
-        f'<path d="M{P(52,37)[0]},{P(52,37)[1]} C{P(40,34)[0]},{P(40,34)[1]} {P(34,24)[0]},{P(34,24)[1]} {P(33,13)[0]},{P(33,13)[1]}" fill="none" stroke="{NAVY}" stroke-width="2.6" stroke-linecap="round"/>'
+        f'<path d="M{P(52,37)[0]},{P(52,37)[1]} C{P(41,35)[0]},{P(41,35)[1]} {P(36,27)[0]},{P(36,27)[1]} {P(35,18)[0]},{P(35,18)[1]}" fill="none" stroke="{NAVY}" stroke-width="2.6" stroke-linecap="round"/>'
     )
     parts.append(
-        f'<g transform="translate({P(32,11)[0]} {P(32,11)[1]}) rotate(-70)"><rect x="-6" y="-3.6" width="11" height="7.2" rx="3.4" fill="{NAVY}"/>'
+        f'<g transform="translate({P(34,16)[0]} {P(34,16)[1]}) rotate(-80)"><rect x="-6" y="-3.6" width="11" height="7.2" rx="3.4" fill="{NAVY}"/>'
         f'<circle cx="-1.8" cy="0" r="2.3" fill="{WHITE}"/></g>'
     )
     parts.append(limb([(52, 35), (46, 58)], 13))  # torso (leaning in)
@@ -226,7 +227,7 @@ def circle_shape(R):
 # ---------------------------------------------------------------- splashes
 def tear(L, r, bend=0.0):
     """water drop with its tip at (0,0) and its bulb centred about (L,0); `bend` curves the spine (fraction of L)."""
-    n = 36
+    n = 90
     tb = 0.72  # where the round end begins
     up, dn = [], []
     for i in range(n + 1):
@@ -276,7 +277,7 @@ def splash(S, ox, oy, direction, seed, scale=1.0, flip=1):
         bx = L * 0.9
         gl += (
             f'<g transform="{tfm} translate({bx:.1f} {by:.1f})">'
-            f'<path d="M{-r*1.5:.1f},{-r*0.28:.1f} Q{-r*0.5:.1f},{-r*0.78:.1f} {r*0.55:.1f},{-r*0.5:.1f} Q{-r*0.4:.1f},{-r*0.42:.1f} {-r*1.5:.1f},{-r*0.28:.1f} Z" fill="{WHITE}" opacity="0.95"/>'
+            f'<path d="M{-r*1.05:.1f},{-r*0.3:.1f} Q{-r*0.4:.1f},{-r*0.8:.1f} {r*0.55:.1f},{-r*0.5:.1f} Q{-r*0.3:.1f},{-r*0.44:.1f} {-r*1.05:.1f},{-r*0.3:.1f} Z" fill="{WHITE}" opacity="0.95"/>'
             f'<circle cx="{r*0.1:.1f}" cy="{r*0.45:.1f}" r="{max(2.2, r*0.12):.1f}" fill="{WHITE}" opacity="0.9"/></g>'
         )
     return key, body + gl
@@ -333,7 +334,7 @@ def build(version="A"):
 
     # ---- build pieces: NO first, then RUNNING! over it ----
     def add(shape, cx, cy, rot, sc, extra=None):
-        k, b = piece(S, shape, cx, cy, rot, extra, 1.0)
+        k, b = piece(S, shape, cx, cy, rot, extra, 1.0, "#ffe9e0" if extra else None, "#8f0f17" if extra else None)
         keys.append(k)
         bodies.append(b)
 
