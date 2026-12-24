@@ -99,27 +99,18 @@ if (spaces) {
     // What an install folder a player cannot write to looks like (Program Files): every inherited permission is removed and Everyone, SYSTEM (the virus scanner runs as it) and the Administrators may read and run,
     // nothing more, so nobody (the test's own user included) can make, change or delete anything there until the cleanup resets it.
     spawnSync("attrib", ["+R", join(packed, "*"), "/S", "/D"]);
-    const a1 = spawnSync("icacls", [packed, "/inheritance:r", "/T", "/C", "/Q"], { encoding: "utf8" });
+    // (on the folder itself, then handed down: the permissions of files cannot carry the inheritance flags a folder's can)
+    const a1 = spawnSync("icacls", [packed, "/inheritance:r"], { encoding: "utf8" });
     const a2 = spawnSync(
       "icacls",
-      [
-        packed,
-        "/grant:r",
-        "*S-1-1-0:(OI)(CI)(RX)",
-        "*S-1-5-18:(OI)(CI)(RX)",
-        "*S-1-5-32-544:(OI)(CI)(RX)",
-        "/T",
-        "/C",
-        "/Q",
-      ],
-      {
-        encoding: "utf8",
-      },
+      [packed, "/grant:r", "*S-1-1-0:(OI)(CI)(RX)", "*S-1-5-18:(OI)(CI)(RX)", "*S-1-5-32-544:(OI)(CI)(RX)"],
+      { encoding: "utf8" },
     );
-    if (a1.status !== 0 || a2.status !== 0)
+    const a3 = spawnSync("icacls", [join(packed, "*"), "/reset", "/T", "/C", "/Q"], { encoding: "utf8" });
+    if (a1.status !== 0 || a2.status !== 0 || a3.status !== 0)
       problems.push(
         "could not make the packed folder read-only: " +
-          (a1.stdout + a1.stderr + a2.stdout + a2.stderr).slice(0, 300),
+          (a1.stdout + a1.stderr + a2.stdout + a2.stderr + a3.stdout + a3.stderr).slice(0, 300),
       );
     cleanups.push(() => {
       spawnSync("icacls", [packed, "/reset", "/T", "/C", "/Q"]);

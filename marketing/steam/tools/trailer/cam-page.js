@@ -21,6 +21,7 @@
     if (name.startsWith("name:")) { const p = s.people.find((q) => q.name === name.slice(5)); return p && { x: p.x, z: p.z, y: p.y || 0, angle: p.angle || 0, k: name }; }
     if (name.startsWith("pt:")) { const [x, z] = name.slice(3).split(",").map(Number); return { x, z, y: 0, angle: 0, k: name }; }
     if (name === "fish" && s.fish && (s.fish.x || s.fish.z)) return { x: s.fish.x, z: s.fish.z, y: 0, angle: Math.atan2(s.fish.vx || 0, s.fish.vz || 0), k: name };
+    if (name === "rescue" && s.rescue && Number.isFinite(s.rescue.x ?? s.rescue.person?.x)) { const r = s.rescue.person || s.rescue; return { x: r.x, z: r.z, y: 0, angle: r.angle || 0, k: name }; }
     if (name === "poo" && s.cleanup && Number.isFinite(s.cleanup.x)) return { x: s.cleanup.x, z: s.cleanup.z, y: 0, angle: 0, k: name };
     if (name === "shark" && s.shark) return { x: s.shark.x, z: s.shark.z, y: 0, angle: s.shark.angle || 0, k: name };
     const v = (s.visitors || []).find((q) => q.kind === name);
@@ -31,14 +32,48 @@
     if (!parts.length) return null;
     return { x: parts.reduce((a, c) => a + c.x, 0) / parts.length, z: parts.reduce((a, c) => a + c.z, 0) / parts.length, y: parts[0].y, angle: parts[0].angle, k: spec };
   }
+  // ---- no stand-ins: every model a shot can show is fetched before the first frame, and every drawn frame is checked
+  const mods = {};
+  window.__standins = { n: 0, first: [] };
+  window.__preload = (async () => {
+    const imp = async (f) => { try { return await import("/scene/" + f); } catch (e) { console.error("preload", f, e); return null; } };
+    const [sm, fm, dm, km, om, pm, mm] = await Promise.all(["swimmer-models.mjs", "fish-model.mjs", "dog-model.mjs", "karen-view.mjs", "onsen-view.mjs", "prop-models.mjs", "macaws.mjs"].map(imp));
+    Object.assign(mods, { sm, fm, dm, km });
+    const jobs = [];
+    if (sm) for (const f of sm.FIGURES) jobs.push(sm.loadFigure(f.id));
+    if (fm) jobs.push(fm.loadFishModel());
+    if (dm) jobs.push(dm.loadDog());
+    if (km) jobs.push(km.loadKaren());
+    if (om && om.loadMonkey) jobs.push(om.loadMonkey());
+    if (mm) jobs.push(mm.loadMacaws());
+    if (pm) for (const n of pm.CARRY_PROPS) jobs.push(pm.loadProp(n));
+    await Promise.allSettled(jobs);
+    return { figures: sm ? sm.FIGURES.map((f) => f.id + ":" + sm.figureReady(f.id)).join(" ") : "", fish: fm?.fishModelReady(), dog: !!dm?.dogReady() };
+  })();
+  function checkStandins() {
+    const s = P.sim, bad = [], sm = mods.sm;
+    if (!sm) return;
+    for (const p of s.people) { const g = w.people.get(p.id); if (g && sm.wantsModel(p) && !g.userData.model) bad.push(`guest ${p.id} ${p.type} ${p.name || ""}`); }
+    const vs = w.incidentView?.visitors;
+    if (vs) for (const g of vs.values()) {
+      const k = g.userData.visitorKind;
+      if ((k === "carl" || k === "kid" || k === "influencer") && !g.userData.model) bad.push("visitor " + k);
+      if (k === "dog" && !g.userData.dogModel) bad.push("dog");
+    }
+    if (s.fish && s.fish.stage && s.fish.stage !== "prevented" && !mods.fm?.fishModelReady()) bad.push("fish");
+    if (bad.length) { window.__standins.n++; if (window.__standins.first.length < 4) window.__standins.first.push(bad[0] + " @" + (window.__rig.ticks / 60).toFixed(1)); }
+  }
   w.__directed = false;
   const orig = w.render.bind(w);
   w.render = function () {
     const spec = window.__camSpec;
+    try { checkStandins(); } catch (e) { console.error("standin check", e); }
+    // clear water: an attentive player keeps the chlorine up, the bot does not: the dirt shows only when the shot is about it (spec.clear === false)
+    try { const un = w.water.material.uniforms; if (!spec || spec.clear !== false) un.uDirty.value = Math.min(un.uDirty.value, 0.1); } catch {}
     document.body.classList.toggle("__nohud", !!spec && spec.hud === false);
     if (spec && spec.segs) {
       const T = window.__rig.ticks / 60;
-      const seg = spec.segs.find((q) => T >= q.t0 - 1e-6 && T <= q.t1 + 1e-6) || (spec.hold && (T < spec.segs[0].t0 ? spec.segs[0] : spec.segs[spec.segs.length - 1]));
+      const seg = spec.segs.find((q) => T >= q.t0 - 1e-6 && T <= q.t1 + 1e-6) || (spec.hold !== false && (T < spec.segs[0].t0 ? spec.segs[0] : spec.segs[spec.segs.length - 1]));
       // the game's own intro cinematic (scene/intro-cinematic.mjs) as the camera: record seconds t0..t1 play cinematic seconds c0..c1
       if (seg && seg.cine) {
         if (!w.cinematic) w.startCinematic(P.sim, { hold: true });

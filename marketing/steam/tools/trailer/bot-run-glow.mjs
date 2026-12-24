@@ -94,7 +94,8 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
     s.home = (...a) => { const p = s.people.find((q) => q.id === s.coach.selected); if (left > 0 && p?.stomachWarning && !p.queasy) { if (!letGo.has(p.id)) { letGo.add(p.id); left--; } return false; } if (p && letGo.has(p.id)) return false; return realHome(...a); }; }
   const realAssign = s.assign.bind(s);
   let pending = null, count = 0;
-  s.assign = (...a) => { if (pending) return true; if (count < GLOW && rec.ticks > 400) { pending = { at: rec.ticks + HOLD, a }; count++; return true; } return realAssign(...a); };
+  const [bA, bB] = String(process.env.GLOW_BLOCK || '0-0').split('-').map((x) => Number(x) * 60);
+  s.assign = (...a) => { if (rec.ticks >= bA && rec.ticks < bB) return true; if (pending) return true; if (count < GLOW && rec.ticks > Math.max(400, Number(process.env.GLOW_FROM || 0) * 60) && s.people.filter((q) => q.status === "queue").length >= Number(process.env.GLOW_QUEUE || 0)) { pending = { at: rec.ticks + HOLD, a }; count++; return true; } return realAssign(...a); };
   // (the page counts down 3 s before the shift; the bot's own s.start() must not restart it)
   s.start({ countdown: true });
   s.start = () => {};

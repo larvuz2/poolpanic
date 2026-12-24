@@ -35,10 +35,10 @@ const extra = [...(job.cams ? ["--cams", join(out, "cams.json")] : []), ...(job.
 const code = sh(
   "node",
   [join(HERE, "film-multi.cjs"), runFile, "--png", "--fps", String(job.fps || 60), "--size", job.size || "1920x1080", ...(job.quality ? ["--quality", job.quality] : []), ...(job.warm !== undefined ? ["--warm", String(job.warm)] : []), "--out", frames, ...(ranges ? ["--ranges", ranges] : []), ...extra],
-  [0, 3],
+  [0, 3, 4],
   envx,
 );
-const report = { id, drift: code === 3, ranges: [], secondsTotal: 0 };
+const report = { id, drift: code === 3, standins: code === 4, ranges: [], secondsTotal: 0 };
 if (job.stills) for (const f of readdirSync(frames).filter((x) => x.endsWith(".jpg"))) sh("cp", [join(frames, f), join(out, `${id}-${f}`)]);
 for (const r of job.ranges) {
   const dir = join(frames, r.name);
@@ -58,4 +58,5 @@ report.secondsTotal = Math.round((Date.now() - t0) / 1000);
 writeFileSync(join(out, `${id}.report.json`), JSON.stringify({ ...report, job }, null, 1));
 rmSync(frames, { recursive: true, force: true });
 console.log(JSON.stringify(report));
-if (report.drift) { console.error("DRIFT: the film is not the recorded shift"); process.exit(3); }
+if (report.standins) { console.error("STAND-INS: a frame shows a stand-in model (see standins above): do not use this chunk"); process.exit(4); }
+if (report.drift && !job.edits) { console.error("DRIFT: the film is not the recorded shift"); process.exit(3); }
