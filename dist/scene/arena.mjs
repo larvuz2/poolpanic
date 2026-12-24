@@ -574,8 +574,13 @@ export function scoreboard(ctx) {
     c2.font = "800 40px monospace";
     c2.fillStyle = "#79e0a0";
     c2.fillText(time, 130, 214);
+    // (the stars not earned are dim, the same ★: stars.mjs)
+    const left = 372 - c2.measureText("★★★").width / 2;
+    c2.textAlign = "left";
+    c2.fillStyle = "#3a4658";
+    c2.fillText("★★★", left, 214);
     c2.fillStyle = "#f4c849";
-    c2.fillText("★".repeat(stars) + "☆".repeat(3 - stars), 372, 214);
+    c2.fillText("★".repeat(stars), left, 214);
     tex.needsUpdate = true;
   };
   draw(0, "0:00", 0);

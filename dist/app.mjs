@@ -78,6 +78,7 @@ import { cannonballMan } from "./incidents/carl.mjs";
 import { PoolAudio } from "./audio.mjs";
 import { CoachInput } from "./input.mjs";
 import { MomentDirector, edgeArrow } from "./moments.mjs";
+import { starRow } from "./stars.mjs";
 import { FrameLimit, Pacer, Smoother, STEP } from "./pace.mjs";
 import { installCrashLog, describeGpu } from "./crashlog-hooks.mjs";
 import { Tracer, describeEvent, isNoisy, crowdSummary } from "./trace.mjs";
@@ -2524,7 +2525,6 @@ function syncUnlocks() {
   }
 }
 const two = (n) => String(n).padStart(2, "0");
-const starText = (n) => Array.from({ length: 3 }, (_, i) => (i < n ? "★" : "☆")).join("");
 const pipsHtml = (on, total) =>
   Array.from({ length: total }, (_, i) => `<i class="${i < on ? "on" : ""}" style="--k:${i}"></i>`).join("");
 function selectLevel(n) {
@@ -2567,7 +2567,7 @@ function updatePanel() {
     icons.removeAttribute("aria-label");
     $("panel-zone").textContent = zone.name.toUpperCase();
     $("panel-pips").innerHTML = "";
-    $("panel-stars").textContent = starText(starsForDrill(drill.id, best));
+    $("panel-stars").innerHTML = starRow(starsForDrill(drill.id, best));
     $("best-score").textContent = best
       ? "BEST · " + best.toLocaleString()
       : c.thresholds[0].toLocaleString() + " FOR ★";
@@ -2585,7 +2585,7 @@ function updatePanel() {
     icons.title = notes.map((n) => n.label).join(" · ");
     $("panel-zone").textContent = zone.kind === "finale" ? `ACT ${zone.act} FINALE` : zone.name.toUpperCase();
     $("panel-pips").innerHTML = pipsHtml(status.cleared, zone.nodes.length);
-    $("panel-stars").textContent = starText(starsFor(level, best));
+    $("panel-stars").innerHTML = starRow(starsFor(level, best));
     $("best-score").textContent = best ? "BEST · " + best.toLocaleString() : "NO SCORE YET";
   }
   num.classList.toggle("emoji", selected.kind === "drill");
@@ -2956,7 +2956,7 @@ function finishFree() {
   $("result-chunk").hidden = true;
   $("result-eyebrow").textContent =
     `FREE PLAY · ${sim.config.place.toUpperCase()} · ${freeLevel(f.level).name.toUpperCase()} · SHIFT COMPLETE`;
-  $("result-stars").textContent = Array.from({ length: 3 }, (_, i) => (i < r.stars ? "★" : "☆")).join(" ");
+  $("result-stars").innerHTML = starRow(r.stars, { gap: " " });
   $("result-title").textContent =
     r.stars === 3
       ? "You absolute pool legend."
@@ -2990,7 +2990,7 @@ function finishCoop() {
   $("result-chunk").hidden = true;
   $("result-eyebrow").textContent =
     `CO-OP · ${crew} COACHES · ${sim.config.place.toUpperCase()} · ${freeLevel(f.level).name.toUpperCase()} · SHIFT COMPLETE`;
-  $("result-stars").textContent = Array.from({ length: 3 }, (_, i) => (i < r.stars ? "★" : "☆")).join(" ");
+  $("result-stars").innerHTML = starRow(r.stars, { gap: " " });
   $("result-title").textContent =
     r.stars === 3
       ? "Dream team. The pool never stood a chance."
@@ -3034,7 +3034,7 @@ function finishWeek() {
     (ws.finale ? " · SEASON FINALE" : "") +
     (ws.card && (ws.card.mystery || ws.card.rule !== "regular") ? " · " + ws.card.name.toUpperCase() : "") +
     (res.failed ? " · NOT PASSED" : " · SHIFT COMPLETE");
-  $("result-stars").textContent = Array.from({ length: 3 }, (_, i) => (i < r.stars ? "★" : "☆")).join(" ");
+  $("result-stars").innerHTML = starRow(r.stars, { gap: " " });
   $("result-title").textContent = res.won
     ? res.finale
       ? "The season is yours! And it's a date 💖"
@@ -3120,7 +3120,7 @@ function finish() {
       sim.config.name.toUpperCase() +
       (booked ? " · " + booked.name.toUpperCase() : "") +
       " · SHIFT COMPLETE";
-  $("result-stars").textContent = Array.from({ length: 3 }, (_, i) => (i < r.stars ? "★" : "☆")).join(" ");
+  $("result-stars").innerHTML = starRow(r.stars, { gap: " " });
   $("result-title").textContent =
     r.stars === 3
       ? "You absolute pool legend."

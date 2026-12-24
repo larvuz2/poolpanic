@@ -280,21 +280,26 @@ async function start(label, leaving = "", value = "") {
     : null;
   if (!log) found.push("no logs/main.log was written");
   if (leaving) {
-    // How long leaving took: from the app's own "Leaving (…)" line to the process being gone, and which way it ended.
+    // How long leaving took: from the app's own "Leaving (…)" line to the process being gone, and which way it ended. What a player waits for
+    // is the game's part of it (the last copy saved, the window out of sight, "The app has quit N ms after QUIT was asked"): 2 s at most. The
+    // rest is Chromium taking itself down, which on GitHub's machines (no graphics card, busy neighbours) has taken 1.4 to 4.2 s: 6 s at most.
     const began = log
       .split("\n")
       .filter((l) => /Leaving \(/.test(l))
       .pop();
     const leftMs = began && exitedAt ? exitedAt - Date.parse(began.slice(0, 24)) : null;
-    const hard = /Quit ended the hard way/.test(log.split("Leaving (").pop() || "");
+    const last = log.split("Leaving (").pop() || "",
+      hard = /Quit ended the hard way/.test(last),
+      ownMs = Number(/The app has quit (\d+) ms after/.exec(last)?.[1] ?? NaN);
     const hang = /hang/.test(leaving);
     if (leftMs === null) found.push("the app never said it was leaving");
-    else if (leftMs > (hang ? 4800 : 3000))
-      found.push(`leaving by ${leaving} took ${leftMs} ms (more than ${hang ? 4800 : 3000})`);
+    else if (leftMs > 6000) found.push(`leaving by ${leaving} took ${leftMs} ms (more than 6000)`);
+    if (!hang && !hard && !(ownMs <= 2000))
+      found.push(`leaving by ${leaving}: the game's own part took ${ownMs} ms (more than 2000)`);
     if (!hang && hard) found.push(`leaving by ${leaving} ended the hard way: the page should have answered`);
     if (hang && !hard) console.error("(the stuck page did not need the hard end this time)");
     console.error(
-      `leaving by ${leaving}: gone ${leftMs} ms after it began, ${hard ? "the hard way" : "a clean end"}`,
+      `leaving by ${leaving}: gone ${leftMs} ms after it began (the game's own part ${ownMs} ms), ${hard ? "the hard way" : "a clean end"}`,
     );
     return { leftMs, hard, found: found.map((p) => `[${label}] ${p}`), smoke, log, output };
   }

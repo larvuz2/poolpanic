@@ -503,4 +503,21 @@ const mixed = () => {
     assert.ok(existsSync(`dist/assets/menu/pools/${id}.webp`), id + "'s card has its picture");
 }
 
+// Three stars: the ones not earned are the same star, dim, never the character ☆ (Windows draws it so thick that a failed shift's looked
+// earned: 24 December 2026), in every screen that shows three.
+{
+  const { starRow } = await import("./dist/stars.mjs");
+  assert.equal(starRow(3), "★★★");
+  assert.equal(starRow(0), '<em class="star-off">★★★</em>');
+  assert.equal(starRow(2, { gap: " " }), '★ ★ <em class="star-off">★</em>');
+  assert.equal(starRow(undefined), starRow(0));
+  assert.equal(starRow(9), "★★★");
+  for (const f of ["app.mjs", "week-ui.mjs", "free-ui.mjs", "map.mjs", "scene/arena.mjs", "index.html"])
+    assert.ok(!readFileSync("dist/" + f, "utf8").includes("☆"), f + " draws no hollow star");
+  assert.match(
+    readFileSync("dist/style.css", "utf8"),
+    /\.star-off \{[^}]*color: #ffffff24;[^}]*text-shadow: none/,
+  );
+}
+
 console.log("title-check: ok");

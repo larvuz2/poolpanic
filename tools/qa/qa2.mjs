@@ -805,6 +805,17 @@ const AUDIT = `(()=>{const out={cut:[],overflow:[],overlap:[],scrollHidden:[]};c
   for(const e of document.querySelectorAll('body *')){if(!e.children.length&&e.innerText&&e.innerText.trim()){const r=vis(e);if(!r)continue;const c=getComputedStyle(e);if(e.scrollWidth>e.clientWidth+2&&/hidden|clip/.test(c.overflowX)&&e.clientWidth>0)out.overflow.push(e.innerText.trim().slice(0,30))}}
   for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i].r,b=bs[j].r;const ox=Math.min(a.right,b.right)-Math.max(a.left,b.left),oy=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(ox>6&&oy>6)out.overlap.push(bs[i].n+' / '+bs[j].n)}
   out.cut=out.cut.slice(0,8);out.overflow=out.overflow.slice(0,8);out.overlap=out.overlap.slice(0,8);return out})()`;
+async function closeTop(g) {
+  for (let i = 0; i < 4; i++) {
+    const open = await g.eval("!!document.querySelector('dialog[open]')").catch(() => false);
+    if (!open && (await g.visible("#wk-go"))) return true;
+    await g.key("ESC");
+    await sleep(500);
+    if (await g.eval("!!document.querySelector('dialog[open]')").catch(() => false)) await g.clickText(/^(done|back to the menu|close|◀)/i, { after: 500 });
+    else if (!(await g.visible("#wk-go"))) await g.clickText(/^(back to the menu|◀)/i, { after: 500 });
+  }
+  return false;
+}
 async function s2e() {
   const r = new Report("2e-screens", "Screens at many sizes and scales");
   const g = await boot(r);
@@ -865,12 +876,7 @@ async function s2e() {
         await audit(size, nm);
         if (["1280x720", "1920x1080", "1093x614", "1280x800"].includes(size))
           await g.pic(`screens/${size}-${nm}`);
-        await g.key("ESC");
-        await sleep(500);
-        if (!(await g.visible("#wk-go"))) {
-          await g.clickAt(10, h - 10).catch(() => {});
-          await sleep(400);
-        }
+        await closeTop(g);
       }
       if (["1280x720", "1920x1080", "1093x614", "1280x800"].includes(size))
         await g.pic(`screens/${size}-menu`);

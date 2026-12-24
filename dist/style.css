@@ -1226,6 +1226,12 @@ kbd {
     0 4px 0 #987d34,
     0 8px 20px #ffda5825;
 }
+/* The stars not earned, wherever three are shown (stars.mjs) */
+.star-off {
+  font-style: normal;
+  color: #ffffff24;
+  text-shadow: none;
+}
 .results-modal h2 {
   font-size: 31px;
   margin: 12px 0;

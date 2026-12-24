@@ -6,6 +6,7 @@ name: Steam QA (Windows)
 
 on:
   push:
+    branches: ["claude/**"] # (a merge to main carries the last queue with it, and must not play it all again)
     paths:
       - "tools/qa/queue.json"
   workflow_dispatch:

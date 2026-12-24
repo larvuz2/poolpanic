@@ -720,6 +720,9 @@ AAA", the calm before the storm; everything the menu had kept but sorted differe
   (`triggerChaos`, `startCramp`), so the shift's recording replays it and nothing in the simulation changed; `?leak` goes the
   same way now. Never in co-op or a replay. Check: `dev-menu-check.mjs` (the item only in dev mode, every pool listed, every
   link's pool, The Leak forcing the leak, and every link's incident really starting in a headless shift the coach bot plays).
+- **Three stars** (24 December 2026, `dist/stars.mjs`): wherever three are shown (the results, the locker, Free Play, the Gala's scoreboard) the
+  ones not earned are the same ★, dim (`.star-off`). They were the character ☆, which Windows takes from another font and draws so thick that a
+  failed shift seemed to have earned three: seen in the pictures of the Windows tests, invisible on a Mac.
 - **Checks** (`title-check.mjs`): the settings' defaults and limits, the tips and the loading label, the two mixes and Settings'
   volumes on a fake audio context, the menu music's loop points, fade in and out, and a stop cancelling a track still loading, the
   painting's size and where the doors and their glass are, the guests (each one's clips in its own file, all behind the doors and in
