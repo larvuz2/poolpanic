@@ -152,7 +152,7 @@ const isShipping = (build) => isLocked(build) && !build?.notForUpload;
 
 // The game's name, from game/name.mjs (dist/name.mjs, which `node tools/set-name.mjs` rewrites): what the window, the data folder, the app's
 // id and the error boxes use. The slug has no spaces or punctuation.
-const DEFAULT_NAME = { name: "Pool Panic", slug: "PoolPanic", legacy: [] };
+const DEFAULT_NAME = { name: "No Running!", slug: "NoRunning", legacy: ["PoolPanic"] };
 function parseName(text) {
   const t = String(text || "");
   const str = (key) => new RegExp("export const " + key + ' = "((?:[^"\\\\]|\\\\.)*)"').exec(t);

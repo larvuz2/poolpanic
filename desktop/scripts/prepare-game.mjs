@@ -6,7 +6,16 @@
 // Steam release (context "steam": dev mode off and unreachable, dist/channel.mjs).
 // A Steam build refuses to be made for upload while the app id is Valve's test app 480 or an id is missing: --not-for-upload makes a build that
 // says so in its stamp (`notForUpload`), keeps the test hooks, and is packed into a folder with NOT-FOR-UPLOAD in its name (scripts/pack.mjs).
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { DEV_ONLY, desktopDir, readSteamConfig, uploadProblems } from "./steam-lib.mjs";
@@ -19,7 +28,9 @@ const flag = (name) => process.argv.includes(name);
 const tester = flag("--tester") || process.env.POOLPANIC_TESTER === "1";
 const review = flag("--review");
 const notForUpload = flag("--not-for-upload") || process.env.POOLPANIC_NOT_FOR_UPLOAD === "1";
-const platform = process.argv.includes("--platform") ? process.argv[process.argv.indexOf("--platform") + 1] : "win";
+const platform = process.argv.includes("--platform")
+  ? process.argv[process.argv.indexOf("--platform") + 1]
+  : "win";
 if (tester && review) throw new Error("--tester and --review are two different builds");
 
 // The guard: a Steam build for upload needs the game's own app id and its depot.
@@ -44,7 +55,15 @@ cpSync(source, target, {
   filter: (file) =>
     !file.endsWith(".DS_Store") &&
     !(steamBuild && isNote(file)) &&
-    !(steamBuild && DEV_ONLY.some((dir) => file === join(source, dir) || file.startsWith(join(source, dir) + "/") || file.startsWith(join(source, dir) + "\\"))),
+    !(
+      steamBuild &&
+      DEV_ONLY.some(
+        (dir) =>
+          file === join(source, dir) ||
+          file.startsWith(join(source, dir) + "/") ||
+          file.startsWith(join(source, dir) + "\\"),
+      )
+    ),
 });
 
 // The same file Netlify stamps (stamp-version.mjs): `context: "steam"` tells a report it came from the desktop build.

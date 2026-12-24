@@ -7,10 +7,10 @@ import { writeFileSync } from "node:fs";
 import { playShift } from "./bot-run.mjs";
 export const KINDS = {
   cannonball: { w: 9, test: (e) => e.type === "cannonball" },
-  carl: { w: 8, test: (e) => e.type === "chaos" && e.kind === "carl" },
+  carl: { w: 8, test: (e) => e.type === "carl-windup" },
   dog: { w: 6, test: (e) => e.type === "chaos" && e.kind === "dog" },
-  "dog-fins": { w: 8, test: (e) => e.type === "dog-fins" || e.type === "dog-takes" },
-  karen: { w: 7, test: (e) => e.type === "incident" && e.kind === "karen" },
+  "dog-fins": { w: 8, test: (e) => e.type === "dog-steal" },
+  karen: { w: 7, test: (e) => e.type === "karen-arrive" },
   swell: { w: 9, test: (e) => e.type === "swell-warning" || e.type === "loungers-slide" },
   shark: { w: 9, test: (e) => e.type === "incident" && e.kind === "shark" },
   leak: { w: 9, test: (e) => e.type === "incident" && e.kind === "leak" },
@@ -19,7 +19,7 @@ export const KINDS = {
   selfie: { w: 6, test: (e) => e.type === "incident" && (e.kind === "selfie" || e.kind === "influencer") },
   dive: { w: 8, test: (e) => e.type === "dive-splash" },
   "dive-top": { w: 9, test: (e) => e.type === "dive-splash" && e.h === 2 },
-  blackout: { w: 9, test: (e) => e.type === "incident" && e.kind === "blackout" },
+  blackout: { w: 9, test: (e) => e.type === "blackout" },
   spill: { w: 7, test: (e) => e.type === "spill" },
   monster: { w: 8, test: (e) => e.type === "monster-warning" },
   "wave-hit-big": { w: 5, test: (e) => e.type === "wave-hit" && e.kind === "big" },

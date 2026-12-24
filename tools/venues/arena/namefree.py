@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import scipy.ndimage as ndi
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-# the pictures' places in the packed atlas (x0, y0, x1, y1), and the boxes in it (atlas pixels): [x0, y0, x1, y1, haze]
+# the pictures' places in the packed atlas (x0, y0, x1, y1), and the boxes in it (atlas pixels): [x0, y0, x1, y1, haze, draw]
 REF_POSTER = (4, 4, 416, 552)
 POSTER_PLATE = (46, 497, 373, 527)
 REF_CARPET = (424, 4, 1076, 496)
@@ -34,6 +34,7 @@ LOGOS = [  # the gold POOL / PANIC blocks of the backdrop
     (960, 282, 1003, 306, False),
     (893, 214, 929, 240, False),
     (519, 219, 541, 242, False),
+    (913, 338, 934, 359, False, False),  # (behind the presenter's dress: painted out, no letters)
 ]
 
 
@@ -53,7 +54,7 @@ def diffuse(arr, mask):
             break
         num = np.stack([ndi.uniform_filter(out[..., c] * valid, 3) for c in range(3)], -1)
         den = ndi.uniform_filter(valid, 3)
-        fill = (den > 0) & (valid == 0)
+        fill = (den > 0.05) & (valid == 0)
         out[fill] = num[fill] / den[fill][:, None]
         valid[fill] = 1
     for _ in range(3):  # a little smoothing under the new letters, so no outline is left
@@ -102,7 +103,7 @@ def repaint_logos(img, rect):
     m = mapper(rect, REF_CARPET)
     # the gold of the logos, taken from the logos themselves
     allgold = []
-    for ax0, ay0, ax1, ay1, haze in LOGOS:
+    for ax0, ay0, ax1, ay1, haze, *_ in LOGOS:
         (x0, y0), (x1, y1) = m(ax0, ay0), m(ax1, ay1)
         sub = a[int(y0) : int(y1), int(x0) : int(x1)]
         gm = gold_mask(sub)
@@ -111,7 +112,7 @@ def repaint_logos(img, rect):
     colour = tuple(int(v) for v in np.median(np.array(allgold), axis=0)) if allgold else (196, 156, 104)
     scale = (rect[2] - rect[0]) / (REF_CARPET[2] - REF_CARPET[0])
     out = a.copy()
-    for ax0, ay0, ax1, ay1, haze in LOGOS:
+    for ax0, ay0, ax1, ay1, haze, *rest in LOGOS:
         (x0, y0), (x1, y1) = m(ax0, ay0), m(ax1, ay1)
         x0, y0, x1, y1 = int(x0), int(y0), int(x1), int(y1)
         sub = out[y0:y1, x0:x1]
@@ -123,6 +124,8 @@ def repaint_logos(img, rect):
         text = ndi.binary_dilation(text & ~occl, iterations=2) & ~occl
         full = diffuse(sub, text)
         sub[...] = full
+        if rest and rest[0] is False:
+            continue
         layer = text_layer(
             (x1 - x0, y1 - y0),
             ["SEASON", "FINALE"],

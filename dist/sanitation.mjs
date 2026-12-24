@@ -301,8 +301,8 @@ export class SanitationController extends CoachController {
       this.incident(pee ? "bladder" : "stomach", p, { id: p.id, name: p.name });
       this.emit("toast", {
         text: pee
-          ? p.name + " really needs a wee! Select the 🚽 tag, then Send to locker."
-          : p.name + " needs the locker room! Select the 💩 tag, then Send to locker.",
+          ? p.name + " really needs a wee! Select the 🚽 tag, then Send to changing."
+          : p.name + " needs the changing rooms! Select the 💩 tag, then Send to changing.",
         warning: true,
       });
     }

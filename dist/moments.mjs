@@ -19,14 +19,14 @@ export const STINGS = {
     icon: "💩",
     title: "TUMMY TROUBLE!",
     verb: "Select {name} · Send to locker",
-    how: "A 💩 tag means an accident is coming. Send them to the locker room before it happens.",
+    how: "A 💩 tag means an accident is coming. Send them to the changing rooms before it happens.",
     tone: "warning",
   },
   bladder: {
     icon: "🚽",
     title: "GOTTA GO!",
     verb: "Select {name} · Send to locker",
-    how: "A 🚽 tag means a wee is coming. Send them to the locker room before it ends up in the pool.",
+    how: "A 🚽 tag means a wee is coming. Send them to the changing rooms before it ends up in the pool.",
     tone: "warning",
   },
   pee: {

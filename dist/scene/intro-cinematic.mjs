@@ -146,7 +146,7 @@ function crane(venue) {
 }
 
 // Where the camera is at `t` seconds in (and which shot), or null when it is over.
-export function cinematicAt(plan, t, clock = 0) {
+export function cinematicAt(plan, t, clock = 0, calm = false) {
   if (!plan || t >= plan.total) return null;
   const index = Math.max(
       0,
@@ -156,7 +156,7 @@ export function cinematicAt(plan, t, clock = 0) {
     k = ease(Math.min(1, Math.max(0, (t - s.start) / s.seconds))),
     pos = mix3(s.from, s.to, s.sweep ? (t - s.start) / s.seconds : k),
     look = mix3(s.lookFrom, s.lookTo, k);
-  if (s.shake) {
+  if (s.shake && !calm) {
     pos.x += Math.sin(clock * 37) * s.shake;
     pos.y += Math.sin(clock * 43) * s.shake * 0.6;
     pos.z += Math.cos(clock * 31) * s.shake;

@@ -19,20 +19,45 @@ const nfu = args.includes("--not-for-upload") || process.env.POOLPANIC_NOT_FOR_U
 const out = (review ? "out-review" : "out") + (nfu ? "-NOT-FOR-UPLOAD" : "");
 
 const run = (command, argv, label) => {
-  const result = spawnSync(command, argv, { cwd: desktopDir, stdio: "inherit", shell: process.platform === "win32" && command !== process.execPath });
+  const result = spawnSync(command, argv, {
+    cwd: desktopDir,
+    stdio: "inherit",
+    shell: process.platform === "win32" && command !== process.execPath,
+  });
   if (result.status !== 0) {
     console.error(`\n${label} failed (exit ${result.status}).`);
     process.exit(result.status || 1);
   }
 };
-run(process.execPath, ["scripts/prepare-game.mjs", "--platform", platform, ...(review ? ["--review"] : []), ...(nfu ? ["--not-for-upload"] : [])], "Preparing the game");
+run(
+  process.execPath,
+  [
+    "scripts/prepare-game.mjs",
+    "--platform",
+    platform,
+    ...(review ? ["--review"] : []),
+    ...(nfu ? ["--not-for-upload"] : []),
+  ],
+  "Preparing the game",
+);
 const builder = join(desktopDir, "node_modules", "electron-builder", "cli.js");
-const target = { win: ["--win", "--x64"], mac: ["--mac", "--x64", "--arm64"], linux: ["--linux", "--x64"] }[platform];
+const target = { win: ["--win", "--x64"], mac: ["--mac", "--x64", "--arm64"], linux: ["--linux", "--x64"] }[
+  platform
+];
 run(process.execPath, [builder, ...target, "--dir", `-c.directories.output=${out}`], "electron-builder");
 
 const folder = { win: "win-unpacked", linux: "linux-unpacked", mac: "mac-arm64" }[platform];
 console.log(`\nPacked into desktop/${out}/${folder}. Checking it…\n`);
-run(process.execPath, ["scripts/verify-build.mjs", join(out, folder), ...(review ? ["--review"] : []), ...(nfu ? ["--allow-not-for-upload"] : [])], "The check of the packed folder");
+run(
+  process.execPath,
+  [
+    "scripts/verify-build.mjs",
+    join(out, folder),
+    ...(review ? ["--review"] : []),
+    ...(nfu ? ["--allow-not-for-upload"] : []),
+  ],
+  "The check of the packed folder",
+);
 console.log(
   nfu
     ? `\nDone: ${out}/${folder} is NOT FOR UPLOAD (our own tests only).`

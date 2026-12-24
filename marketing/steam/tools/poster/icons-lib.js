@@ -221,14 +221,14 @@ B.FIRST_SHIFT = async (g) => { // Coach Waters' whistle on its lanyard in front 
 };
 B.FIRST_STAR = async (g) => {
   const sp = splash(g, 0.55, 0.5);
-  const st = add(starGeo(0.85), toy(COL.gold, { r: 0.28, cc: 0.8, e: 0x442200, ei: 0.25 }), 0, 1.1, 0, g);
+  const st = add(starGeo(0.85), toy(COL.gold, { r: 0.28, cc: 0.8, e: 0x442200, ei: 0.25 }), 0, 1.55, 0, g);
   st.rotation.z = 0.1;
 };
 B.THREE_STARS = async (g) => {
   const m = toy(COL.gold, { r: 0.28, cc: 0.8, e: 0x442200, ei: 0.25 });
-  add(starGeo(0.5), m, -0.82, 1.6, 0, g).rotation.z = 0.22;
-  add(starGeo(0.62), m, 0, 1.78, 0, g);
-  add(starGeo(0.5), m, 0.82, 1.6, 0, g).rotation.z = -0.22;
+  add(starGeo(0.5), m, -0.85, 2.3, 0, g).rotation.z = 0.22;
+  add(starGeo(0.62), m, 0, 2.6, 0, g);
+  add(starGeo(0.5), m, 0.85, 2.3, 0, g).rotation.z = -0.22;
   const t = trophy(g); t.position.set(0, 0, 0); t.scale.setScalar(1.15);
 };
 B.STREAK_TOP = async (g) => {
@@ -487,7 +487,7 @@ window.__studio = {
     const az = (item.cam && item.cam.az != null) ? item.cam.az : 0.32;
     rig.rotation.y = az;
     const c = box.getCenter(new V3());
-    key.position.set(c.x - 4.2, 7.5, c.z + 5.5).applyAxisAngle(new V3(0, 1, 0), az); key.target.position.copy(c);
+    key.position.set(c.x - 2.6, 9.5, c.z + 4.2).applyAxisAngle(new V3(0, 1, 0), az); key.target.position.copy(c);
     fill.position.set(c.x + 6, 2.6, c.z + 5).applyAxisAngle(new V3(0, 1, 0), az); fill.target.position.copy(c);
     rim.position.set(c.x + 1.5, 5.5, c.z - 8).applyAxisAngle(new V3(0, 1, 0), az); rim.target.position.copy(c);
     rig.rotation.y = 0;

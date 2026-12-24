@@ -26,10 +26,15 @@ const isId = (n) => Number.isInteger(n) && n > 0;
 export function uploadProblems(config, platform = "win") {
   const problems = [];
   if (!isId(config.appId)) problems.push("steam.config.json has no app id");
-  else if (config.appId === TEST_APP_ID) problems.push("the app id is 480, Valve's test app (Spacewar), not this game's");
-  if (config.restartIfNeeded !== true) problems.push('steam.config.json "restartIfNeeded" is not true (Steam would not relaunch the game started outside it)');
+  else if (config.appId === TEST_APP_ID)
+    problems.push("the app id is 480, Valve's test app (Spacewar), not this game's");
+  if (config.restartIfNeeded !== true)
+    problems.push(
+      'steam.config.json "restartIfNeeded" is not true (Steam would not relaunch the game started outside it)',
+    );
   const depot = { win: "windows", mac: "macos", linux: "linux" }[platform] || platform;
-  if (!isId(config.depots?.[depot])) problems.push(`the ${depot} depot id is missing (npm run steam:ids -- --app <id> --win <depot id>)`);
+  if (!isId(config.depots?.[depot]))
+    problems.push(`the ${depot} depot id is missing (npm run steam:ids -- --app <id> --win <depot id>)`);
   return problems;
 }
 
@@ -41,10 +46,10 @@ export function renderAppBuild({ appId, desc, contentRoot, buildOutput, depots, 
     q("AppBuild"),
     "{",
     "\t// Made by `npm run steam:ids` (desktop/scripts/steam-ids.mjs). Upload with steamcmd:",
-    "\t//   steamcmd +login <build account> +run_app_build \"<full path>/" + "this file\" +quit",
+    '\t//   steamcmd +login <build account> +run_app_build "<full path>/' + 'this file" +quit',
     `\t${q("AppID")} ${q(appId || "YOUR_APP_ID")}`,
     `\t${q("Desc")} ${q(desc)}`,
-    "\t// \"Preview\" \"1\" only lists what would be uploaded.",
+    '\t// "Preview" "1" only lists what would be uploaded.',
     `\t${q("Preview")} ${q("0")}`,
     "\t// Empty: the upload never goes live by itself. Pick the build in Steamworks > SteamPipe > Builds (a branch, or `default` once the game is approved).",
     `\t${q("SetLive")} ${q(setLive)}`,

@@ -9,7 +9,7 @@
 //   LEGACY_SLUGS  data folders of earlier names: on a first start with no folder of the new name, the desktop app copies the saves across once
 //
 // Not renamed on purpose: the save keys (`pool-panic.*`), the repository, the co-op protocol's internal ids.
-export const GAME_NAME = "Pool Panic";
-export const GAME_SLUG = "PoolPanic";
-export const LEGACY_SLUGS = [];
+export const GAME_NAME = "No Running!";
+export const GAME_SLUG = "NoRunning";
+export const LEGACY_SLUGS = ["PoolPanic"];
 export const GAME_NAME_UPPER = GAME_NAME.toUpperCase();

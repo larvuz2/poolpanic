@@ -18,6 +18,8 @@ done
 # the game's own plan first: every place below is taken from it
 (cd "$REPO" && node tools/venues/arena/plan.mjs > "$WORK/plan.json")
 blender -b -P "$HERE/arena_textures.py"
+# the poster and the red carpet say no name (the game's may change, the signs need never): SEASON FINALE painted over the old words
+"$PY" "$HERE/namefree.py" "$GEN/poster.png" "$GEN/redcarpet.png"
 "$PY" "$HERE/painted.py" "$GEN" "$WORK"
 "$PY" "$HERE/signs.py"
 for s in shell props_stations props_doors props_gala; do blender -b -P "$HERE/$s.py"; done

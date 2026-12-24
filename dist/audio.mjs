@@ -1,5 +1,6 @@
 import { AUDIO_FILES, SFX, sfxUrl } from "./audio-files.mjs";
 import { DiscoMusic } from "./music.mjs";
+import { flickerTicks } from "./flicker.mjs";
 import {
   BUSES,
   SNAPSHOTS,
@@ -839,7 +840,8 @@ export class PoolAudio {
       this.noise(t, 0.9, 0.3, 250);
       this.noise(t + 0.15, 0.7, 0.18, 1200);
     } else if (type === "outage-flicker") {
-      for (let i = 0; i < 5; i++) this.tone(120, t + i * 0.13, 0.08, 0.06, "square");
+      // (on the very moments the lights drop: flicker.mjs)
+      for (const at of flickerTicks(0, 1.9)) this.tone(120, t + at, 0.08, 0.06, "square");
     } else if (type === "blackout") {
       this.tone(880, t, 0.9, 0.15, "sawtooth", 55);
     } else if (type === "power-restored") {
@@ -1421,7 +1423,7 @@ export class PoolAudio {
           this.tone(1800, at, 0.3, 0.07, "sine", 2400);
           this.tone(160, at + 0.05, 0.45, 0.12, "sawtooth", 420);
         },
-        flicker: () => [0, 1, 2, 3].forEach((i) => this.tone(118, at + i * 0.08, 0.05, 0.08, "square")),
+        flicker: () => flickerTicks(0, 1.4).forEach((d) => this.tone(118, at + d, 0.05, 0.08, "square")),
         blackout: () => this.tone(660, at, 0.7, 0.13, "sawtooth", 60),
         tower: () => [0, 1, 2, 3, 4, 5, 6].forEach((i) => this.noise(at + i * 0.055, 0.04, 0.09, 1800)),
         "tower-go": () => {

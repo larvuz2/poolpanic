@@ -2958,7 +2958,7 @@ function finish() {
   if (sim.config.free) return finishFree();
   $("result-week").hidden = true;
   $("play-again").hidden = false;
-  $("back-menu").textContent = "Back to the map";
+  $("back-menu").textContent = "Back to the menu";
   const r = sim.summary(),
     drill = sim.drill ? DRILLS[sim.drill] : null,
     played = sim.level,
@@ -3316,7 +3316,7 @@ function formatTime(t) {
 // chip for the guest the coach has selected, with what they are doing and the Send home button (a queasy guest is stopped there).
 function updateQueue() {
   const p = sim.get(sim.selected);
-  put($("send-home"), p?.stomachWarning ? "Send to locker ↗" : "Send home ↗");
+  put($("send-home"), p?.stomachWarning ? "Send to changing ↗" : "Send home ↗");
   $("send-home").classList.toggle("urgent", !!p?.stomachWarning);
   putFlag($("queue-panel"), "hidden", !p || !["playing", "paused", "countdown", "help"].includes(mode));
   putFlag(
@@ -5573,6 +5573,8 @@ try {
       ),
     );
   world = new PoolWorld($("world"), pick);
+  // (the scene reads Reduce motion from the same place as the page: Settings' switch, or the system's on Auto)
+  world.reducedMotion = reducedMotion;
   hearWorld();
   sim = makeDemo();
   bind();

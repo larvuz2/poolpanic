@@ -680,11 +680,11 @@ AAA", the calm before the storm; everything the menu had kept but sorted differe
   card's and V, `setCoachCam` in app.mjs: a shift under way changes view at once; still off at every launch), its mouse sensitivity
   and Invert Y. They are kept with the other preferences (`pool-panic.settings.v1`, which the desktop app already saves).
 - **Credits** roll by themselves (a wheel or a key takes over): a game by Gus Garza, Phatty Acid Generative Studios; made with Claude;
-  built on three.js, Blender, Electron and Steamworks, Meshy and Tripo, fal's image models, ElevenLabs, the two typefaces, and the
-  test and build tools; and the making of it in numbers, counted on 20 October 2026 from this machine's session logs and the
-  repository, so they are "at least": about 4.6 billion tokens read and written (most of them the conversation read again from cache),
-  11.6 million written by Claude, 12,186 tool calls, 10,796 replies, 128 messages from the creator, 181 commits, 43 pull requests,
-  about 82,000 lines of code, 55 checks, 65 models. The game is not made with Unity, so Unity is not credited.
+  built on three.js (MIT), Blender, Electron and Chromium, steamworks.js and the Steamworks SDK, Meshy and Tripo, GPT Image (OpenAI)
+  and Nano Banana (Google) through fal, ElevenLabs (music, sounds and the coaches' yelps) with Whisper checking that no coach says a word, and the two typefaces, then
+  where the licences are (since 24 December 2026: `dist/assets/LICENSES.txt`, with steamworks.js's and Electron's texts and a pointer to
+  three.js's, the fonts', `LICENSE.electron.txt` and `LICENSES.chromium.html` beside the program). The making of it in numbers, counted on 20 October
+  2026 and long out of date, is `.credits-stats`: it shows on the web and in tester builds and is hidden in both Steam builds (`LOCKED`, dist/channel.mjs). The game is not made with Unity, so Unity is not credited.
 - **FREE PLAY** (21 October 2026, `dist/free-ui.mjs`, the creator: "a similar screen to the coach locker, where we see all of the
   venues that we can choose to play in"): a window of every pool as a card, a picture of each taken from the game itself
   (`assets/menu/pools/`), the ones a run has worked at to play and the others locked (since 16 November 2026; the ones the ladder
@@ -1415,7 +1415,7 @@ club championship day:
   has the town's water tower, which is a giant rubber duck), white sills, cream roller blinds pulled down to wherever the last
   person left them (one in five hangs crooked), extract vents, a mosaic frieze and a red line under the eaves; the three clubs'
   banners (the Otters, the Seals, the Soggy Biscuits); concrete grandstands with moulded seats in blue, white and red where the
-  crowd sits, yellow nosings, a glass front; the press box with POOL PANIC TV and ON AIR.
+  crowd sits, yellow nosings, a glass front; the press box with CLUB CHAMPS TV and ON AIR.
 - **The meet**: the victory podium (a giant cup, bouquets, medals), the officials' table at sitting height (monitors, a starter's
   horn, a megaphone, stopwatches, a bell, the rule book, the 6.0 / 5.9 / 3.2 scorecards in a pot), the team bench (towels, kit bags,
   swim caps, a cooler and a rubber chicken nobody claims), a palm, **Splashy** the giant rubber duck in his swim cap and goggles on a
@@ -1737,7 +1737,7 @@ hour**, a 1930s ocean liner's glamour on a modern cruise ship.
 - **The ship**: the hull's sides with their balconies down to the sea, the lower deck aft with bollards, a capstan and two
   ventilator cowls; the superstructure's tiers stepping back, the **Lido Café**'s glass front (double doors, brass sconces, a
   scalloped striped awning, SUNSET BUFFET · SHRIMP TOWER), the cinema screen's frame with speaker stacks (the movie is the game's),
-  SAIL-AWAY CINEMA (TONIGHT: JAWS, WE'RE SORRY) and the BELLY FLOP CHAMPIONSHIP banner on the windscreen, PANIC OF THE SEAS, the
+  SAIL-AWAY CINEMA (TONIGHT: THE BIG SHARK, WE'RE SORRY) and the BELLY FLOP CHAMPIONSHIP banner on the windscreen, PANIC OF THE SEAS, the
   bridge with red and green navigation lights, the mast, radome and the halyards the game's signal flags hang from, the funnel
   raked aft with the line's crest and a brass whistle, the lifeboats on their davits (a gull's nest with two eggs on one), festoon
   lights along both rails.
@@ -1874,7 +1874,7 @@ above the city at golden hour, a five-star roof with a lot of nonsense at its ed
 
 **The Grand Gala Arena dressed for real** (2 November 2026, `dist/scene/arenaclub.mjs`; the creator: "Now do the same for the next
 venue!!!! same about of deal!"). The season finale, the last venue dressed, the same way, three.js only, its assets made by
-`tools/venues/arena/` with the shared kit: **THE POOL PANIC AWARDS**, the season's last night, in a grand old domed arena.
+`tools/venues/arena/` with the shared kit: **THE GRAND GALA AWARDS**, the season's last night, in a grand old domed arena. **No sign in any venue says the game's name** (24 December 2026, the game is being renamed: the Aquatic Centre's TV is CLUB CHAMPS TV, the Arena's poster and awards say SEASON FINALE and THE GRAND GALA AWARDS, the Aqua Disco's crest AQUA AEROBICS CLASS, the classic Community Pool's COMMUNITY POOL; `tools/venues/arena/namefree.py` repaints the fal pictures; PANIC OF THE SEAS is the ship's own name).
 - **No locker rooms**: the changing rooms' doors stand in the stage's wall at x ±10.7 since 2 November 2026 (`WALL_DOORS` in
   `ARENA`, as Splash Park's, the Sunset Lagoon's and the Aquatic Centre's: no locker walls or benches in its plan; the classic arena
   too, `changingDoors`), GENTLEMEN and LADIES, walnut leaves with a brass sunburst in stepped gold-leaf frames; the side screens
@@ -1892,7 +1892,7 @@ venue!!!! same about of deal!"). The season finale, the last venue dressed, the 
   pennants' posts.
 - **The stage's wall** round the game's screens: gold-leaf frames and a stepped crown, a crimson velvet pelmet with gold fringe, the
   drapes' rails; **the trophy's niche** over the main screen, where the game's trophy now turns on a Calacatta plinth before a gold
-  sunburst, lit by two spots (`TROPHY_AT`, `stage`'s `trophyY` and `trophyZ`); THE POOL PANIC AWARDS over it; the pictures up high.
+  sunburst, lit by two spots (`TROPHY_AT`, `stage`'s `trophyY` and `trophyZ`); THE GRAND GALA AWARDS over it; the pictures up high.
 - **The hall**: the carpet, the far walls in damask with gilded pilasters, a walnut dado, a row of **opera boxes** (gold-leaf
   fronts, velvet rails and curtains, sconces) and arched windows on the night; the grandstands in navy with crimson, gold and navy
   velvet seats where the crowd sits, gold nosings, a walnut front with a brass rail where the game's ribbon scrolls. The crowd is
@@ -1907,8 +1907,8 @@ venue!!!! same about of deal!"). The season finale, the last venue dressed, the 
   chaises and champagne stand (STRICTLY NO SPLASHING), four **confetti cannons** (DO NOT LOOK DOWN THE BARREL) with gold star
   balloons, the **flamingo's memorial** on its easel (IN MEMORIAM · FLAMINGO · 2019 – 2026 · SHE FLOATED), the winner's **lectern**
   (AND THE WINNER IS…, its envelope sealed), tonight's programme (8:15 Carl (unscheduled); 9:05 Panic); off the platform, the
-  **PRESS** pen of rubber ducks with their flashes (FLASH PHOTOGRAPHY ENCOURAGED) and the POOL PANIC TV jib, the **orchestra pit**
-  (THE POOL PANIC PHILHARMONIC, tonight THE CANNONBALL OVERTURE: a duck in the tuba, a seal in a bow tie as the guest artist), the
+  **PRESS** pen of rubber ducks with their flashes (FLASH PHOTOGRAPHY ENCOURAGED) and the GALA TV jib, the **orchestra pit**
+  (THE GRAND GALA PHILHARMONIC, tonight THE CANNONBALL OVERTURE: a duck in the tuba, a seal in a bow tie as the guest artist), the
   **ROYAL BOX** with one empty throne, a bouquet on it and a card on the rail: *Reserved · M.*, the **COACHES' TUNNEL** between the
   stands (WALK, DO NOT RUN. RUN IF IT'S CARL.). **The people in its pictures are our own characters** (GPT Image 2.5 Flare Edit,
   the coaches' pictures as references): **THE GRAND GALA** poster (Coach Waters in a tuxedo, the trophy over his head), **COACH OF
@@ -2976,6 +2976,17 @@ Replay keeps the booking; Next shift asks again. Booked runs count toward the le
 
 ## Audio, accessibility, and feedback
 
+**Flashing lights and Reduce motion (24 December 2026, a safety matter).** Nothing in the game may flash more than three times in any
+one second over a large part of the screen. The power cut's flicker used to re-roll eleven times a second (up to four flashes in a second,
+measured); `dist/flicker.mjs` now holds it to a slow, uneven stutter, one dip at most in each 0.6 s slot (so at most two and a half flashes
+a second), its sound ticking on the same dips (`flickerTicks`). **Settings > Reduce motion ("Calmer lights and camera")** now reaches the whole
+scene (`world.reducedMotion` is the app's own switch, not only the system's): the flicker becomes a 3.2 s fade, the blackout dies down over
+1.5 s, a lightning strike in the dark a slow third-brightness glow (the thunder stays), the storm's sky has no bolts, the wave pool's alarm
+lamps and LED board hold steady, the fuse box's sparks stop crackling, the intro cinematic's strong shake and white cuts go, and every
+camera kick is skipped. All of it is the view's: the simulation's outage is not touched. `flash-check.mjs` plays a whole power cut through
+the real light code at 60 Hz, counts opposite changes of 10% of the brightest light in every second (the old flicker: 4 flashes; now 2.5; with
+Reduce motion 0.5) and reads the other sources from the code.
+
 Music is intended from the menu onward, subject to browser audio permissions: the desktop app plays at once; in a browser the first click or key unlocks Web Audio (the menu says so while it waits). The shifts' music and the effects are procedural; the menu's music and its buttons' sounds are recorded (ElevenLabs, `dist/assets/audio/`). Music and effects are two mixes under the master, with Settings' sliders (and since 4 November 2026 a whole mix under them: "Sound engineering" below). Selection, countdown, doors, jumping, landing, dash, service, rescue, and sanitation provide synchronized cues. Panic changes the musical arrangement. Muting must work across those states.
 
 **Recorded sound effects (3 November 2026).** The creator: "the splashing of the water whenever a swimmer dives in: it's very
@@ -3150,7 +3161,7 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/scene/cruiseclub.mjs`, `dist/assets/cruise-club/`, `tools/venues/cruise/` | The Cruise Ship dressed for real ("The Cruise Ship dressed for real", above): the Lido Deck at golden hour, its photographic materials, the kraken, the Lido Bar, the hot tub, the stations, the stories at the edge of play, the superstructure, the funnel, the lifeboats, its own painted sky, in the ship's rolling frame (`dressModel`'s `frame`), round what moves (scene/cruise.mjs), from the game's own plan (`plan.mjs`); the classic ship stands in until it loads |
 | `dist/scene/roofclub.mjs`, `dist/assets/roof-club/`, `tools/venues/roof/` | The Rooftop Pool dressed for real ("The Rooftop Pool dressed for real", above): the Sky Pool of Hotel Vertigo, its photographic materials, the emblem on the pool's floor, the Sky Bar, the DJ, the cabanas, the window cleaner's cradle, the phone net, the pigeons, the posters with our characters, round what moves (scene/rooftop.mjs), from the game's own plan (`plan.mjs`); the classic roof stands in until it loads |
 | `dist/scene/diveclub.mjs`, `dist/assets/dive-club/`, `tools/venues/dive/` | The Jumping Pool dressed for real ("The Jumping Pool dressed for real", above): the Splashworth Country Club, its photographic materials, the walrus on the pool's floor, the diving stations, the hot tub, the hedges and the clubhouse, the CHICKEN-OUT ZONE, the judges, the SPLASH-O-METER, the Hall of Fame and the portraits with our characters, round what moves (scene/dive.mjs), from the game's own plan (`plan.mjs`); the classic pool stands in until it loads |
-| `dist/scene/arenaclub.mjs`, `dist/assets/arena-club/`, `tools/venues/arena/` | The Grand Gala Arena dressed for real ("The Grand Gala Arena dressed for real", above): THE POOL PANIC AWARDS, its photographic materials, the duck with the trophy on the pool's floor, the stage's wall with the trophy's niche and the doors, the opera boxes, the grandstands, the champagne bar, the ice swan, the press pen, the orchestra, the royal box and the pictures with our characters, round what moves (scene/arena.mjs), from the game's own plan (`plan.mjs`); the classic arena stands in until it loads |
+| `dist/scene/arenaclub.mjs`, `dist/assets/arena-club/`, `tools/venues/arena/` | The Grand Gala Arena dressed for real ("The Grand Gala Arena dressed for real", above): THE GRAND GALA AWARDS, its photographic materials, the duck with the trophy on the pool's floor, the stage's wall with the trophy's niche and the doors, the opera boxes, the grandstands, the champagne bar, the ice swan, the press pen, the orchestra, the royal box and the pictures with our characters, round what moves (scene/arena.mjs), from the game's own plan (`plan.mjs`); the classic arena stands in until it loads |
 | `dist/scene/aquaticclub.mjs`, `dist/assets/aquatic/`, `tools/venues/aquatic/` | The Aquatic Centre dressed for real ("The Aquatic Centre dressed for real", above): the hall round the game's board, clocks, flags and crowd; the scripts that make it; the classic hall stands in until it loads |
 | `dist/scene/crowd-models.mjs`, `dist/assets/crowd/`, `tools/blender/crowd_bake.py` | The crowd of Meshy spectators (`ModelCrowd`): five bodies baked sitting and cheering, 450 triangles a pose, instanced, each shirt its own colour; the dressed Aquatic Centre's stands |
 | `dist/scene/officials.mjs`, `dist/assets/models/official-*.glb` | The Aquatic Centre's Chief Judge and Starter, seated at the officials' table on their clips (JudgeWatch, StarterGlare) |
@@ -3427,6 +3438,8 @@ On 4 October 2026 a scheduled Claude session was set up to read the creator's de
 **The logo (15 October 2026).** The creator's Pool Panic logo (yellow letters, navy outline, splashes), with its background taken out (fal's Bria background removal, run by the creator), cropped and kept as `dist/assets/brand/logo.webp` (640×371, 55 kB). It is the top bar's brand, top left on the map and in every shift (70 px high on a desktop, 44 on a phone), and in the top-left corner of every story scene. The week card on the map starts below it.
 
 ### The story and the Ocean Fund
+
+*(Since 24 December 2026 the story the game tells is the week's: `INTRO` says Coach Waters looks after the town's pools, Marina has never seen the ocean, and a date costs money: six shifts a week fill the Date Fund by Sunday. The pay and the $1,500 below are the first campaign's, kept in `story.mjs` for old saves and the checks.)*
 
 Coach Waters wants to take Marina to the ocean and has to earn the trip. The very first launch opens with a short, skippable cinematic (four scenes, about 15 seconds, click / Enter / Space for the next scene, **Skip** or Esc to leave) before anything can be played. It is not shown again, but the 🌊 pill in the top bar (menu), Help → "Watch the story again", or `?story` replay it.
 

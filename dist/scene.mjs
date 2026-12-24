@@ -2465,7 +2465,7 @@ export class PoolWorld extends SceneKit {
     const k = this.cinematic;
     // (a long frame, a hitch or the first frame's warm-up, never eats into a shot)
     if (!k.hold) k.t += Math.min(dt, 1 / 20);
-    const at = cinematicAt(k.plan, k.t, this.clock);
+    const at = cinematicAt(k.plan, k.t, this.clock, this.reducedMotion.matches);
     if (!at) return this.endCinematic();
     k.inShot = at.inShot; // (for the venue's own subjects: the snow monkey peeking out)
     // (its last half second: the page dips to black, app.mjs)

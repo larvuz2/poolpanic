@@ -7,7 +7,14 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { EXCLUDE, TEST_APP_ID, desktopDir, readSteamConfig, renderAppBuild, uploadProblems } from "./steam-lib.mjs";
+import {
+  EXCLUDE,
+  TEST_APP_ID,
+  desktopDir,
+  readSteamConfig,
+  renderAppBuild,
+  uploadProblems,
+} from "./steam-lib.mjs";
 
 const args = process.argv.slice(2);
 const take = (name) => {
@@ -25,40 +32,67 @@ const fail = (message) => {
 if (args.includes("--status")) {
   const problems = uploadProblems(config, "win");
   const forUpload = problems.length === 0;
-  console.log(forUpload ? "A build made now may go to Valve." : "A build made now is NOT FOR UPLOAD:\n  - " + problems.join("\n  - "));
+  console.log(
+    forUpload
+      ? "A build made now may go to Valve."
+      : "A build made now is NOT FOR UPLOAD:\n  - " + problems.join("\n  - "),
+  );
   if (args.includes("--github-output") && process.env.GITHUB_OUTPUT)
-    appendFileSync(process.env.GITHUB_OUTPUT, `for_upload=${forUpload}\nnfu_flag=${forUpload ? "" : "--not-for-upload"}\n`);
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `for_upload=${forUpload}\nnfu_flag=${forUpload ? "" : "--not-for-upload"}\n`,
+    );
   process.exit(0);
 }
 
 const id = (name, label) => {
   const v = take(name);
   if (v === undefined) return undefined;
-  if (!/^\d{1,10}$/.test(v) || Number(v) <= 0) fail(`${name} must be a number from Steamworks (${label}), not "${v}".`);
+  if (!/^\d{1,10}$/.test(v) || Number(v) <= 0)
+    fail(`${name} must be a number from Steamworks (${label}), not "${v}".`);
   return Number(v);
 };
 const app = id("--app", "the app id"),
-  depots = { windows: id("--win", "the Windows depot id"), linux: id("--linux", "the Linux depot id"), macos: id("--mac", "the macOS depot id") };
+  depots = {
+    windows: id("--win", "the Windows depot id"),
+    linux: id("--linux", "the Linux depot id"),
+    macos: id("--mac", "the macOS depot id"),
+  };
 const support = take("--support");
-if (app === undefined && !args.includes("--rewrite")) fail("Give the app id: npm run steam:ids -- --app <app id> --win <Windows depot id>");
+if (app === undefined && !args.includes("--rewrite"))
+  fail("Give the app id: npm run steam:ids -- --app <app id> --win <Windows depot id>");
 if (app === TEST_APP_ID && !args.includes("--allow-test-app"))
-  fail("480 is Valve's test app (Spacewar), not this game. Use the app id Steamworks gave Pool Panic.");
+  fail("480 is Valve's test app (Spacewar), not this game. Use the app id Steamworks gave the game.");
 
 const next = { ...config, ...(app !== undefined && { appId: app }) };
 next.restartIfNeeded = next.appId !== TEST_APP_ID;
-next.depots = { ...(config.depots || {}), ...Object.fromEntries(Object.entries(depots).filter(([, v]) => v !== undefined)) };
+next.depots = {
+  ...(config.depots || {}),
+  ...Object.fromEntries(Object.entries(depots).filter(([, v]) => v !== undefined)),
+};
 if (support !== undefined) next.support = String(support).slice(0, 200);
 const ids = [next.appId, ...Object.values(next.depots)];
-if (new Set(ids).size !== ids.length) fail("An app id and its depots must all be different numbers: " + ids.join(", "));
+if (new Set(ids).size !== ids.length)
+  fail("An app id and its depots must all be different numbers: " + ids.join(", "));
 writeFileSync(configFile, JSON.stringify(next, null, 2) + "\n");
 
 // The build scripts. A depot is the files `npm run pack:<system>` leaves in out/ (out-review/ for the reviewers' variant).
 function script(variant) {
   const out = variant === "review" ? "out-review" : "out";
   const list = [
-    ["windows", "YOUR_DEPOT_ID_WINDOWS", "win-unpacked", "Windows: PoolPanic.exe at the root of the depot"],
-    ["linux", "YOUR_DEPOT_ID_LINUX", "linux-unpacked", "Linux: launch option PoolPanic with the argument --no-sandbox"],
-    ["macos", "YOUR_DEPOT_ID_MACOS", "mac-arm64", "macOS: only the Apple Silicon build is mapped here (one depot cannot hold both folders, and Apple's notarisation is still to do)"],
+    ["windows", "YOUR_DEPOT_ID_WINDOWS", "win-unpacked", "Windows: the game's .exe at the root of the depot"],
+    [
+      "linux",
+      "YOUR_DEPOT_ID_LINUX",
+      "linux-unpacked",
+      "Linux: launch option is the game's executable with the argument --no-sandbox",
+    ],
+    [
+      "macos",
+      "YOUR_DEPOT_ID_MACOS",
+      "mac-arm64",
+      "macOS: only the Apple Silicon build is mapped here (one depot cannot hold both folders, and Apple's notarisation is still to do)",
+    ],
   ];
   const chosen = list
     .filter(([key]) => key === "windows" || next.depots[key])
@@ -80,6 +114,8 @@ function script(variant) {
 mkdirSync(join(root, "steam"), { recursive: true });
 writeFileSync(join(root, "steam", "app_build.vdf"), script("release"));
 writeFileSync(join(root, "steam", "app_build_review.vdf"), script("review"));
-console.log(`Steam ids set: app ${next.appId}, depots ${JSON.stringify(next.depots)}, restartIfNeeded ${next.restartIfNeeded}.`);
+console.log(
+  `Steam ids set: app ${next.appId}, depots ${JSON.stringify(next.depots)}, restartIfNeeded ${next.restartIfNeeded}.`,
+);
 console.log("Written: steam.config.json, steam/app_build.vdf, steam/app_build_review.vdf.");
 if (!next.depots.windows) console.log("Note: no Windows depot id yet (--win).");

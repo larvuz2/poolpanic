@@ -1,9 +1,9 @@
 # Steam wants the app as a folder of files (a depot), not an installer: every target here is "dir". Build each platform on its own
 # machine (or in CI): `npm run pack:win`, `pack:mac`, `pack:linux`. The output goes to out/, which steam/app_build.vdf uploads.
-appId: com.poolpanic.game
-productName: Pool Panic
-executableName: PoolPanic
-copyright: Copyright © 2026 Pool Panic
+appId: com.norunning.game
+productName: "No Running!"
+executableName: NoRunning
+copyright: "Copyright © 2026 No Running!"
 directories:
   output: out
   buildResources: build

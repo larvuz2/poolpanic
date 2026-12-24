@@ -28,8 +28,9 @@ const edits = A.reduce((o, a, i) => (a === "--edit" ? [...o, A[i + 1]] : o), [])
   const i = e.indexOf(":");
   return { tick: Math.round(Number(e.slice(0, i)) * 60), js: e.slice(i + 1) };
 });
-const single = val("at") !== undefined;
-const T0 = single ? Number(val("at")) : Number(val("from", 0));
+const ATS = val("at") !== undefined ? String(val("at")).split(",").map(Number) : null;
+const single = !!ATS;
+const T0 = single ? ATS[0] : Number(val("from", 0));
 const T1 = single ? T0 : Number(val("to", T0 + 5));
 const out = val("out", single ? "shot.png" : "frames");
 const quiet = flag("quiet");
@@ -168,42 +169,55 @@ const log = (...a) => !quiet && console.error(...a);
       return r.ticks;
     };
     const dtMs = 1000 / FPS;
-    const startTick = Math.round(T0 * 60),
-      endTick = Math.round(T1 * 60);
-    const warmFrames = Math.round(WARM * FPS);
-    const firstWarmTick = Math.max(0, startTick - Math.round(WARM * 60));
-    log(`fast-forward to tick ${firstWarmTick}`);
-    const tF = Date.now();
-    await ffTo(firstWarmTick);
-    log(`  done in ${((Date.now() - tF) / 1000).toFixed(1)} s`);
-    // the page's frame loop needs one real frame to hand over its callback: it is held already (animate re-registers itself each call)
+    const ticksPerFrame = 60 / FPS;
     await p.waitForFunction(() => !!window.__held, null, { timeout: 30000 });
     let clock = await p.evaluate(() => performance.now());
-    const ticksPerFrame = 60 / FPS;
-    // warm-up frames: no drawing
-    const tW = Date.now();
-    for (let k = -warmFrames; k < 0; k++) {
-      clock += dtMs;
-      const tick = Math.round(startTick + k * ticksPerFrame);
-      await p.evaluate(frameJs, [tick, clock, false]);
-    }
-    log(`warm-up ${warmFrames} frames in ${((Date.now() - tW) / 1000).toFixed(1)} s`);
-    const nFrames = single ? 1 : Math.round((T1 - T0) * FPS) + 1;
-    if (!single) fs.mkdirSync(out, { recursive: true });
     const times = [];
-    const tickAtFrame = [];
-    for (let k = 0; k < nFrames; k++) {
-      clock += dtMs;
-      const tick = Math.round(startTick + k * ticksPerFrame);
-      const t0 = Date.now();
-      await p.evaluate(frameJs, [tick, clock, true]);
-      // (CSS transitions of the page run on the real clock: a still waits a moment for them to settle)
-      if (single) await p.waitForTimeout(Number(val("settle", 600)));
-      const file = single ? out : path.join(out, "f" + String(k).padStart(4, "0") + ".png");
-      if (single && /\.jpe?g$/.test(out)) await p.screenshot({ path: file, type: "jpeg", quality: Number(val("jpg", 92)) });
-      else await p.screenshot({ path: file, type: "png" });
-      times.push((Date.now() - t0) / 1000);
-      tickAtFrame.push(tick);
+    const files = [];
+    // one stretch of frames: warm-up (drawn off), then the frames, each a screenshot
+    const shoot = async (from, to, fileOf, n) => {
+      const startTick = Math.round(from * 60);
+      const warmFrames = Math.round(WARM * FPS);
+      const firstWarmTick = Math.max(0, startTick - Math.round(WARM * 60));
+      const cur = await p.evaluate(() => window.__rig.ticks);
+      if (firstWarmTick > cur) {
+        const tF = Date.now();
+        await ffTo(firstWarmTick);
+        log(`fast-forward to tick ${firstWarmTick}: ${((Date.now() - tF) / 1000).toFixed(1)} s`);
+      }
+      for (let k = -warmFrames; k < 0; k++) {
+        clock += dtMs;
+        const tick = Math.max(Math.round(startTick + k * ticksPerFrame), await p.evaluate(() => window.__rig.ticks));
+        await p.evaluate(frameJs, [tick, clock, false]);
+      }
+      for (let k = 0; k < n; k++) {
+        clock += dtMs;
+        const tick = Math.round(startTick + k * ticksPerFrame);
+        const t0 = Date.now();
+        await p.evaluate(frameJs, [tick, clock, true]);
+        // (CSS transitions of the page run on the real clock: a still waits a moment for them to settle)
+        if (single) await p.waitForTimeout(Number(val("settle", 600)));
+        const file = fileOf(k);
+        if (/\.jpe?g$/.test(file)) await p.screenshot({ path: file, type: "jpeg", quality: Number(val("jpg", 92)) });
+        else await p.screenshot({ path: file, type: "png" });
+        times.push((Date.now() - t0) / 1000);
+        files.push(file);
+      }
+    };
+    const startTick = Math.round(T0 * 60);
+    const endTick = Math.round(T1 * 60);
+    let nFrames;
+    if (single) {
+      nFrames = ATS.length;
+      for (const T of [...ATS].sort((a, b) => a - b)) {
+        const ext = path.extname(out);
+        const file = ATS.length > 1 ? out.slice(0, -ext.length) + "-" + T + ext : out;
+        await shoot(T, T, () => file, 1);
+      }
+    } else {
+      nFrames = Math.round((T1 - T0) * FPS) + 1;
+      fs.mkdirSync(out, { recursive: true });
+      await shoot(T0, T1, (k) => path.join(out, "f" + String(k).padStart(4, "0") + ".png"), nFrames);
     }
     const drift = await p.evaluate(() => window.__rig.drift);
     if (flag("debug")) console.log(await p.evaluate(() => JSON.stringify({ body: document.body.className, venue: window.__pool.world.venue?.id ?? window.__pool.world.venue, view: window.__pool.world.viewMode, log: String(window.__pool.crashlog.report?.()).slice(-1800) })));

@@ -8,11 +8,11 @@
       name="description"
       content="Your pool. Their problems. A playful 3D swimming-pool management game. Sort swimmers, rescue your streak, and survive the next shift."
     />
-    <title>Pool Panic — Everybody in. Keep your cool.</title>
+    <title>No Running! — Everybody in. Keep your cool.</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main id="game" aria-label="Pool Panic game">
+    <main id="game" aria-label="No Running! game">
       <div id="world" aria-label="Interactive three-dimensional swimming pool"></div>
       <div id="world-labels"></div>
       <!-- Incident moments: the loud alert's marker (on screen) or edge arrow (off screen), and save stamps. -->
@@ -42,7 +42,7 @@
         <small class="replay-skip">Any key or click to skip</small>
       </div>
       <header class="topbar">
-        <a class="brand" href="./" aria-label="Pool Panic home"
+        <a class="brand" href="./" aria-label="No Running! home"
           ><img class="brand-logo" src="assets/brand/logo.webp" alt="Pool Panic" width="640" height="371"
         /></a>
         <nav class="top-actions" aria-label="Game settings">
@@ -257,7 +257,7 @@
            (pool-panic.settings.v1); the sound is heard as a slider moves. -->
       <dialog id="settings-dialog" class="modal settings-page" aria-labelledby="settings-title" tabindex="-1">
         <button class="modal-close" id="settings-close" aria-label="Close settings">×</button>
-        <div class="eyebrow">POOL PANIC</div>
+        <div class="eyebrow">NO RUNNING!</div>
         <h2 id="settings-title">Settings</h2>
         <div class="set-group">
           <h3>Sound</h3>
@@ -310,7 +310,7 @@
             ><input type="checkbox" id="set-cap60" /><i aria-hidden="true"></i
           ></label>
           <label class="set-check"
-            ><span>Reduce motion <small>(fewer shakes, flashes and replays)</small></span
+            ><span>Reduce motion <small>(Calmer lights and camera)</small></span
             ><input type="checkbox" id="set-motion" /><i aria-hidden="true"></i
           ></label>
           <label class="set-check"
@@ -476,8 +476,8 @@
             stay for the whole run.
           </li>
           <li>
-            <b>The last call</b> 🔔: the last 25 seconds score half as much again. <b>Saturday night</b>: short
-            by a fifth or less, one last shift decides it ⏰.
+            <b>The last call</b> 🔔: the last 25 seconds score half as much again. <b>Saturday night</b>:
+            short by a fifth or less, one last shift decides it ⏰.
           </li>
           <li>
             <b>What you keep</b> (🏅 Coach's locker): every date opens gear for the coach to wear and goes in
@@ -539,7 +539,9 @@
           <li>
             <b>💧 The leak</b> (Aquatic Centre): the pool drains. Take the plant room door and fix the tank.
           </li>
-          <li><b>🤳 Influencer:</b> filming in the middle of the deck. Hold E beside them to move them on.</li>
+          <li>
+            <b>🤳 Influencer:</b> filming in the middle of the deck. Hold E beside them to move them on.
+          </li>
           <li><b>💆 Massage:</b> hold E at the table before the guest's patience runs out.</li>
         </ul>
         <h3>15 pools, 15 rules</h3>
@@ -554,8 +556,12 @@
           <li><b>🛟 Lazy River:</b> a tube for everyone (F), then 1 the loop or 2 the rapids.</li>
           <li><b>🌊 Wave Pool:</b> meet bathers with a tube; dizzy ones need help out. Z stops the waves.</li>
           <li><b>🏖️ Sharkfin Beach:</b> hand out tubes and keep an eye on the buoys.</li>
-          <li><b>🌇 Rooftop Pool:</b> seat guests (1 water, 2 sunbed, 3 cabana); margaritas from the bar (B).</li>
-          <li><b>🛳️ Cruise Ship:</b> the deck tilts: keep people off the pool ends, straighten the loungers.</li>
+          <li>
+            <b>🌇 Rooftop Pool:</b> seat guests (1 water, 2 sunbed, 3 cabana); margaritas from the bar (B).
+          </li>
+          <li>
+            <b>🛳️ Cruise Ship:</b> the deck tilts: keep people off the pool ends, straighten the loungers.
+          </li>
           <li><b>♨️ Hot Springs:</b> send cold guests to a spring (1–4); shoo the monkeys; mind the ice.</li>
           <li><b>🤸 Jumping Pool:</b> send divers to the height they can take (1 LOW, 2 MID, 3 HIGH).</li>
           <li><b>🏟️ Grand Gala Arena:</b> five lanes, a big crowd and lots of VIPs.</li>
@@ -626,7 +632,7 @@
         ><button id="crash-copy" class="secondary">Copy report</button
         ><button id="crash-issue" class="secondary">Report on GitHub ↗</button
         ><button id="crash-restart" class="secondary live-only">Restart this shift</button
-        ><button id="crash-map" class="secondary live-only">Back to the map</button
+        ><button id="crash-map" class="secondary live-only">Back to the menu</button
         ><button id="crash-dismiss" class="text-btn">Not now</button>
       </dialog>
       <dialog id="playtest-dialog" class="modal playtest-modal" aria-labelledby="playtest-title">
@@ -666,7 +672,7 @@
         ><button id="playtest-copy" class="secondary">Copy the report</button
         ><button id="playtest-reset" class="text-btn">Start the playtest notes over</button
         ><button id="playtest-off" class="text-btn">Turn playtest off</button
-        ><button id="playtest-map" class="secondary">Back to the map</button
+        ><button id="playtest-map" class="secondary">Back to the menu</button
         ><button id="playtest-close" class="primary">Back to the game</button>
       </dialog>
       <div id="hunt" class="hunt" hidden aria-live="polite"></div>
@@ -684,7 +690,7 @@
         <div class="eyebrow"><span id="booking-title">TODAY'S GIG</span><span id="booking-shift"></span></div>
         <p class="booking-note">A bigger payout brings more trouble, and fills the Date Fund faster.</p>
         <div id="booking-cards" class="booking-cards"></div>
-        <button id="booking-back" class="text-btn">Back to the map</button>
+        <button id="booking-back" class="text-btn">Back to the menu</button>
       </dialog>
       <dialog id="week-dialog" class="modal week-modal day-modal" aria-labelledby="wd-pool">
         <div id="wd-hero" class="wd-hero">
@@ -872,7 +878,7 @@
           <button id="watch-highlight" class="secondary highlight-btn" hidden>🎬 Watch the highlight</button>
           <button id="next-level" class="primary" hidden>Next shift →</button
           ><button id="play-again" class="secondary">Replay this level ↻</button
-          ><button id="back-menu" class="text-btn">Back to the map</button>
+          ><button id="back-menu" class="text-btn">Back to the menu</button>
         </div>
         <small class="local-note">Personal bests and unlocks saved on this device.</small>
       </dialog>

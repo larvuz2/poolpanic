@@ -1,4 +1,4 @@
-# Pool Panic for Steam: the desktop app
+# No Running! for Steam: the desktop app
 
 The game (`../dist`) in a window of its own, with Steam when the Steam client is running. It is the same game: nothing in the
 simulation or the scenes knows about it. What the desktop app adds is a window that works like a game's (full screen on F11, a quit
@@ -19,10 +19,10 @@ page that is replaced each time:
 
 | You have | Download | Then |
 | --- | --- | --- |
-| Windows | `PoolPanic-windows-x64.zip` | Unzip it (right-click, Extract All) and open `PoolPanic.exe` in the folder. Windows asks once ("Windows protected your PC"): **More info**, then **Run anyway**. |
-| A Mac with an Apple chip (2020 or later) | `PoolPanic-mac-apple-silicon.zip` | Needs macOS 13 or newer. Unzip, move **PoolPanic** to Applications, open it. macOS says it cannot check the app: **System Settings, Privacy & Security, Open Anyway** (if that does not show, in Terminal: `xattr -dr com.apple.quarantine /Applications/PoolPanic.app`, then open it again). |
+| Windows | `PoolPanic-windows-x64.zip` | Unzip it (right-click, Extract All) and open `NoRunning.exe` in the folder. Windows asks once ("Windows protected your PC"): **More info**, then **Run anyway**. |
+| A Mac with an Apple chip (2020 or later) | `PoolPanic-mac-apple-silicon.zip` | Needs macOS 13 or newer. Unzip, move **NoRunning** to Applications, open it. macOS says it cannot check the app: **System Settings, Privacy & Security, Open Anyway** (if that does not show, in Terminal: `xattr -dr com.apple.quarantine /Applications/NoRunning.app`, then open it again). |
 | An older Mac with an Intel chip | `PoolPanic-mac-intel.zip` | The same. |
-| Linux, or a Steam Deck | `PoolPanic-linux-x64.zip` | Unzip, and in the folder run `./PoolPanic --no-sandbox`. |
+| Linux, or a Steam Deck | `PoolPanic-linux-x64.zip` | Unzip, and in the folder run `./NoRunning --no-sandbox`. |
 
 The builds are not signed (there is no Apple or Microsoft certificate yet), which is why each system asks once. The release's notes name the
 commit the build was made from, and the game's own reports name it too. A newer push replaces the page, so download again to test the newest.
@@ -55,16 +55,16 @@ join in the other), which is how it was tested here; Electron's single window ca
 
 ### On an iPad: stream it from the Mac with Steam Link
 
-There is no Pool Panic app for an iPad (an Electron app runs on Windows, macOS and Linux only), and the game is tested as the desktop app, not
+There is no No Running! app for an iPad (an Electron app runs on Windows, macOS and Linux only), and the game is tested as the desktop app, not
 in Safari. An iPad plays it by **streaming the Mac's app** with Valve's free **Steam Link** app, which is also how a Steam player would play it
 on a tablet:
 
 1. On the Mac: install Steam (https://store.steampowered.com/about), sign in (a free account is enough), and install the test build above.
-2. In Steam on the Mac: **Games** menu, **Add a Non-Steam Game to My Library…**, **Browse…**, pick `/Applications/PoolPanic.app`, then
-   **Add Selected Programs**. Pool Panic is now in the Steam library.
+2. In Steam on the Mac: **Games** menu, **Add a Non-Steam Game to My Library…**, **Browse…**, pick `/Applications/NoRunning.app`, then
+   **Add Selected Programs**. No Running! is now in the Steam library.
 3. On the iPad: install **Steam Link** from the App Store. With the iPad on the same Wi-Fi as the Mac (and Steam open on the Mac), open it,
    choose the Mac, and type the code it shows into Steam on the Mac.
-4. On the iPad: **Start Playing**, then in the library **Pool Panic**, **Play**. The game runs on the Mac and its picture is streamed.
+4. On the iPad: **Start Playing**, then in the library **No Running!**, **Play**. The game runs on the Mac and its picture is streamed.
 5. In the game: Help (**?**), **On-screen controls: On**. Steam Link sends a touch as a mouse click, so the walk pad and the Dash, Jump and
    Interact buttons only show when this is On (Auto shows them on touch screens only). A Bluetooth keyboard or a controller set up in
    Steam Link works too.
@@ -117,9 +117,9 @@ No Steam? The terminal says `Steam did not start (...): playing without it` and 
 Build each system on that system (the native Steam module and the packager both prefer it), or on a CI machine of that kind:
 
 ```sh
-npm run pack:win       # on Windows  -> out/win-unpacked/PoolPanic.exe
-npm run pack:mac       # on a Mac    -> out/mac-arm64/Pool Panic.app and out/mac/Pool Panic.app (Intel)
-npm run pack:linux     # on Linux    -> out/linux-unpacked/PoolPanic
+npm run pack:win       # on Windows  -> out/win-unpacked/NoRunning.exe
+npm run pack:mac       # on a Mac    -> out/mac-arm64/No Running!.app and out/mac/No Running!.app (Intel)
+npm run pack:linux     # on Linux    -> out/linux-unpacked/NoRunning
 ```
 
 (`npm run pack:tester:win|mac|linux` make the **test builds** the same way, with a `tester.json` beside the game: CI does that on every push, `.github/workflows/desktop-test-build.yml`, and the Steam upload below never uses them.)
@@ -140,8 +140,8 @@ After Steamworks has given the app its ids (`steam/checklist.md`, steps 1 to 3):
    `"SetLive" ""` in the script means an upload never goes live by itself; going live on `default` is a button in Steamworks, after the game
    is released or approved.
 
-Launch options (Steamworks > **Installation > General**): Windows `PoolPanic.exe`; Linux `PoolPanic` with the argument `--no-sandbox` (Steam's
-runtime on Linux and the Steam Deck does not give Chromium the privileged helper it would use otherwise); macOS `Pool Panic.app`.
+Launch options (Steamworks > **Installation > General**): Windows `NoRunning.exe`; Linux `NoRunning` with the argument `--no-sandbox` (Steam's
+runtime on Linux and the Steam Deck does not give Chromium the privileged helper it would use otherwise); macOS `No Running!.app`.
 
 ## Steam Cloud
 
@@ -152,9 +152,9 @@ files, and add **Auto-Cloud** paths (root, subdirectory, pattern), one per syste
 
 | Root | Subdirectory | Pattern |
 | --- | --- | --- |
-| `WinAppDataRoaming` | `PoolPanic/saves` | `*.json` |
-| `MacAppSupport` | `PoolPanic/saves` | `*.json` |
-| `LinuxXdgConfigHome` | `PoolPanic/saves` | `*.json` |
+| `WinAppDataRoaming` | `NoRunning/saves` | `*.json` |
+| `MacAppSupport` | `NoRunning/saves` | `*.json` |
+| `LinuxXdgConfigHome` | `NoRunning/saves` | `*.json` |
 
 (`progress.previous.json` beside it is the file before the last write, kept so a crash in the middle of a write loses nothing.)
 

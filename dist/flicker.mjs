@@ -23,8 +23,13 @@ const hash = (n) => {
 
 // The dip in slot `n`, or null: when it starts, how long it lasts and how dark it gets.
 function dipIn(n, severity) {
+  if (n === 0) return { at: 0.05, length: 0.12, level: 0.4 }; // (the first stutter comes at once: the lights have started to fail)
   if (n < 0 || hash(n * 3.1 + 0.7) >= 0.45 + 0.4 * Math.max(0, Math.min(1, severity))) return null;
-  return { at: n * SLOT + hash(n + 11) * JITTER, length: 0.07 + hash(n + 23) * 0.14, level: 0.28 + hash(n + 7) * 0.3 };
+  return {
+    at: n * SLOT + hash(n + 11) * JITTER,
+    length: 0.07 + hash(n + 23) * 0.14,
+    level: 0.28 + hash(n + 7) * 0.3,
+  };
 }
 
 export function flickerLevel(elapsed, severity = 0, calm = false) {

@@ -451,7 +451,9 @@ export function installWeek({
           ? `${result.wasOvertime ? "OVERTIME" : "SATURDAY NIGHT"}, ${money(result.goal - result.fund)} SHORT · GAME OVER`
           : result.failed
             ? `NOT PASSED · ${Math.round(summary.score).toLocaleString()} OF ${result.pass.toLocaleString()} · NO PAY${result.insured ? " (THE SAFETY NET PAID HALF)" : ""}, BUT THE WEEK GOES ON`
-            : `🔓 LEVEL ${result.unlocked} IS OPEN IN FREE PLAY`;
+            : result.difficulty
+              ? `🔓 ${upper(result.difficulty)} DIFFICULTY IS OPEN IN FREE PLAY`
+              : "SHIFT PASSED";
     $("rw-date").textContent = ch.date.icon;
     $("rw-money").textContent = money(result.fund) + " / " + money(result.goal);
     fill($("rw-fill"), share(before, result.goal), share(result.fund, result.goal));

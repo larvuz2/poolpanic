@@ -853,7 +853,9 @@ export function signBulbs(ctx, low, high, n = 44) {
   }
   w.updaters.push((time) => {
     bulbs.forEach((b, i) =>
-      b.material.color.setHex((Math.floor(time * 6) + i) % 4 === 0 ? 0xffffff : 0xffc35a),
+      b.material.color.setHex(
+        (Math.floor(time * 6) + i) % 4 === 0 && !w.reducedMotion?.matches ? 0xffffff : 0xffc35a,
+      ),
     );
   });
 }
@@ -906,7 +908,7 @@ export function ledBoard(ctx, { x, y, z = 0, width = 4.3, height = 0.74, frame =
           : b.text + (b.state === "running" ? "" : secs);
     const color =
       b.state === "monster"
-        ? Math.floor(time * 4) % 2
+        ? Math.floor(time * 4) % 2 && !w.reducedMotion?.matches
           ? "#ff4b3a"
           : "#ffd0c8"
         : b.state === "running"
@@ -985,7 +987,13 @@ export function beacon(ctx, x, y, z) {
     beacon.rotation.y += dt * (alarm ? 6 : horn ? 3 : 0.6);
     const on = alarm ? 0.55 : horn ? 0.3 : 0;
     beam.material.opacity += (on - beam.material.opacity) * Math.min(1, dt * 6);
-    const color = alarm ? (Math.floor(time * 5) % 2 ? 0xff3b2a : 0xffb0a0) : horn ? 0xffc35a : 0xffe9a0;
+    const color = alarm
+      ? Math.floor(time * 5) % 2 && !world.reducedMotion?.matches
+        ? 0xff3b2a
+        : 0xffb0a0
+      : horn
+        ? 0xffc35a
+        : 0xffe9a0;
     lamp.material.color.setHex(color);
     beam.material.color.setHex(alarm ? 0xff5a40 : 0xffd0a0);
   });

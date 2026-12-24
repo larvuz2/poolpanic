@@ -531,7 +531,8 @@ function ribbonTexture(w) {
       // (one period fills the strip, so the repeat has no gap: the letters are spaced out to the texture's width)
       const unit = "GRAND GALA  ★  SEASON FINALE  ★";
       c.textAlign = "left";
-      if ("letterSpacing" in c) c.letterSpacing = Math.max(0, (W - 20 - c.measureText(unit).width) / unit.length) + "px";
+      if ("letterSpacing" in c)
+        c.letterSpacing = Math.max(0, (W - 20 - c.measureText(unit).width) / unit.length) + "px";
       c.fillText(unit, 10, H / 2);
       c.fillStyle = "#e0513f";
       c.fillRect(0, 0, W, 5);

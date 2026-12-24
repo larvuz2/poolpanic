@@ -15,7 +15,7 @@
 	{
 		"YOUR_DEPOT_ID_WINDOWS"
 		{
-			// Windows: PoolPanic.exe at the root of the depot
+			// Windows: the game's .exe at the root of the depot
 			"FileMapping"
 			{
 				"LocalPath" "win-unpacked\*"

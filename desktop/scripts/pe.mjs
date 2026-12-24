@@ -29,7 +29,8 @@ export function parsePE(b) {
     sections.push({ va: u32(b, s + 12), vsize: u32(b, s + 8), raw: u32(b, s + 20), rawSize: u32(b, s + 16) });
   }
   const off = (rva) => {
-    for (const s of sections) if (rva >= s.va && rva < s.va + Math.max(s.vsize, s.rawSize)) return rva - s.va + s.raw;
+    for (const s of sections)
+      if (rva >= s.va && rva < s.va + Math.max(s.vsize, s.rawSize)) return rva - s.va + s.raw;
     return -1;
   };
   const imports = [];
@@ -87,7 +88,16 @@ export function parsePE(b) {
             size = u32(b, data[0] + 4);
           if (o > 0) {
             const text = b.toString("utf16le", o, Math.min(o + size, b.length));
-            for (const key of ["ProductName", "FileDescription", "FileVersion", "ProductVersion", "LegalCopyright", "CompanyName", "OriginalFilename", "InternalName"]) {
+            for (const key of [
+              "ProductName",
+              "FileDescription",
+              "FileVersion",
+              "ProductVersion",
+              "LegalCopyright",
+              "CompanyName",
+              "OriginalFilename",
+              "InternalName",
+            ]) {
               const m = new RegExp(key + "\u0000+([^\u0000]+)").exec(text);
               if (m) info.version[key] = m[1];
             }
@@ -113,9 +123,16 @@ const SYSTEM = new Set(
     "winsta wsnmp32 xmllite twinapi.appcore oledlg olepro32 ntdsapi cryptsp cryptbase profapi wdmaud winmmbase"
   ).split(" "),
 );
-const base = (name) => String(name).toLowerCase().replace(/\.(dll|drv)$/, "");
+const base = (name) =>
+  String(name)
+    .toLowerCase()
+    .replace(/\.(dll|drv)$/, "");
 export const isSystemDll = (name) => /^(api|ext)-ms-win-/i.test(String(name)) || SYSTEM.has(base(name));
 // The Visual C++ runtime's own DLLs: not part of Windows, installed by the Visual C++ Redistributable (Steamworks > Installation > Redistributables).
-export const isVcRuntime = (name) => /^(vcruntime140|msvcp140|concrt140|vccorlib140|vcomp140|mfc140|msvcr\d+|msvcp\d{2,3})/i.test(String(name));
+export const isVcRuntime = (name) =>
+  /^(vcruntime140|msvcp140|concrt140|vccorlib140|vcomp140|mfc140|msvcr\d+|msvcp\d{2,3})/i.test(String(name));
 // A debug build's runtime ("…d.dll"): players do not have it, ever.
-export const isDebugRuntime = (name) => /^(vcruntime140d|vcruntime140_1d|msvcp140d|ucrtbased|msvcr\d+d|msvcp\d+d|concrt140d)\.dll$/i.test(String(name));
+export const isDebugRuntime = (name) =>
+  /^(vcruntime140d|vcruntime140_1d|msvcp140d|ucrtbased|msvcr\d+d|msvcp\d+d|concrt140d)\.dll$/i.test(
+    String(name),
+  );

@@ -179,8 +179,10 @@ export class IncidentView {
     if (o?.stage === "flicker") {
       // (slow and uneven, never more than two and a half flashes a second, and a slow fade with Reduce motion: dist/flicker.mjs)
       k = flickerLevel(o.elapsed || 0, 1 - o.t / 7, this.w.reducedMotion.matches);
-    } else if (o?.stage === "dark") k = 0.1;
-    else if (o?.stage === "restored") k = Math.min(1, 0.1 + (1.2 - o.t) * 1.5);
+    } else if (o?.stage === "dark") {
+      // (with Reduce motion the lights die down over a second and a half instead of cutting out)
+      k = this.w.reducedMotion.matches ? 0.1 + 0.9 * Math.max(0, 1 - (o.dark || 0) / 1.5) : 0.1;
+    } else if (o?.stage === "restored") k = Math.min(1, 0.1 + (1.2 - o.t) * 1.5);
     const flash = Math.max(this.flash, this.w.sky?.flash || 0);
     if (flash > 0) k = Math.max(k, 1.6 * flash);
     this.light = k;

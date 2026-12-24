@@ -1,0 +1,19 @@
+No Running! is a comedy time-management game for one player or up to three online (Windows 64-bit, mouse and keyboard, English). It needs no account or login; the online co-op uses Steam only.
+
+HOW TO START: press Play in Steam. The 3D main menu appears at once. Press START. The first shift is a guided one-minute lesson at the Community Pool; click a waiting swimmer, then click the lane where they belong. The game continues with six shifts a week (Monday to Saturday), a date on Sunday, and four weeks to the ending.
+
+HOW TO QUIT: the main menu has QUIT; in a shift press Esc for the pause menu, then "Quit to desktop". F11 or Alt+Enter toggles full screen.
+
+ACHIEVEMENTS: 20, all unlockable in this build. The quickest is "Clocked in": finish the first shift (about a minute). Unlocks show in Steam's overlay (Shift+Tab) and on the Steam profile.
+
+SAVES AND STEAM CLOUD: progress is written to %APPDATA%\NoRunning\saves\progress.json after each change and synced with Steam Auto-Cloud (Application > Cloud). A save was written from this exact build by the developer before submission.
+
+TO REACH ANY CONTENT QUICKLY: on the beta branch "reviewers" (password: BETA_PASSWORD; Steam > Library > right-click the game > Properties > Game Versions & Betas) the main menu has an extra DEV item. One click starts any of the 15 pools at any difficulty, or a forced incident (cramp rescue, dog, fish kid, Cannonball Carl, power cut, Karen, massage, influencer, the leak). Those shifts are Free Play shifts and do not affect the real run. The default branch has no DEV item and is the build for customers.
+
+THE ENDING: week 4's Saturday is the season finale at the Grand Gala Arena; its Sunday date is the story's ending (credits), after which the game continues endlessly. Reaching it by play takes about an hour. The Grand Gala Arena itself is under DEV > Venues.
+
+ONLINE CO-OP (up to 3 players, Steam friends only; it needs two Steam accounts that are friends, on two machines, or the reviewers' second account): on machine 1 press PLAY WITH FRIENDS, then "Host a shift". Press the invite button: Steam's overlay opens (Shift+Tab also opens it); pick the second account. On machine 2 accept the invite in Steam (or right-click the host in the friends list > Join Game). Each player picks a coach with the arrows (six to choose from) and presses READY; the host picks the pool and difficulty and presses "Start the shift". No match-making server is involved: the host's machine plays the shift and the players' inputs are shared over Steam. The developer will be online to join a lobby if asked (see the contact below).
+
+CONTENT: cartoon characters; toilet humour (poo and wee in the water), cocktails at the rooftop bar, swimwear, slapstick and a mild romance shown as fully clothed still pictures. No nudity, gore or real gambling. All art, music and sound effects are made in advance with AI tools and disclosed in the AI survey; nothing is generated while playing.
+
+CONTACT: SUPPORT_EMAIL
