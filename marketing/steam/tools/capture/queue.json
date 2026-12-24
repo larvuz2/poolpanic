@@ -1,7 +1,25 @@
 {
   "note": "format: marketing/steam/tools/trailer/film-job.mjs (a job = one recorded shift + the ranges of it to film; ids are prefixed by their owner: t- trailer, c- clips)",
-  "defaults": { "level": "hard", "fps": 60, "size": "1920x1080", "quality": "standard", "warm": 2.5 },
+  "defaults": {
+    "level": "hard",
+    "fps": 60,
+    "size": "1920x1080",
+    "quality": "standard",
+    "warm": 2.5
+  },
   "jobs": [
-    { "id": "t-test", "pool": "club", "seed": 3, "ranges": [{ "name": "a", "from": 40, "to": 42 }] }
-  ]
+    {
+      "id": "t-test",
+      "pool": "club",
+      "seed": 3,
+      "ranges": [
+        {
+          "name": "a",
+          "from": 40,
+          "to": 42
+        }
+      ]
+    }
+  ],
+  "requested": "2026-12-24T03:08:32.485Z"
 }
