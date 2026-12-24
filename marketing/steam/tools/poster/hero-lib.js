@@ -124,15 +124,15 @@ function build(layout) {
     { f: 'models/karen.glb', x: 2.7, z: -1.9, s: 1.3, clip: 'Complain', t: 0.4, floor: DECK_Y, turn: -0.4 },
     { f: 'fish-kid.glb', x: 4.3, z: -1.1, s: 1.25, clip: 'BucketDump', t: 0.5, floor: DECK_Y, turn: -0.3 },
     { f: 'models/dog.glb', x: -2.4, z: -0.9, s: 1.4, clip: 'Run', t: 0.3, floor: DECK_Y, turn: 0.55 },
-    { f: 'leopard-man.glb', x: -4.0, z: -2.1, s: 1.25, clip: 'Panic', t: 0.6, floor: DECK_Y, turn: 0.3 },
-    { f: 'models/marco.glb', x: 6.0, z: -2.4, s: 1.25, clip: 'Panic', t: 0.1, floor: DECK_Y, turn: -0.3 },
-    { f: 'models/valentina.glb', x: -6.0, z: -2.6, s: 1.2, clip: 'Panic', t: 0.45, floor: DECK_Y, turn: 0.3 },
-    { f: 'carl.glb', x: -1.5, z: -2.0, s: 1.35, clip: 'Cannonball', t: 0.55, floor: DECK_Y, y: 2.5, turn: 0.2 },
+    { f: 'leopard-man.glb', x: -3.6, z: -2.0, s: 1.25, clip: 'Panic', t: 0.6, floor: DECK_Y, turn: 0.3 },
+    { f: 'models/marco.glb', x: 5.3, z: -2.4, s: 1.25, clip: 'Panic', t: 0.1, floor: DECK_Y, turn: -0.3 },
+    { f: 'models/valentina.glb', x: -5.0, z: -2.8, s: 1.2, clip: 'Panic', t: 0.45, floor: DECK_Y, turn: 0.3 },
+    { f: 'carl.glb', x: -1.9, z: -1.6, s: 1.35, clip: 'Cannonball', t: 0.55, floor: DECK_Y, y: 1.55, turn: 0.2 },
     // fleeing swimmers, chest-deep
-    { f: SW, x: -6.4, z: 1.2, s: 1.3, clip: 'Panic', t: 0.6, floor: -1.05, wet: true, turn: 0.5 },
-    { f: 'swimmer-tall-man.glb', x: -7.9, z: 0.0, s: 1.25, clip: 'Panic', t: 0.15, floor: -1.1, wet: true, turn: 0.7 },
-    { f: 'swimmer-heavy-man.glb', x: 5.0, z: 1.9, s: 1.3, clip: 'Panic', t: 0.2, floor: -1.05, wet: true, turn: -0.5 },
-    { f: 'swimmer-tall-woman.glb', x: 7.2, z: 0.6, s: 1.3, clip: 'Panic', t: 0.9, floor: -1.1, wet: true, turn: -0.7 },
+    { f: SW, x: -4.4, z: 0.5, s: 1.3, clip: 'Panic', t: 0.6, floor: -1.05, wet: true, turn: 0.5 },
+    { f: 'swimmer-tall-man.glb', x: -3.2, z: 1.4, s: 1.25, clip: 'Panic', t: 0.15, floor: -1.1, wet: true, turn: 0.7 },
+    { f: 'swimmer-heavy-man.glb', x: 3.7, z: 1.0, s: 1.3, clip: 'Panic', t: 0.2, floor: -1.05, wet: true, turn: -0.5 },
+    { f: 'swimmer-tall-woman.glb', x: 4.7, z: 0.2, s: 1.3, clip: 'Panic', t: 0.9, floor: -1.1, wet: true, turn: -0.7 },
     { f: 'seniors/senior-grandpa.glb', x: 2.6, z: 2.5, s: 1.3, clip: 'Panic', t: 0.4, floor: -1.0, wet: true, turn: -0.4 },
   ];
   return { g, cast };
