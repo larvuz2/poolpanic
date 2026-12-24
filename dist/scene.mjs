@@ -737,14 +737,41 @@ export class PoolWorld extends SceneKit {
     this.resize();
   }
 
+  // What a pool made and does not have in its scene when it is taken down (24 December 2026: about 45 shapes stayed on the graphics card at every
+  // change of pool, with all they are made of): the shapes shared out by the kit that only the warm-up's cast or something now gone used, the
+  // spares, and what the last warm-up made for itself.
+  disposeUnseen() {
+    for (const shape of this.geometries.values()) shape.dispose();
+    for (const p of this.particleSpare || []) p.mesh?.geometry?.dispose();
+    for (const chair of this.chairSpare || []) chair.traverse?.((o) => o.geometry?.dispose());
+    for (const shape of this.castShapes || []) shape.dispose();
+    this.castShapes = null;
+  }
+  // Whatever the world still points at in the pool taken down is let go of (24 December 2026). What only some venues have, the ropes, the
+  // trampoline's bed, the medkit on its rack, the parrots, the hot tub's light, stayed until the next venue that has one, and through `parent`
+  // its whole pool with it, up to five old pools at a time.
+  forget(old) {
+    const inside = (v) => {
+      if (!v?.isObject3D) return false;
+      while (v.parent) v = v.parent;
+      return v === old;
+    };
+    if (inside(this.camera)) this.camera.removeFromParent(); // (the Coach Cam puts it on the scene it walks in, scene/coach-cam.mjs)
+    const holds = (v) =>
+      inside(v) || (!!v && typeof v === "object" && !v.isObject3D && Object.values(v).some(inside));
+    for (const key of Object.keys(this))
+      if (holds(this[key]) || (Array.isArray(this[key]) && this[key].some(holds))) this[key] = null;
+  }
   // (Re)build every scene object for a venue and lighting mood. Old GPU resources are released.
   build(venue, lighting) {
     lighting ||= defaultLighting(venue);
+    const old = this.scene;
     if (this.scene) {
       disposeScene(this.scene);
       if (this.coachCam) disposeScene(this.coachCam.scene);
       for (const t of this.textures) t.dispose();
       this.envTarget?.dispose();
+      this.disposeUnseen();
     }
     this.venue = venue;
     this.lightingName = lighting;
@@ -887,6 +914,7 @@ export class PoolWorld extends SceneKit {
         root.traverse((o) => {
           if (o.isPoints) o.visible = false;
         });
+    if (old) this.forget(old);
     this.version++;
   }
   setVenue(venue, lighting) {
@@ -967,6 +995,7 @@ export class PoolWorld extends SceneKit {
     this.envTarget = pmrem.fromScene(env, 0.04);
     pmrem.dispose();
     geo.dispose();
+    panel.geometry.dispose();
     this.scene.environment = this.envTarget.texture;
     this.scene.environmentIntensity = this.look.env;
   }
@@ -3211,11 +3240,20 @@ export class PoolWorld extends SceneKit {
     } finally {
       for (const o of shown) o.visible = false;
       for (const o of culled) o.frustumCulled = true;
+      const shapes = new Set();
       for (const g of cast) {
         g.removeFromParent();
         dropSwimmerModel(g);
-        g.traverse((o) => o.isSkinnedMesh && o.skeleton?.dispose?.());
+        g.traverse((o) => {
+          if (o.isSkinnedMesh) o.skeleton?.dispose?.();
+          if (o.geometry) shapes.add(o.geometry);
+        });
       }
+      // (the shapes the cast before this one had made for itself alone, a life ring's, a skimmer's: let go of now. One that is in this cast too is
+      // shared, a model's or the kit's, and stays)
+      const kit = new Set(this.geometries.values());
+      for (const shape of this.castShapes || []) if (!shapes.has(shape) && !kit.has(shape)) shape.dispose();
+      this.castShapes = shapes;
       this.clickables = this.clickables.filter((c) => clickable.has(c));
       shadows.needsUpdate = true;
     }

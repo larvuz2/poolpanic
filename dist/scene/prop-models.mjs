@@ -13,6 +13,7 @@
 // Very well optimized"): `carry-<item>`, a Meshy 7.1 model each from a GPT Image 2.5 picture (tools/carry_props.sh: about 3,000
 // triangles, a 512 texture, 100 to 180 KB), loaded behind the menu (app.mjs) and fitted by `carriedModel` to the box of the
 // code-built item it replaces, which stays as its stand-in.
+import { Waiting } from "./waiting.mjs";
 import { THREE } from "./kit.mjs";
 
 export const CARRY_ITEMS = [
@@ -132,7 +133,7 @@ export function useProp(name, scene) {
   scene.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(scene);
   templates.set(name, { scene, box });
-  for (const group of waiting.get(name) || []) dress(group);
+  for (const group of waiting.get(name)?.take() || []) dress(group);
   waiting.delete(name);
   return templates.get(name);
 }
@@ -149,7 +150,7 @@ export function propModel(name, fit = {}, fallback = null) {
   }
   if (templates.has(name)) dress(group);
   else {
-    if (!waiting.has(name)) waiting.set(name, new Set());
+    if (!waiting.has(name)) waiting.set(name, new Waiting()); // (remembered, not kept: waiting.mjs)
     waiting.get(name).add(group);
   }
   return group;

@@ -263,7 +263,10 @@ async function s2a(lost) {
             await screen(g, r, "next-run-first-day", { force: true });
             break;
           }
-          (await forward(g)) || (await g.clickText(/^start\b/i)) || (await sleep(1500));
+          (await g.clickText(/^back to the menu/i, { after: 800 })) ||
+            ((await g.visible("#wk-go")) && !d2 && (await g.click("#wk-go").then(() => true))) ||
+            (await forward(g)) ||
+            (await sleep(1500));
         }
         break;
       }
@@ -573,7 +576,18 @@ async function s2c() {
         `before ${JSON.stringify(pb?.week).slice(0, 160)} | after ${JSON.stringify(pa?.week).slice(0, 160)}`,
       );
       await g2.click("#wk-go");
-      await sleep(4000);
+      let restartDay = "";
+      for (let i = 0; i < 40 && !restartDay; i++) {
+        restartDay = await dayCard(g2);
+        if (!restartDay)
+          (await g2.clickText(/^(next|let'?s go|continue|got it)/i, { after: 600 })) || (await sleep(1000));
+      }
+      r.data.restartDay = restartDay;
+      r.check(
+        "after the restart START leads to the day card of the day the progress says",
+        !!restartDay,
+        restartDay,
+      );
       await screen(g2, r, "c2-restart-day", { force: true });
       // 3. kill 5 s after a second results card
       await g2.sorter(true);
@@ -586,7 +600,13 @@ async function s2c() {
         }
         return false;
       })();
-      if (got2) {
+      if (!got2)
+        r.check(
+          "a second results card for the kill test (this run: killed in the next day instead)",
+          false,
+          "not reached in 8 minutes",
+        );
+      if (true) {
         const b2 = await weekSave(g2);
         await sleep(5000);
         await g2.quit("kill", 10000);
@@ -596,7 +616,8 @@ async function s2c() {
         const a2 = await weekSave(g3);
         r.data.killAfterResults = { before: (b2 || "").length, after: (a2 || "").length, same: a2 === b2 };
         r.check(
-          "killed 5 s after a results card, the card's progress is on disk",
+          (got2 ? "killed 5 s after a results card" : "killed 5 s into a day (no results card)") +
+            ", the progress is on disk",
           !!a2 && a2 === b2,
           JSON.stringify(r.data.killAfterResults),
         );
@@ -828,16 +849,13 @@ const AUDIT = `(()=>{const out={cut:[],overflow:[],overlap:[],scrollHidden:[]};c
   for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i].r,b=bs[j].r;const ox=Math.min(a.right,b.right)-Math.max(a.left,b.left),oy=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(ox>6&&oy>6)out.overlap.push(bs[i].n+' / '+bs[j].n)}
   out.cut=out.cut.slice(0,8);out.overflow=out.overflow.slice(0,8);out.overlap=out.overlap.slice(0,8);return out})()`;
 async function closeTop(g) {
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     const open = await g.eval("!!document.querySelector('dialog[open]')").catch(() => false);
     if (!open && (await g.visible("#wk-go"))) return true;
     await g.key("ESC");
-    await sleep(500);
-    if (await g.eval("!!document.querySelector('dialog[open]')").catch(() => false))
-      await g.clickText(/^(done|back to the menu|close|◀)/i, { after: 500 });
-    else if (!(await g.visible("#wk-go"))) await g.clickText(/^(back to the menu|◀)/i, { after: 500 });
+    await sleep(600);
   }
-  return false;
+  return !!(await g.visible("#wk-go"));
 }
 async function s2e() {
   const r = new Report("2e-screens", "Screens at many sizes and scales");
@@ -906,12 +924,18 @@ async function s2e() {
     }
     // the day card, a shift's HUD, the pause menu and the results, at the same sizes, in one first shift
     await set(1280, 720);
+    r.data.menuBeforeStart = await closeTop(g);
+    r.data.shiftAlreadyRunning = (await sim(g))?.status;
     await g.click("#wk-go");
     let day = false,
       playing = false;
     const end = now() + 12 * 60000;
     while (now() < end) {
-      if (!day && /TODAY'S GOAL/.test(await g.eval("document.body.innerText"))) {
+      (r.data.loopLog ||= []).length < 40 &&
+        r.data.loopLog.push(
+          `${Math.round((now() - r.t0) / 1000)}s ${JSON.stringify(await sim(g))} day=${await dayCard(g)} results=${await resultsUp(g)}`,
+        );
+      if (!day && (await dayCard(g))) {
         day = true;
         for (const [w, h] of SIZES) {
           await set(w, h);

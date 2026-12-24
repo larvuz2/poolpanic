@@ -3548,6 +3548,41 @@ steps, code met for the first time. Checked by `spawn-check.mjs`, `perf-check.mj
 machine can say:** GitHub's Macs have a graphics device, but its frames jump by hundreds of milliseconds by themselves, so nothing could be
 read from them; the creator's own log (`hitch`, `pace` and `venue` lines) is the test.
 
+### Performance: what a pool leaves behind (24 December 2026)
+
+Found by the hour-long test on Windows (`tools/qa/`): shift after shift, one pool after another, the page's own memory went from 116 to 365 MB,
+the whole app's from 1.4 to 3.2 GB (about 31 MB a shift) and the shapes on the graphics card from 331 to 1,811. No frame was late for it in that
+hour; on a small computer after an evening it would have been. Every change of pool left something of the old one behind, in four ways:
+
+1. **What waits for a model kept its pool.** The classic fish and the plain props are dressed in their models when those come; a plain list of
+   them, and `parent`, held the whole scene each stood in, and a model that is never fetched (the fish, in a shift without the fish kid) never
+   let go. `Waiting` (`scene/waiting.mjs`) remembers them with weak references.
+2. **A picture's handler kept its pool.** `image.onload` written inside a builder holds everything that function can see for as long as the
+   picture is kept, and the venues' pictures are. `fetchPicture` (`scene/kit.mjs`) is the one place a scene makes an `Image`, and lets its
+   handlers go when the picture is in.
+3. **Shapes that were not in the scene when it was taken down** stayed on the card, about 45 each time: `disposeScene` frees what it finds. The
+   kit's shared shapes, the spares and what the warm-up's cast had made for itself are let go of too (`disposeUnseen`, scene.mjs).
+4. **Fields only some venues set** (the ropes, the trampoline's bed, the medkit on its rack, the parrots, the hot tub's light, the camera on the
+   scene the Coach Cam walked in) pointed into the old pool until the next venue that has one. `forget` (scene.mjs) clears, at the end of every
+   build, whatever on the world still points into the pool taken down, so a new field needs no line of its own.
+
+Counted in Chromium, every pool in turn, twice (`tools/perf/memory.cjs`, the shift played at once, no graphics card), the Community Pool on its first visit
+and on its second, fifteen pools later:
+
+| | scenes alive | objects | shapes on the card | page memory |
+| --- | --- | --- | --- | --- |
+| before, first visit | 5 | 3,300 | 331 | 24 MB |
+| before, second visit | 13 | 11,892 | 1,029 | 53 MB |
+| after, first visit | 4 | 2,078 | 329 | 20 MB |
+| after, second visit | 4 | 3,516 | 336 | 30 MB |
+
+Four is what is on: the pool, the Coach Cam's and the menu's. What still rises on the first lap is what is loaded once and kept for the next visit (a pool's model
+and its people); on the second lap nothing does (the Grand Gala Arena: 498 shapes on the 15th shift and on the 30th).
+
+Checked by `memory-check.mjs` (every pool in turn, warmed up and played with its incidents: each scene collected and each shape let go of once the
+next is built; each of the four put back made it fail). To find who keeps something: `tools/perf/memory.cjs --snapshot FILE`, then
+`tools/perf/retain.mjs FILE Scene`, which names the path from the page to each scene alive.
+
 ### Performance: the graphics card and a weak PC (24 December 2026)
 
 **Which card (desktop app).** A Windows laptop with two cards runs a Chromium app on the weak built-in one unless told, and the page's
@@ -3877,6 +3912,7 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node stickers-check.mjs` | The HUD of 13 November 2026: 25 stickers with their pictures, made by the tool from the game's own characters; a sticker and one line for every sting; one card an incident pending (three at once, the rescue first), a name and one short line that never names a key, in bot-played shifts in all 14 venues; the page with the stickers' row and card and no banner, status box or steps; no lane buttons, the chips that are left, and in every venue a place to click that glows softly while a waiting guest is selected and answers the mouse. |
 | `node pace-check.mjs` | The game's clock: the limit counted in frames at every screen rate (60 to 240 Hz, with jitter), the rate measured from the frames, exactly k ticks a frame on a locked screen, steps even (under 2%) at every other rate, a dropped frame, a stall, a pause and a hidden page forgiven, the in-between values exact and restored (also when the draw throws), and every pool played with them on keeping the same hash at every tick |
 | `node spawn-check.mjs` | Nothing made when something arrives: the stocks of bodies made ahead and what a spare may not be in (the lists of what can be clicked, over ten shifts), the warm-up leaving everything as it was, late models never seen, the props asked for before the shift, a body whose model fails given a plain one, the walk planner's budget |
+| `node memory-check.mjs` | Nothing of a pool stays when the next one is built: all fifteen one after another, warmed up and played a few seconds with their incidents; every scene can be collected, every shape drawn is let go of, the same few shared pictures stay; what waits for a model is remembered and not kept, and a scene's pictures are fetched in one place that keeps nothing |
 | `node onsen-route-check.mjs` | The walk round the hot springs: the quick planner gives the old one's path, number for number (3,000 pairs; `--long` 30,000) |
 | `node ordinary-frame-check.mjs` | A frame when nothing happens: the clips' tracks that say nothing taken out with every bone where it was, guests off screen stepped less, the coach's face the same to the bit, the crowds sent in thirds, the screens redrawn twelve times a second |
 | `node hud-perf-check.mjs` | The page in a frame: no size asked of the page in a shift's frame, animations started again without a layout, one tag parsed for all |

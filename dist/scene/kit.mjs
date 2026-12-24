@@ -170,6 +170,23 @@ export class SceneKit {
   }
 }
 
+// A picture fetched once, for the caches that keep them from pool to pool. Its handlers are let go of when it is in, and they are made here, where
+// there is nothing else to see: one made in a builder kept everything that builder's function could see, the old pool's whole scene too
+// (24 December 2026).
+export const fetchPicture = (url) =>
+  new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      image.onload = image.onerror = null;
+      resolve(image);
+    };
+    image.onerror = (error) => {
+      image.onload = image.onerror = null;
+      reject(error);
+    };
+    image.src = url;
+  });
+
 // Free GPU resources of a retired world build.
 export function disposeScene(scene) {
   const seen = new Set();

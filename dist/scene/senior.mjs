@@ -12,7 +12,7 @@
 // pattern across the deck, and slanting shafts of light with dust in them hang in the air. The glass roof itself, its ribs, cresting
 // and brass pendant lamps are for the Coach Cam only (like every indoor hall). Nothing here moves gameplay: the bubbles, the steam,
 // the notes and the motes are the picture's alone.
-import { THREE } from "./kit.mjs";
+import { THREE, fetchPicture } from "./kit.mjs";
 import { buildPool, buildDeck } from "./pool.mjs";
 import { mosaicTexture, plasterTexture, grassTexture, beamTexture } from "./textures.mjs";
 import { rngOf, mergeGeos } from "./geom.mjs";
@@ -52,12 +52,7 @@ function photo(texture, file, { repeat = [1, 1], wrap = THREE.RepeatWrapping, th
   if (!pictures.has(file))
     pictures.set(
       file,
-      new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = new URL("../assets/senior/" + file, import.meta.url).href;
-      }).catch((error) => {
+      fetchPicture(new URL("../assets/senior/" + file, import.meta.url).href).catch((error) => {
         console.warn("The picture " + file + " did not load; its stand-in stays.", error);
         pictures.delete(file);
         return null;

@@ -13,7 +13,7 @@
 // surf gate, palms, and outside the walls the tropics. Pictures and models generated for it are in assets/wave and assets/props.
 //
 // Nothing here moves the simulation.
-import { THREE, COLORS } from "./kit.mjs";
+import { THREE, COLORS, fetchPicture } from "./kit.mjs";
 import { WAVE, depthAt, floorAt, waveBoard } from "../waves.mjs";
 import { grassTexture, plasterTexture } from "./textures.mjs";
 import { rngOf, garland, wind } from "./geom.mjs";
@@ -142,12 +142,7 @@ export function photo(w, file, color, apply, { repeat = [1, 1], wrap = THREE.Rep
   if (!pictures.has(file))
     pictures.set(
       file,
-      new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = new URL("../assets/wave/" + file, import.meta.url).href;
-      }).catch((error) => {
+      fetchPicture(new URL("../assets/wave/" + file, import.meta.url).href).catch((error) => {
         console.warn("The picture " + file + " did not load; its stand-in stays.", error);
         pictures.delete(file);
         return null;
