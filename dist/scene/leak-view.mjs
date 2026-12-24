@@ -439,11 +439,11 @@ export function buildLeakRoom(w, venue) {
   fall.position.set(PLINTH.minX - 0.02, PLINTH.top / 2 + 0.02, TANK.maxZ + 0.38);
   fall.rotation.y = -Math.PI / 2;
   live.add(fall);
-  const N = 320,
-    seeds = new Float32Array(N * 3),
-    positions = new Float32Array(N * 3);
-  for (let i = 0; i < N * 3; i++) seeds[i] = (Math.sin(i * 91.7 + 3.1) * 43758.5453) % 1 || 0.5;
-  for (let i = 0; i < N * 3; i++) seeds[i] = Math.abs(seeds[i]);
+  const SPRAY_N = 320,
+    seeds = new Float32Array(SPRAY_N * 3),
+    positions = new Float32Array(SPRAY_N * 3);
+  for (let i = 0; i < SPRAY_N * 3; i++) seeds[i] = (Math.sin(i * 91.7 + 3.1) * 43758.5453) % 1 || 0.5;
+  for (let i = 0; i < SPRAY_N * 3; i++) seeds[i] = Math.abs(seeds[i]);
   const sprayGeo = new THREE.BufferGeometry();
   sprayGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   sprayGeo.setAttribute("seed", new THREE.BufferAttribute(seeds, 3));
