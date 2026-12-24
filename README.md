@@ -3599,6 +3599,10 @@ milliseconds: a frame in ten late, all shift long, in those pools only.
 - Found on the way: **the Gala's scoreboard had been black.** Its faces lay in the very sides of the box they are on, and the box is what showed;
   they stand 3 cm out of it.
 
+In fifteen seconds of play the Aquatic Centre sent 76 pictures and the disco 227; now none. The script's time at the Aquatic Centre (this machine, the
+drawing left out, the same shift twice each way): the slowest frame of a hundred 13.1 and 11.8 ms before, 9.0 and 10.6 after, the slowest of all 38 and 18
+before, 12 and 14 after. What the card does with a picture sent is not in these numbers; it is what a weak PC feels most.
+
 Over all fifteen pools a picture is sent again in play only for the wave machine's new words. Checked by `readout-check.mjs` (what each sign says, that
 its panes face the reader, that nothing is sent) and `spawn-check.mjs` (`resent`, in every pool), and by eye, old beside new, in Chromium.
 
@@ -3770,6 +3774,9 @@ different default settings". In dev mode, **F9** (or Settings > Developer > *Loo
 (`dist/look-tuner.mjs`); the view makes room for it and the shift goes on beside it, or stands still with *Freeze the shift* (the
 simulation is not stepped; nothing is recorded). Its 32 knobs, in eight groups:
 
+  A window of this app goes on drawing while hidden (the shift's clock), so one that was leaving drew frames nobody saw and could close only
+  between two of them: it stops drawing as it goes out of sight (`leave`, desktop/main.cjs). The build's test on Windows judges what a player
+  sees and keeps: out of sight within two seconds, the last copy of the progress saved, the process gone within eight.
 - **Light**: exposure, sun, sky light (the ambient), fill light, reflections (the environment), sun warmth (cool to warm), sun
   height, and the tone mapping (ACES filmic, the game's, AgX, Neutral, Reinhard, Cineon, Linear).
 - **Shadows**: on or off, darkness, the edges (soft PCF, the game's; filtered PCF; blurred VSM; hard), the shadow map's size, blur.

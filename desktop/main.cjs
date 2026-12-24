@@ -290,7 +290,14 @@ async function leave(why) {
   quitCleared = true;
   try {
     // (a Mac's full-screen window left hidden leaves a black space behind: it stays in sight until the app is gone)
-    if (win && !win.isDestroyed() && !(process.platform === "darwin" && win.isFullScreen())) win.hide();
+    if (win && !win.isDestroyed() && !(process.platform === "darwin" && win.isFullScreen())) {
+      // (a hidden window of this app goes on drawing, for the shift's clock: not one that is leaving. A slow PC was drawing frames nobody saw, and the
+      // page could only close between two of them, 24 December 2026)
+      try {
+        win.webContents.setBackgroundThrottling(true);
+      } catch {}
+      win.hide();
+    }
   } catch {}
   app.quit();
 }

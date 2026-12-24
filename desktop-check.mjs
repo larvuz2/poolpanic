@@ -1106,7 +1106,7 @@ function trackedGameFiles() {
     preload = read("desktop/preload.cjs"),
     readme = read("desktop/README.md");
   // (driven for real by `node desktop/scripts/smoke.mjs <packed folder> --quit`: a key changed, QUIT or the X within a moment, started again, the key is
-  // there; a page in an endless loop, the process gone within four seconds; the CI workflow does it on Windows)
+  // there; a page in an endless loop, out of sight in two seconds and gone soon after; the CI workflow does it on Windows)
   assert.match(main, /async function leave\(why\)/);
   assert.match(main, /on\("desktop:quit", \(\) => \{[^}]*leave\("QUIT"\)/s, "QUIT goes through `leave`");
   assert.match(
@@ -1128,8 +1128,8 @@ function trackedGameFiles() {
   );
   assert.match(
     main,
-    /process\.platform === "darwin" && win\.isFullScreen\(\)\)\) win\.hide\(\)/,
-    "a Mac's full-screen window is not hidden",
+    /process\.platform === "darwin" && win\.isFullScreen\(\)\)\) \{[^}]*setBackgroundThrottling\(true\);\s*\} catch \{\}\s*win\.hide\(\);/,
+    "a Mac's full-screen window is not hidden; any other stops drawing as it goes out of sight",
   );
   assert.match(
     preload,
