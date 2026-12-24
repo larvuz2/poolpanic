@@ -156,6 +156,13 @@ const node = (...a) => spawnSync(process.execPath, a, { encoding: "utf8" });
   const main = read("desktop/main.cjs");
   assert.match(
     main,
+    /context: app\.isPackaged \? "steam" : "local"/,
+    "a packaged app whose stamp cannot be read is locked",
+  );
+  assert.match(main, /desktop:fullscreen-changed/, "the page hears of F11");
+  assert.match(main, /The app has quit/, "the app logs when it quits");
+  assert.match(
+    main,
     /const DEV = !LOCKED && /,
     "no developer tools in a Steam build, whatever POOLPANIC_DEV says",
   );
@@ -318,6 +325,8 @@ const node = (...a) => spawnSync(process.execPath, a, { encoding: "utf8" });
   assert.match(review, /"ContentRoot" "\.\.\\out-review\\"/, "the reviewers' variant is packed elsewhere");
   assert.match(vdf, /"LocalPath" "win-unpacked\\\*"/);
   assert.match(vdf, /"SetLive" ""/, "an upload never goes live by itself");
+  assert.match(vdf, /"Desc" "RELEASE 1\.0\.0"/);
+  assert.match(review, /"Desc" "REVIEWERS ONLY - never set live on default \(has the DEV menu\)"/);
   for (const x of ["*.pdb", "*.map", "steam_appid.txt", "tester.json"])
     assert.ok(vdf.includes(`"FileExclusion" "${x}"`), x + " is excluded from the depot");
   assert.ok(
@@ -790,7 +799,55 @@ const failed = (r) => r.rows.filter((x) => x.status === "FAIL").map((x) => x.che
   );
   assert.match(bat, /partner\.steamgames\.com\/apps\/builds\/1234560/, "it says where to click next");
   assert.match(bat, /NOTHING IS LIVE YET/);
+  // A folder like O'Brien & Co (test) é! must not break it: the folder goes through the environment, never into a quoted string.
+  assert.ok(
+    bat.includes('set "KIT=%~dp0"') && bat.includes("$env:KIT"),
+    "the kit's folder reaches PowerShell through the environment",
+  );
+  assert.ok(
+    !/'[^'\n]*%~dp0|%~dp0[^'\n]*'/.test(
+      bat
+        .split("\r\n")
+        .filter((l) => /powershell/i.test(l))
+        .join("\n"),
+    ),
+    "no path inside PowerShell's quotes",
+  );
+  assert.ok(!/Expand-Archive/.test(bat), "no Expand-Archive (it breaks under a PowerShell 7 parent)");
+  assert.ok(
+    bat.includes('set "PSModulePath="') && bat.includes("tar -xf") && bat.includes("ExtractToDirectory"),
+    "tar, then .NET, to unpack steamcmd",
+  );
+  assert.ok(
+    bat.includes("STEP 1 OF 2 FAILED") && bat.includes("STEP 2 OF 2 FAILED"),
+    "it says which step failed",
+  );
+  assert.ok(
+    bat.includes("-selftest") && bat.includes('"%KIT%steamcmd\\steamcmd.exe" +quit'),
+    "a self-test that fetches and starts steamcmd without logging in",
+  );
+  assert.ok(
+    bat.includes("[A-Za-z0-9_]+$") && bat.includes("Read-Host"),
+    "the account name is checked: letters, digits, underscore",
+  );
+  assert.ok(
+    bat.includes("Successfully finished") && bat.includes("steamcmd-log.txt"),
+    "success is claimed only when steamcmd says so, and its log is kept",
+  );
+  assert.ok(
+    /\+login %STEAMUSER% \+quit/.test(bat),
+    "the login is one interactive call (nothing captured: the prompts stay visible)…",
+  );
+  assert.ok(
+    /\+run_app_build "%KIT%%SCRIPT%" \+quit > "%KIT%steamcmd-log\.txt"/.test(bat),
+    "…and the build another, whose output is logged",
+  );
+  assert.ok(
+    bat.includes("Edit App Metadata") && bat.includes("depot id"),
+    "the three usual causes are named",
+  );
   const script = readFileSync(join(kit, "upload", "app_build.vdf"), "latin1");
+  assert.match(script, /"Desc" "RELEASE 1\.0\.0 abc1234"/, "the release's build description");
   assert.match(script, /"ContentRoot" "\.\.\\content\\"/);
   assert.match(script, /"1234561"/);
   assert.match(script, /"SetLive" ""/);
@@ -801,6 +858,25 @@ const failed = (r) => r.rows.filter((x) => x.status === "FAIL").map((x) => x.che
     "a preview that uploads nothing",
   );
   assert.ok(existsSync(join(kit, "upload", "UPLOAD-PREVIEW.bat")));
+  {
+    const rev = fakeApp({ context: "steam-review" });
+    const revKit = join(tmp("kit"), "k");
+    const made2 = node(
+      "desktop/scripts/make-upload.mjs",
+      rev.out,
+      "--review",
+      "--to",
+      revKit,
+      "--dist",
+      rev.dist,
+    );
+    assert.equal(made2.status, 0, made2.stdout + made2.stderr);
+    assert.match(
+      readFileSync(join(revKit, "upload", "app_build.vdf"), "latin1"),
+      /"Desc" "REVIEWERS ONLY - never set live on default \(has the DEV menu\)"/,
+      "the reviewers' build says so in Steamworks",
+    );
+  }
   const own = fakeApp({ nfu: true, config: { appId: 480, restartIfNeeded: false } });
   const ownKit = join(tmp("kit"), "k");
   const ownMade = node(

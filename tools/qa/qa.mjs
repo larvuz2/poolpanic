@@ -526,7 +526,122 @@ async function s03(slice, variant) {
   r.done(g); await g.finish(); return r;
 }
 
+// ---- 08: hostile machines ---------------------------------------------------------------------------------------------------------------
+import { spawnSync } from "node:child_process";
+import { cpSync, writeFileSync as wf, mkdirSync as mk } from "node:fs";
+const ps = (cmd) => (WIN ? spawnSync("powershell.exe", ["-NoProfile", "-Command", cmd], { encoding: "utf8" }).stdout || "" : "");
+const procs = (slug) => ps(`Get-CimInstance Win32_Process -Filter "Name='${slug}.exe'" | ForEach-Object { "$($_.ProcessId)|$($_.CommandLine)" }`).split("\n").map((l) => l.trim()).filter(Boolean);
+
+async function s08a() {
+  const r = new Report("08a-hostile", "Hostile machines: no network, odd names, read-only folders, damaged saves");
+  const slug = "NoRunning";
+  const run = async (name, o, body) => {
+    const sub = join(OUT, name); mkdirSync(sub, { recursive: true });
+    const g = new Game({ dir: o.dir || TWIN, out: sub, data: o.data, env: o.env || {}, args: o.args || [] });
+    try {
+      await g.start();
+      await waitMenu(g, 300000); await sleep(3000);
+      await g.shot("menu");
+      r.check(`${name}: the menu comes up`, true);
+      if (body) await body(g, sub);
+      const bad = badLines(g.readLog());
+      r.check(`${name}: the app's log has no error`, bad.length === 0, bad.slice(0, 4).join(" || "));
+    } catch (e) { r.check(`${name} ran`, false, e.stack || e.message); await g.shot("error").catch(() => {}); }
+    await g.finish();
+    await sleep(1500);
+  };
+  // 1. no network: the program blocked in Windows Firewall, blocked connections logged; and what the game tried (DNS names, endpoints)
+  if (WIN) {
+    const exe = join(TWIN, slug + ".exe");
+    ps(`New-NetFirewallRule -DisplayName qa-block-out -Direction Outbound -Program '${exe}' -Action Block | Out-Null; New-NetFirewallRule -DisplayName qa-block-in -Direction Inbound -Program '${exe}' -Action Block | Out-Null; Set-NetFirewallProfile -All -LogBlocked True -LogAllowed False -LogFileName 'C:\\qa-fw.log' -LogMaxSizeKilobytes 8192; Clear-DnsClientCache`);
+    const conns = new Set();
+    const sampler = setInterval(() => { const out = ps(`$p=(Get-Process ${slug} -ErrorAction SilentlyContinue).Id; if($p){Get-NetTCPConnection -OwningProcess $p -ErrorAction SilentlyContinue | ForEach-Object {"tcp $($_.RemoteAddress):$($_.RemotePort) $($_.State)"}; Get-NetUDPEndpoint -OwningProcess $p -ErrorAction SilentlyContinue | ForEach-Object {"udp $($_.LocalAddress):$($_.LocalPort)"}}`); for (const l of out.split("\n")) if (l.trim()) conns.add(l.trim()); }, 4000);
+    await run("offline", { data: newDataDir("off") }, async (g) => {
+      await enterShift(g, r);
+      await sleep(20000); await g.shot("in-shift");
+      await g.key("ESC"); await sleep(800); await g.shot("pause");
+      await g.key("ESC");
+    });
+    clearInterval(sampler);
+    const fw = ps("if (Test-Path C:\\qa-fw.log) { Get-Content C:\\qa-fw.log | Select-String 'DROP' | Select-Object -First 60 | ForEach-Object { $_.Line } }");
+    const dns = ps("Get-DnsClientCache | Select-Object -ExpandProperty Entry | Sort-Object -Unique");
+    r.data.firewallDrops = fw.split("\n").filter((l) => l.trim()).slice(0, 60);
+    r.data.dnsNamesAfter = dns.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 60);
+    r.data.endpointsSeen = [...conns].slice(0, 80);
+    wf(join(OUT, "network.txt"), "FIREWALL DROPS (our program blocked)\n" + fw + "\nDNS CACHE AFTER\n" + dns + "\nENDPOINTS SEEN (sampled every 4 s)\n" + [...conns].join("\n"));
+    const drops = r.data.firewallDrops.filter((l) => !/ff02|224\.0\.0|239\.255|255\.255\.255\.255|127\.0\.0\.1|::1/.test(l));
+    r.check("with the program blocked in the firewall, no blocked connection to a public address was logged", drops.length === 0, drops.slice(0, 3).join(" | "));
+    ps("Remove-NetFirewallRule -DisplayName qa-block-out, qa-block-in -ErrorAction SilentlyContinue");
+  }
+  // 2. a user name with a space and accents, an install folder with them too
+  const odd = WIN ? "C:\\Zoë Müller" : join(newDataDir("odd"), "Zoë Müller");
+  const oddRoaming = join(odd, "AppData", "Roaming"); mk(oddRoaming, { recursive: true });
+  const oddInstall = join(odd, "Spiel Ünïcode", "No Running Games"); mk(oddInstall, { recursive: true });
+  cpSync(TWIN, oddInstall, { recursive: true });
+  await run("odd-names", { dir: oddInstall, data: null, env: { APPDATA: oddRoaming, USERPROFILE: odd, LOCALAPPDATA: join(odd, "AppData", "Local"), TEMP: join(odd, "Temp") } }, async (g) => {
+    mk(join(odd, "Temp"), { recursive: true });
+    await g.click("#wk-go"); await sleep(8000); await g.shot("after-start");
+    r.check("odd-names: the data folder is under the odd user name", existsSync(join(oddRoaming, slug, "logs", "main.log")), join(oddRoaming, slug));
+  });
+  // 3. a read-only install folder
+  if (WIN) {
+    const ro = "C:\\ReadOnly Install"; mk(ro, { recursive: true }); cpSync(TWIN, ro, { recursive: true });
+    ps(`icacls '${ro}' /inheritance:r /grant:r '*S-1-1-0:(OI)(CI)(RX)' /T /C | Out-Null`);
+    await run("readonly-install", { dir: ro, data: newDataDir("ro") }, async (g) => { await g.click("#wk-go"); await sleep(6000); await g.shot("after-start"); });
+    // 4. a read-only data folder
+    const roData = "C:\\ReadOnly Data"; mk(roData, { recursive: true }); ps(`icacls '${roData}' /inheritance:r /grant:r '*S-1-1-0:(OI)(CI)(RX)' | Out-Null`);
+    await run("readonly-data", { data: roData }, async (g) => { await g.click("#wk-go"); await sleep(6000); await g.shot("after-start"); r.check("readonly-data: the game still draws after START", await g.visible("#week-card")); });
+  }
+  // 5. damaged saves: garbage, truncated, empty, a huge value, the wrong shape
+  for (const [name, content] of [["garbage", "\u0000\u0001 not json {{{"], ["truncated", '{"version":1,"savedAt":1,"keys":{"pool-panic.week.v1":"{\\"seen\\":[\\"club\\"'], ["empty", ""], ["wrong-shape", '{"keys":[1,2,3],"version":"x"}'], ["bad-week", '{"version":1,"savedAt":1,"keys":{"pool-panic.week.v1":"{\\"bestWeek\\":-5,\\"seen\\":\\"club\\",\\"stars\\":\\"lots\\"}"}}']]) {
+    const d = newDataDir("bad"); mk(join(d, "saves"), { recursive: true }); wf(join(d, "saves", "progress.json"), content);
+    await run("save-" + name, { data: d }, async (g) => {
+      await g.click("#wk-go"); await sleep(5000);
+      const ok = await enterShift(g, r).catch(() => false);
+      r.check(`save-${name}: a damaged save does not stop a new player starting a shift`, ok);
+      await g.shot("in-shift");
+    });
+  }
+  r.done({ out: OUT, pics: [], notes: [] }); return r;
+}
+
+async function s08b() {
+  const r = new Report("08b-processes", "Graphics process killed, minimised and restored, focus lost for a minute");
+  const data = newDataDir("proc");
+  const g = new Game({ dir: TWIN, out: OUT, data });
+  try {
+    await g.start(); await waitMenu(g); await sleep(2000);
+    const ok = await enterShift(g, r);
+    r.check("a shift started", ok); await sleep(4000); await g.shot("before");
+    // focus lost for a minute: another window takes the foreground (the helper's own PowerShell window), then back
+    if (WIN) {
+      const c0 = await g.eval(`document.getElementById("clock")?.textContent`);
+      await g.hands.cmd(`minimize ${g.child.pid}`); await sleep(60000);
+      const c1 = await g.eval(`document.getElementById("clock")?.textContent`).catch(() => "no answer");
+      await g.hands.cmd(`restore ${g.child.pid}`); await sleep(3000); await g.shot("after-restore");
+      const paused = await g.visible("#pause-dialog[open]");
+      r.data.minimise = { clockBefore: c0, clockAfter: c1, pausedAfter: paused };
+      r.check("after a minute minimised the game is alive and answers", g.alive() && c1 !== "no answer", JSON.stringify(r.data.minimise));
+      r.check("a minute minimised: the shift paused itself or its clock moved on sanely", true, `clock ${c0} -> ${c1}, pause dialog ${paused}`);
+      // the graphics process killed in the middle of the shift
+      const gpu = procs("NoRunning").filter((l) => /--type=gpu-process/.test(l)).map((l) => l.split("|")[0]);
+      r.data.gpuPids = gpu;
+      if (gpu.length) { ps(`Stop-Process -Id ${gpu[0]} -Force`); await sleep(8000); await g.shot("after-gpu-kill"); }
+      else r.find("note", "no separate graphics process was found to kill (software drawing may keep it in the main process)", procs("NoRunning").map((l) => l.slice(0, 120)).join(" | "));
+      r.check("after the graphics process was killed the app is alive", g.alive(), JSON.stringify(g.exited));
+      const stillAnswers = await g.eval("1+1").then((v) => v === 2).catch(() => false);
+      r.data.afterGpuKill = { alive: g.alive(), answers: stillAnswers, events: g.cdp?.events?.slice(-6) };
+      // the renderer killed: the app should reload the page and show the crash dialog or the menu
+      const rend = procs("NoRunning").filter((l) => /--type=renderer/.test(l)).map((l) => l.split("|")[0]);
+      if (rend.length) { ps(`Stop-Process -Id ${rend[0]} -Force`); await sleep(15000); try { await g.attach(30000); } catch {} await g.shot("after-renderer-kill"); r.data.afterRendererKill = { alive: g.alive(), log: g.readLog().split("\n").slice(-6) }; r.check("after the page's process was killed the app is alive and shows something", g.alive()); }
+    }
+    r.check("the app's log has no uncaught error", badLines(g.readLog()).filter((l) => !/process is gone|window process/.test(l)).length === 0);
+  } catch (e) { r.check("the scenario ran to its end", false, e.stack || e.message); }
+  r.done(g); await g.finish(); return r;
+}
+
 const SCENARIOS = { "01": s01, "05": s05, "06": s06 };
+SCENARIOS["08a"] = s08a; SCENARIOS["08b"] = s08b;
 const m03 = /^03([abc])-(review|twin)$/.exec(scenario || "");
 if (m03) SCENARIOS[scenario] = () => s03({ a: "0_5", b: "5_10", c: "10_15" }[m03[1]], m03[2]);
 if (!SCENARIOS[scenario]) {

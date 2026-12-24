@@ -261,7 +261,10 @@ function createWindow() {
     win.on(event, () => win?.webContents?.send("desktop:fullscreen-changed", win.isFullScreen()));
   win.on("resize", debounce(rememberWindow, 400));
   win.on("move", debounce(rememberWindow, 400));
-  win.on("close", rememberWindow);
+  win.on("close", () => {
+    log("The window is being closed (its X, Alt+F4 or the pause menu's quit)");
+    rememberWindow();
+  });
   win.on("closed", () => (win = null));
   win.on("page-title-updated", (event) => event.preventDefault()); // the window is called by the game's name, whatever the page says
 
@@ -555,5 +558,9 @@ if (started.restart || !app.requestSingleInstanceLock()) {
     app.on("activate", () => BrowserWindow.getAllWindows().length === 0 && createWindow());
   });
   app.on("window-all-closed", () => app.quit());
-  app.on("before-quit", rememberWindow);
+  app.on("before-quit", () => {
+    log("The app is quitting");
+    rememberWindow();
+  });
+  app.on("will-quit", () => log("The app has quit"));
 }

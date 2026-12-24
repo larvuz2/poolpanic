@@ -100,5 +100,22 @@ async function clips() {
     console.log("clip", c.id, "→", join(out, "clip-" + c.id + ".mp4"));
   }
 }
+// The day's screen's small pictures (dist/assets/menu/pools/<pool>.webp, 420x294): a clean view of each venue, no HUD, a moment after the
+// go (record seconds `poolAt`), centre-cropped to the picture's shape. Options as above (--draft writes to the cache, not the game).
+async function pools() {
+  const dir = resolve(KIT, "../../dist/assets/menu/pools");
+  const list = recipes.pools.filter((p) => !ids.length || ids.includes(p.pool));
+  await pool(list.map((p) => async () => {
+    const rf = runFile({ pool: p.pool, seed: p.seed || 1, level: p.level || "easy" });
+    await rf.make();
+    const tmp = join(CACHE, "frames", "pool-" + p.pool);
+    mkdirSync(tmp, { recursive: true });
+    await run("node", [join(HERE, "film.cjs"), rf.f, "--at", String(p.at || recipes.poolAt), "--out", join(tmp, "p.png"), "--warm", "1", "--quiet", "--nohud", "--size", DRAFT ? "960x540" : "1600x900", "--quality", DRAFT ? "medium" : "standard", "--zoom", String(p.zoom || 1), "--loadwait", "6000"]);
+    const dest = DRAFT ? join(tmp, p.pool + ".webp") : join(dir, p.pool + ".webp");
+    spawnSync("python3", ["-I", join(HERE, "crop-pool.py"), join(tmp, "p.png"), dest, String(p.cx ?? 0.5), String(p.cy ?? 0.5)], { stdio: "inherit" });
+    console.log("pool", p.pool, "→", dest);
+  }), JOBS);
+}
+if (cmd === "pools") await pools();
 if (cmd === "shots" || cmd === "all") await shots();
 if (cmd === "clips" || cmd === "all") await clips();

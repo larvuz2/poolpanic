@@ -195,5 +195,53 @@
     }
    ]
   }
+ ],
+ "poolAt": 4.2,
+ "pools": [
+  {
+   "pool": "club"
+  },
+  {
+   "pool": "resort"
+  },
+  {
+   "pool": "lagoon"
+  },
+  {
+   "pool": "aquatic"
+  },
+  {
+   "pool": "disco"
+  },
+  {
+   "pool": "kids"
+  },
+  {
+   "pool": "senior"
+  },
+  {
+   "pool": "river"
+  },
+  {
+   "pool": "wave"
+  },
+  {
+   "pool": "beach"
+  },
+  {
+   "pool": "roof"
+  },
+  {
+   "pool": "cruise"
+  },
+  {
+   "pool": "onsen"
+  },
+  {
+   "pool": "dive"
+  },
+  {
+   "pool": "arena"
+  }
  ]
 }

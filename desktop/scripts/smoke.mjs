@@ -74,6 +74,7 @@ const keyOf = (dataDir) => {
 let packed = folder; // the folder the program is started from
 let dataDir = join(work, "data");
 let envPlace = {}; // what tells the app where its data is
+let exeFound = null;
 let roaming = null; // --migrate: the folder holding both names' folders
 if (spaces) {
   const base = join(work, "Zoë Ünal");
@@ -82,10 +83,12 @@ if (spaces) {
   packed = join(base, "Pack Folder");
   mkdirSync(base, { recursive: true });
   cpSync(folder, packed, { recursive: true });
+  // (the program is looked up before the folder is locked)
+  exeFound = [join(packed, name.slug + ".exe"), join(packed, name.slug)].find(existsSync);
   if (win) {
-    // (read-only attribute on every file, and a deny of every write on the folder for Everyone: what a Steam library on a locked disk looks like)
+    // What an install folder a player cannot write to looks like (Program Files): reading and running stay, writing and deleting are denied to everyone.
     spawnSync("attrib", ["+R", join(packed, "*"), "/S", "/D"]);
-    const r = spawnSync("icacls", [packed, "/deny", "*S-1-1-0:(OI)(CI)(W,DC)", "/T", "/C", "/Q"], {
+    const r = spawnSync("icacls", [packed, "/deny", "*S-1-1-0:(OI)(CI)(WD,AD,DC,D)", "/T", "/C", "/Q"], {
       encoding: "utf8",
     });
     if (r.status !== 0)
@@ -97,6 +100,16 @@ if (spaces) {
   } else {
     spawnSync("chmod", ["-R", "a-w", packed]);
     cleanups.push(() => spawnSync("chmod", ["-R", "u+w", packed]));
+  }
+  // The lock is proved by trying to make a file there (root on Linux is not stopped by permissions, so there it cannot be proved).
+  if (win || process.getuid?.() !== 0) {
+    let wrote = true;
+    try {
+      writeFileSync(join(packed, "must-not-be-writable.tmp"), "x");
+    } catch {
+      wrote = false;
+    }
+    if (wrote) problems.push("the packed folder is not read-only: a file could be created in it");
   }
 } else if (migrate) {
   const old = name.legacy[0];
@@ -133,7 +146,7 @@ if (spaces) {
   writeFileSync(saveFile(join(roaming, old)), lib.buildSaveFile({ "pool-panic.week.v1": SAVED }));
 } else envPlace = { POOLPANIC_DATA: dataDir };
 
-const exe = [join(packed, name.slug + ".exe"), join(packed, name.slug)].find(existsSync);
+const exe = exeFound || [join(packed, name.slug + ".exe"), join(packed, name.slug)].find(existsSync);
 
 // ---- one start ----------------------------------------------------------------------------------------------------------------------------
 async function start(label) {
@@ -156,13 +169,19 @@ async function start(label) {
   child.stderr.on("data", (d) => (output += d));
   let exited = null;
   child.on("exit", (code, signal) => (exited = { code, signal }));
+  let stopBegan = 0,
+    quitMs = null,
+    forced = false;
   const stop = async () => {
     if (exited) return;
+    stopBegan = Date.now();
     if (win)
       spawnSync("taskkill", ["/PID", String(child.pid), "/T"]); // a polite close first: the window's own quit path
     else child.kill("SIGTERM");
-    for (let i = 0; i < 20 && !exited; i++) await sleep(500);
+    for (let i = 0; i < 40 && !exited; i++) await sleep(250);
+    if (exited) quitMs = Date.now() - stopBegan;
     if (!exited) {
+      forced = true;
       if (win) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"]);
       else child.kill("SIGKILL");
       await sleep(500);
@@ -174,6 +193,12 @@ async function start(label) {
     await sleep(25000);
     if (exited) found.push(`the app was gone after 25 s (exit ${JSON.stringify(exited)})`);
     await stop();
+    // Valve closes the window with its X: the polite close (a WM_CLOSE, as Alt+F4 sends) must make the app quit within five seconds.
+    if (quitMs === null || quitMs > 5000)
+      found.push(
+        `the app did not quit within 5 s of being closed politely (${forced ? "it had to be killed" : quitMs + " ms"})`,
+      );
+    else console.error(`quit in ${quitMs} ms after a polite close`);
   } else {
     while (!exited && Date.now() < limit) await sleep(1000);
     if (!exited) {
@@ -195,7 +220,13 @@ async function start(label) {
     /A process of the app is gone/,
     /console: .*(Uncaught|TypeError|ReferenceError|SyntaxError)/,
   ])
-    for (const line of log.split("\n").filter((l) => bad.test(l))) found.push("log: " + line.slice(0, 220));
+    // (what the log says after the test began to stop the app is the stopping's own: not counted)
+    for (const line of log
+      .split("\n")
+      .filter((l) => bad.test(l) && !(stopBegan && Date.parse(l.slice(0, 24)) >= stopBegan - 1000)))
+      found.push("log: " + line.slice(0, 220));
+  if (light && win && !/The window is being closed/.test(log))
+    found.push("the polite close never reached the window (the log has no 'The window is being closed')");
   if (!/The window is shown/.test(log)) found.push("the window was never shown");
   if (!/The game's page has loaded/.test(log)) found.push("the game's page never loaded");
   if (!light) {
@@ -217,7 +248,7 @@ async function start(label) {
     for (const f of readdirSync(out))
       copyFileSync(join(out, f), join(shots, (overlay ? "overlay-" : "") + f));
   }
-  return { found: found.map((p) => (label ? `[${label}] ` : "") + p), smoke, log, output };
+  return { quitMs, found: found.map((p) => (label ? `[${label}] ` : "") + p), smoke, log, output };
 }
 
 let first = { log: "", output: "", smoke: null };
@@ -258,6 +289,7 @@ console.log(
       mode: light ? "light" : overlay ? "overlay" : migrate ? "migrate" : spaces ? "spaces" : "hook",
       ok: problems.length === 0,
       problems,
+      quitMs: first.quitMs,
       smoke: first.smoke,
       steamLog: first.log
         .split("\n")

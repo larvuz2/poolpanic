@@ -105,8 +105,15 @@ if not exist "%KIT%..\\content\\" goto nocontent
 :haveglue
 if exist "%KIT%steamcmd\\steamcmd.exe" goto havesteamcmd
 echo Downloading Valve's steamcmd (one time, from Valve's own server)...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $zip = Join-Path $env:KIT 'steamcmd.zip'; Invoke-WebRequest -UseBasicParsing 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile $zip; Expand-Archive -Force -LiteralPath $zip -DestinationPath (Join-Path $env:KIT 'steamcmd')"
-if not exist "%KIT%steamcmd\\steamcmd.exe" goto nodownload
+rem (Windows PowerShell started from inside PowerShell 7 would load the newer Archive module and break its unzip command: the zip is unpacked with tar, or .NET, never with that)
+set "PSModulePath="
+powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile (Join-Path $env:KIT 'steamcmd.zip')"
+if not exist "%KIT%steamcmd.zip" goto nodownload
+if not exist "%KIT%steamcmd\" mkdir "%KIT%steamcmd"
+tar -xf "%KIT%steamcmd.zip" -C "%KIT%steamcmd"
+if exist "%KIT%steamcmd\steamcmd.exe" goto havesteamcmd
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $env:KIT 'steamcmd.zip'), (Join-Path $env:KIT 'steamcmd'))"
+if not exist "%KIT%steamcmd\steamcmd.exe" goto nounpack
 :havesteamcmd
 if /i "%~1"=="-selftest" goto selftest
 echo.
@@ -154,7 +161,11 @@ goto end
 echo The game's files are not beside this folder (the content folder is missing). Unzip the whole kit and run this from its upload folder.
 goto end
 :nodownload
-echo Could not download steamcmd. Check the internet connection, or download steamcmd.zip from Valve's page and unzip it into the steamcmd folder here.
+echo STEP 1 OF 2 FAILED: steamcmd could not be downloaded. Check the internet connection, or download steamcmd.zip from Valve's page and put it in this folder.
+set "BADEXIT=1"
+goto end
+:nounpack
+echo STEP 2 OF 2 FAILED: steamcmd.zip was downloaded but could not be unpacked. Delete steamcmd.zip and run this again, or unzip it by hand into a folder called steamcmd beside this file.
 set "BADEXIT=1"
 goto end
 :noname

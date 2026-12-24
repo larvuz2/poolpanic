@@ -711,6 +711,49 @@ function trackedGameFiles() {
   );
 }
 
+// ---- a damaged progress file: the one before it, used only for what is missing --------------------------------------------------------------------------
+{
+  const good = lib.buildSaveFile({ "pool-panic.week.v1": '{"week":2}' });
+  const older = lib.buildSaveFile({
+    "pool-panic.week.v1": '{"week":1}',
+    "pool-panic.coach.v1": '{"gear":1}',
+  });
+  const files = { "p.json": good, "prev.json": older };
+  const reader =
+    (damaged = []) =>
+    (file) => {
+      if (damaged.includes(file) || !(file in files)) throw new Error("unreadable");
+      return files[file];
+    };
+  let picked = lib.pickSaves(["p.json", "prev.json"], reader());
+  assert.deepEqual(
+    [picked.older, picked.keys["pool-panic.week.v1"]],
+    [false, '{"week":2}'],
+    "a good file wins",
+  );
+  picked = lib.pickSaves(["p.json", "prev.json"], reader(["p.json"]));
+  assert.equal(picked.older, true, "a damaged file: the one before it, marked older");
+  assert.equal(picked.keys["pool-panic.coach.v1"], '{"gear":1}');
+  files["p.json"] = "{ broken";
+  assert.equal(
+    lib.pickSaves(["p.json", "prev.json"], reader()).older,
+    true,
+    "also when it parses as nothing",
+  );
+  assert.equal(
+    lib.pickSaves(["p.json", "prev.json"], reader(["p.json", "prev.json"])),
+    null,
+    "both gone: the browser's own storage",
+  );
+  // The page puts an older copy only where a key is missing (preload.cjs: it never overwrites a value the page already has).
+  const preload = read("desktop/preload.cjs");
+  assert.match(
+    preload,
+    /boot\.savesOlder && localStorage\.getItem\(key\) !== null\) continue;\s*\n\s*localStorage\.setItem\(key, value\)/,
+  );
+  assert.match(read("desktop/main.cjs"), /savesOlder: !!picked\?\.older/);
+}
+
 // ---- every script parses ---------------------------------------------------------------------------------------------------------
 // Electron is not here to start the app, so at least a slipped brace in main.cjs or preload.cjs cannot get through.
 {
