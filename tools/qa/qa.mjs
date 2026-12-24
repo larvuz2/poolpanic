@@ -25,17 +25,26 @@ const MENU = "#wk-go";
 const waitMenu = (g, t = 300000) => g.waitFor(MENU, t, "the main menu");
 
 // Click START and get to the shift's HUD; the intro cinematic is let play, then skipped with a key.
-async function enterShift(g, r, label = "") {
-  await g.click("#wk-go");
-  const end = now() + 240000;
+async function enterShift(g, r) {
+  let lastStart = 0;
+  const end = now() + 300000;
   while (now() < end) {
+    if (!g.alive()) return false;
     if (await g.visible("#hud-clock")) return true;
     if (await g.visible("#intro-cine")) {
       r.data.sawCinematic = true;
       await sleep(1500);
       await g.key("SPACE");
     }
-    if (await g.visible("#start")) await g.click("#start");
+    const t = await g.texts().catch(() => null);
+    const pick = t?.buttons.find((b) =>
+      /^(next|let'?s go|start the shift|continue|ok|got it)/i.test(b.label),
+    );
+    if (pick) await g.clickAt(pick.x + pick.w / 2, pick.y + pick.h / 2, { after: 600 });
+    else if (t?.buttons.some((b) => b.id === "wk-go") && now() - lastStart > 30000) {
+      lastStart = now();
+      await g.click("#wk-go");
+    }
     await sleep(800);
   }
   return false;
@@ -87,8 +96,9 @@ async function s01() {
     await g.shot("00-menu-first-look");
     const t = await snapshot(g, r, "menu", { force: true });
     r.data.menuButtons = t?.buttons.map((b) => b.label);
-    r.data.title = await g.eval("document.title");
-    r.check("the window is called No Running!", /^No Running!?$/.test(r.data.title), r.data.title);
+    r.data.title = WIN ? (await g.hands.cmd(`wtitle ${g.child.pid}`)).slice(3) : "(not read on this system)";
+    r.data.pageTitle = await g.eval("document.title");
+    if (WIN) r.check("the window is called No Running!", r.data.title === "No Running!", r.data.title);
     r.check("START is on the menu", !!(await g.visible("#wk-go")));
     const log0 = g.readLog();
     r.data.firstLog = log0.split("\n").slice(0, 12);
@@ -161,7 +171,12 @@ async function s01() {
           ) &&
           PRIMARY.test(b.label),
       );
-      if (pick && !(await g.visible("#hud-clock"))) {
+      if (
+        pick &&
+        !(await g.visible("#hud-clock")) &&
+        (!/^START/i.test(pick.label) || now() - lastStart > 30000)
+      ) {
+        if (/^START/i.test(pick.label)) lastStart = now();
         r.data.clicked = (r.data.clicked || []).concat(pick.label);
         await g.clickAt(pick.x + pick.w / 2, pick.y + pick.h / 2, { after: 800 });
         continue;
@@ -174,6 +189,7 @@ async function s01() {
         resultsAt = Math.round((now() - r.t0) / 1000);
       await sleep(1500);
     }
+    r.data.states = states;
     r.data.tips = tips;
     r.data.swimmersSent = swimmersSent;
     r.data.resultsAt = resultsAt;
@@ -274,12 +290,18 @@ async function s05() {
     // full screen toggles (read from the window itself)
     for (const k of ["F11", "alt+ENTER"]) {
       const before = (await g.windowState()).windowState;
-      await g.key(k); await sleep(1500);
+      await g.key(k);
+      await sleep(1500);
       const during = await g.windowState();
       await g.shot("fullscreen-" + k.replace("+", "-"), { screen: true });
-      await g.key(k); await sleep(1500);
+      await g.key(k);
+      await sleep(1500);
       const after = (await g.windowState()).windowState;
-      r.check(`${k} toggles full screen and back`, during.windowState === "fullscreen" && after === before && before !== "fullscreen", `before ${before} during ${JSON.stringify(during)} after ${after}`);
+      r.check(
+        `${k} toggles full screen and back`,
+        during.windowState === "fullscreen" && after === before && before !== "fullscreen",
+        `before ${before} during ${JSON.stringify(during)} after ${after}`,
+      );
       r.check(`after ${k} the menu still shows`, await g.visible(MENU));
     }
     // mouse: right click on the stage and on a button, middle, back and forward buttons, double click on the title

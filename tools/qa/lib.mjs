@@ -232,6 +232,9 @@ export class Game {
           });
           this.cdp = new Cdp(ws);
           await this.cdp.send("Page.enable");
+          await this.cdp.send("Runtime.enable").catch(() => {});
+          await this.cdp.send("Log.enable").catch(() => {});
+          await this.cdp.send("Inspector.enable").catch(() => {});
           return;
         }
       } catch {}
@@ -346,14 +349,18 @@ export class Game {
       writeFileSync(file, Buffer.from(r.data, "base64"));
       this.pics.push(name);
       if (WIN && screen) await this.hands.cmd(`shot ${join(this.out, `${name}.screen.png`)}`);
-    } catch (e) { this.note(`picture ${name} failed: ${e.message}`); }
+    } catch (e) {
+      this.note(`picture ${name} failed: ${e.message}`);
+    }
     return file;
   }
   async windowState() {
     try {
       const w = await this.cdp.send("Browser.getWindowForTarget");
       return w.bounds;
-    } catch (e) { return { error: e.message }; }
+    } catch (e) {
+      return { error: e.message };
+    }
   }
 
   // what the page says right now: every visible text, per element, the visible buttons and whether any is outside the view or overlapped

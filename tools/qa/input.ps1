@@ -78,6 +78,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'client' { $h = Game-Window $a[1]; $rc = New-Object W+RECT; [void][W]::GetClientRect($h, [ref]$rc); $p = New-Object W+POINT; [void][W]::ClientToScreen($h, [ref]$p)
                  $w = New-Object W+RECT; [void][W]::GetWindowRect($h, [ref]$w)
                  $r = "OK $($p.x) $($p.y) $($rc.r) $($rc.b) win $($w.l) $($w.t) $($w.r - $w.l) $($w.b - $w.t) iconic $([W]::IsIconic($h)) visible $([W]::IsWindowVisible($h)) fg $($h -eq [W]::GetForegroundWindow())" }
+      'wtitle' { $r = 'OK ' + (Get-Process -Id ([int]$a[1])).MainWindowTitle }
       'focus' { $h = Game-Window $a[1]; if ([W]::IsIconic($h)) { [void][W]::ShowWindow($h, 9) }; [void][W]::SetForegroundWindow($h) }
       'minimize' { $h = Game-Window $a[1]; [void][W]::ShowWindow($h, 6) }
       'restore' { $h = Game-Window $a[1]; [void][W]::ShowWindow($h, 9); [void][W]::SetForegroundWindow($h) }
