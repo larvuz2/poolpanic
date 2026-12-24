@@ -83,7 +83,7 @@ shot("swing", "t-aq", 12.9, 3)
 shot("hammer", "t-aq", 23.0, 3)
 shot("streak", "t-glow", 90.0, 4, cam(seg(0, D(4), "coach", 9, 6.5, -90, 0.3, 36, d2=7.5), hud=True))
 card("guard")
-shot("blackout", "t-outage", 46.6, 6)
+shot("blackout", "t-outage", 47.0, 6)
 shot("freak", "t-outage", 49.9, 3, cam(seg(0, D(3), "coach", 2.6, 1.4, 0, 1.4, 36, d2=2.0, rel=True)))
 shot("rescue", "t-dive", 32.3, 3, cam(seg(0, D(3), "coach+rescue", 4.0, 0.9, -90, 0.6, 42, d2=3.2)))
 T.append({"type": "still", "id": "marina", "beat": b, "beats": 4, "image": "dist/assets/story/marina-ready.webp", "zoom": [1.0, 1.07]}); b += 4

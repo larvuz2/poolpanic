@@ -87,7 +87,7 @@ for t in tl:
             cw, ch = base.width / z, base.height / z
             x0, y0 = (base.width - cw) / 2, (base.height - ch) / 2
             im = base.crop((x0, y0, x0 + cw, y0 + ch)).resize((W, H), Image.BICUBIC)
-            fade = min(1, k / 8, (n - 1 - k) / 8)
+            fade = min(1, 0.3 + k / 10, (n - 1 - k) / 8 + 0.3)
             if fade < 1: im = Image.blend(Image.new("RGB", (W, H), (8, 20, 30)), im, fade)
             emit(im)
     elif t["type"] == "end":  # the closing shot under the logo's own animation (logo-intro.webm, VP9 with alpha)

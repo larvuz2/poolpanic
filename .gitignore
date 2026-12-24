@@ -9,3 +9,5 @@ desktop/out*/
 desktop/steam/output/
 tools/hud/raw/
 desktop/kit-*/
+# (the trailer's films are 40 to 90 MB each: handed over as files, made again by marketing/steam/tools/trailer/rebuild.sh)
+marketing/steam/trailer/*.mp4

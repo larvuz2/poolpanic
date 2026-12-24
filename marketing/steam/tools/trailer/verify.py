@@ -23,11 +23,21 @@ black = [i for i in range(n) if lum[i] < 0.02]
 print("black frames:", len(black), black[:10])
 d = np.abs(np.diff(fr, axis=0)).mean((1, 2))
 dup = [i + 1 for i in range(n - 1) if d[i] < 0.02]
-print("identical-to-previous frames: %d %s" % (len(dup), dup[:20]), "(still holds such as a card's hold or the last frames count; check the list against the cards)")
+print("identical-to-previous frames: %d" % len(dup))
+if len(sys.argv) > 2:
+    E = json.load(open(sys.argv[2])); bt = 60.0 / E["bpm"]; by = {}
+    for t in E["timeline"]:
+        a, b2 = round(t["beat"] * bt * fps), round((t["beat"] + t["beats"]) * bt * fps)
+        k = t["type"]
+        by.setdefault(k, [0, 0, []])
+        for i in dup:
+            if a <= i < b2: by[k][0] += 1; by[k][2].append(t["id"])
+        by[k][1] += b2 - a
+    for k, (n_, tot, ids) in by.items(): print("   in %s entries: %d of %d frames identical to the one before%s" % (k, n_, tot, (" (" + ", ".join(sorted(set(ids))) + ")") if ids and k not in ("card",) else ""))
 # flashes: sign changes of the luminance step of >= 10% (relative luminance, on the grey proxy), counted in sliding one-second windows
 step = np.diff(lum); big = [(i, np.sign(s)) for i, s in enumerate(step) if abs(s) >= 0.10 and min(lum[i], lum[i + 1]) < 0.80]
 fl = []
 for (i, s), (j, t) in zip(big, big[1:]):
     if s != t: fl.append(j)
 worst = max((sum(1 for x in fl if y <= x < y + fps) for y in range(0, max(1, n - int(fps)))), default=0) if fl else 0
-print("opposing luminance changes of 10% or more: %d, worst second: %d flash pairs (limit 3; a hard cut between a bright and a dark shot counts as one change)" % (len(fl), worst))
+print("opposing luminance changes of 10 percent or more: %d, worst second: %d flash pairs (limit 3; a hard cut between a bright and a dark shot counts as one change)" % (len(fl), worst))
