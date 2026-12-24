@@ -1,0 +1,11 @@
+{
+  "note": "the About clips: each is cut from the films of store-clips-queue.json (job-range files: <job>-<range>.mkv, 30 fps 1280x720). parts: [file, start s, length s, cy] with cy the band's centre as a fraction of the frame's height (the band is 1170:260, the clip's shape).",
+  "clips": [
+    { "id": "hero", "loop": 0.4, "parts": [["c-clip-hero-hero", 0, 4, 0.5]] },
+    { "id": "shift", "loop": 0.4, "parts": [["c-clip-club24-shift", 0, 4.5, 0.5]] },
+    { "id": "incidents", "loop": 0.4, "parts": [["c-clip-club24-dog", 0, 4.5, 0.5]] },
+    { "id": "venues", "loop": 0, "parts": [["c-clip-cruise8-cruise", 0, 1, 0.5], ["c-clip-onsen13-onsen", 0, 1, 0.5], ["c-clip-roof9-roof", 0, 1, 0.5], ["c-clip-dive14-dive", 0.6, 1, 0.5], ["c-clip-beach1-beach", 0, 1, 0.5]] },
+    { "id": "leak", "loop": 0.4, "parts": [["c-clip-leak2-leak", 0, 4, 0.5]] },
+    { "id": "dive", "loop": 0.4, "parts": [["c-clip-dive14-dive", 0, 3.5, 0.5]] }
+  ]
+}

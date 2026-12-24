@@ -1,0 +1,21 @@
+{
+  "note": "the picked frame of each store screenshot: job id, range, frame of that range (the three neighbours are f0000-f0002). Change a pick here and run pick-shots.py again.",
+  "picks": [
+    { "out": "01-cannonball-carl-in-the-air.jpg", "job": "c-carl-aquatic1", "range": "c383", "frame": 1 },
+    { "out": "02-loose-dog-community-pool.jpg", "job": "c-dog-club3", "range": "b278", "frame": 1 },
+    { "out": "03-karen-shouting-hold-wheel.jpg", "job": "c-karen-club2", "range": "c380", "frame": 1 },
+    { "out": "04-the-leak.jpg", "job": "c-leak-aquatic2", "range": "TBD", "frame": 1 },
+    { "out": "05-sharkfin-beach.jpg", "job": "c-shark-beach1", "range": "b234", "frame": 1 },
+    { "out": "06-cruise-ship-sloshing.jpg", "job": "c-cruise8", "range": "b854", "frame": 1 },
+    { "out": "07-hot-springs-snow-monkeys.jpg", "job": "c-monkeys-onsen13", "range": "b1014", "frame": 1 },
+    { "out": "08-rooftop-cheers.jpg", "job": "c-roof3", "range": "b659", "frame": 1 },
+    { "out": "09-jumping-pool-wet-spot.jpg", "job": "c-dive14", "range": "b1047", "frame": 1 },
+    { "out": "10-grand-gala-lights-flickering.jpg", "job": "c-power-arena4", "range": "a475", "frame": 1 },
+    { "out": "spare-karen-lagoon.jpg", "job": "c-karen-lagoon2", "range": "a330", "frame": 1 },
+    { "out": "spare-carl-splash-resort.jpg", "job": "c-carl-resort7", "range": "c526", "frame": 1 },
+    { "out": "spare-aqua-disco-power-cut.jpg", "job": "c-power-disco7", "range": "a475", "frame": 1 },
+    { "out": "spare-hot-springs-2.jpg", "job": "c-monkeys-onsen3", "range": "b969", "frame": 1 },
+    { "out": "spare-rooftop-2.jpg", "job": "c-roof9", "range": "b826", "frame": 1 },
+    { "out": "spare-jumping-pool-2.jpg", "job": "c-dive7", "range": "b1037", "frame": 1 }
+  ]
+}

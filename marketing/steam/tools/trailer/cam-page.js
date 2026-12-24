@@ -21,6 +21,7 @@
     if (name.startsWith("name:")) { const p = s.people.find((q) => q.name === name.slice(5)); return p && { x: p.x, z: p.z, y: 0, angle: p.angle || 0, k: name }; }
     if (name.startsWith("pt:")) { const [x, z] = name.slice(3).split(",").map(Number); return { x, z, y: 0, angle: 0, k: name }; }
     if (name === "fish" && s.fish && (s.fish.x || s.fish.z)) return { x: s.fish.x, z: s.fish.z, y: 0, angle: Math.atan2(s.fish.vx || 0, s.fish.vz || 0), k: name };
+    if (name === "shark" && s.shark) return { x: s.shark.x, z: s.shark.z, y: 0, angle: s.shark.angle || 0, k: name };
     const v = (s.visitors || []).find((q) => q.kind === name);
     return v && { x: v.x, z: v.z, y: 0, angle: v.angle || 0, k: name };
   }
@@ -37,6 +38,16 @@
     if (spec && spec.segs) {
       const T = window.__rig.ticks / 60;
       const seg = spec.segs.find((q) => T >= q.t0 - 1e-6 && T <= q.t1 + 1e-6) || (spec.hold && (T < spec.segs[0].t0 ? spec.segs[0] : spec.segs[spec.segs.length - 1]));
+      // the game's own intro cinematic (scene/intro-cinematic.mjs) as the camera: record seconds t0..t1 play cinematic seconds c0..c1
+      if (seg && seg.cine) {
+        if (!w.cinematic) w.startCinematic(P.sim, { hold: true });
+        const u = Math.max(0, Math.min(1, (T - seg.t0) / Math.max(1e-6, seg.t1 - seg.t0)));
+        w.cinematic.hold = true;
+        w.cinematic.t = lerp(seg.cine[0], seg.cine[1], u);
+        w.updateCinematic(0);
+        return orig();
+      }
+      if (w.cinematic) w.endCinematic();
       const f = seg && subject(seg.subject);
       if (seg && f) {
         let u = Math.max(0, Math.min(1, (T - seg.t0) / Math.max(1e-6, seg.t1 - seg.t0)));
