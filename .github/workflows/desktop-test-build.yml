@@ -120,14 +120,20 @@ jobs:
           short="${GITHUB_SHA::7}"
           title="Desktop test build $short"
           late=""
-          if ! test -f zips/PoolPanic-mac-apple-silicon.zip; then
-            # (the page's title says which build its Mac zips are, when they are not its own)
-            was="$(gh release view desktop-latest --json name --jq .name || true)"
-            mac="$(echo "$was" | sed -n 's/.*(Mac: \([0-9a-f]*\)).*/\1/p')"
-            test -n "$mac" || mac="$(echo "$was" | sed -n 's/^Desktop test build \([0-9a-f]*\).*/\1/p')"
-            gh release download desktop-latest --pattern 'PoolPanic-mac-*.zip' --dir zips || true
-            title="$title (Mac: $mac)"
-            late="**The two Mac downloads are still an earlier build, \`$mac\`**: GitHub had no Mac machine free for this one. The next push brings them level."
+          if ! ls zips/PoolPanic-mac-*.zip > /dev/null 2>&1; then
+            # (nothing is deleted before the Mac zips are here again: only "there is no such page" is taken for an answer, any other trouble stops the job)
+            page="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/desktop-latest" 2> why.txt)" || grep -q 'HTTP 404' why.txt || { cat why.txt; exit 1; }
+            if echo "$page" | jq -e '[.assets[]?.name | select(startswith("PoolPanic-mac-"))] | length > 0' > /dev/null; then
+              # (the page's title says which build its Mac zips are, when they are not its own)
+              was="$(echo "$page" | jq -r .name)"
+              mac="$(echo "$was" | sed -n 's/.*(Mac: \([0-9a-f]*\)).*/\1/p')"
+              test -n "$mac" || mac="$(echo "$was" | sed -n 's/^Desktop test build \([0-9a-f]*\).*/\1/p')"
+              gh release download desktop-latest --pattern 'PoolPanic-mac-*.zip' --dir zips
+              title="$title (Mac: $mac)"
+              late="**The two Mac downloads are still an earlier build, \`$mac\`**: GitHub had no Mac machine free for this one. The next push brings them level."
+            else
+              late="**There is no Mac download in this build**: GitHub had no Mac machine free for it. The next push brings it."
+            fi
           fi
           cat > notes.md <<NOTES
           The newest desktop test build: **commit \`$short\`**, branch \`$REF_NAME\`, built $(date -u +'%Y-%m-%d %H:%M') UTC. It is replaced by the next push. $late

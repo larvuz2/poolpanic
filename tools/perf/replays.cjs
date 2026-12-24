@@ -179,12 +179,14 @@ async function compare() {
     { look, trail, late, rec, stray, paused, said } = window.__ride,
     record = rec.record,
     again = new ClipPlayer(record, { tick: record.ticks, weight: 9, title: "" });
-  let differ = 0,
+  let compared = 0,
+    differ = 0,
     at = 0,
     first = null;
   for (let k = 0; k < record.ticks && again.step(); k++) {
     const was = trail[k - late];
     if (was === undefined) continue;
+    compared++;
     const now = look(again.sim);
     again.sim.events.length = 0;
     if (now === was) continue;
@@ -205,7 +207,13 @@ async function compare() {
     stray,
     paused,
     said,
-    broken: record.broken || (record.truncated && "cut short") || "",
+    broken:
+      record.broken ||
+      (record.truncated && "cut short") ||
+      // (every tick since the shift began, or "same" says nothing)
+      (late > 30 || compared !== record.ticks - late
+        ? `only ${compared} of ${record.ticks} ticks compared`
+        : ""),
     drift: again.drift?.tick ?? null,
     differ,
     first,
@@ -241,6 +249,7 @@ async function compare() {
       const b = document.getElementById("watch-highlight");
       return b.hidden ? "" : b.textContent.replace(/^.*· /, "");
     });
+    await page.evaluate(() => (document.getElementById("replay-state").textContent = "")); // (the last pool's word)
     const drifted = () => (__pool.crashlog.report().match(/the replay drifted/g) || []).length,
       before = drifts;
     const r = await page.evaluate(compare);
@@ -255,10 +264,13 @@ async function compare() {
         })
         .then(() => true)
         .catch(() => false);
-      await page.waitForFunction(() => __pool.mode === "results", null, { timeout: 60000 }).catch(() => {});
+      const over = await page
+        .waitForFunction(() => __pool.mode === "results", null, { timeout: 60000 })
+        .then(() => true)
+        .catch(() => false);
       const refused = (await page.evaluate(drifted)) > before;
-      clip = (seen && !refused ? "watched " : "NOT PLAYED ") + offered;
-      if (!seen || refused) bad++;
+      clip = (seen && over && !refused ? "watched " : "NOT PLAYED ") + offered;
+      if (!seen || !over || refused) bad++;
       drifts = await page.evaluate(drifted);
     }
     const ok = !r.differ && r.drift === null && !r.broken;

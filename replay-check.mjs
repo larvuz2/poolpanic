@@ -367,26 +367,78 @@ const viaJson = (record) => JSON.parse(JSON.stringify(record));
 // clock, and no shift begun from the menu matched its own recording: "This one can't be replayed, sorry". tools/perf/replays.cjs plays every pool in
 // the real page and compares). A new line here must be an input (INPUTS), or stand outside a live shift.
 {
-  const app = readFileSync(new URL("./dist/app.mjs", import.meta.url), "utf8"),
-    writes = [
-      ...app.matchAll(
-        /(?<![\w.])sim((?:\.\w+)+) (?:=|\+=|-=|\*=|\?\?=|\|\|=) ([^;]+);|(?<![\w.])sim(?:\.\w+)+(?:\+\+|--)/g,
-      ),
-    ].map((m) => (m[1] ? m[1].slice(1) + " = " + m[2] : m[0]));
+  // Every write on `sim` in a source, one entry each (so the same line a second time is one more): where, how, and what.
+  const PLACE = String.raw`(?<![\w$])((?:[\w$]+\.)*sim(?:\.[\w$]+|\[[^\]]*\])+)`,
+    writesOn = (source) =>
+      [
+        ...source.matchAll(
+          new RegExp(PLACE + String.raw`\s*(=(?![=>])|[-+*/%]=|&&=|\|\|=|\?\?=)\s*([^;]+);`, "g"),
+        ),
+        ...source.matchAll(new RegExp(PLACE + String.raw`(\+\+|--)`, "g")),
+        ...source.matchAll(new RegExp(String.raw`(\+\+|--)` + PLACE, "g")),
+        ...source.matchAll(
+          new RegExp(
+            PLACE + String.raw`\.(push|pop|shift|unshift|splice|sort|reverse|fill|set|delete|clear)\(`,
+            "g",
+          ),
+        ),
+        ...source.matchAll(
+          new RegExp(String.raw`(Object\.(?:assign|defineProperty))\(\s*` + PLACE.replace("+)", "*)"), "g"),
+        ),
+      ]
+        .map((m) => m.slice(1).join(" ").replace(/\s+/g, " "))
+        .sort();
+  for (const line of [
+    "sim.score += 5;",
+    "sim.coach.x = 3;",
+    "sim.coach.x=3;",
+    "sim.people[0].h = 1;",
+    "sim.coaches[1].x = 0;",
+    "sim[key] = 1;",
+    "sim.time /= 2;",
+    "sim.time++;",
+    "++sim.score;",
+    "sim.people.push(p);",
+    "Object.assign(sim.coach, at);",
+    "Object.assign(sim, at);",
+    "clip.sim.time += 1;",
+    "sim.config.duration =\n  90;",
+  ])
+    assert.equal(writesOn(line).length, 1, "seen as a write: " + line);
+  for (const line of [
+    "if (sim.time === 3) go();",
+    "const f = () => sim.time;",
+    "sim.people.filter(near);",
+    "sim.jump();",
+    "x = sim.time;",
+  ])
+    assert.equal(writesOn(line).length, 0, "not a write: " + line);
+  const app = readFileSync(new URL("./dist/app.mjs", import.meta.url), "utf8");
   assert.deepEqual(
-    [...new Set(writes)].sort(),
+    writesOn(app),
     [
-      "coach.lookAngle = null", // (the overview again: said to the recorder in the next line)
-      "coach.lookAngle = recorder ? recorder.look(world.coachCam.yaw) : world.coachCam.yaw",
-      "score = score", // (the test hook that ends a shift)
-      'status = "ended"', // (the same)
-      'status = "paused"', // (a paused shift does not tick)
-      "status = helpResumeState",
-      "status = ptResume",
-      "status = resumeState",
-      "time = dt", // (the pool behind the menu, below)
+      "sim.coach.lookAngle = null", // (the overview again: said to the recorder in the next line)
+      "sim.coach.lookAngle = recorder ? recorder.look(world.coachCam.yaw) : world.coachCam.yaw",
+      "p.sim.events.length = 0", // (the highlight's own simulation)
+      "sim.events splice", // (what the shift said this frame, taken to be shown: nothing in the shift reads it back)
+      "sim.score = score", // (the test hook that ends a shift)
+      'sim.status = "ended"', // (the same)
+      'sim.status = "paused"', // (three windows that hold the shift: the panel, the pause, Help; a paused shift does not tick)
+      'sim.status = "paused"',
+      'sim.status = "paused"',
+      'sim.status = "paused"', // (and the crash window)
+      "sim.status = helpResumeState",
+      "sim.status = ptResume",
+      "sim.status = resumeState",
+      "sim.time += dt", // (the pool behind the menu, below)
     ].sort(),
-    "the page writes nothing else on the simulation",
+    "the page writes nothing else on a simulation",
+  );
+  // (a second name for the live shift would hide a write from the list above)
+  assert.deepEqual(
+    [...app.matchAll(/(?<![\w.])(\w+)\s*=\s*sim\s*[,;]/g)].map((m) => m[1]),
+    ["coinSimSeen"],
+    "the live shift has one name in app.mjs (coinSimSeen is only compared)",
   );
   assert.match(app, /sim\.coach\.lookAngle = null;\s*recorder\?\.look\(null\);/);
   assert.match(

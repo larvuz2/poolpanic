@@ -620,6 +620,11 @@ function trackedGameFiles() {
     /gh release download desktop-latest --pattern 'PoolPanic-mac-\*\.zip' --dir zips[\s\S]*gh release delete desktop-latest/,
     "the Mac's zips are fetched before the page is replaced",
   );
+  assert.ok(
+    !/gh release download desktop-latest[^\n]*\|\|/.test(release) &&
+      release.includes("grep -q 'HTTP 404' why.txt"),
+    "and when they cannot be, or GitHub does not answer, the page stays as it is",
+  );
   // The files a tester is told to download are the files the build makes.
   for (const file of [
     "PoolPanic-windows-x64.zip",

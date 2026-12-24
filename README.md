@@ -3795,7 +3795,7 @@ A tester played the packed build on Windows and found what a Valve reviewer meet
   every kind, the stories, the locker, Free Play, the crash window) was opened in windows from 1093 × 614 (a 1366 × 768 laptop at 125%) to
   3840 × 2160, photographed, and measured by a script (off the window, cut off, covered, overlapping, too small). What it changed, all at the
   end of `style.css`: from 901 px wide no word a player is meant to read is under 10.5 px and no capital label under 10; a full build's seven cards
-  stand three to a row with *Keep my build* first, always in view; the column of messages makes room in a short window; the results' main button
+  stand three to a row with *Keep my build* first, always in view (on a phone each perk is a row of its own); the column of messages makes room in a short window; the results' main button
   has its words in the middle, and the line over the stars breaks only after a dot, never inside a pool's name (`dotted`, stars.mjs); the
   tools' tiles stand clear of the Pause button; Help closes before the game log opens over it.
 

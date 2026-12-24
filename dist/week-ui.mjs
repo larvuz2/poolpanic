@@ -341,13 +341,13 @@ export function installWeek({
       $("rw-pick-title").textContent =
         `YOUR BUILD IS FULL · WHICH ONE MAKES ROOM FOR ${upper(PERKS[dropFor].name)}?`;
       $("rw-pick-cards").innerHTML =
+        `<button class="booking-card pick regular" data-drop=""><strong>Keep my build</strong></button>` +
         w.perks
           .map(
             (id) =>
               `<button class="booking-card pick" data-drop="${id}"><span class="b-icon" aria-hidden="true">${PERKS[id].icon}</span><strong>${esc(PERKS[id].name)}</strong><span class="b-note">${esc(PERKS[id].text)}</span></button>`,
           )
-          .join("") +
-        `<button class="booking-card pick regular" data-drop=""><strong>Keep my build</strong></button>`;
+          .join("");
     } else {
       $("rw-pick-title").textContent = "PICK ONE · IT STAYS FOR THE RUN";
       $("rw-pick-cards").innerHTML = offer
