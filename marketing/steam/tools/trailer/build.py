@@ -63,6 +63,10 @@ for t in tl:
     assert out == start, f"timeline gap/overlap before {t.get('id')}: at frame {out}, wanted {start}"
     if t["type"] == "shot":
         ch, off = resolve(t)
+        if animatic and not os.path.exists(os.path.join(CH, ch + ".mkv")):  # (the animatic may be made before every chunk has come back: a grey card names the hole)
+            from PIL import ImageDraw
+            hole = Image.new("RGB", (W, H), (70, 74, 80)); ImageDraw.Draw(hole).text((12, H // 2 - 6), "footage to come: " + t["id"] + " (" + ch + ")", fill=(255, 255, 255))
+            emit(hole, n); continue
         files, fps = frames_of(ch)
         i0 = round(off * fps)
         for k in range(n):

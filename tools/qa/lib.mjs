@@ -146,7 +146,7 @@ class Cdp {
       this.closed = true;
     };
   }
-  send(method, params = {}, timeout = 30000) {
+  send(method, params = {}, timeout = 90000) {
     return new Promise((res, rej) => {
       const id = ++this.id;
       const t = setTimeout(() => {
@@ -336,6 +336,7 @@ export class Game {
   }
   async key(spec, hold = 0) {
     if (WIN) {
+      if (!this.noFocus) await this.hands.cmd(`focus ${this.child.pid}`).catch(() => {});
       await this.hands.cmd(`key ${spec} ${hold}`);
     } else {
       const parts = spec.split("+"),

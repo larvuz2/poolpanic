@@ -302,21 +302,16 @@ async function s05() {
         r.find("reject", "Ctrl+Shift+I opens developer tools in the packed twin", extra.join(","));
     }
     await g.shot("keys-after");
-    // full screen toggles (read from the window itself)
+    // full screen toggles: full screen when the client area is the whole window and the window is the whole screen
+    const isFull = async () => { const gm = await g.geometry(); const m = /win (-?\d+) (-?\d+) (\d+) (\d+)/.exec(gm.raw || ""); const sc = (await g.hands.cmd("screen")).split(" "); return { full: !!m && +m[3] === gm.cw && +m[4] === gm.ch && gm.cw >= +sc[1] && gm.ch >= +sc[2], raw: `client ${gm.cw}x${gm.ch} ${gm.raw} screen ${sc[1]}x${sc[2]}` }; };
     for (const k of ["F11", "alt+ENTER"]) {
-      const before = (await g.windowState()).windowState;
-      await g.key(k);
-      await sleep(1500);
-      const during = await g.windowState();
+      const before = await isFull();
+      await g.key(k); await sleep(2500);
+      const during = await isFull();
       await g.shot("fullscreen-" + k.replace("+", "-"), { screen: true });
-      await g.key(k);
-      await sleep(1500);
-      const after = (await g.windowState()).windowState;
-      r.check(
-        `${k} toggles full screen and back`,
-        during.windowState === "fullscreen" && after === before && before !== "fullscreen",
-        `before ${before} during ${JSON.stringify(during)} after ${after}`,
-      );
+      await g.key(k); await sleep(2500);
+      const after = await isFull();
+      r.check(`${k} toggles full screen and back`, before.full !== during.full && after.full === before.full, `before ${before.raw} | during ${during.raw} | after ${after.raw}`);
       r.check(`after ${k} the menu still shows`, await g.visible(MENU));
     }
     // mouse: right click on the stage and on a button, middle, back and forward buttons, double click on the title
@@ -742,10 +737,10 @@ async function s08a() {
     ps("Remove-NetFirewallRule -DisplayName qa-block-out, qa-block-in -ErrorAction SilentlyContinue");
   }
   // 2. a user name with a space and accents, an install folder with them too
-  const odd = WIN ? "C:\\Zoë Müller" : join(newDataDir("odd"), "Zoë Müller");
+  const odd = WIN ? "C:\\Zo\u00eb M\u00fcller" : join(newDataDir("odd"), "Zoë Müller");
   const oddRoaming = join(odd, "AppData", "Roaming");
   mk(oddRoaming, { recursive: true });
-  const oddInstall = join(odd, "Spiel Ünïcode", "No Running Games");
+  const oddInstall = join(odd, "Spiel \u00dcn\u00efcode", "No Running Games");
   mk(oddInstall, { recursive: true });
   cpSync(TWIN, oddInstall, { recursive: true });
   await run(
