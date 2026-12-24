@@ -482,7 +482,7 @@ function stepHtml(s) {
 
 const partsHtml = PARTS.map((p) => {
   const n = doneKeys(p).length;
-  const body = p.items.map((i) => i.type === 'step' ? stepHtml(i) : `<div class="prose">${mdBlocks(i.lines)}</div>`).join('');
+  const body = p.items.map((i) => i.type === 'step' ? stepHtml({ ...i, part: p.id }) : `<div class="prose">${mdBlocks(i.lines)}</div>`).join('');
   return `<section class="part" id="part-${p.id}" data-part="${p.id}" tabindex="-1"><header class="part-head"><span class="plate" aria-hidden="true">${p.id}</span><div><h2><span class="sr">Part ${p.id}: </span>${inline(p.title)}</h2><p class="part-count" data-count="${p.id}">${n ? `0 of ${n} done` : 'no boxes to tick'}</p></div></header>${body}</section>`;
 }).join('\n');
 
