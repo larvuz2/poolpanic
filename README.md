@@ -2838,6 +2838,28 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   hammering); not yet on the creator's machines. The bigger room's cost, seen from the dry floor: 70 draw calls and 373k triangles
   a frame against 68 and 344k before (the room's own meshes 108 and 231k against 87 and 176k).
 
+### View fixes of 24 December 2026 (the look check of every venue)
+
+- **The leak's camera and tags**: see "The leak" (the camera): the room's shell is closed and the camera sidesteps near the left wall;
+  no tag of the deck's people is drawn while this machine's coach is in the plant room.
+- **Sharkfin Beach's far crest** (`dist/scene/wave.mjs`, the water's fragment shader, only with `OPEN_SEA`): its foam noise was
+  stretched along the crest's trail and cut the white water into upright blocks that read as letters; the noise is now the same
+  scale both ways with a softer edge, and the whitecap is thinned by the coarse noise, never cut by it. The Wave Pool's own foam is
+  untouched (same program, the old numbers under `#else`).
+- **The Wave Pool's near palms** (`dist/scene/waveclub.mjs` `NEAR_CROWNS`): it was always so (the first commit of the dressed
+  venue, 1 November 2026, has the same fronds over the lower 40% of the picture when the coach stands on the near beach, where the
+  TUBE HUT and the fins are). The cut-out fronds above 2.5 m of the nine crowns along the near wall and its corners are taken out
+  of the model as it loads (`cutBaked`, as at Splash Park's corner palm); the trunks and the potted plants stay.
+- **The streak card and the left column** (`dist/style.css` `.hud-rail`): the column clips what runs past its foot, and it clipped
+  the card's own pop (scaled 1.2 from its left edge, 270 px wide) and shake at the column's right edge. The column now has a margin
+  of padding round the cards (24 px left, 16 right, 12 top, the box taken out again), the streak card is at most 90% of the column
+  and pops to 1.1. Measured through the pop at 1280x720, 1920x1080, 2560x1440 and 1280x720 at 150%: the card's box stays 40 px
+  inside the column's right edge.
+- **Tags and the HUD** (`placeTags` in `dist/app.mjs`): a guest's tag that touches the coins, the clock, the pause button, the carried
+  item's box or a chip steps up above it when its guest is in the picture and is not drawn when the guest is behind the HUD or off
+  the screen. The boxes are measured in a ResizeObserver's callback (a size changes, the window changes), never in a frame. The
+  stamp over a tag is not handled.
+
 ## Incident moments: stings, the loud alert, and payoffs
 
 Chaos only feels funny when the player can read it, so every problem announces itself the same way, one thing at a time points to where to go next, and every save pays off.

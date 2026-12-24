@@ -17,8 +17,8 @@
   function one(name) {
     const s = P.sim;
     if (name === "coach") return { x: s.coach.x, z: s.coach.z, y: s.coach.y || 0, angle: s.coach.angle || 0, k: "coach" };
-    if (name.startsWith("person:")) { const p = s.people.find((q) => q.id === Number(name.slice(7))); return p && { x: p.x, z: p.z, y: p.h || 0, angle: p.angle || 0, k: name }; }
-    if (name.startsWith("name:")) { const p = s.people.find((q) => q.name === name.slice(5)); return p && { x: p.x, z: p.z, y: p.h || 0, angle: p.angle || 0, k: name }; }
+    if (name.startsWith("person:")) { const p = s.people.find((q) => q.id === Number(name.slice(7))); return p && { x: p.x, z: p.z, y: p.y || 0, angle: p.angle || 0, k: name }; }
+    if (name.startsWith("name:")) { const p = s.people.find((q) => q.name === name.slice(5)); return p && { x: p.x, z: p.z, y: p.y || 0, angle: p.angle || 0, k: name }; }
     if (name.startsWith("pt:")) { const [x, z] = name.slice(3).split(",").map(Number); return { x, z, y: 0, angle: 0, k: name }; }
     if (name === "fish" && s.fish && (s.fish.x || s.fish.z)) return { x: s.fish.x, z: s.fish.z, y: 0, angle: Math.atan2(s.fish.vx || 0, s.fish.vz || 0), k: name };
     if (name === "poo" && s.cleanup && Number.isFinite(s.cleanup.x)) return { x: s.cleanup.x, z: s.cleanup.z, y: 0, angle: 0, k: name };

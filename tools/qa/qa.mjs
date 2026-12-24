@@ -756,7 +756,8 @@ async function s08a() {
   mk(oddRoaming, { recursive: true });
   const oddInstall = join(odd, "Spiel \u00dcn\u00efcode", "No Running Games");
   mk(oddInstall, { recursive: true });
-  cpSync(TWIN, oddInstall, { recursive: true });
+  if (WIN) ps(`robocopy "${TWIN}" "${oddInstall}" /E /NFL /NDL /NJH /NJS /NP | Out-Null`);
+  else cpSync(TWIN, oddInstall, { recursive: true });
   await run(
     "odd-names",
     {
@@ -785,7 +786,7 @@ async function s08a() {
   if (WIN) {
     const ro = "C:\\ReadOnly Install";
     mk(ro, { recursive: true });
-    cpSync(TWIN, ro, { recursive: true });
+    ps(`robocopy "${TWIN}" "${ro}" /E /NFL /NDL /NJH /NJS /NP | Out-Null`);
     ps(`icacls '${ro}' /inheritance:r /grant:r '*S-1-1-0:(OI)(CI)(RX)' /T /C | Out-Null`);
     await run("readonly-install", { dir: ro, data: newDataDir("ro") }, async (g) => {
       await g.click("#wk-go");
@@ -959,7 +960,7 @@ async function s06q() {
     let counted = false;
     const end = now() + 240000;
     while (now() < end) {
-      if (await g.visible("#countdown")) {
+      if (await g.visible("#hud-clock")) {
         counted = true;
         break;
       }
