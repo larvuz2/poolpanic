@@ -14,20 +14,20 @@ from PIL import Image  # noqa: E402
 D = M.D
 POSES = {  # id: (x, z, pose)
     # the front plane: the dog at the camera, Karen shouting, the kid with the bucket, the monkey
-    "dog": (-2.6, 3.4, dict(clip="Run", t=0.3, turn=0.15)),
-    "karen": (2.4, 2.6, dict(clip="Complain", t=0.4, turn=-0.5)),
-    "kid": (4.2, 3.3, dict(clip="BucketDump", t=0.5, turn=-0.3)),
-    "monkey": (5.9, 3.6, dict(clip="MonkeyRun", t=0.3, turn=-0.7)),
+    "dog": (2.3, 3.6, dict(clip="Run", t=0.3, turn=-0.1)),
+    "karen": (-3.0, 1.7, dict(clip="Complain", t=0.4, turn=0.5)),
+    "kid": (4.7, 3.0, dict(clip="BucketDump", t=0.5, turn=-0.3)),
+    "monkey": (3.6, 4.2, dict(clip="MonkeyRun", t=0.3, turn=-0.7)),
     # the middle plane: Waters freaking out in the middle, the coaches in trouble round him
-    "waters": (0.0, 1.4, dict(clip="FreakOut", t=0.4, face="panic", turn=0.05)),
-    "marco": (-1.9, 0.5, dict(clip="Panic", t=0.1, turn=0.2)),
-    "leopard": (-4.7, 0.9, dict(clip="Panic", t=0.6, turn=0.3)),
-    "storm": (-6.4, 0.4, dict(clip="Haul", t=0.5, face="struggle", turn=0.4)),
+    "waters": (0.0, 2.2, dict(clip="FreakOut", t=0.4, face="panic", turn=0.05, s=1.25)),
+    "marco": (-1.6, 0.7, dict(clip="Panic", t=0.1, turn=0.2)),
+    "leopard": (-6.6, 1.0, dict(clip="Panic", t=0.6, turn=0.3)),
+    "storm": (-7.7, 0.2, dict(clip="Haul", t=0.5, face="struggle", turn=0.4)),
     "valentina": (5.6, 0.7, dict(clip="Panic", t=0.45, turn=-0.3)),
-    "rivers": (-3.3, 0.2, dict(clip="Startle", t=0.35, face="alarm", turn=0.3)),
+    "rivers": (-5.0, 0.6, dict(clip="Startle", t=0.35, face="alarm", turn=0.3)),
     "brooks": (7.2, 0.5, dict(clip="Startle", t=0.5, face="alarm", turn=-0.3)),
     # the back plane: guests fleeing, Carl whole in the air
-    "carl": (-1.9, -0.4, dict(clip="Cannonball", t=0.55, y=1.9, turn=0.3)),
+    "carl": (-1.2, -0.2, dict(clip="Cannonball", t=0.55, y=1.9, turn=0.3)),
     "woman": (-7.4, -2.0, dict(clip="Panic", t=0.6, turn=0.4)),
     "tallman": (-5.4, -2.3, dict(clip="Panic", t=0.15, turn=0.3)),
     "grandpa": (-0.4, -2.4, dict(clip="Panic", t=0.4)),
@@ -44,6 +44,7 @@ CAMS = {
     "e": {"pos": [0, 2.2, -2.6], "at": [0, 1.1, -11.6], "fov": 36},
     "f": {"pos": [0, 3.0, -3.0], "at": [0, 0.8, -11.6], "fov": 30},
     "g": {"pos": [0, 0.75, -3.8], "at": [0, 1.45, -11.6], "fov": 36},
+    "j": {"pos": [0, 0.8, -3.8], "at": [0, 1.5, -11.6], "fov": 33},
     "h": {"pos": [0.3, 1.0, -4.4], "at": [0, 1.4, -11.6], "fov": 40},
     "i": {"pos": [-0.5, 0.6, -3.2], "at": [0.3, 1.6, -11.6], "fov": 34},
 }
