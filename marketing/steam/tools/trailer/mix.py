@@ -25,7 +25,7 @@ def put(b, x, t, gain=0.0, pan=0.0, fade=0.0):
     j = min(N, i + len(x)); bus[b][i:j] += x[: j - i]
 shotstart = {}
 for e in edit["timeline"]:
-    if e["type"] == "shot": shotstart[e["id"]] = e["beat"] * beat
+    shotstart[e["id"]] = e["beat"] * beat
 # music
 m0 = edit["musicStartBeat"] * beat
 m = load(music_wav)

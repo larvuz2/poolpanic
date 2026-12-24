@@ -38,7 +38,7 @@ s = s.replace("    const dtMs = 1000 / FPS;", """    if (val("cam") || val("cams
     const CAMS = val("cams") ? JSON.parse(fs.readFileSync(val("cams"), "utf8")) : {};
     if (val("cam")) await p.evaluate((c) => (window.__camSpec = c), JSON.parse(fs.readFileSync(val("cam"), "utf8")));
     const dtMs = 1000 / FPS;""", 1)
-s = s.replace("        const n = Math.round((r.t - r.f) * FPS);\n        const dir = path.join(out, r.name);", "        const n = Math.round((r.t - r.f) * FPS);\n        const dir = path.join(out, r.name);\n        if (CAMS[r.name] !== undefined) await p.evaluate((c) => (window.__camSpec = c), CAMS[r.name]);", 1)
+s = s.replace("        const n = Math.round((r.t - r.f) * FPS);\n        const dir = path.join(out, r.name);", "        const n = Math.round((r.t - r.f) * FPS);\n        const dir = path.join(out, r.name);\n        if (val('cams')) await p.evaluate((c) => (window.__camSpec = c), CAMS[r.name] || null);", 1)
 s = s.replace("      nFrames = 0;\n      const EXT", """      nFrames = 0;
       if (val("stills")) {
         // --stills file.json: [{name, t, cam}] (record seconds, ascending t): one still each, with that camera, at the size of --size

@@ -47,17 +47,11 @@ def emit(path_or_img, n=1):
         out += 1
 total = F(E["totalBeats"])
 tl = sorted(E["timeline"], key=lambda t: t["beat"])
-JOBS = {j["id"]: j for j in E["jobs"]}
+CMAP = json.load(open(os.path.join(WORK, "chunkmap-" + ("preview" if PREVIEW else "final") + ".json")))
 def resolve(t):
-    """the chunk name and the seconds into it for a shot at record second t["rec"]"""
-    j = JOBS[t["job"]]
-    if PREVIEW:
-        lo = j["cand"][t["rng"]][0]; return f'{t["job"]}-{t["rng"]}', t["rec"] - lo
-    dur = t["beats"] * BEAT
-    for r in j["ranges"]:
-        if r["from"] - 1e-6 <= t["rec"] and t["rec"] + dur <= r["to"] + 1e-6:
-            return f'{r.get("job", t["job"])}-{r["name"]}', t["rec"] - r["from"]
-    raise SystemExit(f'no final range covers {t["id"]} ({t["rec"]} +{dur:.2f}s of {t["job"]})')
+    """the chunk name and the seconds into it for a shot (mkqueue.py wrote where each one is)"""
+    m = CMAP[t["id"]]
+    return m["chunk"], m["off"]
 for t in tl:
     start = F(t["beat"]); n = F(t["beat"] + t["beats"]) - start
     assert out == start, f"timeline gap/overlap before {t.get('id')}: at frame {out}, wanted {start}"

@@ -304,7 +304,7 @@ const log = (...a) => !quiet && console.error(...a);
       for (const r of ranges) {
         const n = Math.round((r.t - r.f) * FPS);
         const dir = path.join(out, r.name);
-        if (CAMS[r.name] !== undefined) await p.evaluate((c) => (window.__camSpec = c), CAMS[r.name]);
+        if (val('cams')) await p.evaluate((c) => (window.__camSpec = c), CAMS[r.name] || null);
         fs.mkdirSync(dir, { recursive: true });
         if (fs.readdirSync(dir).filter((x) => x.endsWith(EXT)).length >= n) { log("skip", r.name); continue; }
         await shoot(r.f, r.t, (k) => path.join(dir, "f" + String(k).padStart(4, "0") + EXT), n);

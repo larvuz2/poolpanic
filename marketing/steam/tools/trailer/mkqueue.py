@@ -1,56 +1,50 @@
 #!/usr/bin/python3 -I
-"""mkqueue.py preview|final [JOBS,…] → $QUEUE (default $WORK/queue.json; hand it to film-remote.sh) from ../../trailer/edit.json.
-preview: every job's candidate windows (`cand`) at 1280x720, low quality, 12 fps: to choose the moments and to make the animatic.
-final:   the ranges the timeline's shots need (record second `rec`, `beats` long, a margin either side; shots of one record that overlap share a range),
-         at the film's frame rate, 1920x1080, standard quality; a record with a lot to film is split over several jobs (MAXF frames each).
-         The ranges are written back into edit.json (jobs[].ranges) so that build.py finds each shot in its chunk."""
-import json, os, sys, math
+"""mkqueue.py preview|final [IDS,…] → $QUEUE (default $WORK/queue.json; hand it to film-remote.sh) and $WORK/chunkmap-<mode>.json, from ../../trailer/edit.json.
+Every shot of the timeline (shot and end entries) becomes a range of its job's record: from rec-MARGIN to rec+length+MARGIN, with the director's camera for it
+(its segs moved from seconds-from-rec to record seconds) in the job's `cams`. preview: 1280x720, low quality, 12 fps (the animatic); final: 1920x1080, standard, edit.json's renderFps.
+A record with more than MAXF frames to film is split over several jobs (each pays about four minutes to start)."""
+import json, os, sys, math, copy
 here = os.path.dirname(os.path.abspath(__file__))
-EP = os.path.join(here, "../../trailer/edit.json")
-e = json.load(open(EP))
+e = json.load(open(os.path.join(here, "../../trailer/edit.json")))
 mode = sys.argv[1]
 only = sys.argv[2].split(",") if len(sys.argv) > 2 else None
-BEAT = 60 / e["bpm"]; FPS = e.get("renderFps", e["fps"]); MARGIN = float(os.environ.get("MARGIN", 0.35)); MAXF = int(os.environ.get("MAXF", 260))
-jobs = []
-if mode == "preview":
-    for j in e["jobs"]:
-        if only and j["id"] not in only: continue
-        o = {k: j[k] for k in ("id", "pool", "seed", "force") if k in j}
-        o["ranges"] = [{"name": n, "from": a, "to": b} for n, (a, b) in j["cand"].items()]
+BEAT = 60 / e["bpm"]; FPS = 12 if mode == "preview" else e.get("renderFps", e["fps"])
+MARGIN = float(os.environ.get("MARGIN", 0.3)); MAXF = int(os.environ.get("MAXF", 420 if mode == "final" else 300))
+WORK = os.environ.get("WORK", "/tmp/trailer-work"); os.makedirs(WORK, exist_ok=True)
+J = {j["id"]: j for j in e["jobs"]}
+by = {}
+for t in e["timeline"]:
+    if t["type"] not in ("shot", "end") or (only and t["id"] not in only and t["job"] not in only): continue
+    dur = t["beats"] * BEAT
+    f = max(0.0, t["rec"] - MARGIN); f = math.floor(f * 60) / 60
+    to = f + math.ceil((t["rec"] + dur + MARGIN - f) * FPS) / FPS
+    by.setdefault(t["job"], []).append({"name": t["id"], "from": f, "to": to, "cam": t.get("cam"), "rec": t["rec"]})
+jobs, cmap = [], {}
+for jid, rs in by.items():
+    rs.sort(key=lambda r: r["from"])
+    for a, b2 in zip(rs, rs[1:]):
+        if b2["from"] < a["to"] - 1e-9: raise SystemExit(f"{jid}: {a['name']} and {b2['name']} overlap ({a['to']} > {b2['from']}): move one to another job")
+    groups, cur, n = [], [], 0
+    for r in rs:
+        fr = round((r["to"] - r["from"]) * FPS)
+        if cur and n + fr > MAXF: groups.append(cur); cur, n = [], 0
+        cur.append(r); n += fr
+    if cur: groups.append(cur)
+    for gi, g in enumerate(groups):
+        sid = jid + (chr(97 + gi) if len(groups) > 1 else "")
+        o = {k: J[jid][k] for k in ("pool", "seed", "force", "bot", "env", "zoom", "man") if k in J[jid]}
+        o["id"] = sid; o["ranges"] = [{"name": r["name"], "from": r["from"], "to": r["to"]} for r in g]
+        cams = {}
+        for r in g:
+            if r["cam"]:
+                c = copy.deepcopy(r["cam"])
+                for s in c["segs"]: s["t0"] += r["rec"]; s["t1"] += r["rec"]
+                cams[r["name"]] = c
+            cmap[r["name"]] = {"chunk": f"{sid}-{r['name']}", "off": r["rec"] - r["from"]}
+        if cams: o["cams"] = cams
         jobs.append(o)
-    defaults = {"level": "hard", "fps": 12, "size": "1280x720", "quality": "low", "warm": 1.5}
-else:
-    for j in e["jobs"]:
-        wins = []
-        for t in e["timeline"]:
-            if t.get("job") == j["id"]:
-                wins.append([max(0.0, t["rec"] - MARGIN), t["rec"] + t["beats"] * BEAT + MARGIN, t["id"]])
-        wins.sort()
-        merged = []
-        for w in wins:
-            if merged and w[0] <= merged[-1][1] + 1.0: merged[-1][1] = max(merged[-1][1], w[1]); merged[-1][2].append(w[2])
-            else: merged.append([w[0], w[1], [w[2]]])
-        # whole frames at the film's rate, aligned to a frame of the record (1/60 s)
-        rs = [{"name": m[2][0], "from": round(m[0] * 60) / 60, "to": round(m[0] * 60) / 60 + math.ceil((m[1] - m[0]) * FPS) / FPS} for m in merged]
-        # split over jobs of at most MAXF frames (+ each job pays the record's start: about 4 minutes)
-        groups, cur, n = [], [], 0
-        for r in rs:
-            f = round((r["to"] - r["from"]) * FPS)
-            if cur and n + f > MAXF: groups.append(cur); cur, n = [], 0
-            cur.append(r); n += f
-        if cur: groups.append(cur)
-        j["ranges"] = []
-        for gi, g in enumerate(groups):
-            jid = j["id"] + (chr(97 + gi) if len(groups) > 1 else "")
-            for r in g: r["job"] = jid
-            j["ranges"] += g
-            if only and jid not in only and j["id"] not in only: continue
-            o = {k: j[k] for k in ("pool", "seed", "force", "zoom", "man") if k in j}
-            o["id"] = jid; o["ranges"] = [{"name": r["name"], "from": r["from"], "to": r["to"]} for r in g]
-            jobs.append(o)
-    defaults = {"level": "hard", "fps": FPS, "size": "1920x1080", "quality": "standard", "warm": 2.5}
-    json.dump(e, open(EP, "w"), indent=1, ensure_ascii=False)
-d = {"note": "format: marketing/steam/tools/trailer/film-job.mjs (a job = one recorded shift + the ranges of it to film; ids prefixed t- trailer, c- clips)", "defaults": defaults, "jobs": jobs}
-q = os.environ.get("QUEUE", os.path.join(os.environ.get("WORK", "/tmp/trailer-work"), "queue.json"))
-json.dump(d, open(q, "w"), indent=2)
-print(mode, len(jobs), "jobs,", sum(len(j["ranges"]) for j in jobs), "ranges,", sum(round((r["to"] - r["from"]) * defaults["fps"]) for j in jobs for r in j["ranges"]), "frames ->", q)
+defaults = {"level": "hard", "fps": FPS, "size": "1280x720" if mode == "preview" else "1920x1080", "quality": "low" if mode == "preview" else "standard", "warm": 1.5 if mode == "preview" else 2.5}
+q = os.environ.get("QUEUE", os.path.join(WORK, "queue.json"))
+json.dump({"note": "format: marketing/steam/tools/trailer/film-job.mjs (a job = one recorded shift + the ranges of it to film; ids prefixed t- trailer, c- clips)", "defaults": defaults, "jobs": jobs}, open(q, "w"), indent=1)
+json.dump(cmap, open(os.path.join(WORK, f"chunkmap-{mode}.json"), "w"), indent=1)
+print(mode, len(jobs), "jobs,", sum(len(j["ranges"]) for j in jobs), "ranges,", sum(round((r["to"] - r["from"]) * FPS) for j in jobs for r in j["ranges"]), "frames ->", q)

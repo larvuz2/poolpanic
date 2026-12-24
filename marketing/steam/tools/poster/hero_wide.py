@@ -13,28 +13,30 @@ from PIL import Image  # noqa: E402
 
 D = M.D
 POSES = {  # id: (x, z, pose)
-    # the front plane: the dog at the camera, Karen shouting, the kid with the bucket, the monkey
-    "dog": (2.3, 3.6, dict(clip="Run", t=0.3, turn=-0.1)),
-    "karen": (-3.0, 1.7, dict(clip="Complain", t=0.4, turn=0.5)),
-    "kid": (4.7, 3.0, dict(clip="BucketDump", t=0.5, turn=-0.3)),
-    "monkey": (3.6, 4.2, dict(clip="MonkeyRun", t=0.3, turn=-0.7)),
-    # the middle plane: Waters freaking out in the middle, the coaches in trouble round him
-    "waters": (0.0, 2.2, dict(clip="FreakOut", t=0.4, face="panic", turn=0.05, s=1.25)),
-    "marco": (-1.6, 0.7, dict(clip="Panic", t=0.1, turn=0.2)),
-    "leopard": (-6.6, 1.0, dict(clip="Panic", t=0.6, turn=0.3)),
-    "storm": (-7.7, 0.2, dict(clip="Haul", t=0.5, face="struggle", turn=0.4)),
-    "valentina": (5.6, 0.7, dict(clip="Panic", t=0.45, turn=-0.3)),
-    "rivers": (-5.0, 0.6, dict(clip="Startle", t=0.35, face="alarm", turn=0.3)),
-    "brooks": (7.2, 0.5, dict(clip="Startle", t=0.5, face="alarm", turn=-0.3)),
-    # the back plane: guests fleeing, Carl whole in the air
-    "carl": (-1.2, -0.2, dict(clip="Cannonball", t=0.55, y=1.9, turn=0.3)),
-    "woman": (-7.4, -2.0, dict(clip="Panic", t=0.6, turn=0.4)),
-    "tallman": (-5.4, -2.3, dict(clip="Panic", t=0.15, turn=0.3)),
-    "grandpa": (-0.4, -2.4, dict(clip="Panic", t=0.4)),
-    "heavy": (1.9, -2.2, dict(clip="Panic", t=0.2, turn=-0.2)),
-    "tallwoman": (3.9, -2.5, dict(clip="Panic", t=0.9, turn=-0.3)),
-    "boy": (6.3, -2.0, dict(clip="Panic", t=0.7, turn=-0.3)),
-    "granny": (-3.9, -2.6, dict(clip="Sit", t=0.2, chair=True, turn=0.35)),
+    # the front plane: Waters at the pool's edge, the dog and the kid on his right, the monkey at their feet
+    "waters": (0.0, 3.0, dict(clip="FreakOut", t=0.4, face="panic", turn=0.0, s=1.25)),
+    "dog": (2.9, 3.7, dict(clip="Run", t=0.3, turn=-0.1)),
+    "kid": (4.9, 3.0, dict(clip="CarryIdle", t=0.2, turn=-0.35)),
+    "monkey": (3.9, 4.4, dict(clip="MonkeyRun", t=0.3, turn=-0.7)),
+    # Carl, lower and larger, falling at the coach
+    "carl": (-1.7, 1.9, dict(clip="Cannonball", t=0.55, y=1.25, turn=-0.25, s=1.15)),
+    # the middle plane
+    "karen": (-3.4, 1.7, dict(clip="Point", t=0.6, turn=-0.5)),
+    "marco": (-1.0, 0.4, dict(clip="Selfie", src=M.SW, t=0.4, turn=0.1)),
+    "leopard": (-6.0, 1.2, dict(clip="Walk", t=0.35, turn=0.5)),
+    "storm": (-4.9, 0.3, dict(clip="IdleScan", t=0.2, turn=0.2)),
+    "fontaine": (2.3, 0.6, dict(clip="IceSlide", t=0.45, face="dizzy", turn=-0.2)),
+    "valentina": (5.6, 0.7, dict(clip="DanceLeft", src=M.SW, t=0.45, turn=-0.3)),
+    "rivers": (-7.4, 0.4, dict(clip="Startle", t=0.35, face="alarm", turn=0.3)),
+    "brooks": (7.4, 0.5, dict(clip="Haul", t=0.5, face="struggle", turn=-0.3)),
+    # the back plane: guests fleeing, one running, one in a wheelchair
+    "boy": (-2.2, -1.9, dict(clip="Run", t=0.3, turn=-0.5)),
+    "woman": (-7.2, -2.0, dict(clip="Panic", t=0.6, turn=0.4)),
+    "tallman": (-5.4, -2.3, dict(clip="Run", t=0.15, turn=0.7)),
+    "grandpa": (0.4, -2.4, dict(clip="Panic", t=0.4)),
+    "heavy": (1.9, -2.2, dict(clip="IdleScratch", t=0.2, turn=-0.2)),
+    "tallwoman": (4.0, -2.5, dict(clip="Panic", t=0.9, turn=-0.3)),
+    "granny": (-3.7, -2.4, dict(clip="Sit", t=0.2, chair=True, turn=0.35)),
 }
 CAMS = {
     "a": {"pos": [0, 1.35, -4.6], "at": [0, 1.55, -11.6], "fov": 32},
@@ -46,6 +48,7 @@ CAMS = {
     "g": {"pos": [0, 0.75, -3.8], "at": [0, 1.45, -11.6], "fov": 36},
     "j": {"pos": [0, 0.8, -3.8], "at": [0, 1.5, -11.6], "fov": 33},
     "h": {"pos": [0.3, 1.0, -4.4], "at": [0, 1.4, -11.6], "fov": 40},
+    "k": {"pos": [0, 0.8, -3.8], "at": [0, 1.35, -11.6], "fov": 33},
     "i": {"pos": [-0.5, 0.6, -3.2], "at": [0.3, 1.6, -11.6], "fov": 34},
 }
 ap = argparse.ArgumentParser()
