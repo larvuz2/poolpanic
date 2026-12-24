@@ -78,7 +78,7 @@ import {
 } from "./scene/props.mjs";
 import { IncidentView } from "./scene/incident-view.mjs";
 import { buildLeakRoom, syncLeak, poseCoachBelow, swimmerDrop } from "./scene/leak-view.mjs";
-import { ROOM as LEAK_ROOM, LEAK_BASE } from "./leak-plan.mjs";
+import { LEAK_BASE, belowAhead, belowRig, BELOW_CAM } from "./leak-plan.mjs";
 import { annoyPose } from "./scene/karen-view.mjs";
 import { readTuning } from "./tuning.mjs";
 import { coachInfo } from "./crew.mjs";
@@ -2649,9 +2649,9 @@ export class PoolWorld extends SceneKit {
       };
     }
     // (its own lens: a window resized meanwhile gave the camera the overview's back)
-    if (cam.near !== 0.1 || cam.fov !== 50) {
+    if (cam.near !== 0.1 || cam.fov !== BELOW_CAM.fov) {
       cam.near = 0.1;
-      cam.fov = 50;
+      cam.fov = BELOW_CAM.fov;
       cam.updateProjectionMatrix();
     }
     const feet = c.pole ? 1 : (c.ground || 0) + (c.pole ? 0 : Math.min(c.y || 0, 0.4)),
@@ -2659,15 +2659,14 @@ export class PoolWorld extends SceneKit {
       kh = b.fresh ? 1 : 1 - Math.exp(-dt * 2.5);
     b.h += (feet - b.h) * kh;
     // (a look ahead the way he is going, eased: the next dry spot is in the picture before he jumps for it)
-    const run = c.pole ? 0 : 1,
+    const ahead = belowAhead(c.vx, c.vz, c.pole),
       ka = b.fresh ? 1 : 1 - Math.exp(-dt * 2);
-    b.ax = (b.ax || 0) + (clamp((c.vx || 0) / 4.5, -1, 1) * 1.3 * run - (b.ax || 0)) * ka;
-    b.az = (b.az || 0) + (clamp((c.vz || 0) / 4.5, -1, 1) * 1.6 * run - (b.az || 0)) * ka;
-    const rz = c.z + b.az - LEAK_BASE.z,
-      z = LEAK_BASE.z + clamp(rz, LEAK_ROOM.minZ + 1.2, LEAK_ROOM.maxZ - 1.2),
-      x = Math.min(c.x + b.ax, LEAK_BASE.x + LEAK_ROOM.maxX - 1.5);
-    b.aim.set(x + 0.9, b.h + 0.8, z + (rz - (z - LEAK_BASE.z)) * 0.6);
-    b.want.set(x - 4.3, b.h + 4.1, z);
+    b.ax = (b.ax || 0) + (ahead.ax - (b.ax || 0)) * ka;
+    b.az = (b.az || 0) + (ahead.az - (b.az || 0)) * ka;
+    // (where the camera stands and looks: leak-plan.mjs `belowRig`, the same sum the sweep in leak-camera-check.mjs asks)
+    const rig = belowRig(b.h, c.x, c.z, b.ax, b.az, (b.rig ||= {}));
+    b.aim.set(rig.lx, rig.ly, rig.lz);
+    b.want.set(rig.px, rig.py, rig.pz);
     b.pos.lerp(b.want, k);
     b.look.lerp(b.aim, k);
     if (b.fresh) {

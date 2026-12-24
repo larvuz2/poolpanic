@@ -4069,6 +4069,8 @@ function updateBubbles() {
     guidedId = guidanceState(sim).swimmerId,
     victims = sim.rescue?.victims,
     coachView = world.viewMode === "coach",
+    // (this machine's coach down in the leak's plant room: the deck's people are not in his picture, so no tag floats over it)
+    below = !!sim.coach?.below,
     playing = mode === "playing";
   ids.clear();
   tagQueue.length = 0;
@@ -4123,23 +4125,27 @@ function updateBubbles() {
         guided,
       wanted = needsCoach || !tagFree || (sim.venue.river && p.status === "queue"),
       // (where they are on screen: worked out only for a tag that is wanted)
-      screen = wanted
-        ? world.project(
-            p.x,
-            p.status === "swim"
-              ? p.type === "aqua"
-                ? 1.15
-                : 0.8
-              : p.status === "injured"
-                ? 1.15
-                : p.status === "massage" && p.massage !== "walk"
-                  ? 1.55
-                  : 2 + (p.y || 0),
-            p.z,
-          )
-        : null,
+      screen =
+        wanted && !below
+          ? world.project(
+              p.x,
+              p.status === "swim"
+                ? p.type === "aqua"
+                  ? 1.15
+                  : 0.8
+                : p.status === "injured"
+                  ? 1.15
+                  : p.status === "massage" && p.massage !== "walk"
+                    ? 1.55
+                    : 2 + (p.y || 0),
+              p.z,
+            )
+          : null,
       hidden =
-        !wanted || !screen.visible || (coachView && Math.hypot(p.x - sim.coach.x, p.z - sim.coach.z) > 16);
+        !wanted ||
+        below ||
+        !screen.visible ||
+        (coachView && Math.hypot(p.x - sim.coach.x, p.z - sim.coach.z) > 16);
     tagHidden(b, parts, hidden);
     // (a hidden tag is not there for the player nor the keyboard: it is written again in full when it comes back)
     if (hidden) continue;
@@ -4255,7 +4261,7 @@ function updateBubbles() {
     }
     const parts = tagParts(b),
       screen = world.project(v.x, v.kind === "dog" ? 1.4 : v.kind === "kid" ? 1.5 : 2.3, v.z),
-      hidden = !screen.visible || mode === "menu";
+      hidden = below || !screen.visible || mode === "menu";
     tagHidden(b, parts, hidden);
     if (hidden) continue;
     tagClass(parts, "cUrgent", b, "urgent", !!tag.urgent);

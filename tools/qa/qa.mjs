@@ -464,7 +464,71 @@ async function waitExit(g, timeout) {
   return g.exited || { stuck: true };
 }
 
+// ---- 03: Free Play, every pool, started, played a while, ended, returned from ---------------------------------------------------------
+// 03-<slice>-<variant>: the reviewers' variant starts each pool from its DEV menu; the release twin from FREE PLAY, with a save that opened them all.
+const ALL_UNLOCKED = {
+  "pool-panic.week.v1": JSON.stringify({ seen: ["club","resort","lagoon","aquatic","disco","kids","senior","river","wave","beach","roof","cruise","onsen","dive","arena"], unlocked: 20, bestWeek: 5, finale: true, stars: 60 }),
+};
+async function s03(slice, variant) {
+  const r = new Report(`03${{ "0_5": "a", "5_10": "b", "10_15": "c" }[slice]}-${variant}`, `Free Play: pools ${slice} in the ${variant === "review" ? "reviewers' variant (DEV menu)" : "release twin (FREE PLAY, a save that opened every pool)"}`);
+  const dir = variant === "review" ? REVIEW : TWIN;
+  const data = newDataDir("free");
+  if (variant !== "review") {
+    const { createRequire } = await import("node:module");
+    const lib = createRequire(import.meta.url)(resolve(dir, "resources/app/lib.cjs"));
+    mkdirSync(join(data, "saves"), { recursive: true });
+    writeFileSync(join(data, "saves", "progress.json"), lib.buildSaveFile(ALL_UNLOCKED));
+  }
+  const g = new Game({ dir, out: OUT, data });
+  try {
+    await g.start(); await waitMenu(g); await sleep(3000);
+    const hasDev = await g.visible("#ts-dev");
+    r.check(variant === "review" ? "the reviewers' variant shows the DEV item" : "the release twin shows no DEV item", variant === "review" ? hasDev : !hasDev);
+    const ids = ["club","resort","lagoon","aquatic","disco","kids","senior","river","wave","beach","roof","cruise","onsen","dive","arena"];
+    const [from, to] = slice.split("_").map(Number);
+    for (const id of ids.slice(from, to)) {
+      const t0 = now();
+      try {
+        if (variant === "review") { await g.click("#ts-dev"); await g.waitFor(`#dev-dialog [data-pool="${id}"]`, 20000); await g.click(`#dev-dialog [data-pool="${id}"]`); }
+        else {
+          await g.click("#wk-free"); await sleep(1200);
+          const open = await g.visible(`[data-pool="${id}"]:not([disabled])`);
+          r.check(`${id}: open in FREE PLAY`, open);
+          if (!open) { await g.shot(`${id}-locked`); await g.key("ESC"); continue; }
+          await g.click(`[data-pool="${id}"]:not([disabled])`); await sleep(500);
+          const go = (await g.texts()).buttons.find((b) => /^(start|play|go)/i.test(b.label) && b.id !== "wk-go");
+          if (go) await g.clickAt(go.x + go.w / 2, go.y + go.h / 2);
+        }
+        const started = await (async () => { const end = now() + 240000; while (now() < end) { if (!g.alive()) return false; if (await g.visible("#hud-clock")) return true; if (await g.visible("#intro-cine")) await g.key("SPACE"); await sleep(700); } return false; })();
+        r.check(`${id}: the shift started`, started, `${Math.round((now() - t0) / 1000)} s`);
+        if (!started) { await g.shot(`${id}-notstarted`); break; }
+        await sleep(8000); await g.shot(`${id}-a`);
+        const keys = ["W", "A", "S", "D"];
+        for (let i = 0; i < 12; i++) { await g.key(keys[i % 4], 500); await sleep(1500); }
+        await g.shot(`${id}-b`);
+        const t = await g.texts(); const clock = await g.eval(`document.getElementById("clock")?.textContent`).catch(() => "");
+        if (t.outside.length) r.find("fix", `${id}: a button is outside the window in the shift`, JSON.stringify(t.outside).slice(0, 200));
+        // end the shift: wait for the results (up to 4 minutes), then back to the menu
+        const end = now() + 270000; let back = false;
+        while (now() < end && g.alive()) { if (await g.visible("#back-menu")) { back = true; break; } await sleep(2000); }
+        r.check(`${id}: the shift ended with a results card`, back, `clock at 20 s ${clock}`);
+        if (back) { await sleep(1500); await g.shot(`${id}-results`); await g.click("#back-menu"); await waitMenu(g, 60000).catch(() => {}); }
+        else { await g.shot(`${id}-no-end`); break; }
+        r.check(`${id}: back on the menu`, await g.visible(MENU));
+      } catch (e) { r.check(`${id} ran`, false, e.message); await g.shot(`${id}-error`).catch(() => {}); if (!g.alive()) break; }
+      const bad = g.cdp?.events?.filter((x) => /EXCEPTION|CRASHED|console\.error|log\.error/.test(x)) || [];
+      if (bad.length) r.find("fix", `${id}: errors in the page`, bad.slice(-3).join(" | "));
+      g.cdp.events.length = 0;
+    }
+    const bad = badLines(g.readLog());
+    r.check("the app's log has no error", bad.length === 0, bad.slice(0, 5).join(" || "));
+  } catch (e) { r.check("the scenario ran to its end", false, e.stack || e.message); }
+  r.done(g); await g.finish(); return r;
+}
+
 const SCENARIOS = { "01": s01, "05": s05, "06": s06 };
+const m03 = /^03([abc])-(review|twin)$/.exec(scenario || "");
+if (m03) SCENARIOS[scenario] = () => s03({ a: "0_5", b: "5_10", c: "10_15" }[m03[1]], m03[2]);
 if (!SCENARIOS[scenario]) {
   console.error("scenarios: " + Object.keys(SCENARIOS).join(" "));
   process.exit(2);

@@ -127,14 +127,13 @@ function build(layout) {
     { f: 'leopard-man.glb', x: -4.0, z: -2.1, s: 1.25, clip: 'Panic', t: 0.6, floor: DECK_Y, turn: 0.3 },
     { f: 'models/marco.glb', x: 6.0, z: -2.4, s: 1.25, clip: 'Panic', t: 0.1, floor: DECK_Y, turn: -0.3 },
     { f: 'models/valentina.glb', x: -6.0, z: -2.6, s: 1.2, clip: 'Panic', t: 0.45, floor: DECK_Y, turn: 0.3 },
-    { f: 'carl.glb', x: -1.5, z: -2.0, s: 1.35, clip: 'Cannonball', t: 0.55, floor: DECK_Y, y: 3.2, turn: 0.2 },
+    { f: 'carl.glb', x: -1.5, z: -2.0, s: 1.35, clip: 'Cannonball', t: 0.55, floor: DECK_Y, y: 2.5, turn: 0.2 },
     // fleeing swimmers, chest-deep
     { f: SW, x: -6.4, z: 1.2, s: 1.3, clip: 'Panic', t: 0.6, floor: -1.05, wet: true, turn: 0.5 },
     { f: 'swimmer-tall-man.glb', x: -7.9, z: 0.0, s: 1.25, clip: 'Panic', t: 0.15, floor: -1.1, wet: true, turn: 0.7 },
     { f: 'swimmer-heavy-man.glb', x: 5.0, z: 1.9, s: 1.3, clip: 'Panic', t: 0.2, floor: -1.05, wet: true, turn: -0.5 },
     { f: 'swimmer-tall-woman.glb', x: 7.2, z: 0.6, s: 1.3, clip: 'Panic', t: 0.9, floor: -1.1, wet: true, turn: -0.7 },
     { f: 'seniors/senior-grandpa.glb', x: 2.6, z: 2.5, s: 1.3, clip: 'Panic', t: 0.4, floor: -1.0, wet: true, turn: -0.4 },
-    { f: 'swimmer-boy.glb', x: -3.3, z: 0.6, s: 1.25, clip: 'Panic', t: 0.7, floor: -0.9, wet: true, turn: 0.4 },
   ];
   return { g, cast };
 }
@@ -148,10 +147,10 @@ window.__hero = {
     const fin = new THREE.Shape(); fin.moveTo(-0.3, 0); fin.bezierCurveTo(-0.15, 0.3, 0, 0.7, 0.4, 1.0); fin.bezierCurveTo(0.38, 0.55, 0.42, 0.2, 0.55, 0); fin.closePath();
     const f = add(extrude(fin, 0.06, 0.03), toy(0x7a8aa0, { r: 0.4, cc: 0.5 }), -1.9, 0.0, 1.5, built.g); f.scale.setScalar(1.3); f.rotation.y = 0.5;
     foam(built.g, -1.9, 1.5, 0.55);
-    for (const [x, z, r, h] of [[-1.1, 0.1, 0.6, 0.5], [3.7, 0.9, 0.5, 0.4], [-5.0, 0.4, 0.5, 0.4], [6.2, 2.0, 0.5, 0.35], [1.6, 0.3, 0.45, 0.4], [-6.9, 1.6, 0.45, 0.35]]) { const sp = splash(built.g, r, h, 12); sp.position.set(x, 0, z); }
+    for (const [x, z, r, h] of [[-0.9, 0.2, 0.4, 0.3], [3.9, 1.0, 0.35, 0.25], [-5.0, 0.4, 0.35, 0.3], [6.3, 2.2, 0.35, 0.25], [1.7, 0.4, 0.3, 0.25], [-7.2, 1.7, 0.35, 0.25]]) { const sp = splash(built.g, r, h, 12); sp.position.set(x, 0, z); }
     // toys on the water: the ring and a duck, a ball
-    const ring = await model('props/carry-lifering.glb'); const rh = S.fitTo(ring, 1.1); rh.position.set(1.0, 0.15, 2.6); rh.rotation.x = 0.0; built.g.add(rh);
-    for (const [x, z, col] of [[6.4, 3.0, 0xff6fa8], [-0.6, 3.4, 0xffe033]]) { const b = add(ball(0.32), toy(col, { r: 0.3, cc: 0.8 }), x, 0.22, z, built.g); }
+    const ring = await model('props/carry-lifering.glb'); const rh = S.fitTo(ring, 0.9); rh.position.set(1.3, 0.15, 1.6); rh.rotation.x = 0.0; built.g.add(rh);
+    for (const [x, z, col] of [[7.0, 1.9, 0xff6fa8], [0.4, 2.4, 0xffe033]]) { const b = add(ball(0.32), toy(col, { r: 0.3, cc: 0.8 }), x, 0.22, z, built.g); }
     built.g.traverse((q) => q.layers.set(1));
     for (const l of [sun, hemi2, fill2, rim2]) l.layers.set(1);
     // the camera and the painted sky matched to its horizon
