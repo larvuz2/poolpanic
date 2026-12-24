@@ -46,7 +46,8 @@ for (const r of job.ranges) {
   const want = Math.round((r.to - r.from) * (job.fps || 60));
   const small = files.filter((f) => statSync(join(dir, f)).size < 20000);
   const rep = { name: r.name, frames: files.length, want, tiny: small.length };
-  if (files.length !== want || small.length) throw new Error(`range ${r.name}: ${files.length}/${want} frames, ${small.length} empty-looking`);
+  if (files.length !== want) throw new Error(`range ${r.name}: ${files.length}/${want} frames`);
+  if (small.length) console.error(`WARNING range ${r.name}: ${small.length} frames under 20 kB (a plain sky or a dark scene?): look at them`);
   const vf = [...(r.crop ? [`crop=${r.crop}`] : []), "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int", "format=yuv444p"].join(",");
   sh("ffmpeg", ["-loglevel", "error", "-y", "-framerate", String(job.fps || 60), "-i", join(dir, "f%04d.png"), "-vf", vf, "-c:v", "libx264", "-crf", "4", "-preset", "medium", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", join(out, `${id}-${r.name}.mkv`)]);
   sh("cp", [join(dir, "events.json"), join(out, `${id}-${r.name}.events.json`)]);

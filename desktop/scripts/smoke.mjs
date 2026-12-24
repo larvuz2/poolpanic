@@ -196,7 +196,11 @@ async function start(label) {
   child.stdout.on("data", (d) => (output += d));
   child.stderr.on("data", (d) => (output += d));
   let exited = null;
-  child.on("exit", (code, signal) => (exited = { code, signal }));
+  let exitedAt = 0;
+  child.on("exit", (code, signal) => {
+    exited = { code, signal };
+    exitedAt = Date.now();
+  });
   let politeSaid = "",
     stopBegan = 0,
     quitMs = null,
@@ -218,7 +222,7 @@ async function start(label) {
       politeSaid = `windows (exit ${r.status}): ${(r.stdout + r.stderr).trim().replace(/\s+/g, " ").slice(0, 700)}`;
     } else child.kill("SIGTERM");
     for (let i = 0; i < 40 && !exited; i++) await sleep(250);
-    if (exited) quitMs = Date.now() - stopBegan;
+    if (exited) quitMs = exitedAt - stopBegan; // (corrected below from the app's own log: the closing script itself takes a while to start)
     if (!exited) {
       forced = true;
       if (win) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"]);
@@ -286,6 +290,17 @@ async function start(label) {
     mkdirSync(shots, { recursive: true });
     for (const f of readdirSync(out))
       copyFileSync(join(out, f), join(shots, (overlay ? "overlay-" : "") + f));
+  }
+  // How long quitting really took: from the moment the window got the close (the app's own log says when) to the process being gone.
+  if (light && exited) {
+    const closed = log.split("\n").find((l) => /The window is being closed/.test(l));
+    if (closed && Date.parse(closed.slice(0, 24))) quitMs = exitedAt - Date.parse(closed.slice(0, 24));
+    if (quitMs > 5000 && !forced)
+      found.push(`the app took ${quitMs} ms to be gone after the window was closed (more than 5 s)`);
+    else if (quitMs <= 5000 && !forced) {
+      const at = found.findIndex((p) => /did not quit within 5 s/.test(p));
+      if (at >= 0) found.splice(at, 1);
+    }
   }
   const quitLog = log.split("\n").filter((l) => /being closed|is quitting|has quit|Quitting took/.test(l));
   return { quitMs, quitLog, found: found.map((p) => (label ? `[${label}] ` : "") + p), smoke, log, output };

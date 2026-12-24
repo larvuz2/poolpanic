@@ -118,6 +118,8 @@ if exist "%KIT%steamcmd\\steamcmd.exe" goto havesteamcmd
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $env:KIT 'steamcmd.zip'), (Join-Path $env:KIT 'steamcmd'))"
 if not exist "%KIT%steamcmd\\steamcmd.exe" goto nounpack
 :havesteamcmd
+rem (steamcmd updates itself on its very first start and may leave with an odd exit code then: one run lets it, whatever it says)
+if not exist "%KIT%steamcmd\\package\\" "%KIT%steamcmd\\steamcmd.exe" +quit
 if /i "%~1"=="-selftest" goto selftest
 echo.
 for /f "delims=" %%u in ('powershell -NoProfile -Command "$u = ''; while ($u -notmatch '^[A-Za-z0-9_]+$') { $u = Read-Host 'Name of the Steam BUILD account (the Steamworks user made only for uploading; letters, digits, underscore)' }; $u"') do set "STEAMUSER=%%u"
