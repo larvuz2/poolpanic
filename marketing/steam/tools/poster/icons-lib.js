@@ -440,6 +440,11 @@ B.LOCAL_KNOWLEDGE = async (g) => {
   g.userData.fin = f;
 };
 
+B.WATERS_FACE = async (g) => { // the game's icon: Coach Waters, hands on his cap, the face of panic (he has no mouth)
+  const m = await model('coach-panic.glb', { clip: 'Panic', t: 0.3, face: 'panic' });
+  g.add(fitTo(m, 2.0));
+};
+
 // ---- the shot
 function frame(cam, box, o) {
   const { az = 0.32, el = 0.2, fov = 28, fill: tgt = 0.8, aspect = 1 } = o;
@@ -467,6 +472,7 @@ function clearStage() {
 }
 window.__studio = {
   THREE, root, stage, toy, add, grp, B, model, fitTo, frame, COL, load, hand, splash, trophy, rbox, ball, cyl, roundedShape, extrude, bar, canvasTex, dropGeo, starGeo, sparkleGeo, heartGeo, boltGeo, waterDisc,
+  setBackground(t) { curBg = t; },
   bg(c) { curBg = c === 'white' ? new THREE.Color(1, 1, 1) : c === 'black' ? new THREE.Color(0, 0, 0) : c ? new THREE.Color(c) : new THREE.Color(0x19a8f8); },
   async show(item) {
     clearStage();

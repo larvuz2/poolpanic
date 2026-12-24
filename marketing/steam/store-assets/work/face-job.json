@@ -1,0 +1,2 @@
+{"size":[1024,1024],"matte":true,"libs":["../../tools/poster/icons-lib.js"],
+ "items":[{"id":"WATERS_FACE","out":"face","frameY":[0.74,1.0],"height":2.6,"cam":{"az":0.0,"el":0.02,"fov":24,"fill":0.9}}]}

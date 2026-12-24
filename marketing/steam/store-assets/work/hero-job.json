@@ -1,0 +1,2 @@
+{"size":[3840,1240],"libs":["../../tools/poster/icons-lib.js","../../tools/poster/hero-lib.js"],"render":9000,"settle":2000,
+ "items":[{"id":"hero","out":"hero-a.png","cam":{"pos":[0,2.0,9.8],"at":[0,1.75,-1],"fov":34}}]}
