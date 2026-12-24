@@ -55,6 +55,9 @@ const log = (...a) => !quiet && console.error(...a);
     const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     const errs = [];
     p.on("pageerror", (e) => errs.push(e.message));
+    const cons = [];
+    p.on("console", (m) => { if (/error|warn/i.test(m.type()) && !/GL Driver|GPU stall/.test(m.text())) cons.push(m.type() + ": " + m.text().slice(0, 300)); });
+    p.on("requestfailed", (r) => cons.push("requestfailed: " + r.url().slice(0, 200) + " " + (r.failure()?.errorText || "")));
     // requestAnimationFrame passes through until the shift has started, then is held: the game's frame function waits for this script.
     await p.addInitScript(() => {
       const real = window.requestAnimationFrame.bind(window);
@@ -79,7 +82,13 @@ const log = (...a) => !quiet && console.error(...a);
       }, val("quality"));
     const m = run.meta;
     await p.goto(`http://127.0.0.1:${PORT}/?debug&dev=1&nocine` + (m.man ? "&cannonball=" + m.man : "") + (val("query", "")));
-    await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 180000 });
+    try {
+      await p.waitForFunction(() => document.getElementById("loading")?.hidden && window.__pool, null, { timeout: 180000 });
+    } catch (e) {
+      // (a page that never opens: say why, for a machine nobody sits at)
+      console.error("THE PAGE DID NOT OPEN", JSON.stringify({ loading: await p.evaluate(() => document.getElementById("loading")?.innerText?.slice(0, 300)), pool: await p.evaluate(() => !!window.__pool), errs: errs.slice(0, 5), console: cons.slice(0, 12) }));
+      throw e;
+    }
     // START says LOADING while the swimmers and the Community Pool's Harbourside come in behind the menu: a shift started before has the
     // classic stand-ins (balls, the old pool). (The polling is by interval: requestAnimationFrame is held later, not yet.)
     await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 120000, polling: 500 });

@@ -109,11 +109,11 @@ rem (Windows PowerShell started from inside PowerShell 7 would load the newer Ar
 set "PSModulePath="
 powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile (Join-Path $env:KIT 'steamcmd.zip')"
 if not exist "%KIT%steamcmd.zip" goto nodownload
-if not exist "%KIT%steamcmd\" mkdir "%KIT%steamcmd"
+if not exist "%KIT%steamcmd\\" mkdir "%KIT%steamcmd"
 tar -xf "%KIT%steamcmd.zip" -C "%KIT%steamcmd"
-if exist "%KIT%steamcmd\steamcmd.exe" goto havesteamcmd
+if exist "%KIT%steamcmd\\steamcmd.exe" goto havesteamcmd
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $env:KIT 'steamcmd.zip'), (Join-Path $env:KIT 'steamcmd'))"
-if not exist "%KIT%steamcmd\steamcmd.exe" goto nounpack
+if not exist "%KIT%steamcmd\\steamcmd.exe" goto nounpack
 :havesteamcmd
 if /i "%~1"=="-selftest" goto selftest
 echo.
