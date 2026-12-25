@@ -61,7 +61,7 @@ export const FishKid = {
     const spot = sim.pickEdgeSpot(sim.coach);
     const kid = sim.spawnVisitor("kid", {
       systemKey: "fish",
-      name: KID_NAMES[Math.floor(sim.chaosRandom() * KID_NAMES.length)],
+      name: sim.visitorName(KID_NAMES, Math.floor(sim.chaosRandom() * KID_NAMES.length)),
       spot,
       hasFish: true,
       dodged: false,
@@ -596,6 +596,15 @@ function hangNet(sim) {
   return true;
 }
 
+// The net back on its hooks by itself (a player who held it has left the crew, teamwork.mjs), the fish in it back with its owner.
+export function netHome(sim) {
+  const c = sim.coach,
+    kid = c.netLoaded && sim.visitor(sim.fish?.kid);
+  if (kid) returnFish(sim, kid);
+  else if (c.netLoaded && sim.fish) sim.fish.stage = "done";
+  c.netLoaded = false;
+  sim.fishNet.state = "wall";
+}
 function returnFish(sim, kid) {
   const c = sim.coach;
   c.netLoaded = false;

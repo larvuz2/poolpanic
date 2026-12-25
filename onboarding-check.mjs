@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { PoolSimulation } from "./dist/sim.mjs";
 import { VENUES } from "./dist/spatial.mjs";
 import { Tutor, LESSONS, FINALE_SECONDS } from "./dist/tutorial.mjs";
+import { GAME_NAME_UPPER } from "./dist/name.mjs";
+import { runnerActive } from "./dist/incidents/runner.mjs";
 import { laneVerdict } from "./dist/guidance.mjs";
 import {
   POOLS,
@@ -16,6 +18,7 @@ import {
   newWeek,
   normalizeWeekSave,
   finishShift,
+  HANDS_FULL,
   INCIDENT_ORDER,
   bandOf,
   LESSON_STEP,
@@ -23,6 +26,10 @@ import {
   lessonDue,
   guidedDue,
   guidedShift,
+  lessonExtras,
+  OPENING_STEP,
+  openingFor,
+  VENUE_INCIDENTS,
   GUIDED,
   passMark,
   FINALE_WEEK,
@@ -61,7 +68,7 @@ const app = readFileSync("dist/app.mjs", "utf8"),
       assert.equal(
         fresh.tier,
         Math.max(foot, plain.tier - FIRST_VISIT_EASE),
-        "two levels easier, not below the week's band",
+        "a level easier, not below the week's band",
       );
       eased++;
     }
@@ -132,6 +139,7 @@ for (const kind of [1, 3, 2]) {
     assert.equal(c[k], undefined, k + " in guided shift " + kind);
   assert.deepEqual(c.chaos, []);
   assert.deepEqual(sh.plan.incidents, []);
+  assert.deepEqual(sh.plan.fresh, []);
   assert.equal(sh.intro.lesson, g.lesson, "the door says which lesson");
   assert.ok(sh.wishes.length > 0 && sh.wishes.every((w) => !["vips", "saves", "dives"].includes(w.id)));
 }
@@ -419,6 +427,17 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   );
   const ring = s.lifeRings.find((r) => r.state !== "wall");
   assert.notEqual(tip()?.id, "hang", "(not while the swimmer still holds the ring)");
+  // The first runner (25 December 2026): the tip says the game's name, and the whistle stops the kid.
+  assert.ok(
+    wait(() => tip()?.id === "runner", 12, sendOthers),
+    "then somebody is running",
+  );
+  assert.match(tip().text, new RegExp(GAME_NAME_UPPER));
+  assert.ok(wait(() => s.runners[0]?.stage === "running", 6, sendOthers));
+  const kid = s.visitors.find((v) => v.kind === "runner");
+  Object.assign(s.coach, { x: kid.x + 1.2, z: kid.z, vx: 0, vz: 0 });
+  assert.ok(s.interact(), "the whistle");
+  assert.equal(s.stats.runnersStopped, 1);
   assert.ok(
     wait(() => ring.state === "deck", 30, sendOthers),
     "on the bench, they let go of it",
@@ -452,34 +471,25 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     wait(() => s.status === "ended", 120, sendOthers),
     "over once everyone has gone",
   );
-  assert.equal((s.met || []).length, 0, "no incident in it");
+  assert.deepEqual(s.met, ["runner"], "nothing but the runner in it");
   assert.ok(s.score >= sh.pass, "passed: " + s.score + " ≥ " + sh.pass);
-  // Everyone gone, the swimmer saved, and only the ring still to hang up: the shift waits for it, and is over (the lesson done) once it hangs; not
-  // for ever (25 s), nor when the swimmer was not saved (the lesson comes back then).
+  // Everyone gone, the swimmer saved, the ring still on the deck: the shift is over and the lesson done (hanging it up is a
+  // tip, not a condition, 25 December 2026). Not saved, it is not done, and comes back once.
   const left = (saved) => {
     const z = new PoolSimulation(sh.tier, 77, { config: sh.config });
+    z.lessonRunnerCame = true; // (been and gone)
     z.start();
     until(z, () => z.nextArrival >= z.schedule.length, 60);
     for (const q of z.people) Object.assign(q, { status: "gone", problem: null, path: [] });
     z.rescue = null;
     z.lessonCrampDone = saved || undefined;
     Object.assign(z.lifeRings[0], { state: "deck", x: -7.6, z: 0 });
-    tick(z, 300);
+    tick(z, 2);
     return z;
   };
-  const waiting = left(true);
-  assert.equal(waiting.status, "playing", "the ring still lies on the deck: the shift goes on");
-  waiting.lifeRings[0].state = "wall";
-  tick(waiting, 2);
-  assert.equal(waiting.status, "ended", "hung up: over");
-  assert.ok(waiting.summary().lessons, "and the lesson is done");
-  const never = left(true);
-  tick(never, 15 * 60);
-  assert.equal(never.status, "playing", "20 s: still time");
-  tick(never, 6 * 60);
-  assert.equal(never.status, "ended", "nobody stands in an empty pool for long");
-  assert.ok(never.time < 90 && !never.summary().lessons, "and the lesson comes back");
-  assert.equal(left(false).status, "ended", "nobody saved: over as before");
+  assert.equal(left(true).status, "ended", "nobody waits for the ring");
+  assert.ok(left(true).summary().lessons, "and the lesson is done");
+  assert.ok(!left(false).summary().lessons, "nobody saved: it comes back");
   // Outside the lessons a guest who asks for fins has no marker of the kind.
   const later = new PoolSimulation(6, 2, {});
   later.start();
@@ -493,6 +503,165 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   assert.ok(finsAsked, "(a guest asked for fins first)");
   assert.ok(!finsMarked, "no fins marker in a shift that is not the lesson");
   assert.match(app, /far > \(a\.near \?\? 4\)/, "the alert's metres: from `near` m, else 4");
+}
+// The third lesson for somebody who does not know what to do (25 December 2026, a tester's 125 s of nothing): nobody fetches the swimmer,
+// so they get to the edge alone after a while and the lesson goes on, to be played once more; a ring carried back out of the water
+// has its tip again, and turning back to the edge dives in again; the last tip gives way to the well done.
+{
+  const lesson = () => {
+    const { shift: sh } = guided(2),
+      s = new PoolSimulation(sh.tier, 77, { config: sh.config }),
+      tutor = new Tutor(2),
+      said = [];
+    s.start();
+    // (whoever waits is sent, the fins guest has their fins: only the cramp is left to the test)
+    const each = () => {
+      for (const p of s.people)
+        if (p.status === "queue" && !s.rescue) {
+          if (p.finsFirst) Object.assign(p, { hasFins: true, problem: null });
+          s.select(p.id);
+          s.assign(p.type === "beginner" ? 0 : 1);
+        }
+      const tip = tutor.update(s, s.events.splice(0));
+      if (tip && said.at(-1) !== tip.id) said.push(tip.id);
+      return tip;
+    };
+    assert.ok(
+      until(s, () => s.rescue?.stage === "stranded", 60, each),
+      "the lesson's cramp",
+    );
+    return { s, each, said, from: s.time };
+  };
+  {
+    const { s, each, said, from } = lesson();
+    assert.ok(
+      until(s, () => s.rescue?.stage !== "stranded", 60, each),
+      "nobody comes: out alone",
+    );
+    assert.ok(s.time - from > 30 && s.time - from < 50, `after ${(s.time - from).toFixed(0)} s, not 125`);
+    until(s, () => s.status === "ended", 150, each);
+    assert.equal(s.status, "ended", "and the lesson ends");
+    assert.ok((s.met || []).includes("runner"), "with its runner");
+    assert.equal(s.stats.lost, 0, "nobody lost for it");
+    assert.equal(s.summary().lessons, false, "not done: played once more");
+    assert.ok(s.summary().stars <= 2, "nor three stars");
+    assert.ok(!said.includes("finale"), "and no well done");
+  }
+  {
+    const { s, each } = lesson(),
+      c = s.coach,
+      P = s.venue.pool,
+      ring = s.lifeRings[0];
+    Object.assign(ring, { state: "coach" });
+    Object.assign(c, { carry: "lifering", carryOwner: 0, x: P.climbOutX, z: 0, y: 0 });
+    s.setMovement(-1, 0);
+    assert.ok(
+      until(s, () => c.swimming, 5, each),
+      "the edge with a ring: he dives",
+    );
+    s.setMovement(1, 0);
+    assert.ok(
+      until(s, () => !c.swimming && !c.waterTransition, 8, each),
+      "and climbs back out with it",
+    );
+    s.setMovement(0, 0);
+    tick(s, 20);
+    assert.equal(each()?.id, "dive", "the tip is back: the ring is in his hands, the swimmer still there");
+    s.setMovement(-1, 0);
+    assert.ok(
+      until(s, () => c.swimming, 4, each),
+      "turning back to the water dives again",
+    );
+    assert.equal(each()?.id, "swim");
+  }
+}
+// The lessons' runner (25 December 2026; incidents/runner.mjs): in the third
+// lesson after the rescue, and the lesson is not over before the runner has been and gone; in a rematch in the middle, before
+// the cramp. The tip names it.
+{
+  // The third lesson, first go: driven by hand (nobody rescues here).
+  {
+    const { shift: sh } = guided(2);
+    const s = new PoolSimulation(sh.tier, 77, { config: sh.config });
+    s.start();
+    until(s, () => s.nextArrival >= s.schedule.length, 60);
+    for (const q of s.people) Object.assign(q, { status: "gone", problem: null, path: [] });
+    s.rescue = null;
+    assert.equal(s.lessonRunnerDue(), false, "no runner before the rescue");
+    s.lessonCrampDone = true;
+    tick(s, 2);
+    assert.equal(s.status, "playing", "empty and saved, the runner still to come: not over");
+    tick(s, 150);
+    assert.ok(runnerActive(s), "then the runner");
+    assert.ok((s.met || []).includes("runner"));
+    const tutor = new Tutor(2);
+    tutor.seen.rescued = true;
+    assert.match(tutor.update(s, []).text, new RegExp(GAME_NAME_UPPER), "and the tip says the game's name");
+    assert.equal(s.status, "playing");
+    assert.ok(
+      until(s, () => s.status === "ended", 25),
+      "been and gone, stopped or not: over",
+    );
+    for (const id of ["fins", "fins-lane", "climb"]) tutor.done.add(id); // (nobody played them here)
+    assert.equal(tutor.update(s, [])?.id, "finale", "the whistle learnt, the well done, the ring or no ring");
+    assert.ok(tutor.done.has("runner") && tutor.done.has("hang"));
+  }
+  // The third lesson's rematch is another shift: another order of guests, its line at the door, the runner in the middle and
+  // the cramp after it.
+  {
+    const { shift } = guided(2),
+      sh = guidedShift(shift, 2, { rematch: true });
+    assert.equal(sh.config.rematch, true);
+    assert.notDeepEqual(
+      sh.config.arrivals.map((a) => a.type),
+      shift.config.arrivals.map((a) => a.type),
+      "another order",
+    );
+    assert.equal(sh.config.arrivals.length, shift.config.arrivals.length);
+    assert.notEqual(sh.intro.action, shift.intro.action, "and says so");
+    const s = new PoolSimulation(sh.tier, 5, { config: sh.config });
+    let cramp, came, gone;
+    s.start();
+    until(
+      s,
+      () => s.status === "ended",
+      150,
+      () => {
+        // (everyone sent to their lane at once, the fins guest handed their fins)
+        for (const q of s.people.filter((x) => x.status === "queue" && s.time > 1)) {
+          if (q.finsFirst) Object.assign(q, { hasFins: true, problem: null });
+          s.select(q.id);
+          s.assign(q.type === "beginner" ? 0 : 1);
+        }
+        if (runnerActive(s)) came ??= s.time;
+        else if (came) gone ??= s.time;
+        if (s.lessonCramp !== undefined) cramp ??= s.time;
+      },
+    );
+    assert.ok(came > 5 && came < 45, "the runner halfway: " + came);
+    assert.ok(cramp >= gone, "the cramp waits for the runner: " + cramp + " after " + gone);
+  }
+  // Lessons 1 and 2 have no second go of their own.
+  for (const kind of [1, 3])
+    assert.equal(guidedShift(guided(kind).shift, kind, { rematch: true }).config.rematch, undefined);
+  // The third, for a player who did not pass the second: how to sort, said once, before the fins.
+  {
+    const { shift } = guided(2),
+      sh = guidedShift(shift, 2, { reminder: true });
+    assert.equal(sh.config.sortingReminder, true);
+    const s = new PoolSimulation(sh.tier, 3, { config: sh.config });
+    s.start();
+    const tutor = new Tutor(2, true),
+      tip = () => tutor.update(s, s.events.splice(0));
+    assert.ok(until(s, () => tip()?.id === "sorted-again", 40, tip));
+    assert.match(tip().text, /Keep them sorted/);
+    const q = s.people.find((x) => x.status === "queue");
+    s.select(q.id);
+    s.assign(0);
+    tip();
+    assert.ok(tutor.done.has("sorted-again"), "once");
+    assert.ok(!new Tutor(2).lessons.some((l) => l.id === "sorted-again"), "nobody else hears it");
+  }
 }
 {
   // In the week: the first shift of a first run is the first lesson; from the second, the second until it is passed; then the
@@ -510,23 +679,31 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   assert.equal(guidedDue(save), 3, "then the second");
   const { shift: two } = guided(3);
   finishShift(save, two, { score: two.pass - 50, stars: 0, served: 6 }, {});
-  assert.equal(save.sorting, false, "not passed: it comes back");
-  save.week.shift = 2;
-  assert.equal(guidedDue(save), 3);
-  finishShift(save, two, { score: two.pass, stars: 1, served: 6 }, {});
-  assert.equal(save.sorting, true, "passed: never again");
-  assert.equal(guidedDue(save), 2, "then the third");
+  assert.equal(save.sorting, true, "not passed: it does not come back");
+  assert.equal(save.sortingMissed, true);
+  save.week.shift = LESSON_STEP;
+  assert.equal(guidedDue(save), 2, "the next day is the third");
   assert.equal(lessonDue(save), true);
+  assert.deepEqual(lessonExtras(save, 2), { rematch: false, reminder: true }, "which says it again");
   const { shift: three } = guided(2);
   finishShift(save, three, { score: 10, stars: 0, lessons: false }, {});
-  assert.equal(save.lesson2, false, "not finished: it comes back");
+  assert.equal(save.lesson2, false, "nobody saved: it comes back");
+  assert.deepEqual(lessonExtras(save, 2), { rematch: true, reminder: false }, "once, the reminder said");
   save.week.shift = 3;
   assert.equal(guidedDue(save), 2);
-  finishShift(save, three, { score: 900, stars: 3, lessons: true }, {});
-  assert.equal(save.lesson2, true, "finished: never again");
+  finishShift(save, guidedShift(three, 2, { rematch: true }), { score: 10, stars: 0, lessons: false }, {});
+  assert.equal(save.lesson2, true, "twice is enough: never again");
   assert.equal(guidedDue(save), 0, "and the game goes on as it is");
-  const kept = normalizeWeekSave({ tutorial: 1, sorting: 1, lesson2: 1 });
+  // (saved the first time: never again, whatever the score)
+  const saved = normalizeWeekSave({ tutorial: true, sorting: true });
+  saved.week = { ...newWeek(saved, 5), shift: LESSON_STEP };
+  finishShift(saved, three, { score: 10, stars: 0, lessons: true }, {});
+  assert.equal(saved.lesson2, true);
+  const kept = normalizeWeekSave({ tutorial: 1, sorting: 1, lesson2: 1, sortingMissed: 1, lesson2Missed: 1 });
   assert.ok(kept.tutorial && kept.sorting && kept.lesson2, "the save keeps them");
+  assert.ok(kept.sortingMissed && kept.lesson2Missed, "and the missed goes");
+  const older = normalizeWeekSave({ tutorial: true });
+  assert.ok(!older.sortingMissed && !older.lesson2Missed, "a save from before has missed none");
   // (the second passed on the second shift: the third on the third, never sooner)
   const early = normalizeWeekSave({ tutorial: true, sorting: true });
   early.week = { ...newWeek(early, 8), shift: 1 };
@@ -548,7 +725,7 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   assert.equal(TUTORIAL_SECONDS, GUIDED[1].duration);
   assert.match(
     weekUi,
-    /guided = w === save\.week \? guidedDue\(save\) : 0;\s*return guided \? guidedShift\(sh, guided\) : sh;/,
+    /guided = w === save\.week \? guidedDue\(save\) : 0;\s*return guided \? guidedShift\(sh, guided, lessonExtras\(save, guided\)\) : sh;/,
   );
   assert.match(weekUi, /shift = build\(save\.week, cardId\);/);
   assert.match(
@@ -564,7 +741,10 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     /if \(kind === 2\) save\.lesson2 = true;\s*else if \(kind === 3\) save\.sorting = true;\s*else save\.tutorial = true;/,
   );
   assert.match(weekUi, /`Lesson \$\{sh\.intro\.lesson\} of 3 · \$\{sh\.intro\.action\}`/);
-  assert.match(app, /tutor = sim\.config\.tutorial \? new Tutor\(sim\.config\.tutorial\) : null/);
+  assert.match(
+    app,
+    /tutor = sim\.config\.tutorial \? new Tutor\(sim\.config\.tutorial, sim\.config\.sortingReminder\) : null/,
+  );
   assert.match(app, /if \(tutor\) renderTutor\(tutor\.update\(sim, batch\)\)/);
   for (const id of ["tutor", "tutor-step", "tutor-text", "tutor-skip"])
     assert.ok(html.includes(`id="${id}"`), id);
@@ -574,6 +754,133 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   });
   assert.equal(before.lanes.length, 3, "no `lanes`: the club's three");
   assert.equal(before.venue, VENUES.club);
+}
+
+// 2b) The opening (25 December 2026): a new player's first twelve shifts, built and finished one after the other (every planned
+// incident met, two stars), add something every shift. With the weeks drawn from the seed below:
+//
+//    1 Mon W1  Community Pool  lesson 1: one lane                  90 s
+//    2 Tue     Community Pool  lesson 2: two speeds               120 s
+//    3 Wed     Community Pool  lesson 3: fins, a cramp, a runner  150 s
+//    4 Thu     Sunset Lagoon   level 3   90 s   new: the loose dog
+//    5 Fri     Aqua Disco      level 4  120 s   new: the fish kid and Carl  (+ one they know)
+//    6 Sat     Kids Pool       level 5  120 s   new: the power cut and Karen  (+ one they know): all five met
+//    7 Mon W2  Wave Pool       level 4  120 s   three incidents
+//    8 Tue     Lazy River      level 4  120 s   three
+//    9 Wed     Aquatic Centre  level 4  120 s   four (a crossover)
+//   10 Thu     Splash Park     level 5  120 s   three
+//   11 Fri     Hot Springs     level 7  135 s   three
+//   12 Sat     Senior Aqua Fit level 7  135 s   three
+//
+// A player who misses lesson 2 goes on to lesson 3, which says the sorting again; one who never saves the swimmer plays lesson 3
+// once more (four days at the Community Pool at the very most), then the opening from its first row, in whatever week that is.
+{
+  const run = (fails, shifts = 12, seed = 777) => {
+    const save = normalizeWeekSave({});
+    const rows = [];
+    for (let n = 0; n < shifts; n++) {
+      if (!save.week) save.week = newWeek(save, seed + save.chapter * 31);
+      const kind = guidedDue(save);
+      let sh = buildShift(
+        kind ? { ...save.week, pools: Array(6).fill(LESSON_POOL), lesson: true } : { ...save.week },
+        null,
+        save.known,
+        save.seen,
+      );
+      if (kind) sh = guidedShift(sh, kind, lessonExtras(save, kind));
+      const c = sh.config;
+      rows.push({ kind, sh, c, chapter: save.week.chapter, known: [...save.known] });
+      const missed = fails && (kind === 2 || kind === 3);
+      finishShift(
+        save,
+        sh,
+        {
+          score: kind === 3 && missed ? 0 : c.thresholds[kind ? 1 : 2],
+          stars: kind === 3 && missed ? 0 : kind ? 2 : 3, // (three in a real one, so no week ends in an overtime shift here)
+          served: 8,
+          met: sh.plan.incidents,
+          lessons: !(kind === 2 && missed),
+        },
+        {},
+      );
+    }
+    return { rows, save };
+  };
+  // (what each shift is the first to bring, and the shift by which all five have been met)
+  const layers = (rows) =>
+    rows.filter((r) => !r.kind && r.sh.plan.fresh.length).map((r) => r.sh.plan.fresh.sort().join());
+  const all = (rows) =>
+    rows.findIndex((r) => new Set([...r.known, ...(r.sh.plan.fresh || [])]).size === 5) + 1;
+  const [a, b, c, d, e] = INCIDENT_ORDER,
+    ORDER = [[a], [b, c].sort(), [d, e].sort()].map((x) => x.join());
+  for (const seed of [777, 1, 99, 4242, 31337]) {
+    const { rows } = run(false, 12, seed);
+    assert.deepEqual(
+      rows.slice(0, 3).map((r) => r.kind),
+      [1, 3, 2],
+    );
+    assert.ok(rows.slice(3).every((r) => !r.kind));
+    assert.deepEqual(layers(rows), ORDER, "the layers, in INCIDENT_ORDER");
+    assert.equal(all(rows), 6, "all five met by Saturday");
+    assert.deepEqual(
+      rows.slice(3, 6).map((r) => r.sh.tier),
+      [3, 4, 5],
+    );
+    assert.equal(rows[3].sh.plan.incidents.length, 1, "the fourth: the first alone");
+    // (and what else is new waits its turn, `later`: the fourth shift has the new pool, the dog and the wet floor, no big moment, VIPs,
+    // tummy ache, high tens or nerves; the fifth all but the last two; from the sixth everything)
+    const has = (r) => [!!r.c.big, (r.c.vipAt || []).length > 0, r.c.sickRate !== 0, r.c.fun?.asks !== false];
+    assert.deepEqual(has(rows[3]), [false, false, false, false]);
+    assert.deepEqual(has(rows[4]), [true, true, true, false]);
+    for (const r of rows.slice(5)) assert.deepEqual(has(r), [true, true, true, true]);
+    for (const r of rows.slice(3)) {
+      const n = r.sh.plan.chaos.length;
+      assert.ok(r.c.duration >= 90, "no 60-second shift after the lessons");
+      assert.equal(new Set(r.sh.plan.chaos.map((x) => x.kinds[0])).size, n, "no kind twice");
+      // (one fewer at the Lazy River in a long shift: every guest there is a walk for the coach already)
+      const least = r.c.duration >= 120 && !HANDS_FULL.includes(r.c.venue) ? 3 : 2;
+      if (r !== rows[3]) assert.ok(n >= least && n <= 4, "incidents: " + n);
+    }
+  }
+  // The second not passed, the swimmer never saved: the Community Pool four days, then the opening; all five met in week 2.
+  {
+    const { rows } = run(true, 9);
+    assert.deepEqual(
+      rows.map((r) => r.kind),
+      [1, 3, 2, 2, 0, 0, 0, 0, 0],
+    );
+    assert.deepEqual(
+      rows.map((r) => !!r.c.rematch),
+      [false, false, false, true, false, false, false, false, false],
+    );
+    assert.deepEqual(
+      rows.map((r) => !!r.c.sortingReminder),
+      [false, false, true, false, false, false, false, false, false],
+    );
+    assert.deepEqual(layers(rows), ORDER);
+    assert.equal(all(rows), 7);
+  }
+  // A new player who loses week 1 carries on where they were: by what is known, not by the day or the run.
+  {
+    const save = normalizeWeekSave({ tutorial: true, sorting: true, lesson2: true, known: [a], runs: 1 });
+    save.week = newWeek(save, 11);
+    assert.equal(save.week.returning, true);
+    const monday = buildShift(save.week, null, save.known, save.seen);
+    assert.deepEqual([...monday.plan.fresh].sort(), [b, c].sort(), "the next two, on a returning Monday");
+    assert.equal(monday.tier, 4);
+  }
+  // A pool that leaves one out takes the next; the gentle minute, free play and a coach who knows all five have no layer.
+  const week = (over) => ({ ...newWeek(normalizeWeekSave({}), 3), shift: OPENING_STEP, ...over });
+  assert.deepEqual(
+    openingFor(week(), [], "dive").news,
+    ["outage"],
+    "no dog, fish kid nor cannonball at the Jumping Pool",
+  );
+  assert.deepEqual(openingFor(week(), [a, b, c, d], "club").news, [e]);
+  assert.equal(openingFor(week({ shift: 0 }), [], "club"), null, "the gentle minute");
+  assert.ok(openingFor(week({ chapter: 2, shift: 0, veteran: true }), [a], "club"));
+  assert.equal(openingFor(week({ tier: 8 }), [], "club"), null, "free play");
+  assert.equal(openingFor(week(), [...INCIDENT_ORDER], "club"), null);
 }
 
 // 3) The lane choice judged the moment a swimmer is sent: own lane, a good match, sharing, a mix that will jam, aqua in the way;
@@ -760,5 +1067,5 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
 }
 
 console.log(
-  "Onboarding checks passed: a card and an easier first visit for every new pool; the three guided shifts played through at the Community Pool in a pool one lane wide, then two (one lane and four beginners, over in under a minute with three stars; two lanes and two speeds, passed sorted and failed mixed, again until passed; two lanes, fins from the station by the line, then a cramp rescue, again until done); the lane choice judged at once; one meaning per key (numbers for places, Z waves, B bar); the main screen without the old map; a calmer HUD; every message in the column on the left, the middle of the view the pool's.",
+  "Onboarding checks passed: a card and an easier first visit for every new pool; the three guided shifts played through at the Community Pool in a pool one lane wide, then two (one lane and four beginners, over in under a minute with three stars; two lanes and two speeds, passed sorted and failed mixed, played once; two lanes, fins from the station by the line, then a cramp rescue, the runner after it); the opening's layers over the first twelve shifts; the lane choice judged at once; one meaning per key (numbers for places, Z waves, B bar); the main screen without the old map; a calmer HUD; every message in the column on the left, the middle of the view the pool's.",
 );

@@ -16,7 +16,7 @@ import {
   loungerSpot,
 } from "./dist/cruise-plan.mjs";
 import { SHIP, slide, straightenRow, adriftRowNear, helpOut, ShipDeck } from "./dist/ship.mjs";
-import { POOLS, POOL_IDS, buildShift, newWeek, weekPools, scoreScale } from "./dist/week.mjs";
+import { POOLS, POOL_IDS, buildShift, newWeek, weekPools, scoreScale, INCIDENT_ORDER } from "./dist/week.mjs";
 import { SONGS } from "./dist/music.mjs";
 import { STINGS, SAVES } from "./dist/moments.mjs";
 import { PROP_FILES } from "./dist/scene/prop-models.mjs";
@@ -297,7 +297,8 @@ const level = (s) => Object.assign(s.ship, { phase: "calm", angle: 0, t: 0, dur:
     const week = newWeek({ chapter: 2 }, 5151 + seed);
     week.pools = Array(6).fill("cruise");
     week.shift = tier % 6;
-    const sh = buildShift(week, "regular", []);
+    // (a coach who has met every incident, week.mjs OPENING is a new player's)
+    const sh = buildShift(week, "regular", INCIDENT_ORDER);
     assert.equal(sh.config.venue, "cruise");
     const bot = new CoachBot(sh.tier, seed, { config: sh.config }).run();
     const s = bot.s,
@@ -308,7 +309,8 @@ const level = (s) => Object.assign(s.ship, { phase: "calm", angle: 0, t: 0, dur:
       sum.served >= sh.config.total * 0.4,
       "guests served (" + sum.served + "/" + sh.config.total + ")",
     );
-    assert.ok(s.stats.drinks > 2, "margaritas served (" + s.stats.drinks + ")");
+    // (three incidents in the shift since 25 December 2026, where there was one: the simplest bot gets to the bar less)
+    assert.ok(s.stats.drinks > 0, "margaritas served (" + s.stats.drinks + ")");
     assert.ok(
       s.people.every((p) => p.status !== "fell-in"),
       "nobody left in the pool",

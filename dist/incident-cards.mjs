@@ -38,6 +38,7 @@ export const STICKERS = [
   "closure",
   "leak",
   "shark",
+  "runner",
 ];
 export const stickerUrl = (key) => "./assets/hud/stickers/" + key + ".webp";
 
@@ -52,6 +53,7 @@ const STING_STICKERS = {
   "fish-loose": "fish",
   dog: "dog",
   karen: "karen",
+  runner: "runner",
   influencer: "influencer",
   massage: "massage",
   carl: "carl",
@@ -99,6 +101,7 @@ const STING_LINES = {
   "fish-loose": "Net the fish",
   dog: "Lure it out with the dog treats",
   karen: "Find Karen and calm her down",
+  runner: "Get close and blow the whistle",
   influencer: "Move them along",
   massage: "{name} wants a massage",
   carl: "Stop him before he jumps",
@@ -226,6 +229,8 @@ const WORDS = {
       true,
     );
   },
+  runner: (sim, p) =>
+    card("runner", "runner", p.title.replace(/!$/, ""), "Get close and blow the whistle", p.timer),
   influencer: (sim) => {
     const v = sim.visitor(sim.influencer.id);
     return card("influencer", "influencer", "INFLUENCER", "Move " + (v?.name || "them") + " along");

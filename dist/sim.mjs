@@ -2,9 +2,11 @@ import { crewConfig, normalCrew } from "./crew.mjs";
 import { prepareDeck, resolveDeck, deckHeading } from "./deck-physics.mjs";
 import { waitingInWater, heldInWater } from "./rescue.mjs";
 import { ChaosController, HOLD_LIMIT } from "./chaos.mjs";
+import { flowOn, homeContent } from "./flow.mjs";
 import { ENTRY, VENUES, createCoach, withLanes } from "./spatial.mjs";
 import { BOOKINGS, applyBooking } from "./bookings.mjs";
 import { WetSpots, wetSpotAt, slippedInWet } from "./incidents/wet.mjs";
+import { runnerActive } from "./incidents/runner.mjs";
 import { influencerAt, trippedOverInfluencer } from "./incidents/influencer.mjs";
 import { Massage } from "./incidents/massage.mjs";
 import { tickTips } from "./tips.mjs";
@@ -517,8 +519,16 @@ export function loopPosition(p, center = 0) {
   if (p < 30) return { x: center - 0.6, z: 7.2 - (p - 15.6), angle: Math.PI };
   return { x: center - 0.6 + (p - 30), z: -7.2, angle: Math.PI / 2 };
 }
-// How long the rescue's lesson waits for the life ring to be hung up once every guest has gone, in seconds.
-const RING_WAIT = 25;
+// How long after its moment the lesson's runner comes, in seconds (tickLessons).
+const RUNNER_BEAT = 2;
+// How long before the end the last guest of the schedule arrives: to the last seconds where the flow director runs (flow.mjs).
+const LAST_ARRIVAL = { plain: 30, flow: 12 };
+const FIRST_GUEST = 0.5, // (and the first of all at once)
+  OPENING_GUESTS = 3, // ...and how many of the first come this many seconds apart
+  OPENING_GAP = 2;
+// How long the lesson's cramp waits for a coach before the swimmer makes it to the edge alone, in seconds (slower with a ring in
+// somebody's hands): a player who does not know what to do must not stand there for two minutes (25 December 2026, a tester's 125 s).
+const LESSON_PATIENCE = 45;
 // (the second guided shift's fins guest, still coming in or waiting for a lane: tickLessons, lessonsDone)
 const finsWaiting = (p) => !!p && (p.status === "arriving" || p.status === "queue");
 
@@ -851,8 +861,12 @@ export class PoolSimulation extends ChaosController {
         type,
         sick: false,
       }));
+    // (with the flow director the first guests come on each other's heels: a shift starts with something to do, not with a wait)
+    const soon = flowOn(this)
+      ? (i, at) => (i < OPENING_GUESTS ? Math.min(at, i * OPENING_GAP) : at)
+      : (i, at) => at;
     const n = this.config.total,
-      span = this.config.duration - 30,
+      span = this.config.duration - (flowOn(this) ? LAST_ARRIVAL.flow : LAST_ARRIVAL.plain),
       slot = (f) => Math.round(f * (n - 1)),
       daredevils = new Set((this.config.daredevilAt || []).map(slot)),
       vips = new Set(),
@@ -877,11 +891,12 @@ export class PoolSimulation extends ChaosController {
         i++;
       if (i < n) golden.add(i);
     }
+    const first = flowOn(this)
+      ? Math.min(FIRST_GUEST, this.venue.arrival.firstDelay)
+      : this.venue.arrival.firstDelay;
     return (
       Array.from({ length: n }, (_, i) => ({
-        at:
-          this.venue.arrival.firstDelay +
-          (i === 0 ? 0 : Math.max(2, (i * span) / (n - 1) + (this.random() - 0.5) * 3)),
+        at: first + (i === 0 ? 0 : soon(i, Math.max(2, (i * span) / (n - 1) + (this.random() - 0.5) * 3))),
         type: i < opening.length ? opening[i] : i === aquaSlot ? "aqua" : null,
         sick: this.level >= 3 && i >= 2 && i < n - 2 && this.random() < (this.config.sickRate ?? 0.2),
       }))
@@ -1316,6 +1331,12 @@ export class PoolSimulation extends ChaosController {
   }
 
   assign(lane) {
+    // (A nervous guest will not go in until a coach has had a word, incidents/asks.mjs: whatever the pool sends them by.)
+    const shy = this.status === "playing" && this.get(this.selected);
+    if (shy && shy.nervous > 0) {
+      this.emit("toast", { text: shy.name + " is too nervous to go in yet. Have a word first." });
+      return false;
+    }
     // (Up on the roof the numbers seat a guest waiting by the lift: rooftop.mjs SEATS.)
     if (this.venue.roof && this.status === "playing") return Number.isInteger(lane) && seatGuest(this, lane);
     // (At the Jumping Pool the numbers send a guest to a height, 1 to 3, or the hot tub, 4: dive.mjs.)
@@ -1348,7 +1369,13 @@ export class PoolSimulation extends ChaosController {
     // where the coach catches a kid first.)
     if (p?.status !== "queue" && p?.status !== "swim" && (this.venue.class || this.venue.onsen)) {
       const next = this.people
-        .filter((q) => q.status === "queue" && !(q.finsFirst && !q.hasFins) && q.type !== "daredevil")
+        .filter(
+          (q) =>
+            q.status === "queue" &&
+            !(q.finsFirst && !q.hasFins) &&
+            q.type !== "daredevil" &&
+            !(q.nervous > 0),
+        )
         .sort((a, b) => b.wait - a.wait || a.id - b.id)[0];
       if (next) {
         this.selected = next.id;
@@ -1798,7 +1825,17 @@ export class PoolSimulation extends ChaosController {
   // player's machine runs it (sim.actor is the local player's coach between ticks, for what their screen asks: net.mjs), and
   // each coach's own part of it as that coach.
   tick(dt) {
-    if (this.actor) return this.as(0, () => this.tick(dt));
+    // (`tickShift`, not `tick` again: whoever counts the ticks from outside, the recorder of the highlight, must see one, 25 December
+    // 2026: a guest's record counted every tick twice, so no guest ever saw a highlight)
+    return this.actor ? this.as(0, () => this.tickShift(dt)) : this.tickShift(dt);
+  }
+  // Co-op: a player has gone (net.mjs `left`). Their coach stands where he is, and what he held goes back to its place. An input of
+  // the host's on that coach, so every machine does it at the same tick.
+  standDown() {
+    this.clearInput();
+    this.letGo();
+  }
+  tickShift(dt) {
     dt = Math.min(Math.max(0, dt), 0.1);
     if (this.status === "countdown") {
       const before = Math.ceil(this.countdown);
@@ -1828,7 +1865,7 @@ export class PoolSimulation extends ChaosController {
     for (const side of [-1, 1]) this.doors[side] = Math.max(0, this.doors[side] - dt);
     while (this.nextArrival < this.schedule.length && this.arrivalTime >= this.schedule[this.nextArrival].at)
       this.spawn({ ...this.schedule[this.nextArrival++], entrance: true });
-    this.tickLessons();
+    this.tickLessons(dt);
     this.updateRescue();
     if (this.ship) updateShip(this, dt);
     prepareDeck(this, dt);
@@ -1842,6 +1879,7 @@ export class PoolSimulation extends ChaosController {
       if (waitingInWater(this, p) || heldInWater(this, p, crowd) || (this.rescue && p.status === "enter"))
         continue;
       if (
+        p.highTen > 0 || // (stopped for a high ten, incidents/asks.mjs)
         this.tickDeckTrip(p, dt) ||
         this.tickAnnoyed(p, dt) ||
         this.tickRecovery(p, dt) ||
@@ -1878,7 +1916,7 @@ export class PoolSimulation extends ChaosController {
         if (p.type === "child") this.roamKid(p, dt);
         // (At the hot springs the snow is cold: the longer they wait, the colder they get, and the cold bites, onsen.mjs.)
         if (this.onsen) tickCold(this, p, dt);
-        p.wait += dt;
+        if (!(p.nervous > 0)) p.wait += dt; // (a nervous guest's patience waits for a word, incidents/asks.mjs)
         p.h = clamp(100 - (p.wait / p.waitLimit) * 100 - (p.deckPenalty || 0) - (p.coldPenalty || 0), 0, 100);
         if (p.h <= 0) this.lose(p);
       } else if (p.status === "enter" || p.status === "exit") {
@@ -1963,17 +2001,15 @@ export class PoolSimulation extends ChaosController {
       }
       if (this.contamination < 30) this.warnedWater = false;
     }
-    // (a guided shift that is over once its few guests have all come and gone: `config.endWhenDone`, the first one's four swimmers; the third
-    // waits RING_WAIT s for the ring the coach still has to hang up: it ended under the very tip that asked for it, and a player who had saved
-    // the swimmer got the whole lesson again the next day, 24 December 2026)
-    const empty =
+    // (a guided shift that is over once its few guests have all come and gone: `config.endWhenDone`, the first one's four
+    // swimmers. A lesson with a runner to come is not over before the runner has been and gone, `lessonRunnerBusy`; nobody
+    // waits for the life ring to be hung up, 25 December 2026)
+    const allDone =
       this.config.endWhenDone &&
       this.nextArrival >= this.schedule.length &&
       this.people.length > 0 &&
-      this.people.every((p) => p.status === "gone");
-    if (empty) this.emptyAt ??= this.time;
-    const allDone =
-      empty && !(this.lessonCrampDone && !this.lessonsDone() && this.time - this.emptyAt < RING_WAIT);
+      this.people.every((p) => p.status === "gone") &&
+      !this.lessonRunnerBusy();
     if ((this.time >= this.config.duration || allDone) && !this.clockHeld()) {
       this.status = "ended";
       for (const p of this.people) {
@@ -1997,6 +2033,12 @@ export class PoolSimulation extends ChaosController {
           // (the Jumping Pool: still walking to a board, or waiting in its line)
           (p.status === "dive" && ["walk", "line"].includes(p.dive))
         ) {
+          // (guests to the last second: one sent in and content goes home content, flow.mjs `homeContent`; in a lesson too)
+          if ((flowOn(this) || this.config.tutorial) && homeContent(this, p)) {
+            this.stats.home = (this.stats.home || 0) + 1;
+            p.status = "gone";
+            continue;
+          }
           this.stats.lost++;
           this.score -= this.config.closingPenalty ?? 100;
           p.status = "gone";
@@ -2177,22 +2219,45 @@ export class PoolSimulation extends ChaosController {
   toggleWaves() {
     return this.venue.waves ? toggleWaves(this) : false;
   }
-  // The second guided shift (`config.tutorial` 2, tutorial.mjs): the fins guest has had their fins and been sent to a lane, and the
-  // lesson's cramp has been rescued, the ring back on its hook. Until then the shift's incidents wait (chaos.mjs).
+  // The third lesson (`config.tutorial` 2, tutorial.mjs): the fins guest has had their fins and been sent to a lane, and the
+  // lesson's cramp has been rescued, the swimmer out of the water (hanging the ring up is a tip, not a condition, 25 December
+  // 2026). Until then the shift's incidents wait (chaos.mjs).
   lessonsDone() {
     if (this.config.tutorial !== 2) return true;
     const fins = this.people.find((p) => p.finsFirst);
-    return (
-      !!this.lessonCrampDone &&
-      !finsWaiting(fins) &&
-      !this.rescue &&
-      this.lifeRings.every((r) => r.state === "wall")
-    );
+    return !!this.lessonCrampDone && !finsWaiting(fins) && !this.rescue;
+  }
+  // The lessons' runner (25 December 2026: the game is called No Running!; incidents/runner.mjs): whether its moment has come.
+  // In the third lesson, after the rescue; in its rematch (`config.rematch`), in the middle, once the fins guest has been sent off
+  // (the cramp waits for it).
+  lessonRunnerDue() {
+    if (this.config.tutorial !== 2 || !this.config.firstRunner) return false;
+    if (!this.config.rematch) return !!this.lessonCrampDone && !this.rescue;
+    return this.people.length >= 2 && !finsWaiting(this.people.find((p) => p.finsFirst));
+  }
+  // Whether the lesson's runner is still to come or still about.
+  lessonRunnerBusy() {
+    if (!this.config.tutorial) return false;
+    return runnerActive(this) || (!this.lessonRunnerCame && this.lessonRunnerDue());
+  }
+  // The shift's clock waits at the end for a runner the lesson still owes (at most HOLD_LIMIT, as any hold: chaos.mjs).
+  clockHold() {
+    return super.clockHold() || (this.time >= this.config.duration - 1 && this.lessonRunnerBusy());
   }
   // The second guided shift's cramp: once the fins guest is in the water (or gone), the swimmer longest in the water cramps a
   // few seconds later, in the middle of the pool where the coach can see them (rescue.mjs starts it).
-  tickLessons() {
+  tickLessons(dt) {
     if (this.config.tutorial !== 2) return;
+    // Nobody fetches the swimmer: they get to the edge by themselves, the lesson goes on, and it comes back once (`lessonMissed`).
+    if (this.rescue?.stage === "stranded" && this.rescue.victim === this.lessonCramp) {
+      this.lessonWaited =
+        (this.lessonWaited || 0) + dt * (this.coaches.some((c) => c.carry === "lifering") ? 0.6 : 1);
+      if (this.lessonWaited > LESSON_PATIENCE) this.savedThemselves(this.get(this.lessonCramp));
+    }
+    if (!this.lessonRunnerCame && this.lessonRunnerDue()) {
+      this.lessonRunnerAt ??= this.time + RUNNER_BEAT;
+      if (this.time >= this.lessonRunnerAt && this.triggerChaos("runner")) this.lessonRunnerCame = true;
+    }
     if (this.lessonCramp !== undefined && !this.lessonCrampDone) {
       const p = this.get(this.lessonCramp);
       if (p?.crampDone && !this.rescue) this.lessonCrampDone = true;
@@ -2200,6 +2265,8 @@ export class PoolSimulation extends ChaosController {
       else if (!p || (!p.crampDone && p.status !== "swim")) this.lessonCramp = undefined;
     }
     if (this.lessonCramp !== undefined) return;
+    // (in a rematch the runner comes first)
+    if (this.config.rematch && this.lessonRunnerBusy()) return;
     // (the fins first: the guest who asks for them is the second to come, so the cramp waits for them too)
     const fins = this.people.find((p) => p.finsFirst);
     if (this.people.length < 2 || finsWaiting(fins)) return;
@@ -2215,8 +2282,25 @@ export class PoolSimulation extends ChaosController {
     this.lessonCramp = p.id;
     p.crampAt = p.workTime + 3;
   }
+  savedThemselves(p) {
+    this.lessonMissed = true;
+    p.resumeLane = p.lane ?? p.resumeLane;
+    p.rescueRecover = true;
+    p.rescueRingId = null;
+    p.problem = null;
+    p.status = "exit";
+    this.beginWaterExit(p);
+    p.lane = null;
+    this.rescue.stage = "escaping";
+    this.emit("toast", {
+      text: p.name + " struggled to the edge alone. Next time, swim out with a life ring!",
+      warning: true,
+    });
+  }
   summary() {
-    const stars = this.config.thresholds.filter((t) => this.score >= t).length;
+    // (never three in a lesson whose swimmer had to save themselves)
+    const reached = this.config.thresholds.filter((t) => this.score >= t).length,
+      stars = this.lessonMissed ? Math.min(2, reached) : reached;
     return {
       ...this.stats,
       score: this.score,
@@ -2228,7 +2312,8 @@ export class PoolSimulation extends ChaosController {
       avgHappiness: this.stats.served ? this.stats.totalHappiness / this.stats.served : 0,
       met: [...new Set(this.met || [])], // the roaming incidents that really started (week.mjs finishShift)
       ...(this.finds.length && { finds: [...this.finds] }), // the crossovers seen (the scrapbook)
-      ...(this.config.tutorial === 2 && { lessons: this.lessonsDone() }), // (the second lesson done: never again, week.mjs)
+      // (the third lesson done: never again, week.mjs; not when the swimmer had to save themselves)
+      ...(this.config.tutorial === 2 && { lessons: this.lessonsDone() && !this.lessonMissed }),
     };
   }
 }

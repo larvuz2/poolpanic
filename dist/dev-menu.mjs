@@ -31,6 +31,8 @@ export const DEV_INCIDENTS = [
   { force: "carl", name: "Cannonball man", icon: "💣", pool: "club" },
   { force: "outage", name: "Power cut", icon: "⚡", pool: "club" },
   { force: "karen", name: "Karen", icon: "😡", pool: "club" },
+  { force: "runner", name: "Runner", icon: "🏃", pool: "club" },
+  { force: "asks", name: "High ten, nervous guest", icon: "🙌", pool: "club" },
   { force: "massage", name: "Massage", icon: "💆", pool: "lagoon" },
   { force: "influencer", name: "Influencer", icon: "🤳", pool: "wave" },
   { force: "shark", name: "Shark sighting", icon: "🦈", pool: "beach" },

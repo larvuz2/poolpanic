@@ -378,6 +378,10 @@ export function buildRoofCast(w, venue, ctx) {
 // cruise ship's Lido Bar has its own, and the dressed Aqua Disco has both (scene/discoclub.mjs).
 export function buildCast(w, ctx) {
   ctx.cast = [];
+  // (the chat bubble's picture is made with the pool, unseen, not in the frame of the first chat)
+  const spare = w.group(0, 0, 0, w.scene);
+  spare.visible = false;
+  bubble(w, spare);
   for (const who of [
     {
       id: "dj",

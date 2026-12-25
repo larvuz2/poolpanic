@@ -793,6 +793,21 @@ export class PoolAudio {
         );
       return;
     }
+    // The asks on the deck (incidents/asks.mjs): a guest's two soft notes, a clap, and a warm word.
+    if (type === "ask-open") {
+      this.tone(659, t, 0.1, 0.05, "triangle");
+      this.tone(880, t + 0.11, 0.14, 0.05, "triangle");
+      return;
+    }
+    if (type === "high-ten") {
+      this.noise(t + 0.08, 0.05, 0.22, 2200);
+      [880, 1175].forEach((f, i) => this.tone(f, t + 0.12 + i * 0.07, 0.14, 0.06, "triangle"));
+      return;
+    }
+    if (type === "reassured") {
+      [523, 659, 880].forEach((f, i) => this.tone(f, t + i * 0.08, 0.2, 0.05, "sine"));
+      return;
+    }
     if (type === "tip-ask") {
       // A swimmer calls the coach: a bright little two-note "coach!".
       this.tone(784, t, 0.09, 0.07, "triangle");
@@ -1109,6 +1124,10 @@ export class PoolAudio {
       // ---- people and things ----
       case "whistle":
         return play("whistle");
+      case "chaos": // (the runner comes out giggling, incidents/runner.mjs)
+        return e.kind === "runner" && play("kid-giggle");
+      case "runner-fall":
+        return play("flop");
       case "red-card":
         return play("whistle") && (play("whistle", { delay: 0.3, rate: 1.04 }), true);
       case "race-go":

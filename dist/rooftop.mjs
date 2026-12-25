@@ -22,7 +22,7 @@
 // the drop everyone in the water jumps and cheers, and the water slops over the near edge and the ends onto the deck: wet spots
 // to mop. Anyone up on the edge for a selfie when the drop hits goes straight over.
 import { ROOF } from "./roof-plan.mjs";
-import { WetSpots, addWetSpot } from "./incidents/wet.mjs";
+import { WetSpots, addWetSpot, wetEnough } from "./incidents/wet.mjs";
 import { bigTime } from "./big-moment.mjs";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -603,6 +603,9 @@ export function roofLeaving(sim, p) {
 
 // ---- the margaritas ----------------------------------------------------------------------------------------------------
 
+// Somebody who would order a margarita now, for the flow director (a deck gone quiet: flow.mjs).
+const thirsty = (p) =>
+  p.chill && (p.status === "swim" || p.status === "lounge") && !p.problem && !(p.sipping > 0);
 function order(sim, p, dt) {
   if (p.problem === "drink") {
     p.orderT = (p.orderT || 0) + dt;
@@ -611,10 +614,18 @@ function order(sim, p, dt) {
   if (p.problem || p.sipping > 0) return;
   p.orderIn = (p.orderIn ?? 6) - dt;
   if (p.orderIn > 0) return;
+  // (a deck as full as its coaches can hold: they wait a little before they ask, flow.mjs)
+  if (sim.flow?.full) {
+    p.orderIn = 2;
+    return;
+  }
   const every = CHILL.orderEvery[p.type] || CHILL.orderEvery.intermediate;
   p.orderIn = between(sim, every) * (p.vip ? 0.8 : 1);
   const chance = p.vip ? 1 : Math.min(0.9, 0.5 + sim.level * 0.03 + (p.type === "advanced" ? 0.15 : 0));
   if (roofRandom(sim) >= chance) return;
+  placeOrder(sim, p);
+}
+function placeOrder(sim, p) {
   p.problem = "drink";
   p.orderT = 0;
   sim.stats.orders = (sim.stats.orders || 0) + 1;
@@ -936,7 +947,7 @@ function drop(sim) {
       const at = end
         ? { x: clamp(p.x, -ROOF.halfX, ROOF.halfX - 0.5), z: Math.sign(p.z) * (ROOF.halfZ + 0.95) }
         : { x: -ROOF.halfX - 0.85, z: p.z };
-      if (addWetSpot(sim, at.x, at.z)) spots++;
+      if (!wetEnough(sim) && addWetSpot(sim, at.x, at.z)) spots++;
     }
   }
   if (spots) sim.emit("drop-splash", { spots });
@@ -1008,10 +1019,23 @@ export function roofServicePoint(sim, p) {
 
 // ---- the party as a system (chaos.mjs SYSTEMS): alerts, the coach's options, hints, the banner, the diary -------------
 
+const messyCount = (n, b) => n + (b.messy ? 1 : 0);
 export const RooftopParty = {
   key: "roof",
   // Not an incident: the venue's own life (it never counts towards the incidents a shift may run at once).
   isActive: () => false,
+  open: (sim) => (sim.roof ? Math.min(1, sim.roof.beds.reduce(messyCount, 0)) : 0),
+  filler: {
+    weight: 1,
+    quick: true,
+    can: (sim) => !!sim.roof && sim.people.some(thirsty),
+    start(sim) {
+      const p = sim.people.filter(thirsty).sort((a, b) => a.h - b.h || a.id - b.id)[0];
+      if (!p) return false;
+      placeOrder(sim, p);
+      return true;
+    },
+  },
   describe(sim) {
     const R = sim.roof;
     if (!R) return "";

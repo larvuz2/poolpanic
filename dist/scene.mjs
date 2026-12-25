@@ -1616,7 +1616,7 @@ export class PoolWorld extends SceneKit {
     u.puppet.arms = u.puppet.legs = false;
     const walking =
       p.status === "enter" ||
-      (p.status === "exit" && !["water", "climb"].includes(p.exitPhase)) ||
+      (p.status === "exit" && !["water", "climb"].includes(p.exitPhase) && !(p.highTen > 0)) ||
       (p.status === "evacuating" && !p.evacWater) ||
       (p.status === "arriving" && p.arrivalHold <= 0) ||
       (p.status === "queue" && p.type === "child" && p.path?.length > 0) || // a kid running about the Kids Pool's deck
@@ -1709,7 +1709,8 @@ export class PoolWorld extends SceneKit {
       (p.status === "panic" ||
         ((sim.cleanup || (crowd && !sim.leak?.empty)) && p.status === "queue") ||
         held ||
-        p.status === "fleeing") &&
+        p.status === "fleeing" ||
+        p.cheering > 0) && // (the hop after a high ten, incidents/asks.mjs)
       !seated(p) // (a senior in a wheelchair does not hop)
     ) {
       const running = p.status === "fleeing" || p.panicStyle === "circles";
@@ -1730,6 +1731,11 @@ export class PoolWorld extends SceneKit {
         u.legs.forEach((l, i) => (l.rotation.x = Math.sin(time * 16 + i * Math.PI) * 0.7));
         u.root.position.y = this.reducedMotion.matches ? 0 : Math.abs(Math.sin(time * 16 + u.phase)) * 0.12;
       }
+    }
+    // Stopped for a high ten (incidents/asks.mjs): both hands up, waiting for the coach.
+    if (p.highTen > 0 && !p.cheering) {
+      u.arms.forEach((a, i) => a.rotation.set(-2.75, 0, i ? -0.3 : 0.3));
+      u.puppet.arms = true;
     }
     if (lying && u.stand > 0 && u.stand < 1) {
       // On the way between lying on the water and standing in it: the pose is turned up, set into the water and grown as it goes.
@@ -2150,10 +2156,9 @@ export class PoolWorld extends SceneKit {
     // its size (29 November 2026, the creator: "so they are clearly visible… both arms straight up and item is above head").
     // The model raises its arms over whatever its legs are doing (coach-model.mjs `lift`, the file's CarryUp), the classic
     // coach his two arms. Not in the water (SwimRing), at a job (the mop swept, a guest calmed, the massage), sliding on ice.
+    // (And a high ten, incidents/asks.mjs: the same raised arms, empty-handed.)
     const lifting =
-      !!c.carry &&
-      cu.carry.visible &&
-      cu.carry.children.length > 0 &&
+      (c.highTen > 0 || (!!c.carry && cu.carry.visible && cu.carry.children.length > 0)) &&
       !c.swimming &&
       !c.waterTransition &&
       !c.busy &&
@@ -2163,6 +2168,7 @@ export class PoolWorld extends SceneKit {
       !c.pole &&
       !(c.onIce && c.sliding);
     if (!rig) liftClassic(cu, lifting);
+    if (!rig && c.highTen > 0 && lifting) cu.arms.forEach((a, i) => a.rotation.set(0, 0, i ? -2.7 : 2.7));
     if (rig) {
       try {
         // What troubles him (render only): a new incident (the jolt), a heavy job, something urgent going unanswered.

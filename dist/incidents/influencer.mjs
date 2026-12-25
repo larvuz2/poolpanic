@@ -95,7 +95,7 @@ export function coachTripsOverInfluencer(sim, c) {
   sim.stats.coachInfluencerTrips = (sim.stats.coachInfluencerTrips || 0) + 1;
   sim.influencer.coachTrips = (sim.influencer.coachTrips || 0) + 1;
   sim.emit("points", { x: c.x, z: c.z, value: -T.coachPenalty });
-  sim.emit("coach-slip", { x: c.x, z: c.z, influencer: true });
+  sim.emit("coach-slip", { x: c.x, z: c.z, influencer: true, coach: sim.actor || 0 });
   return true;
 }
 

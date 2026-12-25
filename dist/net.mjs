@@ -30,7 +30,7 @@ export const NET = {
 };
 // The inputs a guest may ask the host to play for its coach: the simulation's own (replay.mjs), the look, never anything else.
 const ALLOWED = new Set([
-  ...INPUTS.filter((n) => n !== "inputAs" && n !== "triggerChaos" && n !== "startCramp"),
+  ...INPUTS.filter((n) => !["inputAs", "triggerChaos", "startCramp", "standDown"].includes(n)),
   "setLook",
 ]);
 const plain = (a) => ["string", "number", "boolean"].includes(typeof a) || a === null;
@@ -102,11 +102,13 @@ export function channelTransport(room = "pool-panic-coop", id = Math.random().to
     if (m.bye) return handlers.leave.forEach((fn) => fn(m.from));
     handlers.message.forEach((fn) => fn(m.from, m.msg));
   };
-  const goodbye = () => channel.postMessage({ from: id, to: "*", bye: true });
+  let closed = false; // (a closed channel throws at whoever still speaks)
+  const goodbye = () => closed || channel.postMessage({ from: id, to: "*", bye: true });
   globalThis.addEventListener?.("pagehide", goodbye);
   return {
     id,
     send(to, msg) {
+      if (closed) return false;
       channel.postMessage({ from: id, to, msg });
       return true;
     },
@@ -114,6 +116,7 @@ export function channelTransport(room = "pool-panic-coop", id = Math.random().to
     onLeave: (fn) => handlers.leave.push(fn),
     close() {
       goodbye();
+      closed = true;
       channel.close();
     },
   };
@@ -287,9 +290,9 @@ export class CoopHost extends Session {
     if (!p) return;
     if (this.phase === "lobby") this.players = this.players.filter((q) => q !== p);
     else {
-      // Mid-shift their coach stands still where they left him, ready for them to come back.
+      // Mid-shift their coach stands still where they left him, ready for them to come back, and what he held is back in its place.
       p.away = true;
-      if (this.sim) this.apply(p.index, "clearInput", []);
+      if (this.sim) this.apply(p.index, "standDown", []);
     }
     this.fire("left", p);
     this.broadcastLobby();

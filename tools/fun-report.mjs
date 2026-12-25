@@ -8,7 +8,7 @@
 //   per run     where it ended, how long it took, and how alike two runs are (the pools, the day rules, the perks they share)
 //
 // Three coaches: `expert` stops trouble before it starts and answers the coaching tips, `steady` stops trouble but ignores the
-// tips, `novice` only cleans up what cannot be ignored. `--policy build` shops and takes the spicier doors; `plain` never does.
+// tips, `novice` only cleans up what cannot be ignored; `person` does everything at a person's pace. `--policy build` shops and takes the spicier doors; `plain` never does.
 // The bots are quicker and calmer than a person: read the numbers against each other, not as what a player will score.
 import { writeFileSync } from "node:fs";
 import * as W from "../dist/week.mjs";
@@ -26,6 +26,11 @@ const KINDS = {
   expert: { proactive: true, tips: true },
   steady: { proactive: true, tips: false },
   novice: { proactive: false, tips: false },
+  // a person's pace (check-bot.mjs `person`): a moment's thought before each job, one guest sent at a time, the cramps rescued
+  person: { proactive: true, tips: true, person: true },
+  casual: { proactive: true, tips: true, person: { think: 110, click: 130, slips: 0.15 } },
+  // a first evening with the game: three seconds to see a job, three and a half to send a guest, one in four to the wrong place
+  beginner: { proactive: true, tips: true, person: { think: 180, click: 210, slips: 0.25 } },
 };
 const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
 const pct = (n) => Math.round(n * 100) + "%";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { PoolSimulation } from "./dist/sim.mjs";
-import { RESCUE as R, isDeckPosition } from "./dist/spatial.mjs";
+import { RESCUE as R, VENUES, isDeckPosition } from "./dist/spatial.mjs";
 import { waitingInWater } from "./dist/rescue.mjs";
 const tick = (s, n) => {
   for (let f = 0; f < n; f++) s.tick(1 / 60);
@@ -253,6 +253,96 @@ function fixture(level = 3) {
       `level ${level}: the swimmer gets by the coach and rests on the bench`,
     );
   }
+}
+// Out of the water anywhere along a pool's long sides (25 December 2026: at Senior Aqua Fit a metre of edge, where something stands on the
+// deck, kept the coach in the water, pushing, for the rest of the shift). The rooftop's infinity edge and the ship's open side have no way
+// out, on purpose.
+for (const venue of [
+  "club",
+  "resort",
+  "lagoon",
+  "aquatic",
+  "disco",
+  "kids",
+  "senior",
+  "roof",
+  "cruise",
+  "dive",
+  "arena",
+]) {
+  const P = VENUES[venue].pool,
+    s = new PoolSimulation(5, 3, { config: { venue, duration: 9000, total: 4, thresholds: [1, 2, 3] } }),
+    c = s.coach;
+  s.start();
+  while (s.status !== "playing") s.tick(1 / 60);
+  s.people.length = s.schedule.length = 0;
+  // (and from the ends: under the Jumping Pool's boards there is nowhere to stand, so he swims along to where there is)
+  for (const end of [-1, 1])
+    for (let x = -P.swimX + 0.5; x <= P.swimX - 0.5; x += 0.5) {
+      Object.assign(c, {
+        x,
+        z: end * (P.halfZ - 1),
+        y: 0,
+        vx: 0,
+        vz: 0,
+        swimming: true,
+        waterTransition: null,
+      });
+      let far = 0;
+      for (let f = 0; f < 240 && (c.swimming || c.waterTransition); f++) {
+        const before = { x: c.x, z: c.z };
+        s.setMovement(0, end);
+        s.tick(1 / 60);
+        far = Math.max(far, Math.hypot(c.x - before.x, c.z - before.z));
+      }
+      assert.ok(!c.swimming, `${venue}: the coach climbs out at an end, x ${x.toFixed(1)}`);
+      assert.ok(s.isDeck(c.x, c.z), `${venue}: and stands on the deck`);
+      assert.ok(far < 0.12, `${venue}: never thrown (${far.toFixed(2)} m in a tick)`);
+    }
+  for (const side of ["roof", "cruise"].includes(venue) ? [-1] : [-1, 1])
+    for (let z = -P.swimZ + 1; z <= P.swimZ - 1; z += 0.5) {
+      Object.assign(c, {
+        x: side * (P.halfX - 1),
+        z,
+        y: 0,
+        vx: 0,
+        vz: 0,
+        swimming: true,
+        waterTransition: null,
+      });
+      for (let f = 0; f < 180 && (c.swimming || c.waterTransition); f++) {
+        s.setMovement(side, 0);
+        s.tick(1 / 60);
+      }
+      assert.ok(
+        !c.swimming,
+        `${venue}: the coach climbs out at ${side < 0 ? "the left" : "the right"} side, z ${z.toFixed(1)}`,
+      );
+      assert.ok(s.isDeck(c.x, c.z), `${venue}: and stands on the deck`);
+    }
+}
+// And the Lazy River: pushing at a bank climbs out (it never did: `at.nx` was nobody's), by the cave and the tunnel a swim along it first.
+{
+  const s = new PoolSimulation(5, 3, {
+      config: { venue: "river", duration: 9000, total: 4, thresholds: [1, 2, 3] },
+    }),
+    c = s.coach,
+    river = VENUES.river.river;
+  s.start();
+  while (s.status !== "playing") s.tick(1 / 60);
+  s.people.length = s.schedule.length = 0;
+  for (const side of [-1, 1])
+    for (let at = river.start + 0.8; at < river.end - 0.8; at += 0.5) {
+      const from = river.point(at, side * (river.w - 1));
+      Object.assign(c, { ...from, y: 0, vx: 0, vz: 0, swimming: true, waterTransition: null });
+      for (let f = 0; f < 60 * 8 && (c.swimming || c.waterTransition); f++) {
+        const here = river.at(river.locate(c.x, c.z).s);
+        s.setMovement(here.nx * side, here.nz * side);
+        s.tick(1 / 60);
+      }
+      assert.ok(!c.swimming, `river: the coach climbs out on bank ${side}, ${at.toFixed(1)} m along`);
+      assert.ok(s.isDeck(c.x, c.z), "river: and stands on the bank");
+    }
 }
 console.log(
   "Rescue checks passed: level gating, natural mid-pool onset, frozen lanes, mandatory ring/dive, real keyboard travel and swimming, automatic handoff, exit-only resumption, four-second seated recovery, original workout, physical ring collection/return, a swimmer walking to the bench past a coach standing in the way (never thrown back along the pool), pause, and no swimming outside rescues.",

@@ -30,6 +30,7 @@ export const WetSpots = {
   },
   // A chore, not an incident (never counted, never planned, never started by hand).
   isActive: () => false,
+  open: (sim) => Math.min(3, sim.wetSpots.length),
   describe(sim) {
     const n = sim.wetSpots.length;
     return n || sim.mopState.state === "coach" ? n + " wet · mop " + sim.mopState.state : "";
@@ -85,7 +86,7 @@ export const WetSpots = {
     const n = sim.wetSpots.length;
     if (sim.coach.carry === "mop")
       return n ? "💧 Mop the wet spot" + (n > 1 ? "s" : "") + " · E" : "Put the mop back in its bucket · E";
-    return n ? "💧 Wet spot on the deck! Grab the mop (Q)" : "";
+    return n ? "💧 Wet spot on the deck! Grab the mop" : "";
   },
   // A swimmer has just climbed out onto the deck at `where`: one in five drips a wet spot there.
   climbedOut(sim, p, where) {
@@ -98,6 +99,7 @@ export const WetSpots = {
       sim.status !== "playing"
     )
       return null;
+    if (wetEnough(sim)) return null;
     return addWetSpot(sim, where.x, where.z);
   },
 };
@@ -109,7 +111,13 @@ function wetRandom(sim) {
   return sim.wetSeed / 4294967296;
 }
 
-export function addWetSpot(sim, x, z) {
+// No more puddles on top, from a swimmer, a wave over the ship's side or the DJ's drop, on a deck as full as its coaches can hold
+// (flow.mjs), or with two spots a coach lying already: the rooftop and the ship had three or four at any moment (25 December 2026).
+export const wetEnough = (sim) =>
+  !!sim.fun?.flow && (!!sim.flow?.full || sim.wetSpots.length >= 2 * sim.coaches.length);
+
+// (`told`: what the first one of a shift says, when it is no swimmer's: the runner's fall, runner.mjs)
+export function addWetSpot(sim, x, z, told = null) {
   if (!sim.venue.isDeck(x, z, sim.level, 0)) return null;
   const near = sim.wetSpots.find((s) => distance(s, { x, z }) < T.spacing);
   if (near) {
@@ -124,7 +132,7 @@ export function addWetSpot(sim, x, z) {
     sim.wetTold = true;
     sim.incident("wet", spot, { id: spot.id });
     sim.emit("toast", {
-      text: "💧 A swimmer dripped a wet spot on the deck. Someone will slip! Grab the mop (Q).",
+      text: "💧 " + (told || "A swimmer dripped a wet spot on the deck. Someone will slip! Grab the mop."),
       warning: true,
     });
   }
@@ -146,7 +154,7 @@ export function slippedInWet(sim, p, spot) {
   if ((sim.stats.wetSlips || 0) <= 2 || sim.time - (sim.wetSlipToast ?? -99) > 15) {
     sim.wetSlipToast = sim.time;
     sim.emit("toast", {
-      text: p.name + " slipped on a wet spot! −" + T.penalty + " · Mop it up (Q)",
+      text: p.name + " slipped on a wet spot! −" + T.penalty + " · Mop it up",
       warning: true,
     });
   }

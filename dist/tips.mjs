@@ -84,6 +84,21 @@ export function tickTips(sim, p, dt) {
     return;
   }
   if (p.tipDone || p.problem || p.stomachWarning || (p.traveled || 0) < p.tipAt) return;
+  askTip(sim, p);
+}
+
+// Whether a swimmer could ask for a tip now (the flow director asks one when the deck is quiet: flow.mjs).
+export const canAsk = (sim, p) =>
+  p.status === "swim" &&
+  LAP.has(p.type) &&
+  !p.racer &&
+  !p.ask &&
+  !p.coached &&
+  !p.problem &&
+  !p.stomachWarning &&
+  sim.level >= T.from &&
+  tipsVenue(sim.venue);
+export function askTip(sim, p) {
   p.tipDone = true;
   p.ask = { t: 0, text: askText(p) };
   sim.stats.tipsAsked = (sim.stats.tipsAsked || 0) + 1;
@@ -96,9 +111,10 @@ export function tickTips(sim, p, dt) {
         p.name +
         " asks: “" +
         p.ask.text +
-        "” Meet them at the end of their lane and press E to coach them.",
+        "” Meet them at the end of their lane for a word of coaching.",
     });
   }
+  return true;
 }
 
 // The coach answers: a moment's coaching, then the swimmer's boost, the points and the streak.

@@ -1,9 +1,10 @@
 // Visuals for chaos incidents: visiting characters, loose animals, hazards, blackout lighting and stunts.
 // Every method is a pure view of simulation state; cosmetic motion never feeds back into gameplay.
-import { syncWetSpots, mopObject } from "./wet-view.mjs";
+import { syncWetSpots, mopObject, wetWarmCopy } from "./wet-view.mjs";
 import { THREE, COLORS } from "./kit.mjs";
 import { character, dogObject, fillClassic } from "./actors.mjs";
 import { CARL_TUNING } from "../incidents/carl.mjs";
+import { RUNNER, runnerSpeed } from "../incidents/runner.mjs";
 import {
   attachSwimmerModel,
   dropSwimmerModel,
@@ -301,27 +302,34 @@ export class IncidentView {
       if (!g) {
         this.w.newcomer?.(); // (the next spare dog, Karen or guest is not made in this one's first frames)
         const asked =
-          v.kind === "kid" ? { ...v, figure: "kid" } : v.kind === "influencer" ? influencerLook(v) : v;
+          v.kind === "kid"
+            ? { ...v, figure: "kid" }
+            : v.kind === "influencer"
+              ? influencerLook(v)
+              : v.kind === "runner"
+                ? runnerLook(v)
+                : v;
         g =
           v.kind === "dog"
             ? dogObject(this.w, { bare: !this.w.headless && !!dogReady() })
             : v.kind === "karen"
               ? karenObject(this.w, v)
-              : v.kind === "influencer"
-                ? character(this.w, influencerLook(v), { bare: modelWanted(asked) })
+              : v.kind === "influencer" || v.kind === "runner"
+                ? character(this.w, asked, { bare: modelWanted(asked) })
                 : character(this.w, v, {
                     bare: (v.kind === "carl" || v.kind === "kid") && modelWanted(asked),
                   });
         g.userData.visitorKind = v.kind;
+        if (v.kind === "runner") g.scale.setScalar(RUNNER_SIZE);
         // The cannonball man is a model (Carl or the leopard man, swimmer-models.mjs) when it is loaded, and so is the fish kid
         // (with his bucket); else the classic ones.
-        if (v.kind === "carl" || v.kind === "kid" || v.kind === "influencer")
+        if (v.kind === "carl" || v.kind === "kid" || v.kind === "influencer" || v.kind === "runner")
           try {
             attachSwimmerModel(g, asked);
           } catch (error) {
             console.error(error);
             dropSwimmerModel(g);
-            fillClassic(this.w, g, v.kind === "influencer" ? influencerLook(v) : v);
+            fillClassic(this.w, g, v.kind === "influencer" || v.kind === "runner" ? asked : v);
           }
         // Clicking a visitor walks the coach over (or acts, when already in reach).
         g.userData.hit.userData = { kind: "visitor", id: v.id };
@@ -340,6 +348,7 @@ export class IncidentView {
       else if (v.kind === "carl") this.poseCarl(sim, v, g, time, dt, annoy);
       else if (v.kind === "karen") poseKaren(sim, v, g, time, dt, reduced);
       else if (v.kind === "influencer") poseInfluencer(this.w, v, g, time, dt, reduced);
+      else if (v.kind === "runner") poseRunner(this.w, sim, v, g, time, dt, reduced);
       if (annoy && !g.userData.rig) annoy();
     }
     for (const [id, g] of this.visitors) if (!alive.has(id)) this.dropVisitor(id, g);
@@ -417,6 +426,16 @@ export class IncidentView {
       attachSwimmerModel(g, dare);
       return g;
     });
+    // (a wet spot: the runner's fall leaves one, and a swimmer climbing out)
+    tryAdd(() => wetWarmCopy(w));
+    // (the runner and the one playing tag with them: a swimmer's model, the second in a child's colours)
+    for (const pair of [0, 1])
+      tryAdd(() => {
+        const look = runnerLook({ id: -1, kind: "runner", pair, x: 0, z: 0, angle: 0 });
+        const g = character(w, look, { bare: modelWanted(look) });
+        attachSwimmerModel(g, look);
+        return g;
+      });
     // (the influencer: a guest's model with the phone and its flash, scene/roof-view.mjs)
     tryAdd(() => {
       const v = { id: -1, kind: "influencer", status: "posing", skin: 2, x: 0, z: 0, angle: 0 };
@@ -1144,4 +1163,81 @@ function poseInfluencer(w, v, g, time, dt, reduced) {
   u.legs.forEach((l, i) => (l.rotation.x = walking && !reduced ? Math.sin(tempo + i * Math.PI) * 0.55 : 0));
   u.arms[0].rotation.set(filming ? -1.4 : 0, 0, filming ? 0.3 : 0);
   u.arms[1].rotation.set(0, 0, posing ? -0.9 + (reduced ? 0 : Math.sin(time * 3) * 0.1) : 0);
+}
+
+// ---- the runner (incidents/runner.mjs) ----------------------------------------------------------------------------------------
+// A kid: the boy's model a little smaller; the one playing tag with them in a child's colours (swimmer-models.mjs `dressChild`).
+const RUNNER_SIZE = 0.86;
+function runnerLook(v) {
+  return {
+    ...v,
+    visitor: false,
+    figure: undefined,
+    skin: 0,
+    ...(v.pair ? { type: "child", tint: 5 } : { type: "beginner" }),
+  };
+}
+// Out of the door at a walk, crouched on their marks, then the Run clip; the whistle: leaning back in a skid, then head down and a
+// scratch of it; the fall: up, over and flat on their back, and up again.
+function poseRunner(w, sim, v, g, time, dt, reduced) {
+  const u = g.userData,
+    r = sim.runners?.find((q) => q.id === v.id),
+    stage = v.status,
+    flying = stage === "flying",
+    down = stage === "down",
+    skid = stage === "skid";
+  g.position.set(v.x, 0, v.z);
+  g.rotation.set(0, v.angle || 0, 0);
+  u.root.position.set(0, 0, 0);
+  u.root.rotation.set(0, 0, 0);
+  // How far over onto their back they are: 0 standing, 1 flat.
+  const flat = flying
+    ? Math.min(1, (r?.t || 0) / RUNNER.fly)
+    : down
+      ? Math.min(1, Math.max(0, (RUNNER.down - (r?.t || 0)) / 0.3))
+      : 0;
+  const speed =
+    stage === "running" || flying || skid
+      ? runnerSpeed(sim.level)
+      : stage === "entering" && !(v.hold > 0)
+        ? RUNNER.door
+        : stage === "sulking"
+          ? RUNNER.walk
+          : 0;
+  if (stage === "ready") u.root.rotation.x = 0.3; // (on their marks)
+  if (skid) {
+    u.root.rotation.x = -0.32;
+    if (!reduced && Math.random() < 0.5) w.splash(v.x, 0.02, v.z, 2, true);
+  }
+  if (stage === "sheepish") u.root.rotation.x = 0.2;
+  if (flat > 0) {
+    const fit = (u.fit || 0.9) * flat;
+    u.root.rotation.x = (-Math.PI / 2) * flat;
+    u.root.position.set(0, (u.depth ?? 0.16) * flat, 0.65 * fit);
+    if (flying && !reduced) u.root.position.y += Math.sin(flat * Math.PI) * 0.75;
+  }
+  u.puppet.arms = u.puppet.legs = flying || down || skid;
+  const kick = reduced ? 0 : Math.sin(time * 18);
+  u.arms.forEach((a, i) =>
+    a.rotation.set(
+      skid ? -0.6 : 0,
+      0,
+      flying ? (i ? -2.4 : 2.4) + kick * 0.4 : down ? (i ? -1.5 : 1.5) : i ? -1 : 1,
+    ),
+  );
+  u.legs.forEach(
+    (l, i) => (l.rotation.x = flying ? -0.7 + (i ? kick : -kick) * 0.5 : skid ? -0.6 + i * 0.35 : 0),
+  );
+  if (u.rig) {
+    // (sheepish: a scratch of the head, the clip they have for standing about)
+    if (stage === "sheepish" && !u.sheepish) u.rig.idleFor = 100;
+    u.sheepish = stage === "sheepish";
+    u.rig.update(dt, { speed: flat > 0 || skid ? 0 : speed, puppet: u.puppet, classic: u });
+    return;
+  }
+  if (speed && !flying && !skid) {
+    const tempo = time * speed * 4;
+    u.legs.forEach((l, i) => (l.rotation.x = Math.sin(tempo + i * Math.PI) * 0.7));
+    u.arms.forEach((a, i) => a.rotation.set(Math.sin(tempo + (1 - i) * Math.PI) * 0.8, 0, 0));
+  }
 }

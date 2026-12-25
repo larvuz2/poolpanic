@@ -8,7 +8,7 @@ import fs from "node:fs";
 import { PoolSimulation, SHIFTS } from "./dist/sim.mjs";
 import { VENUES } from "./dist/spatial.mjs";
 import { RIDE } from "./dist/river-ride.mjs";
-import { POOLS, POOL_IDS, buildShift, newWeek, weekPools, scoreScale } from "./dist/week.mjs";
+import { POOLS, POOL_IDS, buildShift, newWeek, weekPools, scoreScale, INCIDENT_ORDER } from "./dist/week.mjs";
 import { SONGS, riverScore, RIVER_TUNE, STEPS_PER_BAR } from "./dist/music.mjs";
 import { SWIMMERS, FIGURES } from "./dist/scene/swimmer-models.mjs";
 import { CoachBot } from "./check-bot.mjs";
@@ -361,7 +361,8 @@ for (const kind of ["poo", "pee"]) {
   const week = newWeek({ chapter: 1 }, 9001);
   week.pools = Array(6).fill("river");
   week.shift = 4;
-  const sh = buildShift(week, "regular", []);
+  // (a coach who has met every incident: a new one's fourth shift is a 90 s opening shift, week.mjs OPENING)
+  const sh = buildShift(week, "regular", INCIDENT_ORDER);
   assert.equal(sh.config.venue, "river");
   assert.ok(sh.config.duration >= 120);
   const bot = new CoachBot(sh.tier, 31, { config: sh.config }).run();

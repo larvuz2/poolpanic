@@ -574,6 +574,8 @@ export const BigMoment = {
         return;
       }
       if (!clear(sim)) return;
+      // (a planned incident waiting its turn comes first, while there is still time for both: 25 December 2026)
+      if (sim.flow?.due && sim.config.duration - sim.time > T.room + 4) return;
       B.stage = "announce";
       B.t = 0;
       B.before = (sim.wetSpots || []).map((s) => s.id);

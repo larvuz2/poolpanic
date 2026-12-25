@@ -79,13 +79,15 @@ assert.ok(LAGOON > 0, "a level at the Sunset Lagoon");
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// The director: the massage comes only where there is a table, about one shift in three there, from the first shift (no surprise to
-// wait for), and it is none of the five every pool has.
+// The director: the massage comes only where there is a table, from the first shift (no surprise to wait for), and it is none of
+// the five every pool has. A pool with an incident of its own has one of them about three shifts in five (`OWN_SHARE`), and where
+// it has two they share that.
 {
   assert.ok(!INCIDENT_ORDER.includes("massage") && !INCIDENTS.massage, "not one of the five every pool has");
   assert.equal(VENUE_INCIDENTS.massage.icon, "💆");
   for (const venue of ["club", "resort", "lagoon", "aquatic", "senior", "arena", "disco", "kids", "river"]) {
-    let n = 0;
+    let n = 0,
+      any = 0;
     for (let seed = 1; seed <= 300; seed++) {
       const r = directShift({
         blueprint: { chaos: [{}, {}], duration: 180 },
@@ -95,10 +97,14 @@ assert.ok(LAGOON > 0, "a level at the Sunset Lagoon");
         index: 3,
       });
       if (r.incidents.includes("massage")) n++;
+      if (r.incidents.some((k) => VENUE_INCIDENTS[k])) any++;
     }
-    if (VENUES[venue].fixtures?.massage)
-      assert.ok(n > 60 && n < 160, `${venue}: a massage in ${n} of 300 shifts`);
-    else assert.equal(n, 0, venue + " has no table: no massage");
+    const others = Object.entries(VENUE_INCIDENTS).filter(([k, i]) => k !== "massage" && i.where(venue));
+    // (a pool with an incident of its own has one in about three shifts in five, never every shift; two share that)
+    if (VENUES[venue].fixtures?.massage) {
+      assert.ok(any > 135 && any < 225, `${venue}: one of its own in ${any} of 300 shifts`);
+      assert.ok(others.length ? n > 75 : n === any, `${venue}: a massage in ${n} of 300 shifts`);
+    } else assert.equal(n, 0, venue + " has no table: no massage");
   }
   // From the very first shift a new player plays there (nothing known yet), and never as the shift's surprise.
   const first = directShift({

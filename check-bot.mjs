@@ -12,6 +12,8 @@ import { SKILL, boardOpen, tubFull, chooseBoard } from "./dist/dive.mjs";
 import { TUB_LANE } from "./dist/dive-plan.mjs";
 import { tablesOf, tablePoint, TABLE, SPOTS } from "./dist/incidents/massage.mjs";
 import { Leak } from "./dist/incidents/leak.mjs";
+import { RUNNER, runnerSpeed, runnersLoose } from "./dist/incidents/runner.mjs";
+import { ASK_TUNING } from "./dist/incidents/asks.mjs";
 import {
   LEAK_BASE,
   BELOW,
@@ -61,6 +63,7 @@ export class CoachBot {
       crew = null,
       sim = null,
       perks = null,
+      person = false,
     } = {},
   ) {
     // (`crew`: a co-op crew's looks, one coach each; `sim`: a crew's shared shift, for the second and third coach's bots: CrewBot)
@@ -75,6 +78,29 @@ export class CoachBot {
     this.clearSplash = clearSplash;
     this.frames = 0;
     this.idle = 0; // frames with no job for the coach's body (tools/fun-report.mjs)
+    // (`person`: plays at a person's pace, for tools/flow-report.mjs: a moment's thought before each job, one guest sent at a time, and
+    // the cramps left in and rescued. The checks' bots are quicker than anybody and keep the cramps away.)
+    this.person = person ? { think: 48, click: 72, ...(typeof person === "object" && person) } : null;
+    this.nextClick = 0;
+    if (this.person && !this.helper)
+      for (const name of ["assign", "assignTrampoline", "home"]) {
+        const real = this.s[name];
+        this.s[name] = (...a) => {
+          if (!this.managing) return real.apply(this.s, a);
+          if (this.clicked) return false;
+          // (`slips`: the share of guests sent to the wrong place, tools/flow-report.mjs `casual`)
+          if (name === "assign" && this.slip() < (this.person.slips || 0))
+            a = [Math.floor(this.slip() * this.s.lanes.length)];
+          const did = real.apply(this.s, a);
+          if (did !== false) this.clicked = true;
+          return did;
+        };
+      }
+  }
+  // (a clumsy person's dice, their own: the shift's random numbers are never touched)
+  slip() {
+    this.slipSeed = (Math.imul(this.slipSeed ?? (this.s.seed ^ 0x51ed27) >>> 0, 1664525) + 1013904223) >>> 0;
+    return this.slipSeed / 4294967296;
   }
   // Plays one of the generators below to its end on its own, ticking the shift between its frames.
   drive(gen) {
@@ -96,7 +122,14 @@ export class CoachBot {
     return this.s.status === "ended" || this.frames > this.cap;
   }
   *frame$() {
-    if (!this.helper) this.manage();
+    if (!this.helper && !this.person) this.manage();
+    else if (!this.helper && this.frames >= this.nextClick) {
+      this.clicked = false;
+      this.managing = true;
+      this.manage();
+      this.managing = false;
+      if (this.clicked) this.nextClick = this.frames + this.person.click;
+    }
     yield;
   }
   // One tick of the shift, after every coach of the crew has had its frame.
@@ -129,7 +162,7 @@ export class CoachBot {
     const s = this.s,
       five = s.lanes.length > 3,
       tr = s.venue.trampoline;
-    for (const p of s.people) p.crampAt = Infinity;
+    if (!this.person) for (const p of s.people) p.crampAt = Infinity;
     for (const p of s.people.filter((p) => p.stomachWarning)) {
       s.select(p.id);
       s.home();
@@ -431,6 +464,9 @@ export class CoachBot {
         // Back to the beach (a press of Space on the way, in case he is already at the edge).
         s.setMovement(-1, 0);
         if (f % 30 === 29) s.jump();
+      } else if (s.venue.cruise || s.venue.roof) {
+        // (the ship's far side is open water, the roof's its infinity edge: out over the near side)
+        s.setMovement(-1, 0);
       } else s.setMovement(Math.sign(s.coach.x) || 1, 0);
       yield* this.frame$();
     }
@@ -475,7 +511,11 @@ export class CoachBot {
     if ((s.rescue?.kind === "crash" || s.people.some((p) => p.status === "injured")) && this.free("crash"))
       return this.crash;
     // (A wave knockout at the Wave Pool, a failed jump at the Jumping Pool: the cramp's rescue, which the bot otherwise never meets.)
-    if ((s.venue.waves || s.venue.dive) && s.rescue?.stage === "stranded" && this.free("crash"))
+    if (
+      (s.venue.waves || s.venue.dive || this.person) &&
+      s.rescue?.stage === "stranded" &&
+      this.free("crash")
+    )
       return this.crash;
     if (this.proactive && s.shark && !s.shark.retreat && this.free("bell")) return this.bell;
     // (The Jumping Pool: a line-cutter sent to the back, a show-off checked before they are sent up.)
@@ -509,6 +549,8 @@ export class CoachBot {
       if (snap && ["posing", "strolling"].includes(snap.status) && this.free("influencer"))
         return this.influencer;
       if (s.massages?.some((m) => m.stage === "lying") && this.free("massage")) return this.massage;
+      // A kid running (incidents/runner.mjs): nine seconds, so it comes before the errands.
+      if (runnersLoose(s) && this.free("runner")) return this.runner;
     }
     // The hot springs: a monkey in the water is shooed out at once (whoever the coach is); one on its way, met before it gets there.
     if (s.onsen?.monkeys.some((m) => m.stage === "soak") && this.free("monkeyOut")) return this.monkeyOut;
@@ -564,6 +606,8 @@ export class CoachBot {
     // Coaching tips (tips.mjs): a swimmer asking for one gets the coach at the end of their lane.
     if (this.proactive && this.tips && (!c.carry || c.carry === "mop") && this.tipWanted())
       return this.coachTip;
+    // The asks on the deck (incidents/asks.mjs): a high ten on the way out, a nervous guest in the line.
+    if (this.proactive && this.askWanted() && this.free("ask")) return this.ask;
     // The Rooftop Pool's messy sunbeds, when the deck is dry.
     if (
       this.proactive &&
@@ -856,6 +900,73 @@ export class CoachBot {
       if (!(yield* this.use$("tip", 30))) yield* this.wait$(2);
     } else yield* this.wait$(2);
   }
+  // ---- the runner (incidents/runner.mjs) ----
+  // Where to stand to meet a running kid: the first place along their way the coach can be within whistling distance of in time.
+  cutOff(r) {
+    const s = this.s,
+      c = s.coach,
+      speed = runnerSpeed(s.level),
+      { pts, cum } = r.route,
+      // (a quicker pair of eyes than legs: the coach makes nine tenths of his best speed)
+      pace = 7.6 * 0.9;
+    let i = 0,
+      last = s.visitor(r.id);
+    for (let ahead = 0; ahead < 40; ahead += 1) {
+      const at = (r.stage === "running" ? r.s : 0) + ahead;
+      while (i < pts.length - 2 && cum[i + 1] <= at) i++;
+      const a = pts[i],
+        b = pts[i + 1],
+        k = Math.max(0, Math.min(1, (at - cum[i]) / (cum[i + 1] - cum[i] || 1))),
+        p = { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k };
+      if (distance(c, p) - (RUNNER.reach - 0.8) <= (ahead / speed) * pace + 0.5) return p;
+      last = p;
+    }
+    return last;
+  }
+  *runner$() {
+    const s = this.s;
+    if (s.coach.swimming) return yield* this.climbOut$();
+    const running = () =>
+      s.runners.find((r) => ["entering", "ready", "running"].includes(r.stage) && s.visitor(r.id));
+    let path = [];
+    for (let f = 0; f < 900 && running() && !this.over; f++) {
+      const r = running();
+      if (s.nearestInteraction()?.kind === "whistle") break;
+      if (f % 8 === 0 || !path.length) path = plan(s, this.cutOff(r));
+      while (path.length > 1 && distance(path[0], s.coach) < (s.venue.ice ? 0.45 : 0.3)) path.shift();
+      if (path.length && distance(path.at(-1), s.coach) > 0.3) this.steer(path[0], path.length === 1);
+      else s.clearInput();
+      yield* this.frame$();
+    }
+    s.clearInput();
+    if (!(yield* this.use$("whistle", 12))) yield* this.frame$();
+  }
+  // ---- the asks (incidents/asks.mjs) ----
+  askWanted() {
+    let best = null;
+    for (const p of this.s.people) {
+      if (this.claimed(p)) continue;
+      // (a high ten first: it goes sooner)
+      if (p.highTen > 0 && !p.cheering) return p;
+      if (p.nervous > 0) best ||= p;
+    }
+    return best;
+  }
+  *ask$() {
+    const s = this.s,
+      p = this.askWanted();
+    if (!p) return yield* this.wait$(1);
+    if (s.coach.swimming) return yield* this.climbOut$();
+    this.target = p.id;
+    const kind = p.highTen > 0 ? "high-ten" : "reassure",
+      done = () => !(p.highTen > 0 ? !p.cheering : p.nervous > 0);
+    yield* this.chase$(
+      () => p,
+      () => done() || s.nearestInteraction()?.kind === kind,
+      Math.round(60 * (p.highTen > 0 ? ASK_TUNING.highTen.wait : ASK_TUNING.nervous.wait)),
+    );
+    if (!done() && !(yield* this.use$(kind, 20))) yield* this.wait$(2);
+  }
   // Grab the mop, mop the nearest wet spot, and put the mop back once the deck is dry.
   *mopWet$() {
     const s = this.s,
@@ -891,6 +1002,8 @@ export class CoachBot {
   *fishLoose$() {
     const s = this.s,
       c = s.coach;
+    // (in the water already, after a rescue, and no net: out first)
+    if (this.person && c.swimming && c.carry !== "fishnet") return yield* this.climbOut$();
     if (!c.swimming) {
       if (c.carry && c.carry !== "fishnet") return yield* this.putAway$();
       if (c.carry !== "fishnet") {
@@ -1270,7 +1383,7 @@ export class CoachBot {
   *crash$() {
     const s = this.s,
       c = s.coach;
-    if (s.rescue?.kind === "crash" || ((s.venue.waves || s.venue.dive) && s.rescue)) {
+    if (s.rescue?.kind === "crash" || ((s.venue.waves || s.venue.dive || this.person) && s.rescue)) {
       if (s.rescue.stage !== "stranded") return yield* this.wait$(1);
       if (c.swimming) return yield* this.climbOut$();
       if (c.carry !== "lifering") {
@@ -1320,13 +1433,15 @@ export class CoachBot {
       const task = this.nextTask();
       if (task) {
         this.doing = task.name;
+        if (this.person) yield* this.wait$(this.person.think);
         yield* this[task.name + "$"]();
         this.doing = null;
         this.target = null;
       } else {
         const from = this.frames;
-        if (distance(s.coach, standby) > 1.5) yield* this.walkTo$(standby, { limit: 20 });
-        else yield* this.frame$();
+        if (this.person && (s.coach.swimming || s.coach.waterTransition)) yield* this.climbOut$();
+        else if (distance(s.coach, standby) > 1.5) yield* this.walkTo$(standby, { limit: 20 });
+        if (this.frames === from) yield* this.frame$(); // (whatever the job was, time moves on)
         if (s.status === "playing") this.idle += this.frames - from;
       }
     }
@@ -1338,6 +1453,7 @@ export class CoachBot {
 // plays it to the end on its own, ticking the shift between its frames, as the checks call it.
 export const FRAMED = [
   "approach",
+  "ask",
   "carl",
   "chase",
   "checkBluff",
@@ -1374,6 +1490,7 @@ export const FRAMED = [
   "raceStart",
   "rackTube",
   "run",
+  "runner",
   "serveRoof",
   "stopRoofSelfie",
   "straighten",

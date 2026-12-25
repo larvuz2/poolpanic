@@ -38,8 +38,9 @@ export const INPUTS = [
   "triggerChaos",
   "startCramp",
   "toggleWaves",
-  // co-op: another player's input, on their coach (sim.inputAs)
+  // co-op: another player's input, on their coach (sim.inputAs), and the coach of one who has left (standDown)
   "inputAs",
+  "standDown",
 ];
 export const REPLAY_LIMITS = { inputs: 4000, vectors: 200, checkEvery: 300 };
 

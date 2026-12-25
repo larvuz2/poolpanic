@@ -139,6 +139,30 @@ incident here); Karen, the blackout, wet spots and the massage (two beds) still 
 The same list, simply: **inside the pool** are cramp, tummy trouble, collisions and lost goggles, sore eyes, and the *aftermath* of the fish kid,
 the cannonball man and the daredevil. **Outside the pool** are the dog, Karen, the outage, slips, and the *start* of those three.
 
+### The runner and the asks on the deck (25 December 2026)
+
+Two small jobs for every pool, neither one of the incidents a shift may run at once (the flow director starts them when the deck is
+quiet; `triggerChaos("runner")`, `triggerChaos("asks")` and a plan entry start them too).
+
+**The runner** 🏃 (`dist/incidents/runner.mjs`; the game is called No Running!): a kid comes out of a door and tears round the pool.
+The warning is the kid at the door and the sticker (the logo's own no-running sign); the prevention window is the run (9 s, 7 from
+level 8), in which a coach gets within about 3 m and presses E: the whistle, NO RUNNING! over the coach, the kid skids and walks out
+sheepish (+60, one more for the streak). The failure: flying on the wet tiles (−30, the moods of whoever stood by, the streak); the
+recovery: the wet spot left, to mop. From level 8, or with a crew, sometimes two playing tag, and one whistle stops both if both
+are near. The director sends two a shift at most (three for a crew), never two within 20 s, and one shift in four has none. The way round is worked out once a
+venue on the deck a coach can walk (`runnerLap`), so the kid never crosses water or a counter.
+
+**Asks** (`dist/incidents/asks.mjs`), an icon over a guest and no sticker: 🙌 a happy guest on the way out (three in ten) stops for 6 s for a
+high ten (+25, one for the streak; missed, nothing); 😰 a nervous guest in the line (three in twenty) will not go in until a coach has had a
+word (+30), and
+gets over it alone after 12 s, their patience held meanwhile (−3 mood). No nerves at the Wave Pool, the Kids Pool or the Rooftop
+Pool, where nobody is sent from a line.
+
+**A new incident or small job joins the flow director** (`dist/flow.mjs`; README, "Always something to do") by two things on its
+module: `open(sim)`, how many things of its own want a coach's body now (without it, one while it is active), and, when the director
+may start it by itself, a `filler` (`weight`, `quick` when it fits the last 20 s, `can(sim)`, `start(sim)`). Then run
+`node tools/flow-report.mjs --crews 1,2,3 --bots person,casual`.
+
 ## 3. Level by level (what a level has today)
 
 Roaming slots show `kinds @ window in seconds`; a slash means the game picks one. `dd` is the number of daredevils.
@@ -171,8 +195,8 @@ Karen is only on level 4 today; it is the one incident with a level of its own.
 ## 4. Proposal: an incident director (built for the week, 11 October 2026)
 
 **Built** in `dist/week.mjs` (`directShift`) for the week, the game's main loop (README, "The week"): a registry (`INCIDENTS`, cost and
-weight), an order the creator can change (`INCIDENT_ORDER`: since 17 October 2026 the next one in it surprises the player in every shift
-from the first Tuesday, so all five are met in the first week; after that the five have the same weight and one that came in the
+weight), an order the creator can change (`INCIDENT_ORDER`: since 25 December 2026 the opening after the lessons brings them one, two
+and two a shift, `OPENING`, so all five are met in the first week; after that the five have the same weight and one that came in the
 last shift or two is less likely, a fair mix, `RECENT`), counts that follow each blueprint level with a little give, random windows, twists by pool, bookings and a
 mystery card adding trouble, signs from the shop lowering a weight. Since 16 October 2026 the week also mixes the pools (`POOLS`, `weekPools`): a shift's difficulty level sets how many incidents and twists it has, and the day's pool decides which twists may come (the aqua class only at the Community Pool, the storm only at the Sunset Lagoon, swim teams more often at the Aquatic Centre, neither swim teams nor an aqua class at the Aqua Disco, where the whole shift is a class; every incident can come in every pool, the disco included, where its lanes are called zones). Free play (the level map) still plays the slots below. What follows
 is the proposal as it was written; the ranking still decides the weights and costs.

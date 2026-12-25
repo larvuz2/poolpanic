@@ -3,19 +3,22 @@
 // incidents/ and plugs into the hooks below, so systems stay small and never reach into each other.
 import { RescueController, waitingInWater } from "./rescue.mjs";
 import { ENTRY } from "./spatial.mjs";
-import { FishKid } from "./incidents/fish.mjs";
+import { FishKid, netHome } from "./incidents/fish.mjs";
 import { LooseDog } from "./incidents/dog.mjs";
 import { CannonballCarl } from "./incidents/carl.mjs";
 import { PowerOutage } from "./incidents/outage.mjs";
 import { Karen, annoyable } from "./incidents/karen.mjs";
 import { Influencer } from "./incidents/influencer.mjs";
 import { Massage } from "./incidents/massage.mjs";
+import { Runner, approachRunner } from "./incidents/runner.mjs";
+import { Asks } from "./incidents/asks.mjs";
 import { Shark } from "./incidents/shark.mjs";
 import { Leak } from "./incidents/leak.mjs";
 import { planTwists, startTwist } from "./incidents/twist.mjs";
 import { WetSpots, useMop } from "./incidents/wet.mjs";
 import { CoachTips } from "./tips.mjs";
 import { BigMoment } from "./big-moment.mjs";
+import { FLOW, flowOn, flowStep, tooMuch } from "./flow.mjs";
 import { WaveMachine } from "./wave-pool.mjs";
 import { WAVE } from "./waves.mjs";
 import { RooftopParty } from "./rooftop.mjs";
@@ -46,6 +49,8 @@ export const SYSTEMS = [
   Influencer,
   Massage,
   Leak,
+  Runner,
+  Asks,
   Shark,
   WaveMachine,
   RooftopParty,
@@ -139,15 +144,21 @@ export class ChaosController extends RescueController {
   // Why an incident cannot start now, in a few words ("" when it can): the shift's clock must be running, nothing else may be going
   // on, and the level allows only so many at once. `ignoreStatus` leaves the clock out (the playtest panel asks while the shift waits
   // behind its dialog).
-  chaosBlocker(system, ignoreStatus = false) {
+  // `press`: a planned incident that has waited long enough (flow.mjs): it no longer waits for the big moment, and may come on top
+  // of one other.
+  chaosBlocker(system, ignoreStatus = false, press = false) {
     if (!ignoreStatus && this.status !== "playing") return "the shift is not running";
     if (system.isActive(this)) return "it is already going on";
     if (this.venue.skips?.includes(system.key)) return "not at this pool";
-    if (this.rescue) return "a rescue is going on";
+    if (this.rescue && !(press && this.config.duration - this.time < FLOW.lastPress))
+      return "a rescue is going on";
     if (this.cleanup) return "a cleanup is going on";
     if (this.closed) return "the pool is closed";
-    if (["announce", "live"].includes(this.big?.stage)) return "the big moment is on";
-    if (this.activeSystems().length >= (this.config.maxChaos || 1)) return "another incident is going on";
+    if (!press && ["announce", "live"].includes(this.big?.stage)) return "the big moment is on";
+    // (never two at once for one coach in the first weeks: more to do, but it has to be doable)
+    const more = press && (this.level >= FLOW.two || this.coaches.length > 1) ? 1 : 0;
+    if (this.activeSystems().length >= (this.config.maxChaos || 1) + more)
+      return "another incident is going on";
     return system.canStart && !system.canStart(this) ? "not just now" : "";
   }
   canStartChaos(system) {
@@ -172,8 +183,12 @@ export class ChaosController extends RescueController {
     const fun = this.fun;
     if (!fun) return;
     const n = this.pressure();
-    if (n < (this.pressureBefore || 0)) this.breathUntil = this.arrivalTime + fun.breath;
+    const flow = flowOn(this);
+    if (n < (this.pressureBefore || 0))
+      this.breathUntil = this.arrivalTime + (flow ? FLOW.breath : fun.breath);
     this.pressureBefore = n;
+    // (a shift with the flow director has no calm to fill here: flow.mjs does it, to the second)
+    if (flow) return flowStep(this, dt);
     const calm = n === 0 && !this.wetSpots?.length && !this.big?.stage?.match?.(/announce|live/);
     this.calmFor = calm ? (this.calmFor || 0) + dt : 0;
     if (
@@ -210,10 +225,13 @@ export class ChaosController extends RescueController {
   }
   updateChaos(dt) {
     this.paceChaos(dt);
-    const full = this.fun ? this.fun.hold + this.coaches.length - 1 : Infinity;
+    const flow = flowOn(this),
+      full = this.fun ? this.fun.hold + this.coaches.length - 1 : Infinity;
+    let due = false;
     for (const entry of this.chaosPlan) {
       if (entry.done || this.arrivalTime < entry.at) continue;
-      if (this.config.duration - this.time < 14) {
+      const left = this.config.duration - this.time;
+      if (left < (flow && entry.kind !== "twist" ? FLOW.last : 14)) {
         entry.done = true;
         continue;
       }
@@ -229,19 +247,32 @@ export class ChaosController extends RescueController {
         continue;
       }
       const system = this.system(entry.kind);
+      // (a planned incident always comes, 25 December 2026: one that has waited long, or that would not fit any later, stops
+      // waiting for a calm deck)
+      let press = false;
+      if (flow) {
+        entry.due ??= this.arrivalTime;
+        due = true;
+        press = left < FLOW.press || this.arrivalTime - entry.due > FLOW.late;
+      }
       // (the fun plan's director: nothing new while the coach is full, nor in the breath after trouble ends)
-      if (this.fun && (this.pressure() >= full || this.arrivalTime < (this.breathUntil || 0))) {
+      if (
+        !press &&
+        this.fun &&
+        ((flow ? tooMuch(this) : this.pressure() >= full) || this.arrivalTime < (this.breathUntil || 0))
+      ) {
         entry.at = this.arrivalTime + 1.5;
         continue;
       }
       // (the second guided shift: the incidents wait until its fins and its cramp are done, sim.mjs lessonsDone)
-      if (!system || !this.canStartChaos(system) || !this.lessonsDone()) {
-        entry.at = this.arrivalTime + 2.5;
+      if (!system || this.chaosBlocker(system, false, press) || !this.lessonsDone()) {
+        entry.at = this.arrivalTime + (flow ? 1 : 2.5);
         continue;
       }
-      entry.done = system.start(this) !== false;
+      entry.done = entry.started = system.start(this) !== false;
       if (entry.done) (this.met ??= []).push(entry.kind); // (what the player really met: summary().met)
     }
+    if (flow && this.flow) this.flow.due = due;
     // Each incident's update reads "the coach" (who it follows, flees, marches up to): with a crew, the one it is about
     // (`focus`: the coach holding its item, else the nearest, coach.mjs `focusCoach`).
     for (const system of this.systems) {
@@ -278,7 +309,48 @@ export class ChaosController extends RescueController {
   }
 
   // ------------------------------------------------------------------------------------------------------
+  // What the coach holds goes back where it belongs, wherever he is: his player has left the crew (sim.mjs `standDown`), and the others
+  // must not be without the only mop for the rest of the shift (25 December 2026). What there is no end of (treats, chlorine, a tray) is
+  // just gone.
+  letGo() {
+    const c = this.coach,
+      item = c.carry,
+      owner = c.carryOwner;
+    if (!item) return;
+    if (item === "fins") this.finsAvailable++;
+    else if (item === "goggles") {
+      const p = this.get(owner);
+      if (p?.problem === "goggles") p.problem = null; // (safe at lost and found, as when they are handed in)
+    } else if (item === "lifering") {
+      const r = this.lifeRings[owner];
+      if (r?.state === "coach") Object.assign(r, { state: "wall", owner: null, ...r.mount });
+    } else if (item === "skimmer") {
+      // (loaded, it is emptied on the way; hung up, the water wants its dose)
+      if (["caught", "return"].includes(this.cleanup?.stage)) this.cleanup.stage = "treat";
+      c.skimmerLoaded = false;
+      c.scoopTimer = 0;
+    } else if (item === "fishnet") netHome(this);
+    else if (item === "mop") this.mopState.state = "bucket";
+    else if (item === "flashlight") this.flashlight.state = "rack";
+    else if (item === "medkit") this.medkit.state = "cabinet";
+    else if (item === "hammer") {
+      if (this.leak) this.leak.hammers++;
+      c.hammering = c.hammerLatched = false;
+    }
+    c.carry = null;
+    c.carryOwner = null;
+    c.tray = 0;
+  }
   // Visitors: characters who are not customers. They walk through the locker doors like everyone else.
+  // A visitor's name from their list, from the one drawn (`at`): never that of another visitor still here (the fish kid and the
+  // running kids share some). Only the name moves, not the draw.
+  visitorName(list, at) {
+    for (let k = 0; k < list.length; k++) {
+      const name = list[(at + k) % list.length];
+      if (!this.visitors.some((v) => v.name === name)) return name;
+    }
+    return list[at % list.length];
+  }
   spawnVisitor(kind, extra = {}) {
     const side = extra.side ?? (this.chaosRandom() < 0.5 ? -1 : 1),
       door = this.venue.arrival;
@@ -750,6 +822,7 @@ export class ChaosController extends RescueController {
     if (!v || this.status !== "playing") return false;
     const option = this.interactionNear(v, 0.6);
     if (option) return option.run();
+    if (v.kind === "runner") return approachRunner(this, v);
     if (v.kind === "karen") return this.guideTo(v, "Run up to Karen and HOLD E until she calms down!");
     if (v.kind === "influencer")
       return this.guideTo(v, "Walk up to " + v.name + " and HOLD E to move them on.");

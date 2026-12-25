@@ -628,21 +628,28 @@ function showPayoff(pay) {
 // area when that target is off screen (or behind the Coach Cam).
 let markerHalf = 0,
   markerWatch = null;
+function noAlert(marker, arrow) {
+  putFlag(marker, "hidden", true);
+  putFlag(arrow, "hidden", true);
+  alertKey = "";
+}
 function updateAlert() {
   const marker = $("alert-marker"),
-    arrow = $("alert-arrow"),
-    a = mode === "playing" ? sim.loudestAlert() : null;
-  if (!a) {
-    putFlag(marker, "hidden", true);
-    putFlag(arrow, "hidden", true);
-    alertKey = "";
-    return;
-  }
+    arrow = $("alert-arrow");
+  let a = mode === "playing" ? sim.loudestAlert() : null;
+  if (!a) return noAlert(marker, arrow);
   const b = world.cameraBounds(),
-    rect = { left: b.left + 28, right: b.right - 28, top: b.top + 28, bottom: b.bottom - 28 },
-    p = world.screenPoint(a.x, a.y ?? 1.8, a.z),
-    edge = edgeArrow(p, rect),
-    far = Math.hypot(a.x - sim.coach.x, a.z - sim.coach.z),
+    rect = { left: b.left + 28, right: b.right - 28, top: b.top + 28, bottom: b.bottom - 28 };
+  let p = world.screenPoint(a.x, a.y ?? 1.8, a.z),
+    edge = edgeArrow(p, rect);
+  // (`away`: one whose own tag says it all is pointed out only while out of view; in view, the next thing is)
+  if (a.away && !edge) {
+    a = sim.loudestAlert(true);
+    if (!a) return noAlert(marker, arrow);
+    p = world.screenPoint(a.x, a.y ?? 1.8, a.z);
+    edge = edgeArrow(p, rect);
+  }
+  const far = Math.hypot(a.x - sim.coach.x, a.z - sim.coach.z),
     label = a.label + (far > (a.near ?? 4) ? " · " + Math.round(far) + " m" : ""),
     tone = a.urgency >= 85 ? " danger" : "",
     key = (edge ? "edge|" : "mark|") + a.icon + "|" + label + "|" + tone,
@@ -1318,6 +1325,7 @@ const TRIGGERS = [
   ["dog", "🐶 Loose dog"],
   ["carl", "💣 Cannonball man"],
   ["karen", "😡 Karen"],
+  ["runner", "🏃 Runner"],
   ["massage", "💆 Massage"],
   ["influencer", "🤳 Influencer"],
   ["leak", "💧 The leak"],
@@ -2267,7 +2275,7 @@ function startNow(bookingId = null, week = null) {
           booking: activeBooking,
           config: { ...SHIFTS[level - 1], ...shiftGuests, ...man },
         });
-  tutor = sim.config.tutorial ? new Tutor(sim.config.tutorial) : null;
+  tutor = sim.config.tutorial ? new Tutor(sim.config.tutorial, sim.config.sortingReminder) : null;
   $("tutor").hidden = true;
   // (the DEV menu's start options, for this shift only; a replay forces nothing: its recording has the inputs)
   const dev = coop || replayRun ? null : devStart;
@@ -2916,26 +2924,30 @@ function renderResultDetails(r, drill) {
   ]
     .map(([label, v]) => "<div><strong>" + v + "</strong><small>" + label + "</small></div>")
     .join("");
-  $("result-tip").textContent = r.catastrophes
-    ? "A queasy customer cost you the pool. Next time, catch the warning signs before they get in."
-    : st.crashes
-      ? "Crashes hurt. When a daredevil waits on the tower, select the swimmers in the splash lane and move them to another lane."
-      : st.blackouts
-        ? "When the lights flicker, sprint to the fuse box. A quick reset stops the blackout."
-        : st.cannonballs > 1
-          ? cannonballMan(sim.config, sim.level).name +
-            " hits the deck running. Meet him before the edge and show him the red card."
-          : r.collisions > 2
-            ? "Traffic was your biggest troublemaker. Pair similar speeds and keep aqua out of fast lanes."
-            : r.lost > 3
-              ? "The deck queue needs some love. Assign waiting swimmers quickly, even if a lane is not perfect."
-              : r.served === 0
-                ? "Nobody was served this time. Click a waiting swimmer, then a lane: every swimmer served is points."
-                : r.stars === 3
-                  ? drill
-                    ? "Three stars! Try the next chunk, or beat this run with an even longer happy streak."
-                    : "Three stars! Try the next shift, or beat this run with an even longer happy streak."
-                  : "A new arrival mix awaits. Can you keep the happy streak going just a little longer?";
+  $("result-tip").textContent =
+    r.lessons === false
+      ? "When somebody has a cramp, run for a glowing life ring, dive in and swim it to them." +
+        (sim.config.rematch ? "" : " One more try tomorrow!")
+      : r.catastrophes
+        ? "A queasy customer cost you the pool. Next time, catch the warning signs before they get in."
+        : st.crashes
+          ? "Crashes hurt. When a daredevil waits on the tower, select the swimmers in the splash lane and move them to another lane."
+          : st.blackouts
+            ? "When the lights flicker, sprint to the fuse box. A quick reset stops the blackout."
+            : st.cannonballs > 1
+              ? cannonballMan(sim.config, sim.level).name +
+                " hits the deck running. Meet him before the edge and show him the red card."
+              : r.collisions > 2
+                ? "Traffic was your biggest troublemaker. Pair similar speeds and keep aqua out of fast lanes."
+                : r.lost > 3
+                  ? "The deck queue needs some love. Assign waiting swimmers quickly, even if a lane is not perfect."
+                  : r.served === 0
+                    ? "Nobody was served this time. Click a waiting swimmer, then a lane: every swimmer served is points."
+                    : r.stars === 3
+                      ? drill
+                        ? "Three stars! Try the next chunk, or beat this run with an even longer happy streak."
+                        : "Three stars! Try the next shift, or beat this run with an even longer happy streak."
+                      : "A new arrival mix awaits. Can you keep the happy streak going just a little longer?";
 }
 // A free-play shift is over: its stars and score, a new best for its pool and difficulty, and Play again.
 function finishFree() {
@@ -3225,6 +3237,9 @@ function problemIcon(p) {
   if (sim.rescue && p.status === "swim" && p.problem !== "cramp") return "😱";
   if (p.stomachWarning) return p.sickKind === "pee" ? "🚽" : "💩";
   if (p.ask && p.status === "swim" && !p.problem) return "📣";
+  // (the asks on the deck, incidents/asks.mjs)
+  if (p.highTen > 0 && !p.cheering) return "🙌";
+  if (p.nervous > 0) return "😰";
   // (Waiting by the lift on the roof: what they would like, Phase 3.)
   if (sim.venue.roof && p.status === "queue") return { pool: "💬", bed: "🛏️", cabana: "👑" }[p.wish] || "💬";
   if (p.problem === "dizzy") return "💫";
@@ -4309,7 +4324,7 @@ function updateBubbles() {
     if (
       p.status === "gone" ||
       p.away || // (round the Lazy River's loop, out of sight)
-      (TAG_OUT.has(p.status) && !(p.annoyedTime > 0))
+      (TAG_OUT.has(p.status) && !(p.annoyedTime > 0) && !(p.highTen > 0))
     )
       continue;
     ids.add(p.id);
@@ -4331,7 +4346,9 @@ function updateBubbles() {
         (p.status === "swim" || p.status === "switch"),
       own = sim.personTag?.(p) || null,
       jumpWait = p.status === "trampoline" && p.jumpStage === "waiting",
-      asking = !!p.ask && p.status === "swim" && !p.problem && !p.stomachWarning;
+      asking = !!p.ask && p.status === "swim" && !p.problem && !p.stomachWarning,
+      // (a high ten or a nervous guest's word, incidents/asks.mjs: the icon and its glow, and no countdown, for nothing hangs on it)
+      waits = p.nervous > 0 || (p.highTen > 0 && !p.cheering);
     // A tag only where it helps (5 November 2026, the creator: "for levels like the Aqua Disco… we have no lanes, so remove the
     // tags that are on top because all of them are going to the same activity. Same for the Lazy River and the Wave Pool"). Where
     // the coach chooses where a guest goes by who they are (the lanes, the boards, the trampoline, the rooftop's seats) a waiting
@@ -4342,6 +4359,7 @@ function updateBubbles() {
         (!!p.problem && !(sim.venue.river && p.problem === "fins")) ||
         !!p.stomachWarning ||
         asking ||
+        waits ||
         jumpWait ||
         rescuing ||
         own?.ring !== undefined ||
@@ -4415,7 +4433,7 @@ function updateBubbles() {
     tagProp(parts, "stomach", stomach, "hidden", !meter);
     tagClass(parts, "cJump", stomach, "jump-meter", jumpWait || waiting);
     tagClass(parts, "cTip", stomach, "tip-meter", asking);
-    tagClass(parts, "cAsking", b, "asking", asking);
+    tagClass(parts, "cAsking", b, "asking", asking || waits);
     if (meter) {
       const left = waiting
           ? own.left
@@ -4828,6 +4846,7 @@ const BREAKS = {
   cannonball: "a cannonball",
   fish: "a fish in the pool",
   karen: "Karen annoyed {name}",
+  runner: "{name} went flying",
   influencer: "{name} tripped over an influencer",
   massage: "{name} gave up on a massage",
   crash: "a trampoline crash",
@@ -4894,7 +4913,9 @@ function events() {
         logState();
       } else if (e.type === "toast") {
         // (co-op: a toast an input made is that player's: "walk to the mop" is for whoever pressed E)
-        const theirs = e.by != null && e.by !== (sim.actor ?? 0);
+        // (and `coach`: one whose coach did it in a tick, a fall in the river)
+        const whose = e.by ?? e.coach,
+          theirs = whose != null && whose !== (sim.actor ?? 0);
         if (!(stung && e.warning) && !theirs) toast(e.text, e.warning);
       } else if (e.type === "points") {
         const i = stamped.indexOf(e.value);
@@ -5045,13 +5066,14 @@ function events() {
       } else if (e.type === "select") {
         queueKey = "";
         updateUI();
-      } else if (e.type === "coach-slip" && !e.below)
+      } else if (e.type === "coach-slip" && !e.below && (e.coach ?? 0) === (sim.actor ?? 0))
+        // (in a crew, only on the screen of the player whose coach it was: 25 December 2026, it said Coach Waters on every one)
         toast(
           e.wet
-            ? "Whoops! Coach Waters slipped on a wet spot. Mop it (Q), go round, or jump over it (Space)."
+            ? "Whoops! You slipped on a wet spot. Mop it, go round it, or jump over it."
             : e.influencer
-              ? "Oof! The coach walked into the influencer. Walk up slowly and hold E to move them on."
-              : "Whoops! Jump over fins, or pick them up with E.",
+              ? "Oof! You walked into the influencer. Walk up slowly and hold E to move them on."
+              : "Whoops! You tripped over dropped fins. Jump over them, or pick them up.",
         );
       else if (e.type === "ended") finish();
       else if (e.type === "streak-tier") streakTierUp(e);
@@ -5069,6 +5091,11 @@ function events() {
       else if (e.type === "tip")
         points({ x: e.x, z: e.z, text: "📣 " + e.text + " +" + e.value, tone: "good" });
       else if (e.type === "tip-ask") points({ x: e.x, z: e.z, text: "📣 " + e.text, tone: "ask" });
+      // (the asks on the deck, incidents/asks.mjs)
+      else if (e.type === "ask-open") points({ x: e.x, z: e.z, text: e.text, tone: "ask" });
+      else if (e.type === "ask-done") points({ x: e.x, z: e.z, text: e.text, tone: "good" });
+      else if (e.type === "high-ten") points({ x: e.x, z: e.z, text: "🙌 High ten!", tone: "good" });
+      else if (e.type === "runner-fall") world.kick(0.2);
       else if (e.type === "streak-broken") streakBroken(e);
       // The fun plan's moments (sim.mjs): the last call, making it up after a broken streak, a golden guest sent home happy.
       else if (e.type === "last-call") {
@@ -5120,7 +5147,7 @@ function renderTutor(tip) {
   const box = $("tutor");
   box.hidden = !tip || mode !== "playing";
   if (!tip) return;
-  put($("tutor-step"), tip.id === "finale" ? "✓" : tip.step + "/" + tip.total);
+  put($("tutor-step"), tip.id === "finale" ? "✓" : tip.step ? tip.step + "/" + tip.total : "💡");
   put($("tutor-text"), tip.text);
   box.classList.toggle("finale", tip.id === "finale");
 }
