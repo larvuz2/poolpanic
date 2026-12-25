@@ -61,6 +61,7 @@ export class CoachBot {
       crew = null,
       sim = null,
       perks = null,
+      person = false,
     } = {},
   ) {
     // (`crew`: a co-op crew's looks, one coach each; `sim`: a crew's shared shift, for the second and third coach's bots: CrewBot)
@@ -75,6 +76,21 @@ export class CoachBot {
     this.clearSplash = clearSplash;
     this.frames = 0;
     this.idle = 0; // frames with no job for the coach's body (tools/fun-report.mjs)
+    // (`person`: plays at a person's pace, for tools/flow-report.mjs: a moment's thought before each job, one guest sent at a time, and
+    // the cramps left in and rescued. The checks' bots are quicker than anybody and keep the cramps away.)
+    this.person = person ? { think: 48, click: 72, ...(typeof person === "object" && person) } : null;
+    this.nextClick = 0;
+    if (this.person && !this.helper)
+      for (const name of ["assign", "assignTrampoline", "home"]) {
+        const real = this.s[name];
+        this.s[name] = (...a) => {
+          if (!this.managing) return real.apply(this.s, a);
+          if (this.clicked) return false;
+          const did = real.apply(this.s, a);
+          if (did !== false) this.clicked = true;
+          return did;
+        };
+      }
   }
   // Plays one of the generators below to its end on its own, ticking the shift between its frames.
   drive(gen) {
@@ -96,7 +112,14 @@ export class CoachBot {
     return this.s.status === "ended" || this.frames > this.cap;
   }
   *frame$() {
-    if (!this.helper) this.manage();
+    if (!this.helper && !this.person) this.manage();
+    else if (!this.helper && this.frames >= this.nextClick) {
+      this.clicked = false;
+      this.managing = true;
+      this.manage();
+      this.managing = false;
+      if (this.clicked) this.nextClick = this.frames + this.person.click;
+    }
     yield;
   }
   // One tick of the shift, after every coach of the crew has had its frame.
@@ -129,7 +152,7 @@ export class CoachBot {
     const s = this.s,
       five = s.lanes.length > 3,
       tr = s.venue.trampoline;
-    for (const p of s.people) p.crampAt = Infinity;
+    if (!this.person) for (const p of s.people) p.crampAt = Infinity;
     for (const p of s.people.filter((p) => p.stomachWarning)) {
       s.select(p.id);
       s.home();
@@ -475,7 +498,11 @@ export class CoachBot {
     if ((s.rescue?.kind === "crash" || s.people.some((p) => p.status === "injured")) && this.free("crash"))
       return this.crash;
     // (A wave knockout at the Wave Pool, a failed jump at the Jumping Pool: the cramp's rescue, which the bot otherwise never meets.)
-    if ((s.venue.waves || s.venue.dive) && s.rescue?.stage === "stranded" && this.free("crash"))
+    if (
+      (s.venue.waves || s.venue.dive || this.person) &&
+      s.rescue?.stage === "stranded" &&
+      this.free("crash")
+    )
       return this.crash;
     if (this.proactive && s.shark && !s.shark.retreat && this.free("bell")) return this.bell;
     // (The Jumping Pool: a line-cutter sent to the back, a show-off checked before they are sent up.)
@@ -1270,7 +1297,7 @@ export class CoachBot {
   *crash$() {
     const s = this.s,
       c = s.coach;
-    if (s.rescue?.kind === "crash" || ((s.venue.waves || s.venue.dive) && s.rescue)) {
+    if (s.rescue?.kind === "crash" || ((s.venue.waves || s.venue.dive || this.person) && s.rescue)) {
       if (s.rescue.stage !== "stranded") return yield* this.wait$(1);
       if (c.swimming) return yield* this.climbOut$();
       if (c.carry !== "lifering") {
@@ -1320,13 +1347,15 @@ export class CoachBot {
       const task = this.nextTask();
       if (task) {
         this.doing = task.name;
+        if (this.person) yield* this.wait$(this.person.think);
         yield* this[task.name + "$"]();
         this.doing = null;
         this.target = null;
       } else {
         const from = this.frames;
-        if (distance(s.coach, standby) > 1.5) yield* this.walkTo$(standby, { limit: 20 });
-        else yield* this.frame$();
+        if (this.person && (s.coach.swimming || s.coach.waterTransition)) yield* this.climbOut$();
+        else if (distance(s.coach, standby) > 1.5) yield* this.walkTo$(standby, { limit: 20 });
+        if (this.frames === from) yield* this.frame$(); // (whatever the job was, time moves on)
         if (s.status === "playing") this.idle += this.frames - from;
       }
     }
