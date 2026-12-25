@@ -33,6 +33,8 @@ function riverDive(river, c) {
   return river.clamp(at.x, at.z, 0.6);
 }
 
+// How far along the pool's edge the coach climbs out when he cannot straight ahead, in metres.
+const EDGE_STEPS = [0, -0.6, 0.6, -1.2, 1.2, -1.8, 1.8];
 export class RescueController extends SanitationController {
   constructor(venue) {
     super();
@@ -334,11 +336,24 @@ export class RescueController extends SanitationController {
       { gap: P.swimX - Math.abs(c.x), to: { x: Math.sign(c.x) * P.climbOutX, z: c.z } },
       { gap: P.swimZ - Math.abs(c.z), to: { x: c.x, z: Math.sign(c.z) * P.endWalkZ } },
     ].sort((a, b) => a.gap - b.gap);
-    const exit = sides.find((a) => a.gap < 0.35 && this.isDeck(a.to.x, a.to.z));
-    if (!exit) return false;
-    c.waterTransition = { kind: "climb", from: { x: c.x, z: c.z }, to: exit.to, t: 0 };
+    // The deck straight ahead, or a step along the edge where something stands in the way (as at the river's banks): 25 December 2026,
+    // a metre of Senior Aqua Fit's edge kept the coach in the water, pushing, with nothing to say why.
+    let to = null;
+    for (const side of sides) {
+      if (to || side.gap >= 0.35) continue;
+      const long = side.to.z === c.z;
+      for (const d of EDGE_STEPS) {
+        const x = long ? side.to.x : clamp(c.x + d, -P.swimX, P.swimX),
+          z = long ? clamp(c.z + d, -P.swimZ, P.swimZ) : side.to.z;
+        if (!this.isDeck(x, z)) continue;
+        to = { x, z };
+        break;
+      }
+    }
+    if (!to) return false;
+    c.waterTransition = { kind: "climb", from: { x: c.x, z: c.z }, to, t: 0 };
     c.vx = c.vz = 0;
-    c.angle = Math.atan2(exit.to.x - c.x, exit.to.z - c.z);
+    c.angle = Math.atan2(to.x - c.x, to.z - c.z);
     return true;
   }
   updateCoach(dt) {

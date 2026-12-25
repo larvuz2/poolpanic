@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { PoolSimulation } from "./dist/sim.mjs";
-import { RESCUE as R, isDeckPosition } from "./dist/spatial.mjs";
+import { RESCUE as R, VENUES, isDeckPosition } from "./dist/spatial.mjs";
 import { waitingInWater } from "./dist/rescue.mjs";
 const tick = (s, n) => {
   for (let f = 0; f < n; f++) s.tick(1 / 60);
@@ -253,6 +253,50 @@ function fixture(level = 3) {
       `level ${level}: the swimmer gets by the coach and rests on the bench`,
     );
   }
+}
+// Out of the water anywhere along a pool's long sides (25 December 2026: at Senior Aqua Fit a metre of edge, where something stands on the
+// deck, kept the coach in the water, pushing, for the rest of the shift). The rooftop's infinity edge and the ship's open side have no way
+// out, on purpose.
+for (const venue of [
+  "club",
+  "resort",
+  "lagoon",
+  "aquatic",
+  "disco",
+  "kids",
+  "senior",
+  "roof",
+  "cruise",
+  "dive",
+  "arena",
+]) {
+  const P = VENUES[venue].pool,
+    s = new PoolSimulation(5, 3, { config: { venue, duration: 90, total: 4, thresholds: [1, 2, 3] } }),
+    c = s.coach;
+  s.start();
+  while (s.status !== "playing") s.tick(1 / 60);
+  s.people.length = s.schedule.length = 0;
+  for (const side of ["roof", "cruise"].includes(venue) ? [-1] : [-1, 1])
+    for (let z = -P.swimZ + 1; z <= P.swimZ - 1; z += 0.5) {
+      Object.assign(c, {
+        x: side * (P.halfX - 1),
+        z,
+        y: 0,
+        vx: 0,
+        vz: 0,
+        swimming: true,
+        waterTransition: null,
+      });
+      for (let f = 0; f < 180 && (c.swimming || c.waterTransition); f++) {
+        s.setMovement(side, 0);
+        s.tick(1 / 60);
+      }
+      assert.ok(
+        !c.swimming,
+        `${venue}: the coach climbs out at ${side < 0 ? "the left" : "the right"} side, z ${z.toFixed(1)}`,
+      );
+      assert.ok(s.isDeck(c.x, c.z), `${venue}: and stands on the deck`);
+    }
 }
 console.log(
   "Rescue checks passed: level gating, natural mid-pool onset, frozen lanes, mandatory ring/dive, real keyboard travel and swimming, automatic handoff, exit-only resumption, four-second seated recovery, original workout, physical ring collection/return, a swimmer walking to the bench past a coach standing in the way (never thrown back along the pool), pause, and no swimming outside rescues.",

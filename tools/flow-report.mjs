@@ -16,7 +16,6 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir } from "node:os";
 import { join } from "node:path";
 import * as W from "../dist/week.mjs";
-import { crewConfig } from "../dist/crew.mjs";
 import { CoachBot, CrewBot } from "../check-bot.mjs";
 import { topJobs } from "../dist/flow.mjs";
 import { openJobs } from "./flow-jobs.mjs";
@@ -67,8 +66,8 @@ export function playFlow({ pool, chapter, day, crew = 1, kind = "steady", seed =
       })),
     });
   }
-  const config = crewConfig(shift.config, crew),
-    options = { ...KINDS[kind], config, perks: shift.perks },
+  // (the simulation scales the shift for its crew itself, crew.mjs: never here too, which counted it twice until 25 December 2026)
+  const options = { ...KINDS[kind], config: shift.config, perks: shift.perks },
     team =
       crew > 1
         ? new CrewBot(shift.tier, seed, { ...options, crew: ["waters", "brooks", "rivers"].slice(0, crew) })
@@ -105,7 +104,8 @@ export function playFlow({ pool, chapter, day, crew = 1, kind = "steady", seed =
       out.gap = Math.max(out.gap, calm);
     } else calm = 0;
   }
-  const sum = s.summary();
+  const sum = s.summary(),
+    config = s.config;
   return {
     pool,
     chapter,

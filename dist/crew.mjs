@@ -56,7 +56,7 @@ export const CREW = {
 // With the flow director (25 December 2026, `config.fun.flow`): a crew drowned in guests (measured: three coaches lost 70 of every 100),
 // so it gets fewer of them than it did, and more to do from more kinds of incident instead. Both against the shift one coach plays.
 export const CREW_FLOW = {
-  guests: [1, 1.2, 1.35],
+  guests: [1, 1.35, 1.6],
   stars: [1, 1.14, 1.12],
   // the Lazy River has its ten tubes however many coaches there are: fewer guests again
   venue: { river: [1, 1.05, 1.15] },
@@ -87,6 +87,9 @@ export function crewConfig(config, size) {
     const want = Math.round(chaos.length * CREW.incidents[k]),
       own = [...new Set(chaos.flatMap((e) => e.kinds))],
       spare = (flow && config.spare) || [],
+      // (from a place in the list that the plan's own times pick: nothing of the shift's random numbers is drawn)
+      turn = spare.length ? Math.round(chaos[0].window[0]) % spare.length : 0,
+      order = [...spare.slice(turn), ...spare.slice(0, turn), ...own],
       duration = config.duration || 120,
       extra = [];
     // The extra incidents: any kind the shift already has, one after another through the later part of the shift (the plan
@@ -96,9 +99,9 @@ export function crewConfig(config, size) {
         mid = (from.window[0] + from.window[1]) / 2,
         at = Math.min(duration - 25, mid + duration * (0.18 + 0.12 * i)),
         span = Math.max(8, (from.window[1] - from.window[0]) / 2);
-      // (other kinds first, one each, from a place in the list that the plan's own times pick: nothing of the shift's is drawn)
+      // (other kinds first, then the shift's own again: every one the pool can have before any comes a second time)
       extra.push({
-        kinds: spare.length ? [spare[(Math.round(mid) + i) % spare.length]] : own,
+        kinds: flow && order.length ? [order[i % order.length]] : own,
         window: [Math.max(10, at - span), Math.max(12, Math.min(duration - 15, at + span))],
       });
     }
