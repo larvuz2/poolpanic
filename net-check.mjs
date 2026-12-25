@@ -2,14 +2,18 @@
 // game's own inputs at random (moving, selecting, sending to lanes, fetching, pressing E, jumping, the Coach Cam's turn) while
 // the shift plays; every guest's shift must stay the host's to the last tick (the hashes along the way and at the end). And the
 // lobby: unique coaches, ready, a full crew turned away, another build turned away, a guest who drops mid-shift and comes back
-// (the whole log played through at once), a guest's input that is not an input refused.
+// (the whole log played through at once), a guest's input that is not an input refused; and since 25 December 2026: what a player who
+// leaves held goes back to its place, every player's own record of the shift plays again, and a slip says whose coach it was.
 import assert from "node:assert/strict";
 import { PoolSimulation } from "./dist/sim.mjs";
-import { stateHash } from "./dist/replay.mjs";
+import { stateHash, Recorder } from "./dist/replay.mjs";
+import { ClipPlayer } from "./dist/highlight.mjs";
+import { freePlayShift, INCIDENT_ORDER } from "./dist/week.mjs";
 import { CoopHost, CoopGuest, createHub, NET, Predictor } from "./dist/net.mjs";
 import { crewConfig, CREW, normalCrew } from "./dist/crew.mjs";
 import { SHIFTS } from "./dist/sim.mjs";
 import { CrewBot } from "./check-bot.mjs";
+import { addWetSpot } from "./dist/incidents/wet.mjs";
 
 let seed = 99;
 const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -217,6 +221,148 @@ assert.ok(inputs > 300, `the players gave plenty of inputs (${inputs})`);
 const perSecond = (b.host.stats.bytes / b.host.ticks) * 60;
 assert.ok(perSecond < 6000, `little over the wire (${Math.round(perSecond)} bytes a second)`);
 
+// ---- a player leaves with something in the hands: it goes back to its place, on every machine ---------------------------------
+{
+  // [what the coach holds, taken as the game does, where it must be once he has gone]
+  const items = {
+    mop: [(s) => (s.mopState.state = "coach"), (s) => s.mopState.state === "bucket"],
+    flashlight: [(s) => (s.flashlight.state = "coach"), (s) => s.flashlight.state === "rack"],
+    medkit: [(s) => (s.medkit.state = "coach"), (s) => s.medkit.state === "cabinet"],
+    fishnet: [(s) => (s.fishNet.state = "coach"), (s) => s.fishNet.state === "wall"],
+    fins: [(s) => (s.kept = s.finsAvailable--), (s) => s.finsAvailable === s.kept],
+    lifering: [
+      (s, c) => {
+        s.lifeRings[0].state = "coach";
+        c.carryOwner = 0;
+      },
+      (s) => s.lifeRings[0].state === "wall" && s.lifeRings[0].x === s.lifeRings[0].mount.x,
+    ],
+    skimmer: [(s, c) => (c.skimmerLoaded = true), (s) => !s.coaches[1].skimmerLoaded],
+    treats: [() => {}, () => true],
+    tray: [(s, c) => (c.tray = 3), (s) => s.coaches[1].tray === 0],
+  };
+  for (const [item, [take, home]] of Object.entries(items)) {
+    const hub = createHub(),
+      host = new CoopHost(hub.connect("H"), { name: "Host", build: "b1" }),
+      ann = new CoopGuest(hub.connect("A"), "H", { name: "Ann", build: "b1" }),
+      bo = new CoopGuest(hub.connect("B"), "H", { name: "Bo", build: "b1" });
+    hub.pump(true);
+    hub.pump(true);
+    const sims = [];
+    for (const g of [ann, bo])
+      g.on("start", (shift) => {
+        sims.push(build(shift));
+        g.attach(sims.at(-1));
+        sims.at(-1).start();
+      });
+    const hs = build(host.start({ level: 16, seed: 3, options: {} }));
+    host.attach(hs);
+    hs.start();
+    hub.pump(true);
+    for (const s of [hs, ...sims]) {
+      s.coaches[1].carry = item;
+      take(s, s.coaches[1]);
+    }
+    ann.t.close();
+    hub.pump(true);
+    for (let i = 0; i < 12; i++) {
+      hs.tick(1 / 60);
+      hub.pump(true);
+      bo.advance(1 / 60);
+    }
+    for (const [who, s] of [
+      ["the host", hs],
+      ["Bo", bo.sim],
+    ]) {
+      assert.equal(s.coaches[1].carry, null, `${item}: ${who} sees his hands empty`);
+      assert.ok(home(s), `${item}: back in its place for ${who}`);
+    }
+    assert.ok(host.log.some((e) => e[1] === 1 && e[2] === "standDown"));
+    ann.sim = null;
+    // (and it is no guest's to ask for)
+    const before = host.log.length;
+    bo.send("H", { t: "in", name: "standDown", args: [] });
+    hub.pump(true);
+    assert.equal(host.log.length, before, "only the host stands a coach down");
+  }
+}
+// ---- every player's own record of the shift plays again (the highlight at its end) --------------------------------------------
+{
+  const hub = createHub(),
+    host = new CoopHost(hub.connect("H"), {}),
+    g = new CoopGuest(hub.connect("A"), "H", {}),
+    week = freePlayShift("club", "hard", 5, INCIDENT_ORDER);
+  hub.pump(true);
+  hub.pump(true);
+  const make = (shift) => {
+    const s = new PoolSimulation(week.tier, 5, { config: { ...week.config }, crew: shift.options.crew }),
+      meta = {
+        level: week.tier,
+        seed: 5,
+        week: { config: week.config, perks: {} },
+        crew: shift.options.crew,
+      };
+    return [s, new Recorder(s, meta, { inputs: 24000 })];
+  };
+  let gs, gr;
+  g.on("start", (shift) => {
+    [gs, gr] = make(shift);
+    g.attach(gs);
+    gs.start({ countdown: true });
+  });
+  const [hs, hr] = make(host.start({ seed: 5, options: {} }));
+  host.attach(hs);
+  hs.start({ countdown: true });
+  hub.pump(true);
+  for (let i = 0; i < 60 * 25; i++) {
+    if (i % 90 === 0) g.sim.setMovement(Math.sin(i), Math.cos(i));
+    hub.pump(true);
+    hs.tick(1 / 60);
+    hub.pump(true);
+    g.advance(1 / 60);
+    hs.events.length = gs.events.length = 0;
+  }
+  for (const [who, r, ticks] of [
+    ["the host", hr, host.ticks],
+    ["the guest", gr, g.ticks],
+  ]) {
+    assert.equal(r.record.ticks, ticks, `${who}'s record has every tick once`);
+    const clip = new ClipPlayer(r.record, { tick: r.record.ticks, weight: 9, title: "" });
+    while (clip.step()) clip.sim.events.length = 0;
+    assert.equal(clip.drift ?? null, null, `${who}'s record plays again to the same shift`);
+  }
+}
+// A slip says whose coach it was (its words are only for that player's screen, app.mjs), and a job a mate has just done is no reason to
+// tell the other one to look for something to do.
+{
+  const s = new PoolSimulation(12, 5, { crew: ["waters", "brooks"] });
+  s.start();
+  s.schedule = [];
+  s.chaosPlan = [];
+  const c = s.coaches[1];
+  addWetSpot(s, c.x, c.z);
+  s.events.length = 0;
+  for (let i = 0; i < 30; i++) s.tick(1 / 60);
+  const slips = s.events.filter((e) => e.type === "coach-slip");
+  assert.deepEqual(
+    slips.map((e) => e.coach),
+    [1],
+    "the second coach's slip",
+  );
+  Object.assign(s.coaches[0], { x: 0, z: s.venue.pool.serviceZ + 1.5 });
+  Object.assign(c, { x: 0.8, z: s.venue.pool.serviceZ + 1.5, slipTime: 0 });
+  s.lastHelp = { coach: 0, at: s.arrivalTime, x: 0, z: s.venue.pool.serviceZ + 1.5 };
+  s.events.length = 0;
+  s.inputAs(1, "interact");
+  assert.ok(!s.events.some((e) => e.type === "toast"), "nothing said: the mate got there first");
+  s.lastHelp.at -= 5;
+  s.inputAs(1, "interact");
+  assert.ok(
+    s.events.some((e) => e.type === "toast"),
+    "later, it is",
+  );
+}
+
 // ---- what a guest may not do -----------------------------------------------------------------------------------------------
 {
   const hub = createHub();
@@ -273,5 +419,5 @@ assert.ok(perSecond < 6000, `little over the wire (${Math.round(perSecond)} byte
   assert.ok(Math.abs(off.dx) < 0.15, `and let go when the shift catches up (${off.dx.toFixed(2)})`);
 }
 console.log(
-  `Net checks passed: a crew's shift (more guests, tips and incidents, star targets for a crew); a lobby of three with a coach each, ready, a fourth and another build turned away; whole shifts with three players giving random inputs over a network up to ${9 + 9} frames late, every guest's shift the host's at every hash and at the end (${inputs} inputs, about ${Math.round(perSecond)} bytes a second); a guest who dropped and came back on his coach, the log played through at once; a shift at the Aquatic Centre with the leak, the host’s coach running and jumping about the plant room; only inputs from a guest, with plain arguments; a guest's input waits for the host; its coach drawn a little ahead.`,
+  `Net checks passed: a crew's shift (more guests, tips and incidents, star targets for a crew); a lobby of three with a coach each, ready, a fourth and another build turned away; whole shifts with three players giving random inputs over a network up to ${9 + 9} frames late, every guest's shift the host's at every hash and at the end (${inputs} inputs, about ${Math.round(perSecond)} bytes a second); a guest who dropped and came back on his coach, the log played through at once; a shift at the Aquatic Centre with the leak, the host’s coach running and jumping about the plant room; only inputs from a guest, with plain arguments; a guest's input waits for the host; its coach drawn a little ahead; what a player who leaves held back in its place; each player's record plays again.`,
 );

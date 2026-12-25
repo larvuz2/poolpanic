@@ -269,7 +269,7 @@ export class CoachController {
       c.vx *= 0.15;
       c.vz *= 0.15;
       this.stats.coachWetSlips = (this.stats.coachWetSlips || 0) + 1;
-      this.emit("coach-slip", { x: c.x, z: c.z, wet: true });
+      this.emit("coach-slip", { x: c.x, z: c.z, wet: true, coach: this.actor || 0 });
     } else if (
       // The influencer in the middle of the deck (incidents/influencer.mjs): walk into them and down he goes.
       c.y < 0.18 &&
@@ -286,7 +286,7 @@ export class CoachController {
       c.dashTime = 0;
       c.vx *= 0.25;
       c.vz *= 0.25;
-      this.emit("coach-slip", { x: c.x, z: c.z });
+      this.emit("coach-slip", { x: c.x, z: c.z, coach: this.actor || 0 });
     }
     c.state = c.slipTime
       ? "Whoops!"
@@ -329,7 +329,8 @@ export class CoachController {
     this.emit("splash", { x: c.x, z: c.z });
     this.emit("coach-fell", { x: c.x, z: c.z });
     this.emit("toast", {
-      text: "SPLASH! Coach Waters fell in the river! Swim to a bank and climb out (Space).",
+      coach: this.actor || 0, // (only on the screen of the player who fell in)
+      text: "SPLASH! You fell in the river! Swim to a bank and climb out.",
     });
   }
   // Anything underfoot that trips walkers: dropped fins here (a tube on the ground is easy to step round); wet puddles are added by
@@ -626,6 +627,16 @@ export class CoachController {
     if (!this.canInteract()) return false;
     const option = this.nearestInteraction();
     if (!option && this.coach.below) return false; // (in the plant room: nothing to say)
+    // (co-op: a mate was at it a moment before: nothing to say either)
+    const mate = this.lastHelp;
+    if (
+      !option &&
+      mate &&
+      mate.coach !== (this.actor || 0) &&
+      this.arrivalTime - mate.at < 1.5 &&
+      distance(this.coach, mate) < 4
+    )
+      return false;
     if (!option) {
       this.emit("toast", {
         text: this.coach.carry
@@ -634,7 +645,15 @@ export class CoachController {
       });
       return false;
     }
-    return option.run();
+    const done = option.run();
+    if (done && this.coaches?.length > 1)
+      this.lastHelp = {
+        coach: this.actor || 0,
+        at: this.arrivalTime,
+        x: option.x ?? this.coach.x,
+        z: option.z ?? this.coach.z,
+      };
+    return done;
   }
   dropCarriedFins() {
     const c = this.coach;

@@ -4909,7 +4909,9 @@ function events() {
         logState();
       } else if (e.type === "toast") {
         // (co-op: a toast an input made is that player's: "walk to the mop" is for whoever pressed E)
-        const theirs = e.by != null && e.by !== (sim.actor ?? 0);
+        // (and `coach`: one whose coach did it in a tick, a fall in the river)
+        const whose = e.by ?? e.coach,
+          theirs = whose != null && whose !== (sim.actor ?? 0);
         if (!(stung && e.warning) && !theirs) toast(e.text, e.warning);
       } else if (e.type === "points") {
         const i = stamped.indexOf(e.value);
@@ -5060,12 +5062,13 @@ function events() {
       } else if (e.type === "select") {
         queueKey = "";
         updateUI();
-      } else if (e.type === "coach-slip" && !e.below)
+      } else if (e.type === "coach-slip" && !e.below && (e.coach ?? 0) === (sim.actor ?? 0))
+        // (in a crew, only on the screen of the player whose coach it was: 25 December 2026, it said Coach Waters on every one)
         toast(
           e.wet
-            ? "Whoops! The coach slipped on a wet spot. Mop it, go round it, or jump over it."
+            ? "Whoops! You slipped on a wet spot. Mop it, go round it, or jump over it."
             : e.influencer
-              ? "Oof! The coach walked into the influencer. Walk up slowly and hold E to move them on."
+              ? "Oof! You walked into the influencer. Walk up slowly and hold E to move them on."
               : "Whoops! Jump over fins, or pick them up with E.",
         );
       else if (e.type === "ended") finish();

@@ -587,6 +587,10 @@ three, over Steam.
   is); every input method is unchanged and `inputAs(i, name, …)` plays another player's; each incident's per-tick part runs as the
   coach carrying its item or the nearest (`focus`), the deck physics and the monkeys see every coach, the life rings remember who holds
   each. A single coach plays and replays exactly as before (replay-check's hashes unchanged).
+- **A player who leaves** mid-shift: their coach stands where he is until they come back, and what he held goes back to its place
+  (`standDown`, an input of the host's; chaos.mjs `letGo`; until 25 December 2026 it stayed in his hands, and with it the only mop). A
+  slip or a fall in the river is told only on the screen of the player whose coach it was, and every player's own record of the shift
+  plays again, so guests see their highlight too (`tickShift`: a guest's recorder counted every tick twice). All in `net-check.mjs`.
 - **More of everything for a crew** (`crewConfig`, `CREW`): two coaches get 1.15× the guests, 1.5× the coaching tips, 1.05× the fins
   asks, 1.6× the incidents and one more at once; three get 1.3×, 1.9×, 1.1×, 2.2× and one more at once. Not many more guests: the lanes
   hold a shift's guests and an overfull lane makes its swimmers walk out, whoever is on the deck (a crew of bots lost 20 guests a shift
@@ -2644,8 +2648,8 @@ with `config.fun.flow` (week.mjs `FUN`). A lesson has no director, and a shift r
 for the ring to be hung up, and the coach climbs out where he used to be stuck). `dist/flow.mjs` holds the director and its constants
 (`FLOW`).
 
-- **Twice a second it counts what wants a coach.** Too quiet (fewer jobs for a body than coaches, for 2 s; 1.5 s from level 6, 1 s from
-  12 and for a crew) and it starts one small job from a shuffled bag: the plan's next incident brought forward, the next guest (or one
+- **Twice a second it counts what wants a coach.** Too quiet (fewer jobs for a body than coaches, one more for a crew of three, for 2 s;
+  1.5 s from level 6, 1 s from 12 and for a crew) and it starts one small job from a shuffled bag: the plan's next incident brought forward, the next guest (or one
   more, once the schedule has run out and there is room), a swimmer's tip, a wet spot behind somebody walking, the runner, a high ten, a
   nervous guest, or a pool's own (a margarita on the roof and the ship, a monkey at the springs, a line-cutter at the Jumping Pool).
   Never the same twice running while another can. Too much (3 jobs a coach, 4 from level 6, 5 from 12) and the arrivals wait, 8 s a

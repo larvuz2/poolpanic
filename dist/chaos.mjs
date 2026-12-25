@@ -3,7 +3,7 @@
 // incidents/ and plugs into the hooks below, so systems stay small and never reach into each other.
 import { RescueController, waitingInWater } from "./rescue.mjs";
 import { ENTRY } from "./spatial.mjs";
-import { FishKid } from "./incidents/fish.mjs";
+import { FishKid, netHome } from "./incidents/fish.mjs";
 import { LooseDog } from "./incidents/dog.mjs";
 import { CannonballCarl } from "./incidents/carl.mjs";
 import { PowerOutage } from "./incidents/outage.mjs";
@@ -309,6 +309,38 @@ export class ChaosController extends RescueController {
   }
 
   // ------------------------------------------------------------------------------------------------------
+  // What the coach holds goes back where it belongs, wherever he is: his player has left the crew (sim.mjs `standDown`), and the others
+  // must not be without the only mop for the rest of the shift (25 December 2026). What there is no end of (treats, chlorine, a tray) is
+  // just gone.
+  letGo() {
+    const c = this.coach,
+      item = c.carry,
+      owner = c.carryOwner;
+    if (!item) return;
+    if (item === "fins") this.finsAvailable++;
+    else if (item === "goggles") {
+      const p = this.get(owner);
+      if (p?.problem === "goggles") p.problem = null; // (safe at lost and found, as when they are handed in)
+    } else if (item === "lifering") {
+      const r = this.lifeRings[owner];
+      if (r?.state === "coach") Object.assign(r, { state: "wall", owner: null, ...r.mount });
+    } else if (item === "skimmer") {
+      // (loaded, it is emptied on the way; hung up, the water wants its dose)
+      if (["caught", "return"].includes(this.cleanup?.stage)) this.cleanup.stage = "treat";
+      c.skimmerLoaded = false;
+      c.scoopTimer = 0;
+    } else if (item === "fishnet") netHome(this);
+    else if (item === "mop") this.mopState.state = "bucket";
+    else if (item === "flashlight") this.flashlight.state = "rack";
+    else if (item === "medkit") this.medkit.state = "cabinet";
+    else if (item === "hammer") {
+      if (this.leak) this.leak.hammers++;
+      c.hammering = c.hammerLatched = false;
+    }
+    c.carry = null;
+    c.carryOwner = null;
+    c.tray = 0;
+  }
   // Visitors: characters who are not customers. They walk through the locker doors like everyone else.
   // A visitor's name from their list, from the one drawn (`at`): never that of another visitor still here (the fish kid and the
   // running kids share some). Only the name moves, not the draw.

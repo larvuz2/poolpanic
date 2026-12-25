@@ -16,6 +16,7 @@ export const FLOW = {
   // s with fewer jobs for a body than coaches before it starts one, from level 1, 6 and 12 (a crew: the shortest)
   quiet: [2, 1.5, 1],
   crewQuiet: 1,
+  spare: [0, 0, 1], // jobs kept going beyond one a coach, for one, two and three (three share them out quicker)
   // jobs a coach at once that are too many, from level 1, 6 and 12
   full: [3, 4, 5],
   push: 0.5, // s the arrivals still to come are put back for every look that finds too much...
@@ -243,7 +244,7 @@ export function flowStep(sim, dt) {
     st.quiet = 0;
     return;
   }
-  st.quiet = body < coaches ? st.quiet + F.step : 0;
+  st.quiet = body < coaches + (F.spare[coaches - 1] || 0) ? st.quiet + F.step : 0;
   const wait = coaches > 1 ? F.crewQuiet : step3(F.quiet, sim.level);
   if (st.quiet < wait || left(sim) <= F.last || !sim.lessonsDone()) return;
   if (draw(sim, st, left(sim) <= F.quick, st.quiet >= wait * F.again)) st.quiet = 0;

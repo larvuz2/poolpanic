@@ -1822,7 +1822,17 @@ export class PoolSimulation extends ChaosController {
   // player's machine runs it (sim.actor is the local player's coach between ticks, for what their screen asks: net.mjs), and
   // each coach's own part of it as that coach.
   tick(dt) {
-    if (this.actor) return this.as(0, () => this.tick(dt));
+    // (`tickShift`, not `tick` again: whoever counts the ticks from outside, the recorder of the highlight, must see one, 25 December
+    // 2026: a guest's record counted every tick twice, so no guest ever saw a highlight)
+    return this.actor ? this.as(0, () => this.tickShift(dt)) : this.tickShift(dt);
+  }
+  // Co-op: a player has gone (net.mjs `left`). Their coach stands where he is, and what he held goes back to its place. An input of
+  // the host's on that coach, so every machine does it at the same tick.
+  standDown() {
+    this.clearInput();
+    this.letGo();
+  }
+  tickShift(dt) {
     dt = Math.min(Math.max(0, dt), 0.1);
     if (this.status === "countdown") {
       const before = Math.ceil(this.countdown);
