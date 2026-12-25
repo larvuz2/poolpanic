@@ -635,15 +635,20 @@ function noAlert(marker, arrow) {
 }
 function updateAlert() {
   const marker = $("alert-marker"),
-    arrow = $("alert-arrow"),
-    a = mode === "playing" ? sim.loudestAlert() : null;
+    arrow = $("alert-arrow");
+  let a = mode === "playing" ? sim.loudestAlert() : null;
   if (!a) return noAlert(marker, arrow);
   const b = world.cameraBounds(),
-    rect = { left: b.left + 28, right: b.right - 28, top: b.top + 28, bottom: b.bottom - 28 },
-    p = world.screenPoint(a.x, a.y ?? 1.8, a.z),
+    rect = { left: b.left + 28, right: b.right - 28, top: b.top + 28, bottom: b.bottom - 28 };
+  let p = world.screenPoint(a.x, a.y ?? 1.8, a.z),
     edge = edgeArrow(p, rect);
-  // (`away`: a target whose own tag says it all needs pointing out only when it is out of view)
-  if (a.away && !edge) return noAlert(marker, arrow);
+  // (`away`: one whose own tag says it all is pointed out only while out of view; in view, the next thing is)
+  if (a.away && !edge) {
+    a = sim.loudestAlert(true);
+    if (!a) return noAlert(marker, arrow);
+    p = world.screenPoint(a.x, a.y ?? 1.8, a.z);
+    edge = edgeArrow(p, rect);
+  }
   const far = Math.hypot(a.x - sim.coach.x, a.z - sim.coach.z),
     label = a.label + (far > (a.near ?? 4) ? " · " + Math.round(far) + " m" : ""),
     tone = a.urgency >= 85 ? " danger" : "",
@@ -5058,7 +5063,7 @@ function events() {
       } else if (e.type === "coach-slip" && !e.below)
         toast(
           e.wet
-            ? "Whoops! Coach Waters slipped on a wet spot. Mop it (Q), go round, or jump over it (Space)."
+            ? "Whoops! The coach slipped on a wet spot. Mop it, go round it, or jump over it."
             : e.influencer
               ? "Oof! The coach walked into the influencer. Walk up slowly and hold E to move them on."
               : "Whoops! Jump over fins, or pick them up with E.",

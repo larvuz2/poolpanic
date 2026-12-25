@@ -2639,8 +2639,10 @@ verified**: how it looks on the creator's machines.
 
 The creator, after playing with a friend: "there's always something to do… you're never finished until the time runs out… There's no
 free time, but it's doable and achievable", for one, two and three players. Every shift of a week, of free play and of a crew is built
-with `config.fun.flow` (week.mjs `FUN`; a lesson and a shift recorded before are left as they were). `dist/flow.mjs` holds the director
-and its constants (`FLOW`).
+with `config.fun.flow` (week.mjs `FUN`). A lesson has no director, and a shift recorded before plays as it did (75 shifts of one coach and
+30 of three played side by side in the old build and the new, the same to the bit; the two exceptions: the third lesson no longer waits
+for the ring to be hung up, and the coach climbs out where he used to be stuck). `dist/flow.mjs` holds the director and its constants
+(`FLOW`).
 
 - **Twice a second it counts what wants a coach.** Too quiet (fewer jobs for a body than coaches, for 2 s; 1.5 s from level 6, 1 s from
   12 and for a crew) and it starts one small job from a shuffled bag: the plan's next incident brought forward, the next guest (or one
@@ -2653,8 +2655,9 @@ and its constants (`FLOW`).
   string, and random numbers from a stream of their own.
 - **To the last second.** Guests arrive until 12 s before the end (30 before), the first three 2 s apart. At the whistle a guest sent in
   and content goes home content; one still waiting after 6 s, or in trouble, costs.
-- **A planned incident always comes**: one kept waiting 10 s, or with under 35 s left, no longer waits for the big moment or the breath
-  after trouble, and the big moment waits for it. Below level 6 a coach alone never gets a second one on top.
+- **A planned incident comes** (in 227 of 229 shifts; before, four in ten of a one-minute shift's): one kept waiting 10 s, or with under
+  35 s left, no longer waits for the big moment or the breath after trouble, and the big moment waits for it. Below level 6 a coach alone
+  never gets a second one on top, so there a long one can still push the last one out.
 - **The Lazy River**, where every guest is a walk for the coach (a tube to each), has one incident fewer (`HANDS_FULL`) and nobody else
   comes while more than two guests a coach wait for a tube (`FLOW.unserved`): a slower player lost four guests in ten there, now one in
   six.

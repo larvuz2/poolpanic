@@ -188,6 +188,21 @@ for (const [crew, limit] of [
   assert.equal(at.length, limit, crew + " coaches: " + limit + " a shift");
   for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= RUNNER.gap);
 }
+// With a kid on the run in view, the next thing is what gets pointed out (app.mjs updateAlert); no two visitors with one name.
+{
+  const s = quiet("club", 4, 5);
+  s.triggerChaos("dog");
+  s.triggerChaos("runner");
+  assert.equal(s.loudestAlert().kind, "runner");
+  assert.ok(s.loudestAlert().away, "pointed out only while out of view");
+  assert.notEqual(s.loudestAlert(true)?.kind ?? "none", "runner", "in view: the next one");
+  assert.ok(s.loudestAlert(true), "the dog");
+  for (let at = 0; at < 12; at++) {
+    const list = ["Timmy", "Benji", "Arlo"],
+      here = s.visitors.map((v) => v.name);
+    assert.ok(!here.includes(s.visitorName(list, at)), "a name nobody here has");
+  }
+}
 // The same shift twice runs the same way; the Dev menu's forcing starts one.
 {
   const trace = () => {

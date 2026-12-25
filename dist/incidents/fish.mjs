@@ -61,7 +61,7 @@ export const FishKid = {
     const spot = sim.pickEdgeSpot(sim.coach);
     const kid = sim.spawnVisitor("kid", {
       systemKey: "fish",
-      name: KID_NAMES[Math.floor(sim.chaosRandom() * KID_NAMES.length)],
+      name: sim.visitorName(KID_NAMES, Math.floor(sim.chaosRandom() * KID_NAMES.length)),
       spot,
       hasFish: true,
       dodged: false,

@@ -420,15 +420,16 @@ export class CoachController {
         : { kind: "fins", icon: "🦶", label: "Fin rack", x: rack.x, z: rack.z, y: 1.6, urgency: 40, near: 1 },
     );
   }
-  // The one problem that gets the loud marker: most urgent first, then nearest.
-  loudestAlert() {
+  // The one problem that gets the loud marker: most urgent first, then nearest. (`inView`: without the ones that are pointed out only
+  // while they are out of view, `away`, a kid on the run.)
+  loudestAlert(inView = false) {
     if (this.status !== "playing") return null;
     const alerts = [],
       c = this.coach;
     this.collectAlerts(alerts);
     return (
       alerts
-        .filter((a) => Number.isFinite(a.x) && Number.isFinite(a.z))
+        .filter((a) => Number.isFinite(a.x) && Number.isFinite(a.z) && !(inView && a.away))
         .sort((a, b) => b.urgency - a.urgency || distance(c, a) - distance(c, b))[0] || null
     );
   }

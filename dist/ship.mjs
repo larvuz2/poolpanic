@@ -480,7 +480,7 @@ function slosh(sim, dt) {
   if (spot && !S.spillTold) {
     S.spillTold = true;
     sim.emit("toast", {
-      text: "🌊 The pool sloshed over the end! A wet spot on the deck: mop it (Q).",
+      text: "🌊 The pool sloshed over the end! A wet spot on the deck: mop it up.",
       warning: true,
     });
   }

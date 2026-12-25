@@ -357,12 +357,7 @@ function fall(sim, r, v) {
     p.h = Math.max(0, p.h - T.mood);
     p.deckPenalty = (p.deckPenalty || 0) + T.mood;
   }
-  addWetSpot(
-    sim,
-    v.x,
-    v.z,
-    v.name + " went flying and left a wet spot. Someone will slip! Grab the mop (Q).",
-  );
+  addWetSpot(sim, v.x, v.z, v.name + " went flying and left a wet spot. Someone will slip! Grab the mop.");
   sim.emit("points", { x: v.x, z: v.z, value: -T.penalty });
   sim.emit("slip", { id: v.id, x: v.x, z: v.z, runner: true });
   sim.emit("runner-fall", { x: v.x, z: v.z });
@@ -482,8 +477,8 @@ export const Runner = {
     sim.runnerCount = (sim.runnerCount || 0) + 1;
     sim.runnerAt = sim.arrivalTime;
     sim.runnerStopped = false;
-    spawn(sim, side, dir, 0.3, RUNNER_NAMES[first], 0);
-    if (pair) spawn(sim, side, dir, 0.3 + T.pairLag, RUNNER_NAMES[(first + 1) % RUNNER_NAMES.length], 1);
+    spawn(sim, side, dir, 0.3, sim.visitorName(RUNNER_NAMES, first), 0);
+    if (pair) spawn(sim, side, dir, 0.3 + T.pairLag, sim.visitorName(RUNNER_NAMES, first + 1), 1);
     const v = sim.visitor(sim.runners.find((r) => r.stage === "entering").id);
     sim.emit("chaos", { kind: "runner" });
     // (they come several times a shift: only the first says so in words; after that the sticker, the kid's tag and the giggle are enough)

@@ -310,6 +310,15 @@ export class ChaosController extends RescueController {
 
   // ------------------------------------------------------------------------------------------------------
   // Visitors: characters who are not customers. They walk through the locker doors like everyone else.
+  // A visitor's name from their list, from the one drawn (`at`): never that of another visitor still here (the fish kid and the
+  // running kids share some). Only the name moves, not the draw.
+  visitorName(list, at) {
+    for (let k = 0; k < list.length; k++) {
+      const name = list[(at + k) % list.length];
+      if (!this.visitors.some((v) => v.name === name)) return name;
+    }
+    return list[at % list.length];
+  }
   spawnVisitor(kind, extra = {}) {
     const side = extra.side ?? (this.chaosRandom() < 0.5 ? -1 : 1),
       door = this.venue.arrival;
