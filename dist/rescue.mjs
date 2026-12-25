@@ -420,9 +420,11 @@ export class RescueController extends SanitationController {
       c.z = next.z;
       if (c.lookAngle == null && Math.hypot(c.vx, c.vz) > 0.1) c.angle = Math.atan2(c.vx, c.vz);
       this.onSwimStep(dt);
+      // (across the river is the flow's own normal: `locate` has none, and until 25 December 2026 no push at a bank ever climbed out)
       const q = river.locate(c.x, c.z),
-        out = x * at.nx + z * at.nz;
-      if (Math.abs(q.d) >= river.w - 0.5 && out * Math.sign(q.d) > 0.3) this.leaveWater();
+        out = x * flow.nx + z * flow.nz;
+      if (Math.abs(q.d) >= river.w - 0.5 && out * Math.sign(q.d) > 0.3 && !this.leaveWater())
+        this.alongEdge(dt);
       return;
     }
     if (this.venue.onsen) {
@@ -448,7 +450,49 @@ export class RescueController extends SanitationController {
       (Math.abs(c.x) >= P.swimX - 0.01 && x * Math.sign(c.x) > 0.3) ||
       (Math.abs(c.z) >= P.swimZ - 0.01 && z * Math.sign(c.z) > 0.3)
     )
-      this.leaveWater();
+      if (!this.leaveWater()) this.alongEdge(dt);
+  }
+  // Pushing at an edge with nowhere to climb out (under the Jumping Pool's boards, by the river's cave): he swims along it, towards the
+  // nearest place there is, until he can. (Nowhere on that side, the rooftop's infinity edge: he stays where he is.)
+  alongEdge(dt) {
+    const c = this.coach,
+      step = R.swimSpeed * dt,
+      river = this.venue.river;
+    if (river) {
+      const q = river.locate(c.x, c.z),
+        side = Math.sign(q.d) || 1;
+      for (let d = 0.6; d < 9; d += 0.6)
+        for (const way of [1, -1]) {
+          const s = q.s + way * d;
+          if (s < river.start || s > river.end) continue;
+          const deck = river.point(s, side * (river.w + 0.6));
+          if (!this.isDeck(deck.x, deck.z)) continue;
+          const at = river.at(q.s); // (along the water where he is: a bend's inside is shorter than its middle)
+          c.x += way * at.tx * step;
+          c.z += way * at.tz * step;
+          return true;
+        }
+      return false;
+    }
+    const P = this.venue.pool,
+      long = P.swimX - Math.abs(c.x) < P.swimZ - Math.abs(c.z), // at a long side: along z
+      limit = long ? P.swimZ : P.swimX,
+      from = long ? c.z : c.x;
+    for (let d = 0.3; d < limit * 2; d += 0.3)
+      for (const way of [1, -1]) {
+        const to = from + way * d;
+        if (Math.abs(to) > limit) continue;
+        if (
+          !(long
+            ? this.isDeck(Math.sign(c.x) * P.climbOutX, to)
+            : this.isDeck(to, Math.sign(c.z) * P.endWalkZ))
+        )
+          continue;
+        if (long) c.z += way * step;
+        else c.x += way * step;
+        return true;
+      }
+    return false;
   }
   // Hand the carried ring to the nearest stranded victim within reach.
   onSwimStep() {

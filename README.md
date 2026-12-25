@@ -2668,7 +2668,9 @@ for the ring to be hung up, and the coach climbs out where he used to be stuck).
 - **A crew** has 1.35 times one coach's guests for two and 1.6 for three (it was 1.53 and 1.73; 1.25 and 1.5 on the Lazy River, which
   has its ten tubes), and its extra incidents are other kinds the pool can have (`config.spare`, `CREW_FLOW` in crew.mjs).
 - **The coach climbs out anywhere along the edge**: when the place he swims to has no room to stand (a planter, a chair), he comes out a
-  step along it (`EDGE_STEPS` in rescue.mjs). At Senior Aqua Fit a metre of the edge never let him out.
+  step along it (`EDGE_STEPS` in rescue.mjs), and with none for metres (under the Jumping Pool's boards, by the river's tunnel) pushing at
+  the edge swims him along it to the nearest place (`alongEdge`). At Senior Aqua Fit a metre of the edge never let him out, at the
+  Jumping Pool half of each end, and at the Lazy River no push at a bank ever did, only Space.
 - **Stars** were measured again with a coach at a person's pace (`week.mjs FLOW_SCALE`, `crew.mjs CREW_FLOW.stars`; 2.5 on average):
   `node tools/flow-stars.mjs` (about three minutes) prints the factors, near 1.00 while they still hold.
 

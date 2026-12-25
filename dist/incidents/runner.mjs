@@ -29,6 +29,7 @@ export const RUNNER = {
   pairFrom: 8, // the first level with two playing tag (a crew has them at any level)
   pairChance: 0.4,
   pairLag: 0.55, // s the second is behind the first
+  tagTogether: 3.5, // m: this near each other, one tag for the two
   points: 60, // for the first one stopped by a whistle
   second: 30, // and for the other, on the same whistle or a later one
   penalty: 30, // points lost when one goes flying
@@ -559,13 +560,19 @@ export const Runner = {
   tag(sim, v) {
     const r = sim.runners.find((q) => q.id === v.id);
     if (!r) return null;
-    if (RUNNING.has(r.stage))
+    if (RUNNING.has(r.stage)) {
+      // (two playing tag, one behind the other: one tag with both names, or theirs would sit on each other)
+      const mate = sim.runners.find((q) => q !== r && RUNNING.has(q.stage)),
+        m = mate && sim.visitor(mate.id),
+        close = m && gap(m, v) < T.tagTogether;
+      if (close && v.pair) return null;
       return {
         icon: "🏃",
-        label: v.name,
+        label: close ? v.name + " & " + m.name : v.name,
         meter: r.stage === "running" ? Math.min(1, r.t / runnerFuse(sim.level)) : 0,
         urgent: true,
       };
+    }
     if (r.stage === "flying" || r.stage === "down") return { icon: "🤕", label: v.name };
     return { icon: "😅", label: v.name };
   },
