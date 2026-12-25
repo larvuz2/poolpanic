@@ -214,7 +214,19 @@ function census(scene) {
 }
 
 // ---- one shift --------------------------------------------------------------------------------------------------------------
-const FORCES = ["dog", "fish", "carl", "outage", "karen", "massage", "influencer", "shark", "leak", "cramp"];
+const FORCES = [
+  "dog",
+  "runner",
+  "fish",
+  "carl",
+  "outage",
+  "karen",
+  "massage",
+  "influencer",
+  "shark",
+  "leak",
+  "cramp",
+];
 function play(id, seconds = LONG ? 240 : 36) {
   const shift = freePlayShift(id, "hard", 11),
     world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, {

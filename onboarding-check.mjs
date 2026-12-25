@@ -6,6 +6,7 @@ import { PoolSimulation } from "./dist/sim.mjs";
 import { VENUES } from "./dist/spatial.mjs";
 import { Tutor, LESSONS, FINALE_SECONDS } from "./dist/tutorial.mjs";
 import { GAME_NAME_UPPER } from "./dist/name.mjs";
+import { runnerActive } from "./dist/incidents/runner.mjs";
 import { laneVerdict } from "./dist/guidance.mjs";
 import {
   POOLS,
@@ -313,7 +314,6 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   // The third, at the Community Pool with two lanes: the fin station stands a few steps from the waiting line and the MEN's door.
   const { shift: sh } = guided(2);
   const s = new PoolSimulation(sh.tier, 77, { config: sh.config });
-  s.systems = s.systems.filter((x) => x.key !== "runner");
   assert.equal(s.venue.id, "club");
   assert.equal(s.lanes.length, 2, "two lanes");
   s.start();
@@ -426,6 +426,17 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   );
   const ring = s.lifeRings.find((r) => r.state !== "wall");
   assert.notEqual(tip()?.id, "hang", "(not while the swimmer still holds the ring)");
+  // The first runner (25 December 2026): the tip says the game's name, and the whistle stops the kid.
+  assert.ok(
+    wait(() => tip()?.id === "runner", 12, sendOthers),
+    "then somebody is running",
+  );
+  assert.match(tip().text, new RegExp(GAME_NAME_UPPER));
+  assert.ok(wait(() => s.runners[0]?.stage === "running", 6, sendOthers));
+  const kid = s.visitors.find((v) => v.kind === "runner");
+  Object.assign(s.coach, { x: kid.x + 1.2, z: kid.z, vx: 0, vz: 0 });
+  assert.ok(s.interact(), "the whistle");
+  assert.equal(s.stats.runnersStopped, 1);
   assert.ok(
     wait(() => ring.state === "deck", 30, sendOthers),
     "on the bench, they let go of it",
@@ -459,13 +470,13 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     wait(() => s.status === "ended", 120, sendOthers),
     "over once everyone has gone",
   );
-  assert.equal((s.met || []).length, 0, "no incident in it");
+  assert.deepEqual(s.met, ["runner"], "nothing but the runner in it");
   assert.ok(s.score >= sh.pass, "passed: " + s.score + " ≥ " + sh.pass);
   // Everyone gone, the swimmer saved, the ring still on the deck: the shift is over and the lesson done (hanging it up is a
   // tip, not a condition, 25 December 2026). Not saved, it is not done, and comes back once.
   const left = (saved) => {
     const z = new PoolSimulation(sh.tier, 77, { config: sh.config });
-    z.systems = z.systems.filter((x) => x.key !== "runner");
+    z.lessonRunnerCame = true; // (been and gone)
     z.start();
     until(z, () => z.nextArrival >= z.schedule.length, 60);
     for (const q of z.people) Object.assign(q, { status: "gone", problem: null, path: [] });
@@ -492,30 +503,14 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   assert.ok(!finsMarked, "no fins marker in a shift that is not the lesson");
   assert.match(app, /far > \(a\.near \?\? 4\)/, "the alert's metres: from `near` m, else 4");
 }
-// The lessons' runner (25 December 2026; incidents/runner.mjs, here a stand-in that tears round for a few seconds): in the third
+// The lessons' runner (25 December 2026; incidents/runner.mjs): in the third
 // lesson after the rescue, and the lesson is not over before the runner has been and gone; in a rematch in the middle, before
 // the cramp. The tip names it.
 {
-  const standIn = (s) => {
-    const runner = {
-      key: "runner",
-      start(sim) {
-        sim.runnerLeft = 4 * 60;
-        sim.runnerCame = sim.time;
-        return true;
-      },
-      isActive: (sim) => sim.runnerLeft > 0,
-      update(sim) {
-        if (sim.runnerLeft > 0) sim.runnerLeft--;
-      },
-    };
-    s.systems = [...s.systems.filter((x) => x.key !== "runner"), runner];
-    return s;
-  };
   // The third lesson, first go: driven by hand (nobody rescues here).
   {
     const { shift: sh } = guided(2);
-    const s = standIn(new PoolSimulation(sh.tier, 77, { config: sh.config }));
+    const s = new PoolSimulation(sh.tier, 77, { config: sh.config });
     s.start();
     until(s, () => s.nextArrival >= s.schedule.length, 60);
     for (const q of s.people) Object.assign(q, { status: "gone", problem: null, path: [] });
@@ -525,17 +520,16 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     tick(s, 2);
     assert.equal(s.status, "playing", "empty and saved, the runner still to come: not over");
     tick(s, 150);
-    assert.ok(s.runnerLeft > 0, "then the runner");
+    assert.ok(runnerActive(s), "then the runner");
     assert.ok((s.met || []).includes("runner"));
     const tutor = new Tutor(2);
-    assert.match(
-      ((tutor.seen.rescued = true), tutor.update(s, [])).text,
-      new RegExp(GAME_NAME_UPPER),
-      "and the tip says the game's name",
-    );
+    tutor.seen.rescued = true;
+    assert.match(tutor.update(s, []).text, new RegExp(GAME_NAME_UPPER), "and the tip says the game's name");
     assert.equal(s.status, "playing");
-    tick(s, 250);
-    assert.equal(s.status, "ended", "been and gone: over");
+    assert.ok(
+      until(s, () => s.status === "ended", 25),
+      "been and gone, stopped or not: over",
+    );
     for (const id of ["fins", "fins-lane", "climb"]) tutor.done.add(id); // (nobody played them here)
     assert.equal(tutor.update(s, [])?.id, "finale", "the whistle learnt, the well done, the ring or no ring");
     assert.ok(tutor.done.has("runner") && tutor.done.has("hang"));
@@ -553,8 +547,8 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     );
     assert.equal(sh.config.arrivals.length, shift.config.arrivals.length);
     assert.notEqual(sh.intro.action, shift.intro.action, "and says so");
-    const s = standIn(new PoolSimulation(sh.tier, 5, { config: sh.config }));
-    let cramp;
+    const s = new PoolSimulation(sh.tier, 5, { config: sh.config });
+    let cramp, came, gone;
     s.start();
     until(
       s,
@@ -567,11 +561,13 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
           s.select(q.id);
           s.assign(q.type === "beginner" ? 0 : 1);
         }
+        if (runnerActive(s)) came ??= s.time;
+        else if (came) gone ??= s.time;
         if (s.lessonCramp !== undefined) cramp ??= s.time;
       },
     );
-    assert.ok(s.runnerCame > 5 && s.runnerCame < 45, "the runner halfway: " + s.runnerCame);
-    assert.ok(cramp >= s.runnerCame + 4, "the cramp waits for the runner: " + cramp);
+    assert.ok(came > 5 && came < 45, "the runner halfway: " + came);
+    assert.ok(cramp >= gone, "the cramp waits for the runner: " + cramp + " after " + gone);
   }
   // Lessons 1 and 2 have no second go of their own.
   for (const kind of [1, 3])

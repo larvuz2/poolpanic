@@ -1318,6 +1318,7 @@ const TRIGGERS = [
   ["dog", "🐶 Loose dog"],
   ["carl", "💣 Cannonball man"],
   ["karen", "😡 Karen"],
+  ["runner", "🏃 Runner"],
   ["massage", "💆 Massage"],
   ["influencer", "🤳 Influencer"],
   ["leak", "💧 The leak"],
@@ -3225,6 +3226,9 @@ function problemIcon(p) {
   if (sim.rescue && p.status === "swim" && p.problem !== "cramp") return "😱";
   if (p.stomachWarning) return p.sickKind === "pee" ? "🚽" : "💩";
   if (p.ask && p.status === "swim" && !p.problem) return "📣";
+  // (the asks on the deck, incidents/asks.mjs)
+  if (p.highTen > 0 && !p.cheering) return "🙌";
+  if (p.nervous > 0) return "😰";
   // (Waiting by the lift on the roof: what they would like, Phase 3.)
   if (sim.venue.roof && p.status === "queue") return { pool: "💬", bed: "🛏️", cabana: "👑" }[p.wish] || "💬";
   if (p.problem === "dizzy") return "💫";
@@ -4309,7 +4313,7 @@ function updateBubbles() {
     if (
       p.status === "gone" ||
       p.away || // (round the Lazy River's loop, out of sight)
-      (TAG_OUT.has(p.status) && !(p.annoyedTime > 0))
+      (TAG_OUT.has(p.status) && !(p.annoyedTime > 0) && !(p.highTen > 0))
     )
       continue;
     ids.add(p.id);
@@ -4331,7 +4335,9 @@ function updateBubbles() {
         (p.status === "swim" || p.status === "switch"),
       own = sim.personTag?.(p) || null,
       jumpWait = p.status === "trampoline" && p.jumpStage === "waiting",
-      asking = !!p.ask && p.status === "swim" && !p.problem && !p.stomachWarning;
+      asking = !!p.ask && p.status === "swim" && !p.problem && !p.stomachWarning,
+      // (a high ten or a nervous guest's word, incidents/asks.mjs: the icon and its glow, and no countdown, for nothing hangs on it)
+      waits = p.nervous > 0 || (p.highTen > 0 && !p.cheering);
     // A tag only where it helps (5 November 2026, the creator: "for levels like the Aqua Disco… we have no lanes, so remove the
     // tags that are on top because all of them are going to the same activity. Same for the Lazy River and the Wave Pool"). Where
     // the coach chooses where a guest goes by who they are (the lanes, the boards, the trampoline, the rooftop's seats) a waiting
@@ -4342,6 +4348,7 @@ function updateBubbles() {
         (!!p.problem && !(sim.venue.river && p.problem === "fins")) ||
         !!p.stomachWarning ||
         asking ||
+        waits ||
         jumpWait ||
         rescuing ||
         own?.ring !== undefined ||
@@ -4415,7 +4422,7 @@ function updateBubbles() {
     tagProp(parts, "stomach", stomach, "hidden", !meter);
     tagClass(parts, "cJump", stomach, "jump-meter", jumpWait || waiting);
     tagClass(parts, "cTip", stomach, "tip-meter", asking);
-    tagClass(parts, "cAsking", b, "asking", asking);
+    tagClass(parts, "cAsking", b, "asking", asking || waits);
     if (meter) {
       const left = waiting
           ? own.left
@@ -4828,6 +4835,7 @@ const BREAKS = {
   cannonball: "a cannonball",
   fish: "a fish in the pool",
   karen: "Karen annoyed {name}",
+  runner: "{name} went flying",
   influencer: "{name} tripped over an influencer",
   massage: "{name} gave up on a massage",
   crash: "a trampoline crash",
@@ -5069,6 +5077,11 @@ function events() {
       else if (e.type === "tip")
         points({ x: e.x, z: e.z, text: "📣 " + e.text + " +" + e.value, tone: "good" });
       else if (e.type === "tip-ask") points({ x: e.x, z: e.z, text: "📣 " + e.text, tone: "ask" });
+      // (the asks on the deck, incidents/asks.mjs)
+      else if (e.type === "ask-open") points({ x: e.x, z: e.z, text: e.text, tone: "ask" });
+      else if (e.type === "ask-done") points({ x: e.x, z: e.z, text: e.text, tone: "good" });
+      else if (e.type === "high-ten") points({ x: e.x, z: e.z, text: "🙌 High ten!", tone: "good" });
+      else if (e.type === "runner-fall") world.kick(0.2);
       else if (e.type === "streak-broken") streakBroken(e);
       // The fun plan's moments (sim.mjs): the last call, making it up after a broken streak, a golden guest sent home happy.
       else if (e.type === "last-call") {

@@ -2799,6 +2799,15 @@ coach has to go and press E, like Karen same progress bar and then they leave!! 
   on screen the phone up while they pose. Seen in Chromium with software drawing at all four venues (the pictures and a clip of the
   coach tripping and moving one on were sent to the creator); not yet on the creator's machines.
 
+### The runner and the asks on the deck (25 December 2026)
+
+Two small jobs for every pool (docs/incidents.md has the numbers). **The runner** (`dist/incidents/runner.mjs`): a kid comes out of
+a door and tears round the pool; get within about 3 m and blow the whistle (E) before they go flying and leave a wet spot; NO
+RUNNING! stamps over the coach. From level 8 or with a crew, sometimes two playing tag. **Asks** (`dist/incidents/asks.mjs`): a
+happy guest on the way out wants a high ten, a nervous one in the line a word. Neither counts as one of the incidents a shift may
+run at once; both have a `filler` for the flow director and their own random streams. The sticker is drawn from the logo's own sign
+(`tools/hud/runner-sticker.py`). `runner-check.mjs`, `asks-check.mjs`; the DEV menu has a line for each.
+
 ### The leak: the Aquatic Centre's plant room (5 December 2026)
 
 The creator's design: the pool leaks, its water visibly drops and every swimmer in it with it; a PLANT ROOM door; down stairs, in 3D,

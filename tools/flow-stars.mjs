@@ -1,10 +1,10 @@
 // The star targets with the flow director (25 December 2026): measured again whenever a part of the game changes what a shift scores.
 // A coach bot at a person's pace (tools/flow-report.mjs `playFlow`) plays every pool in weeks 1 to 3, alone and as crews, and this
-// prints the factors that give it `--stars` (2.4) on average: week.mjs FLOW_SCALE for each pool, crew.mjs CREW_FLOW.stars for a
+// prints the factors that give it `--stars` (2.5) on average: week.mjs FLOW_SCALE for each pool, crew.mjs CREW_FLOW.stars for a
 // crew. A score does not depend on its targets, so one run is enough: paste the two blocks in, and run again to see them hold
 // (every factor near 1.00). About six minutes on four cores.
 //
-//   node tools/flow-stars.mjs [--stars 2.4] [--seeds 2] [--cores 4]
+//   node tools/flow-stars.mjs [--stars 2.5] [--seeds 2] [--cores 4]
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir } from "node:os";
@@ -16,7 +16,7 @@ import { playFlow } from "./flow-report.mjs";
 const args = Object.fromEntries(
   process.argv.slice(2).flatMap((a, i, all) => (a.startsWith("--") ? [[a.slice(2), all[i + 1] ?? "1"]] : [])),
 );
-const WANT = Number(args.stars) || 2.4,
+const WANT = Number(args.stars) || 2.5,
   SEEDS = Number(args.seeds) || 2;
 const tasks = [];
 for (const crew of [1, 2, 3])

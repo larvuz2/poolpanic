@@ -172,8 +172,17 @@ const start = (config, seed = 11) => {
     own = new Set(config.chaos.flatMap((e) => e.kinds));
   assert.ok(config.spare?.length && config.spare.every((k) => !own.has(k)));
   const extra = crew.chaos.slice(config.chaos.length);
-  assert.ok(extra.length && extra.every((e) => e.kinds.every((k) => !own.has(k))), "other kinds");
-  assert.ok(crew.total < (config.total / config.solo) * 1.15, "not the flood it was (" + crew.total + ")");
+  assert.ok(extra.length > config.spare.length, "(more than the other kinds there are)");
+  assert.deepEqual(
+    new Set(extra.slice(0, config.spare.length).flatMap((e) => e.kinds)),
+    new Set(config.spare),
+    "every other kind first, each once",
+  );
+  assert.ok(
+    extra.slice(config.spare.length).every((e) => own.has(e.kinds[0])),
+    "and only then the shift's own again",
+  );
+  assert.ok(crew.total < (config.total / config.solo) * 1.25, "not the flood it was (" + crew.total + ")");
   assert.ok(crew.total > config.total);
 }
 

@@ -10,6 +10,8 @@ import { PowerOutage } from "./incidents/outage.mjs";
 import { Karen, annoyable } from "./incidents/karen.mjs";
 import { Influencer } from "./incidents/influencer.mjs";
 import { Massage } from "./incidents/massage.mjs";
+import { Runner, approachRunner } from "./incidents/runner.mjs";
+import { Asks } from "./incidents/asks.mjs";
 import { Shark } from "./incidents/shark.mjs";
 import { Leak } from "./incidents/leak.mjs";
 import { planTwists, startTwist } from "./incidents/twist.mjs";
@@ -47,6 +49,8 @@ export const SYSTEMS = [
   Influencer,
   Massage,
   Leak,
+  Runner,
+  Asks,
   Shark,
   WaveMachine,
   RooftopParty,
@@ -777,6 +781,7 @@ export class ChaosController extends RescueController {
     if (!v || this.status !== "playing") return false;
     const option = this.interactionNear(v, 0.6);
     if (option) return option.run();
+    if (v.kind === "runner") return approachRunner(this, v);
     if (v.kind === "karen") return this.guideTo(v, "Run up to Karen and HOLD E until she calms down!");
     if (v.kind === "influencer")
       return this.guideTo(v, "Walk up to " + v.name + " and HOLD E to move them on.");

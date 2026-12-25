@@ -188,6 +188,12 @@ export const STICKERS = {
     "Draw an orange-and-white striped traffic cone with a strip of red-and-white barrier tape tied round it and a small pool " +
       "lane rope float beside it, with big round stern white eyes with black pupils and flat eyebrows on the cone (no mouth).",
   ],
+  // (25 December 2026: not made by the model: no picture could be bought, so tools/hud/runner-sticker.py draws it from the logo's
+  // own vectors; `DRAWN` below keeps it from being asked for here)
+  runner: [
+    null,
+    "The logo's own pool sign, Coach Waters running in a red ring with a slash, with speed lines and drops behind him.",
+  ],
   leak: [
     null,
     "Draw a chunky round grey steel water tank on short legs with a jagged crack in its side, a bright aqua jet of water " +
@@ -205,6 +211,8 @@ const authed = () => [
   "Content-Type: application/json",
 ];
 const dataUri = (file) => "data:image/jpeg;base64," + readFileSync(HERE + "ref/" + file).toString("base64");
+
+export const DRAWN = new Set(["runner"]);
 
 async function make(key, again) {
   const raw = RAW + key + ".png";
@@ -278,7 +286,7 @@ if (import.meta.url === new URL(process.argv[1], "file://").href) {
       .find((a) => a.startsWith("--only="))
       ?.slice(7)
       .split(","),
-    keys = Object.keys(STICKERS).filter((k) => !only || only.includes(k)),
+    keys = Object.keys(STICKERS).filter((k) => !DRAWN.has(k) && (!only || only.includes(k))),
     again = args.includes("--again");
   if (!args.includes("--process-only")) {
     if (!process.env.FAL_KEY) throw new Error("FAL_KEY is not set");

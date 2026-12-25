@@ -477,7 +477,7 @@ export const POOLS = {
   // paddles his tube faster than the current).
   river: {
     name: "Lazy River",
-    crowd: 0.85, // (25 December 2026: the flow report, one coach over the top and losing guests)
+    crowd: 0.6, // (25 December 2026: the flow report, one coach over the top and losing guests)
     icon: "🛟",
     style: { venue: "river", lighting: "river" },
     events: ["Jungle cruise", "Tube parade", "Monsoon float", "Explorer day", "Lazy Sunday", "Temple rapids"],
@@ -1511,6 +1511,9 @@ export function openingFor(week, known = [], venue = "club") {
 export const LONG_SHIFT = 150;
 export const incidentCount = (duration, chapter = 1) =>
   duration < 90 ? 1 : duration < 120 ? 2 : chapter >= 3 && duration >= LONG_SHIFT ? 4 : 3;
+// The pools where every guest is a walk for the coach (a tube carried to each at the Lazy River): one incident fewer there, or a slower
+// player never catches up.
+export const HANDS_FULL = ["river"];
 // The seconds a shift keeps clear of planned incidents, around its big moment (`big`: when it is announced).
 export const BIG_ROOM = [4, 22];
 
@@ -1538,7 +1541,8 @@ export function directShift({
 }) {
   // By the shift's length (`incidentCount`), one more for a budget (a mystery, a rule, a perk, a condition) and for the heat of
   // the weeks past the last band. An opening shift (`layer`, openingFor) has its new ones, and from its second row the known.
-  const full = incidentCount(blueprint.duration, chapter);
+  const long = incidentCount(blueprint.duration, chapter),
+    full = long > 2 && HANDS_FULL.includes(venue) ? long - 1 : long;
   let count = layer
     ? layer.again
       ? Math.max(layer.news.length + 1, full) // (a leftover one alone: the known ones fill the shift)
@@ -2352,23 +2356,24 @@ export const FUN = {
 };
 // The star targets of each pool with the flow director (25 December 2026): a shift with something to do to the last second scores
 // more, and by how much depends on the pool. Measured with a coach bot at a person's pace (`node tools/flow-stars.mjs`, which
-// prints the numbers that give it 2.4 stars on average in every pool). The crew's own factor is crew.mjs CREW_FLOW.stars.
+// prints the numbers that give it 2.5 stars on average in every pool; a slower, clumsier player gets about 2). The crew's own
+// factor is crew.mjs CREW_FLOW.stars.
 export const FLOW_SCALE = {
-  club: 2.28,
-  resort: 2.3,
-  lagoon: 2.29,
-  aquatic: 1.64,
-  disco: 1.88,
-  kids: 1.8,
-  senior: 1.71,
-  river: 1.36,
-  wave: 1.72,
-  beach: 2.12,
-  roof: 1.5,
-  cruise: 1.86,
-  onsen: 1.54,
-  dive: 1.41,
-  arena: 2.2,
+  club: 1.82,
+  resort: 2.18,
+  lagoon: 1.97,
+  aquatic: 1.29,
+  disco: 1.66,
+  kids: 1.62,
+  senior: 2.73,
+  river: 1.9,
+  wave: 1.71,
+  beach: 2.51,
+  roof: 1.32,
+  cruise: 1.92,
+  onsen: 1.33,
+  dive: 1.4,
+  arena: 1.84,
 };
 // What the last call and making it up add to a shift's points, measured with the coach bots (tools/fun-report.mjs): the star
 // targets of every shift played by these rules are raised by as much.

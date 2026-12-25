@@ -6,6 +6,7 @@ import { flowOn, homeContent } from "./flow.mjs";
 import { ENTRY, VENUES, createCoach, withLanes } from "./spatial.mjs";
 import { BOOKINGS, applyBooking } from "./bookings.mjs";
 import { WetSpots, wetSpotAt, slippedInWet } from "./incidents/wet.mjs";
+import { runnerActive } from "./incidents/runner.mjs";
 import { influencerAt, trippedOverInfluencer } from "./incidents/influencer.mjs";
 import { Massage } from "./incidents/massage.mjs";
 import { tickTips } from "./tips.mjs";
@@ -1327,6 +1328,12 @@ export class PoolSimulation extends ChaosController {
   }
 
   assign(lane) {
+    // (A nervous guest will not go in until a coach has had a word, incidents/asks.mjs: whatever the pool sends them by.)
+    const shy = this.status === "playing" && this.get(this.selected);
+    if (shy && shy.nervous > 0) {
+      this.emit("toast", { text: shy.name + " is too nervous to go in yet. Have a word first." });
+      return false;
+    }
     // (Up on the roof the numbers seat a guest waiting by the lift: rooftop.mjs SEATS.)
     if (this.venue.roof && this.status === "playing") return Number.isInteger(lane) && seatGuest(this, lane);
     // (At the Jumping Pool the numbers send a guest to a height, 1 to 3, or the hot tub, 4: dive.mjs.)
@@ -1359,7 +1366,13 @@ export class PoolSimulation extends ChaosController {
     // where the coach catches a kid first.)
     if (p?.status !== "queue" && p?.status !== "swim" && (this.venue.class || this.venue.onsen)) {
       const next = this.people
-        .filter((q) => q.status === "queue" && !(q.finsFirst && !q.hasFins) && q.type !== "daredevil")
+        .filter(
+          (q) =>
+            q.status === "queue" &&
+            !(q.finsFirst && !q.hasFins) &&
+            q.type !== "daredevil" &&
+            !(q.nervous > 0),
+        )
         .sort((a, b) => b.wait - a.wait || a.id - b.id)[0];
       if (next) {
         this.selected = next.id;
@@ -1853,6 +1866,7 @@ export class PoolSimulation extends ChaosController {
       if (waitingInWater(this, p) || heldInWater(this, p, crowd) || (this.rescue && p.status === "enter"))
         continue;
       if (
+        p.highTen > 0 || // (stopped for a high ten, incidents/asks.mjs)
         this.tickDeckTrip(p, dt) ||
         this.tickAnnoyed(p, dt) ||
         this.tickRecovery(p, dt) ||
@@ -1889,7 +1903,7 @@ export class PoolSimulation extends ChaosController {
         if (p.type === "child") this.roamKid(p, dt);
         // (At the hot springs the snow is cold: the longer they wait, the colder they get, and the cold bites, onsen.mjs.)
         if (this.onsen) tickCold(this, p, dt);
-        p.wait += dt;
+        if (!(p.nervous > 0)) p.wait += dt; // (a nervous guest's patience waits for a word, incidents/asks.mjs)
         p.h = clamp(100 - (p.wait / p.waitLimit) * 100 - (p.deckPenalty || 0) - (p.coldPenalty || 0), 0, 100);
         if (p.h <= 0) this.lose(p);
       } else if (p.status === "enter" || p.status === "exit") {
@@ -2208,11 +2222,10 @@ export class PoolSimulation extends ChaosController {
     if (!this.config.rematch) return !!this.lessonCrampDone && !this.rescue;
     return this.people.length >= 2 && !finsWaiting(this.people.find((p) => p.finsFirst));
   }
-  // Whether the lesson's runner is still to come or still about (never, where the game has no runner).
+  // Whether the lesson's runner is still to come or still about.
   lessonRunnerBusy() {
     if (!this.config.tutorial) return false;
-    const runner = this.system("runner");
-    return !!runner && (runner.isActive(this) || (!this.lessonRunnerCame && this.lessonRunnerDue()));
+    return runnerActive(this) || (!this.lessonRunnerCame && this.lessonRunnerDue());
   }
   // The shift's clock waits at the end for a runner the lesson still owes (at most HOLD_LIMIT, as any hold: chaos.mjs).
   clockHold() {
@@ -2222,7 +2235,7 @@ export class PoolSimulation extends ChaosController {
   // few seconds later, in the middle of the pool where the coach can see them (rescue.mjs starts it).
   tickLessons() {
     if (this.config.tutorial !== 2) return;
-    if (!this.lessonRunnerCame && this.system("runner") && this.lessonRunnerDue()) {
+    if (!this.lessonRunnerCame && this.lessonRunnerDue()) {
       this.lessonRunnerAt ??= this.time + RUNNER_BEAT;
       if (this.time >= this.lessonRunnerAt && this.triggerChaos("runner")) this.lessonRunnerCame = true;
     }

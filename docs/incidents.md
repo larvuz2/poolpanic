@@ -139,6 +139,24 @@ incident here); Karen, the blackout, wet spots and the massage (two beds) still 
 The same list, simply: **inside the pool** are cramp, tummy trouble, collisions and lost goggles, sore eyes, and the *aftermath* of the fish kid,
 the cannonball man and the daredevil. **Outside the pool** are the dog, Karen, the outage, slips, and the *start* of those three.
 
+### The runner and the asks on the deck (25 December 2026)
+
+Two small jobs for every pool, neither one of the incidents a shift may run at once (the flow director starts them when the deck is
+quiet; `triggerChaos("runner")`, `triggerChaos("asks")` and a plan entry start them too).
+
+**The runner** 🏃 (`dist/incidents/runner.mjs`; the game is called No Running!): a kid comes out of a door and tears round the pool.
+The warning is the kid at the door and the sticker (the logo's own no-running sign); the prevention window is the run (9 s, 7 from
+level 8), in which a coach gets within about 3 m and presses E: the whistle, NO RUNNING! over the coach, the kid skids and walks out
+sheepish (+60, one more for the streak). The failure: flying on the wet tiles (−30, the moods of whoever stood by, the streak); the
+recovery: the wet spot left, to mop. From level 8, or with a crew, sometimes two playing tag, and one whistle stops both if both
+are near. The director sends three a shift at most (four for a crew), never two within 20 s. The way round is worked out once a
+venue on the deck a coach can walk (`runnerLap`), so the kid never crosses water or a counter.
+
+**Asks** (`dist/incidents/asks.mjs`), an icon over a guest and no sticker: 🙌 a happy guest on the way out stops for 6 s for a high
+ten (+25, one for the streak; missed, nothing); 😰 a nervous guest in the line will not go in until a coach has had a word (+30), and
+gets over it alone after 12 s, their patience held meanwhile (−3 mood). No nerves at the Wave Pool, the Kids Pool or the Rooftop
+Pool, where nobody is sent from a line.
+
 ## 3. Level by level (what a level has today)
 
 Roaming slots show `kinds @ window in seconds`; a slash means the game picks one. `dd` is the number of daredevils.

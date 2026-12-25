@@ -1,5 +1,6 @@
 import { BIG_KINDS, BIG_RESULTS } from "./big-moment.mjs";
 import { stingSticker, stingLine } from "./incident-cards.mjs";
+import { GAME_NAME_UPPER } from "./name.mjs";
 // Incident moments. The simulation reports `incident` (a problem starts or gets worse) and `save` (a problem
 // prevented or solved) events; this module decides how they land: a sting that names the problem and the action
 // (and a one-line lesson the first time a player meets it), a stamp for every save, and where the loud alert's
@@ -69,6 +70,14 @@ export const STINGS = {
     title: "KAREN IS HERE!",
     verb: "Run to her · hold E to calm her down",
     how: "Karen marches at you complaining, and everyone she passes gets annoyed and loses points. Reach her and HOLD E until the ring fills; let go and it drains.",
+    tone: "warning",
+  },
+  // The runner (incidents/runner.mjs): a kid tearing round the pool.
+  runner: {
+    icon: "🏃",
+    title: "RUNNER!",
+    verb: "Get close · blow the whistle",
+    how: "{name} is running on the wet tiles. Get within a few steps and press E to blow the whistle, before they go flying and leave a wet spot.",
     tone: "warning",
   },
   influencer: {
@@ -286,6 +295,8 @@ export const SAVES = {
   "dog-out": { stamp: "GOOD DOG!", tier: 2 },
   "red-card": { stamp: "RED CARD!", tier: 2 },
   karen: { stamp: "CALMED DOWN!", tier: 2 },
+  // (the whistle: the game's own name over the coach, incidents/runner.mjs)
+  runner: { stamp: GAME_NAME_UPPER, tier: 1 },
   massage: { stamp: "BLISS!", tier: 2 },
   influencer: { stamp: "PHONE DOWN!", tier: 2 },
   breaker: { stamp: "SAVE!", tier: 2 },

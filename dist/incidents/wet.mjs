@@ -99,6 +99,8 @@ export const WetSpots = {
       sim.status !== "playing"
     )
       return null;
+    // (a deck as full as its coaches can hold: no more puddles on top, flow.mjs)
+    if (sim.flow?.full) return null;
     return addWetSpot(sim, where.x, where.z);
   },
 };
@@ -110,7 +112,8 @@ function wetRandom(sim) {
   return sim.wetSeed / 4294967296;
 }
 
-export function addWetSpot(sim, x, z) {
+// (`told`: what the first one of a shift says, when it is no swimmer's: the runner's fall, runner.mjs)
+export function addWetSpot(sim, x, z, told = null) {
   if (!sim.venue.isDeck(x, z, sim.level, 0)) return null;
   const near = sim.wetSpots.find((s) => distance(s, { x, z }) < T.spacing);
   if (near) {
@@ -125,7 +128,8 @@ export function addWetSpot(sim, x, z) {
     sim.wetTold = true;
     sim.incident("wet", spot, { id: spot.id });
     sim.emit("toast", {
-      text: "💧 A swimmer dripped a wet spot on the deck. Someone will slip! Grab the mop (Q).",
+      text:
+        "💧 " + (told || "A swimmer dripped a wet spot on the deck. Someone will slip! Grab the mop (Q)."),
       warning: true,
     });
   }

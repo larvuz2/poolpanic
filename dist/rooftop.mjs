@@ -614,6 +614,11 @@ function order(sim, p, dt) {
   if (p.problem || p.sipping > 0) return;
   p.orderIn = (p.orderIn ?? 6) - dt;
   if (p.orderIn > 0) return;
+  // (a deck as full as its coaches can hold: they wait a little before they ask, flow.mjs)
+  if (sim.flow?.full) {
+    p.orderIn = 2;
+    return;
+  }
   const every = CHILL.orderEvery[p.type] || CHILL.orderEvery.intermediate;
   p.orderIn = between(sim, every) * (p.vip ? 0.8 : 1);
   const chance = p.vip ? 1 : Math.min(0.9, 0.5 + sim.level * 0.03 + (p.type === "advanced" ? 0.15 : 0));

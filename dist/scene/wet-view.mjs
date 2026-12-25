@@ -49,6 +49,14 @@ function wetKit(w) {
   }
 }
 
+// One patch for the shift's warm-up (incident-view.mjs warmCast), so the first spot of a shift is nothing new.
+export function wetWarmCopy(w) {
+  wetKit(w);
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(w.wetGeo.disc, w.wetMats.pool), new THREE.Mesh(w.wetGeo.rim, w.wetMats.rim));
+  return g;
+}
+
 export function buildMopStation(w, venue) {
   const p = venue.fixtures.mop;
   if (!p) return;
@@ -69,9 +77,7 @@ export function buildMopStation(w, venue) {
   w.mopRack = mop;
   // (the spots' shape is made with the station, unseen, not in the frame of the first spot, and goes with the pool: the flow director
   // drips spots any time, flow.mjs)
-  wetKit(w);
-  const kit = new THREE.Group();
-  kit.add(new THREE.Mesh(w.wetGeo.disc, w.wetMats.pool), new THREE.Mesh(w.wetGeo.rim, w.wetMats.rim));
+  const kit = wetWarmCopy(w);
   kit.visible = false;
   g.add(kit);
   stationHit(w, { kind: "fixture", item: "mop" }, p, 1.1, 1.8);

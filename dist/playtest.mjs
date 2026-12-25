@@ -50,6 +50,7 @@ export const INCIDENT_KINDS = {
   dog: "loose dog",
   carl: "cannonball man",
   karen: "Karen",
+  runner: "runner",
   massage: "massage",
   influencer: "influencer",
   leak: "leak",

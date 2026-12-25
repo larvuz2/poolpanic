@@ -3260,6 +3260,27 @@ body.sting-on .toast {
 .stamp.red-card {
   color: #ff5a3c;
 }
+/* The whistle's pay-off (25 December 2026): NO RUNNING! in the logo's red beside its sign. Small, and up over the coach's head: it comes
+   several times a shift, and must hide neither him nor the kid. */
+.stamp.runner {
+  flex-direction: row;
+  gap: 6px;
+  padding: 3px 10px 4px 6px;
+  border-width: 3px;
+  color: #ff4147;
+  font-size: 22px;
+  margin-top: -64px;
+}
+.stamp.runner::before {
+  content: "";
+  width: 1.5em;
+  height: 1.5em;
+  background: url("assets/hud/stickers/runner.webp") center / contain no-repeat;
+}
+.stamp.runner small {
+  margin-top: 0;
+  font-size: 0.8em;
+}
 .stamp small {
   margin-top: 3px;
   color: var(--yellow);

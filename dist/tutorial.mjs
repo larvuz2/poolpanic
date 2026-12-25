@@ -18,14 +18,15 @@
 // is ready and not done; a lesson once done stays done. When all are done, a last line says well done for a few seconds.
 
 import { GAME_NAME_UPPER } from "./name.mjs";
+import { runnersLoose } from "./incidents/runner.mjs";
 
 const queued = (sim) => sim.people.filter((p) => p.status === "queue");
 const finsGuest = (sim) => sim.people.find((p) => p.finsFirst && p.status !== "gone");
 const victim = (sim) => (sim.rescue ? sim.get(sim.rescue.victim) : null);
 const stranded = (sim) => sim.rescue?.kind === "cramp" && sim.rescue.stage === "stranded";
 const inWater = (sim) => !!(sim.coach.swimming || sim.coach.waterTransition);
-// The runner (incidents/runner.mjs), while one is tearing round.
-const running = (sim) => !!sim.system?.("runner")?.isActive(sim);
+// The runner (incidents/runner.mjs), while one is tearing round and can be whistled.
+const running = (sim) => runnersLoose(sim) > 0;
 const RUNNER = {
   id: "runner",
   ready: running,
@@ -152,9 +153,9 @@ const SECOND = [
       !inWater(sim) &&
       (sim.coach.carry === "lifering" || sim.lifeRings.some((r) => r.state === "deck")),
     done: (sim) => sim.lifeRings.every((r) => r.state === "wall"),
-    // (nobody waits for it: once the runner has been seen to, the lesson moves on)
+    // (said after the runner, and only said: nobody waits for it, the lesson is over when its guests have gone)
     skip: (sim, seen, done) =>
-      seen.rescued && !inWater(sim) && (done.has("runner") || sim.lifeRings.every((r) => r.state === "wall")),
+      done.has("runner") && !inWater(sim) && sim.lifeRings.every((r) => r.state === "wall"),
     text: (sim) =>
       sim.coach.carry === "lifering"
         ? "Hang the life ring back on its hook on the wall: walk up to it and press E."
@@ -202,9 +203,6 @@ export class Tutor {
     }
     // (the ring handed over: the rescue is no longer waiting for it)
     if (this.armed.has("swim") && !stranded(sim)) this.seen.rescued = true;
-    // (where the game has no runner, there is no runner's tip to wait for)
-    if (this.lessons.includes(RUNNER) && !sim.system?.("runner"))
-      this.lessons = this.lessons.filter((l) => l !== RUNNER);
     // A lesson is armed once its moment has come, and done once armed and done (even if its moment has passed by then: a guest
     // sent to a lane is no longer waiting).
     for (const lesson of this.lessons) {

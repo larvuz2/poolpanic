@@ -20,6 +20,7 @@ export const FLOW = {
   full: [3, 4, 5],
   push: 0.5, // s the arrivals still to come are put back for every look that finds too much...
   maxPush: 8, // ...and no more than this in a shift: a chore left lying must never keep the guests away
+  unserved: 2, // ...but while more guests a coach than this wait for something carried to them (the river's tubes) nobody else comes
   again: 3, // times the quiet wait after which the last job may come again, when no other can
   breath: 4, // s of nothing new after an incident ends
   early: 30, // s: the plan's next incident is brought forward by no more than this
@@ -83,6 +84,13 @@ export function waitingToBeSent(sim) {
   if (sim.venue.waves) return 0;
   let n = 0;
   for (const p of sim.people) if (p.status === "queue" && !(p.finsFirst && !p.hasFins)) n++;
+  return n;
+}
+// Guests who can go nowhere until a coach carries something to them (every guest of the Lazy River wants a tube): they are the coach's own
+// walks, so more of them only means more who lose patience.
+function unserved(sim) {
+  let n = 0;
+  for (const p of sim.people) if (p.status === "queue" && p.finsFirst && !p.hasFins) n++;
   return n;
 }
 // How many jobs at once the coaches can hold, and whether the deck is as full as that.
@@ -227,8 +235,9 @@ export function flowStep(sim, dt) {
     coaches = sim.coaches.length;
   st.full = body + waitingToBeSent(sim) >= topJobs(sim);
   if (st.full) {
-    if (st.pushed < F.maxPush) {
-      st.pushed += F.push;
+    const held = unserved(sim) > F.unserved * coaches;
+    if (held || st.pushed < F.maxPush) {
+      if (!held) st.pushed += F.push;
       for (let i = sim.nextArrival; i < sim.schedule.length; i++) sim.schedule[i].at += F.push;
     }
     st.quiet = 0;
