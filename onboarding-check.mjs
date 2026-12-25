@@ -504,6 +504,76 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   assert.ok(!finsMarked, "no fins marker in a shift that is not the lesson");
   assert.match(app, /far > \(a\.near \?\? 4\)/, "the alert's metres: from `near` m, else 4");
 }
+// The third lesson for somebody who does not know what to do (25 December 2026, a tester's 125 s of nothing): nobody fetches the swimmer,
+// so they get to the edge alone after a while and the lesson goes on, to be played once more; a ring carried back out of the water
+// has its tip again, and turning back to the edge dives in again; the last tip gives way to the well done.
+{
+  const lesson = () => {
+    const { shift: sh } = guided(2),
+      s = new PoolSimulation(sh.tier, 77, { config: sh.config }),
+      tutor = new Tutor(2),
+      said = [];
+    s.start();
+    // (whoever waits is sent, the fins guest has their fins: only the cramp is left to the test)
+    const each = () => {
+      for (const p of s.people)
+        if (p.status === "queue" && !s.rescue) {
+          if (p.finsFirst) Object.assign(p, { hasFins: true, problem: null });
+          s.select(p.id);
+          s.assign(p.type === "beginner" ? 0 : 1);
+        }
+      const tip = tutor.update(s, s.events.splice(0));
+      if (tip && said.at(-1) !== tip.id) said.push(tip.id);
+      return tip;
+    };
+    assert.ok(
+      until(s, () => s.rescue?.stage === "stranded", 60, each),
+      "the lesson's cramp",
+    );
+    return { s, each, said, from: s.time };
+  };
+  {
+    const { s, each, said, from } = lesson();
+    assert.ok(
+      until(s, () => s.rescue?.stage !== "stranded", 60, each),
+      "nobody comes: out alone",
+    );
+    assert.ok(s.time - from > 30 && s.time - from < 50, `after ${(s.time - from).toFixed(0)} s, not 125`);
+    until(s, () => s.status === "ended", 150, each);
+    assert.equal(s.status, "ended", "and the lesson ends");
+    assert.ok((s.met || []).includes("runner"), "with its runner");
+    assert.equal(s.stats.lost, 0, "nobody lost for it");
+    assert.equal(s.summary().lessons, false, "not done: played once more");
+    assert.ok(!said.includes("finale"), "and no well done");
+  }
+  {
+    const { s, each } = lesson(),
+      c = s.coach,
+      P = s.venue.pool,
+      ring = s.lifeRings[0];
+    Object.assign(ring, { state: "coach" });
+    Object.assign(c, { carry: "lifering", carryOwner: 0, x: P.climbOutX, z: 0, y: 0 });
+    s.setMovement(-1, 0);
+    assert.ok(
+      until(s, () => c.swimming, 5, each),
+      "the edge with a ring: he dives",
+    );
+    s.setMovement(1, 0);
+    assert.ok(
+      until(s, () => !c.swimming && !c.waterTransition, 8, each),
+      "and climbs back out with it",
+    );
+    s.setMovement(0, 0);
+    tick(s, 20);
+    assert.equal(each()?.id, "dive", "the tip is back: the ring is in his hands, the swimmer still there");
+    s.setMovement(-1, 0);
+    assert.ok(
+      until(s, () => c.swimming, 4, each),
+      "turning back to the water dives again",
+    );
+    assert.equal(each()?.id, "swim");
+  }
+}
 // The lessons' runner (25 December 2026; incidents/runner.mjs): in the third
 // lesson after the rescue, and the lesson is not over before the runner has been and gone; in a rematch in the middle, before
 // the cramp. The tip names it.
@@ -724,8 +794,8 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
         save,
         sh,
         {
-          score: kind === 3 && missed ? 0 : c.thresholds[1],
-          stars: kind === 3 && missed ? 0 : 2,
+          score: kind === 3 && missed ? 0 : c.thresholds[kind ? 1 : 2],
+          stars: kind === 3 && missed ? 0 : kind ? 2 : 3, // (three in a real one, so no week ends in an overtime shift here)
           served: 8,
           met: sh.plan.incidents,
           lessons: !(kind === 2 && missed),
@@ -756,6 +826,12 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
       [3, 4, 5],
     );
     assert.equal(rows[3].sh.plan.incidents.length, 1, "the fourth: the first alone");
+    // (and what else is new waits its turn, `later`: the fourth shift has the new pool, the dog and the wet floor, no big moment, VIPs,
+    // tummy ache, high tens or nerves; the fifth all but the last two; from the sixth everything)
+    const has = (r) => [!!r.c.big, (r.c.vipAt || []).length > 0, r.c.sickRate !== 0, r.c.fun?.asks !== false];
+    assert.deepEqual(has(rows[3]), [false, false, false, false]);
+    assert.deepEqual(has(rows[4]), [true, true, true, false]);
+    for (const r of rows.slice(5)) assert.deepEqual(has(r), [true, true, true, true]);
     for (const r of rows.slice(3)) {
       const n = r.sh.plan.chaos.length;
       assert.ok(r.c.duration >= 90, "no 60-second shift after the lessons");

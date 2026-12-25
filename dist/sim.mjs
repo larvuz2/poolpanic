@@ -526,6 +526,9 @@ const LAST_ARRIVAL = { plain: 30, flow: 12 };
 const FIRST_GUEST = 0.5, // (and the first of all at once)
   OPENING_GUESTS = 3, // ...and how many of the first come this many seconds apart
   OPENING_GAP = 2;
+// How long the lesson's cramp waits for a coach before the swimmer makes it to the edge alone, in seconds (slower with a ring in
+// somebody's hands): a player who does not know what to do must not stand there for two minutes (25 December 2026, a tester's 125 s).
+const LESSON_PATIENCE = 45;
 // (the second guided shift's fins guest, still coming in or waiting for a lane: tickLessons, lessonsDone)
 const finsWaiting = (p) => !!p && (p.status === "arriving" || p.status === "queue");
 
@@ -1862,7 +1865,7 @@ export class PoolSimulation extends ChaosController {
     for (const side of [-1, 1]) this.doors[side] = Math.max(0, this.doors[side] - dt);
     while (this.nextArrival < this.schedule.length && this.arrivalTime >= this.schedule[this.nextArrival].at)
       this.spawn({ ...this.schedule[this.nextArrival++], entrance: true });
-    this.tickLessons();
+    this.tickLessons(dt);
     this.updateRescue();
     if (this.ship) updateShip(this, dt);
     prepareDeck(this, dt);
@@ -2030,8 +2033,8 @@ export class PoolSimulation extends ChaosController {
           // (the Jumping Pool: still walking to a board, or waiting in its line)
           (p.status === "dive" && ["walk", "line"].includes(p.dive))
         ) {
-          // (guests to the last second: one sent in and content goes home content, flow.mjs `homeContent`)
-          if (flowOn(this) && homeContent(this, p)) {
+          // (guests to the last second: one sent in and content goes home content, flow.mjs `homeContent`; in a lesson too)
+          if ((flowOn(this) || this.config.tutorial) && homeContent(this, p)) {
             this.stats.home = (this.stats.home || 0) + 1;
             p.status = "gone";
             continue;
@@ -2243,8 +2246,14 @@ export class PoolSimulation extends ChaosController {
   }
   // The second guided shift's cramp: once the fins guest is in the water (or gone), the swimmer longest in the water cramps a
   // few seconds later, in the middle of the pool where the coach can see them (rescue.mjs starts it).
-  tickLessons() {
+  tickLessons(dt) {
     if (this.config.tutorial !== 2) return;
+    // Nobody fetches the swimmer: they get to the edge by themselves, the lesson goes on, and it comes back once (`lessonMissed`).
+    if (this.rescue?.stage === "stranded" && this.rescue.victim === this.lessonCramp) {
+      this.lessonWaited =
+        (this.lessonWaited || 0) + dt * (this.coaches.some((c) => c.carry === "lifering") ? 0.6 : 1);
+      if (this.lessonWaited > LESSON_PATIENCE) this.savedThemselves(this.get(this.lessonCramp));
+    }
     if (!this.lessonRunnerCame && this.lessonRunnerDue()) {
       this.lessonRunnerAt ??= this.time + RUNNER_BEAT;
       if (this.time >= this.lessonRunnerAt && this.triggerChaos("runner")) this.lessonRunnerCame = true;
@@ -2273,6 +2282,21 @@ export class PoolSimulation extends ChaosController {
     this.lessonCramp = p.id;
     p.crampAt = p.workTime + 3;
   }
+  savedThemselves(p) {
+    this.lessonMissed = true;
+    p.resumeLane = p.lane ?? p.resumeLane;
+    p.rescueRecover = true;
+    p.rescueRingId = null;
+    p.problem = null;
+    p.status = "exit";
+    this.beginWaterExit(p);
+    p.lane = null;
+    this.rescue.stage = "escaping";
+    this.emit("toast", {
+      text: p.name + " struggled to the edge alone. Next time, swim out with a life ring!",
+      warning: true,
+    });
+  }
   summary() {
     const stars = this.config.thresholds.filter((t) => this.score >= t).length;
     return {
@@ -2286,7 +2310,8 @@ export class PoolSimulation extends ChaosController {
       avgHappiness: this.stats.served ? this.stats.totalHappiness / this.stats.served : 0,
       met: [...new Set(this.met || [])], // the roaming incidents that really started (week.mjs finishShift)
       ...(this.finds.length && { finds: [...this.finds] }), // the crossovers seen (the scrapbook)
-      ...(this.config.tutorial === 2 && { lessons: this.lessonsDone() }), // (the second lesson done: never again, week.mjs)
+      // (the third lesson done: never again, week.mjs; not when the swimmer had to save themselves)
+      ...(this.config.tutorial === 2 && { lessons: this.lessonsDone() && !this.lessonMissed }),
     };
   }
 }

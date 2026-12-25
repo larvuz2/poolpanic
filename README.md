@@ -482,12 +482,14 @@ scenes; `week-check.mjs`). The main screen has **one START** (CONTINUE when a we
   (`BIG_ROOM`), and twists from the ones the pool allows (the storm only at the Sunset Lagoon, the aqua class only at the club).
   **A fair mix** (the creator, 17 October 2026: "too many dogs… I never got Karen… I never got the cannonballs"): the five have the
   same weight, an incident that came in the last shift is less likely (×0.4) and one from the shift before a little less (×0.7),
-  never ruled out (`RECENT`). The same week always draws the same shifts (its seed), so a shift can be replayed from a report.
+  never ruled out, and one that came in both hardly ever (×0.02: no Karen three evenings running) (`RECENT`). The same week always draws the same shifts (its seed), so a shift can be replayed from a report.
 - **The opening** (25 December 2026, `OPENING`, the creator: "it should feel like we keep adding another layer of complexity"):
   until all five have been met, every shift adds something on top of a new pool, in `INCIDENT_ORDER` (change that one list to
   change the order: dog, fish kid, cannonball man, power cut, Karen): the first shift after the lessons meets the 1st (level 3,
   90 s), the next the 2nd and 3rd (level 4, 120 s), the next the 4th and 5th (level 5, 120 s); from the second, one they know comes
-  too. It goes by what is known, not by the day or the run: a coach who lost week 1, or played lesson 3 twice, carries on where
+  too. **What else is new waits its turn** (`later`): the first of them, already a new pool with more lanes, a dog and a wet floor, has no
+  big moment, VIPs, tummy aches, high tens or nerves (a tester's had about ten new things in 90 s), the second all but the last two, the
+  third everything; the first's star targets follow (`stars`). It goes by what is known, not by the day or the run: a coach who lost week 1, or played lesson 3 twice, carries on where
   they were. A pool that leaves one out takes the next, and what never started comes the next shift. Each is in the draw for good
   once met (`known`, kept across runs); a coach who knows all five has the director above.
 - **The cards.** Before each shift the player picks a gig: a **Regular day**, from Wednesday a **booking** (tour group, stag
@@ -964,7 +966,10 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
     hook once the swimmer on the bench lets go of it is a tip, not a condition (a marker with metres on the ring, *🛟 Life ring*,
     then on *Its hook*); then *You're a real lifeguard now!* Played by the check's script, 2,351 points in 92 s (three stars
     of 700 / 1,300 / 1,700; its pass is 300: the lesson is what counts). It is done once the swimmer is out of the water (`summary().lessons`);
-    not done, it comes back once, as a rematch.
+    not done, it comes back once, as a rematch. **Nobody is left standing** (25 December 2026; a tester who did not rescue the swimmer had
+    125 s of one tip and eight guests lost): after 45 s without a ring in anybody's hands (75 with one) the swimmer gets to the edge alone
+    and the lesson goes on (`LESSON_PATIENCE`, `savedThemselves`); a coach who climbs out with the ring has its tip again, and turning back
+    to the edge dives in; the last tip gives way to the well done after 9 s; the results say what to do next time.
   - **A rematch** (lesson 3's only, when the swimmer was not saved: `config.rematch`, `save.lesson2Missed`): another order of guests
     (`GUIDED[2].again`), a line at the door saying it is different, and the runner in the middle, before the cramp, which waits
     for them. After it the lesson is done whatever happened, so the Community Pool is four days at the very most.
@@ -2843,9 +2848,11 @@ coach has to go and press E, like Karen same progress bar and then they leave!! 
 
 Two small jobs for every pool (docs/incidents.md has the numbers). **The runner** (`dist/incidents/runner.mjs`): a kid comes out of
 a door and tears round the pool; get within about 3 m and blow the whistle (E) before they go flying and leave a wet spot; NO
-RUNNING! stamps over the coach. From level 8 or with a crew, sometimes two playing tag. **Asks** (`dist/incidents/asks.mjs`): a
-happy guest on the way out wants a high ten, a nervous one in the line a word. Neither counts as one of the incidents a shift may
-run at once; both have a `filler` for the flow director and their own random streams. The sticker is drawn from the logo's own sign
+RUNNING! stamps over the coach. From level 8 or with a crew, sometimes two playing tag (one tag with both names while they run
+together). Two a shift at most (three for a crew), and one shift in four has none. **Asks** (`dist/incidents/asks.mjs`): a
+happy guest on the way out wants a high ten (three in ten of them), a nervous one in the line a word (three in twenty). Neither counts
+as one of the incidents a shift may run at once; both have a `filler` for the flow director and their own random streams. A kid on the
+run is pointed out by the marker only while out of view (`away`). The sticker is drawn from the logo's own sign
 (`tools/hud/runner-sticker.py`). `runner-check.mjs`, `asks-check.mjs`; the DEV menu has a line for each.
 
 ### The leak: the Aquatic Centre's plant room (5 December 2026)

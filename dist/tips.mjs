@@ -111,7 +111,7 @@ export function askTip(sim, p) {
         p.name +
         " asks: “" +
         p.ask.text +
-        "” Meet them at the end of their lane and press E to coach them.",
+        "” Meet them at the end of their lane for a word of coaching.",
     });
   }
   return true;

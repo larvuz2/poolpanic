@@ -116,8 +116,10 @@ const SECOND = [
     skip: (sim, seen, done) => done.has("fins") && (!finsGuest(sim) || finsGuest(sim).status !== "queue"),
     text: (sim) => "Now " + finsGuest(sim).name + " can swim: click them, then a lane.",
   },
+  // (`again`: a step to go back to, said again whenever its moment comes back, a coach who climbed out with the ring still in his hands)
   {
     id: "ring",
+    again: true,
     ready: (sim) => stranded(sim) && sim.coach.carry !== "lifering" && !inWater(sim),
     done: (sim) => sim.coach.carry === "lifering" || inWater(sim) || !stranded(sim),
     text: (sim) =>
@@ -127,12 +129,14 @@ const SECOND = [
   },
   {
     id: "dive",
+    again: true,
     ready: (sim) => stranded(sim) && sim.coach.carry === "lifering" && !inWater(sim),
     done: (sim) => inWater(sim) || !stranded(sim),
     text: () => "Got the ring. Walk to the edge of the pool: you'll dive straight in.",
   },
   {
     id: "swim",
+    again: true,
     ready: (sim) => stranded(sim) && inWater(sim),
     done: (sim) => !stranded(sim),
     text: (sim) => "Swim to " + (victim(sim)?.name || "them") + ". Touch them and they grab the ring.",
@@ -153,7 +157,8 @@ const SECOND = [
       !inWater(sim) &&
       (sim.coach.carry === "lifering" || sim.lifeRings.some((r) => r.state === "deck")),
     done: (sim) => sim.lifeRings.every((r) => r.state === "wall"),
-    // (said after the runner, and only said: nobody waits for it, the lesson is over when its guests have gone)
+    // (said after the runner, and only said, for a while (`for`, s): nobody waits for it, then comes the well done)
+    for: 9,
     skip: (sim, seen, done) =>
       done.has("runner") && !inWater(sim) && sim.lifeRings.every((r) => r.state === "wall"),
     text: (sim) =>
@@ -191,6 +196,7 @@ export class Tutor {
     this.seen = { assigned: 0, pros: 0, selectDone: false, rescued: false };
     this.finishedAt = null;
     this.skipped = false;
+    this.since = new Map(); // (when each tip was first on screen)
   }
   // Read what happened this frame (the simulation's events), then work out the tip to show.
   update(sim, events = [], now = sim.time) {
@@ -202,13 +208,18 @@ export class Tutor {
       if (e.type === "save" && e.kind === "rescue") this.seen.rescued = true;
     }
     // (the ring handed over: the rescue is no longer waiting for it)
-    if (this.armed.has("swim") && !stranded(sim)) this.seen.rescued = true;
+    // (nor is it a rescue when the swimmer had to save themselves: no well done then, sim.mjs `savedThemselves`)
+    if (this.armed.has("swim") && !stranded(sim) && !sim.lessonMissed) this.seen.rescued = true;
     // A lesson is armed once its moment has come, and done once armed and done (even if its moment has passed by then: a guest
     // sent to a lane is no longer waiting).
     for (const lesson of this.lessons) {
       if (this.done.has(lesson.id)) continue;
       // (a step the player has already got past without its tip: done, so the well done still comes)
       if (lesson.skip?.(sim, this.seen, this.done)) {
+        this.done.add(lesson.id);
+        continue;
+      }
+      if (lesson.for && now - (this.since.get(lesson.id) ?? now) >= lesson.for) {
         this.done.add(lesson.id);
         continue;
       }
@@ -237,9 +248,11 @@ export class Tutor {
       return now - this.finishedAt < FINALE_SECONDS
         ? { id: "finale", text: FINALES[this.set], step: total, total }
         : null;
-    const lesson = this.lessons.find((l) => !this.done.has(l.id) && l.ready(sim, this.seen));
+    const lesson = this.lessons.find((l) => (l.again || !this.done.has(l.id)) && l.ready(sim, this.seen));
     if (!lesson) return null;
-    return { id: lesson.id, text: lesson.text(sim), step: this.done.size + 1, total };
+    if (!this.since.has(lesson.id)) this.since.set(lesson.id, now);
+    // (the third lesson's steps are not all everybody's, so they are not counted: "2/9, 4/9" was no help)
+    return { id: lesson.id, text: lesson.text(sim), step: this.set === 2 ? null : this.done.size + 1, total };
   }
   skip() {
     this.skipped = true;

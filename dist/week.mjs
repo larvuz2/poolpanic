@@ -49,10 +49,13 @@ export const INCIDENT_ORDER = ["dog", "fish", "carl", "outage", "karen"];
 // after the lessons) and how many incidents never met it brings, in `INCIDENT_ORDER`: one, then two, then the rest (three at
 // most). From the second row one they already know comes too. A pool that leaves one out takes the next, and what was not met
 // comes the next shift. It goes by what is known, not by the day or the run: a coach who lost their first week carries on.
+// `later` is what the shift still leaves out, so the layers come one after another and not all ten things at once (a tester's fourth shift,
+// the first after the lessons, had a new pool, five lanes, VIPs, the race, a tummy ache, a nervous guest and the dog in 90 s).
 export const OPENING = [
-  { level: 3, count: 1 },
-  { level: 4, count: 2 },
-  { level: 5, count: 3 }, // (up to three: what a skipped one left over)
+  // (`stars`: with less in it there are fewer points to be had, measured, tools/flow-report.mjs)
+  { level: 3, count: 1, later: ["big", "vips", "tummy", "asks"], stars: 0.75 },
+  { level: 4, count: 2, later: ["asks"] },
+  { level: 5, count: 3, later: [] }, // (up to three: what a skipped one left over)
 ];
 // (the run's fourth shift, the first after the lessons: from then week 1 has no 60-second shift)
 export const OPENING_STEP = 3;
@@ -111,9 +114,10 @@ export const VENUE_INCIDENTS = {
 // them as its surprise.
 export const venueSkips = (venue) => VENUES[venue]?.skips || [];
 // A fair mix: an incident that came in the last shift is less likely in this one, and one from the shift before a little less
-// (never ruled out: the same one two shifts running still happens, the creator wants that), and one already drawn for this shift
-// is much less likely to come twice in it.
-export const RECENT = { last: 0.4, before: 0.7, again: 0.2 };
+// (never ruled out: the same one two shifts running still happens, the creator wants that; three running, hardly ever, `both`: 25
+// December 2026, a tester had Karen three evenings in a row), and one already drawn for this shift is much less likely to come twice
+// in it.
+export const RECENT = { last: 0.4, before: 0.7, both: 0.02, again: 0.2 };
 
 // The mid-shift twists, and where each may happen.
 export const TWIST_RULES = {
@@ -891,7 +895,7 @@ export const PERKS = {
   },
   whistle: {
     icon: "📯",
-    name: "Turbo whistle",
+    name: "Turbo trainers",
     text: "Dash again 40% sooner",
     price: 20,
     sim: { dash: 0.6 },
@@ -1564,7 +1568,12 @@ export function directShift({
     before = new Set(recent[recent.length - 2] || []);
   const fair = (k, base) => ({
     kind: k,
-    weight: base * (weights[k] ?? 1) * (last.has(k) ? RECENT.last : 1) * (before.has(k) ? RECENT.before : 1),
+    weight:
+      base *
+      (weights[k] ?? 1) *
+      (last.has(k) && before.has(k)
+        ? RECENT.both
+        : (last.has(k) ? RECENT.last : 1) * (before.has(k) ? RECENT.before : 1)),
   });
   const pool = [
     ...INCIDENT_ORDER.filter((k) => known.includes(k) && !skips.includes(k)).map((k) =>
@@ -2030,6 +2039,7 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
           ? Math.max(Math.min(drawn, foot), drawn - FIRST_VISIT_EASE)
           : drawn,
     heat = heatOf(week.chapter),
+    later = (layer && layer.later) || [],
     // Past the last band: a bigger crowd and higher targets every week (at most half as much again).
     f = Math.min(1.5, 1 + 0.1 * heat);
   // The perks of the build and the gear the coach wears (`week.gear`, set by week-ui from the save), and the conditions the
@@ -2052,7 +2062,8 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
       scoreScale(look.venue, tier) *
       tierScale(tier) *
       crowd *
-      (gentle ? 1 : FUN_SCALE * ((FUN.flow && FLOW_SCALE[poolId]) || 1));
+      (gentle ? 1 : FUN_SCALE * ((FUN.flow && FLOW_SCALE[poolId]) || 1)) *
+      ((layer && layer.stars) || 1);
   let blueprint = {
     name: ref.name,
     duration: ref.duration,
@@ -2070,6 +2081,7 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
     ...(look.opening && { opening: look.opening }),
     ...(look.aqua === false && { aqua: false }),
     ...(look.sickRate && { sickRate: look.sickRate }),
+    ...(later.includes("tummy") && { sickRate: 0 }),
     ...(look.peeShare && { peeShare: look.peeShare }),
   };
   // Marco "the Missile": always at the Aquatic Centre, and in more than half the shifts of every other pool (`STAR_CHANCE`), at a
@@ -2124,7 +2136,10 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
   const cards = doors;
   // The shift's big moment (Phase 3, big-moment.mjs): every shift but the gentle first one, about two thirds of the way; the
   // director leaves it room.
-  const big = gentle ? null : planBig(stream((week.seed ^ Math.imul(key + 13, 2654435761)) >>> 0));
+  const big =
+    gentle || later.includes("big")
+      ? null
+      : planBig(stream((week.seed ^ Math.imul(key + 13, 2654435761)) >>> 0));
   const plan = directShift({
     blueprint,
     venue: blueprint.venue,
@@ -2171,7 +2186,11 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
       Math.max(1, Math.round(rest.total * 0.25)),
       Math.max(vipCount(step), nativeVips) + (step <= 0 ? 0 : pool.vipBonus || 0),
     ),
-    vips = gentle ? baseVips : Math.min(9, Math.round(baseVips * effects.vips) + (rule.vipExtra || 0));
+    vips = later.includes("vips")
+      ? 0
+      : gentle
+        ? baseVips
+        : Math.min(9, Math.round(baseVips * effects.vips) + (rule.vipExtra || 0));
   // The golden guests (the fun plan: a rare jackpot): three on a golden day, else one in about one shift in ten from the first
   // Thursday, at a moment of the shift's own.
   const goldRoll = stream((week.seed ^ Math.imul(key + 17, 0x27d4eb2f)) >>> 0),
@@ -2208,7 +2227,7 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
     ...(finale && { finale: true }),
     ...(big && { big }),
     // The rules of the fun plan the simulation plays by (last call, making it up, the director's breath: sim.mjs `fun`).
-    fun: { ...FUN },
+    fun: { ...FUN, ...(later.includes("asks") && { asks: false }) },
     ...(solo !== 1 && { solo }),
     ...(golden.length && { golden }),
     ...(chosen && chosen.rule !== "regular" && { rule: chosen.rule }),
@@ -2961,7 +2980,7 @@ export function reroll(week) {
 export const MARINA_TEXTS = [
   { at: 0.25, text: "A quarter of the way! I'm already picking an outfit 👗" },
   { at: 0.5, text: "Halfway there! I can't wait for the weekend 💕" },
-  { at: 0.75, text: "Almost! Don't let a fish ruin it now 🐟😅" },
+  { at: 0.75, text: "Almost! Don't slip on a puddle now 💦😅" },
   { at: 1, text: "You did it! It's a date this weekend 💖" },
 ];
 export const textsPassed = (before, after, goal) =>

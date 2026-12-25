@@ -149,11 +149,12 @@ The warning is the kid at the door and the sticker (the logo's own no-running si
 level 8), in which a coach gets within about 3 m and presses E: the whistle, NO RUNNING! over the coach, the kid skids and walks out
 sheepish (+60, one more for the streak). The failure: flying on the wet tiles (−30, the moods of whoever stood by, the streak); the
 recovery: the wet spot left, to mop. From level 8, or with a crew, sometimes two playing tag, and one whistle stops both if both
-are near. The director sends three a shift at most (four for a crew), never two within 20 s. The way round is worked out once a
+are near. The director sends two a shift at most (three for a crew), never two within 20 s, and one shift in four has none. The way round is worked out once a
 venue on the deck a coach can walk (`runnerLap`), so the kid never crosses water or a counter.
 
-**Asks** (`dist/incidents/asks.mjs`), an icon over a guest and no sticker: 🙌 a happy guest on the way out stops for 6 s for a high
-ten (+25, one for the streak; missed, nothing); 😰 a nervous guest in the line will not go in until a coach has had a word (+30), and
+**Asks** (`dist/incidents/asks.mjs`), an icon over a guest and no sticker: 🙌 a happy guest on the way out (three in ten) stops for 6 s for a
+high ten (+25, one for the streak; missed, nothing); 😰 a nervous guest in the line (three in twenty) will not go in until a coach has had a
+word (+30), and
 gets over it alone after 12 s, their patience held meanwhile (−3 mood). No nerves at the Wave Pool, the Kids Pool or the Rooftop
 Pool, where nobody is sent from a line.
 

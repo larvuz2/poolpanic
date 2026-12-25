@@ -2924,26 +2924,30 @@ function renderResultDetails(r, drill) {
   ]
     .map(([label, v]) => "<div><strong>" + v + "</strong><small>" + label + "</small></div>")
     .join("");
-  $("result-tip").textContent = r.catastrophes
-    ? "A queasy customer cost you the pool. Next time, catch the warning signs before they get in."
-    : st.crashes
-      ? "Crashes hurt. When a daredevil waits on the tower, select the swimmers in the splash lane and move them to another lane."
-      : st.blackouts
-        ? "When the lights flicker, sprint to the fuse box. A quick reset stops the blackout."
-        : st.cannonballs > 1
-          ? cannonballMan(sim.config, sim.level).name +
-            " hits the deck running. Meet him before the edge and show him the red card."
-          : r.collisions > 2
-            ? "Traffic was your biggest troublemaker. Pair similar speeds and keep aqua out of fast lanes."
-            : r.lost > 3
-              ? "The deck queue needs some love. Assign waiting swimmers quickly, even if a lane is not perfect."
-              : r.served === 0
-                ? "Nobody was served this time. Click a waiting swimmer, then a lane: every swimmer served is points."
-                : r.stars === 3
-                  ? drill
-                    ? "Three stars! Try the next chunk, or beat this run with an even longer happy streak."
-                    : "Three stars! Try the next shift, or beat this run with an even longer happy streak."
-                  : "A new arrival mix awaits. Can you keep the happy streak going just a little longer?";
+  $("result-tip").textContent =
+    r.lessons === false
+      ? "When somebody has a cramp, run for a glowing life ring, dive in and swim it to them." +
+        (sim.config.rematch ? "" : " One more try tomorrow!")
+      : r.catastrophes
+        ? "A queasy customer cost you the pool. Next time, catch the warning signs before they get in."
+        : st.crashes
+          ? "Crashes hurt. When a daredevil waits on the tower, select the swimmers in the splash lane and move them to another lane."
+          : st.blackouts
+            ? "When the lights flicker, sprint to the fuse box. A quick reset stops the blackout."
+            : st.cannonballs > 1
+              ? cannonballMan(sim.config, sim.level).name +
+                " hits the deck running. Meet him before the edge and show him the red card."
+              : r.collisions > 2
+                ? "Traffic was your biggest troublemaker. Pair similar speeds and keep aqua out of fast lanes."
+                : r.lost > 3
+                  ? "The deck queue needs some love. Assign waiting swimmers quickly, even if a lane is not perfect."
+                  : r.served === 0
+                    ? "Nobody was served this time. Click a waiting swimmer, then a lane: every swimmer served is points."
+                    : r.stars === 3
+                      ? drill
+                        ? "Three stars! Try the next chunk, or beat this run with an even longer happy streak."
+                        : "Three stars! Try the next shift, or beat this run with an even longer happy streak."
+                      : "A new arrival mix awaits. Can you keep the happy streak going just a little longer?";
 }
 // A free-play shift is over: its stars and score, a new best for its pool and difficulty, and Play again.
 function finishFree() {
@@ -5069,7 +5073,7 @@ function events() {
             ? "Whoops! You slipped on a wet spot. Mop it, go round it, or jump over it."
             : e.influencer
               ? "Oof! You walked into the influencer. Walk up slowly and hold E to move them on."
-              : "Whoops! Jump over fins, or pick them up with E.",
+              : "Whoops! You tripped over dropped fins. Jump over them, or pick them up.",
         );
       else if (e.type === "ended") finish();
       else if (e.type === "streak-tier") streakTierUp(e);
@@ -5143,7 +5147,7 @@ function renderTutor(tip) {
   const box = $("tutor");
   box.hidden = !tip || mode !== "playing";
   if (!tip) return;
-  put($("tutor-step"), tip.id === "finale" ? "✓" : tip.step + "/" + tip.total);
+  put($("tutor-step"), tip.id === "finale" ? "✓" : tip.step ? tip.step + "/" + tip.total : "💡");
   put($("tutor-text"), tip.text);
   box.classList.toggle("finale", tip.id === "finale");
 }

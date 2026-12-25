@@ -414,9 +414,10 @@ export function spawnMonkey(sim) {
   };
   O.monkeys.push(m);
   sim.emit("monkey", { id: m.id, x: m.x, z: m.z, spring: s.id });
-  sim.incident("monkey", m, { id: m.id, spring: s.id + 1 });
+  // (they come eight or nine times a shift: only the first has its sting, 25 December 2026; the sticker and the marker say the rest)
   if (!O.told.monkey) {
     O.told.monkey = true;
+    sim.incident("monkey", m, { id: m.id, spring: s.id + 1 });
     sim.emit("toast", {
       text:
         "🐒 A snow monkey is sneaking toward Spring " +

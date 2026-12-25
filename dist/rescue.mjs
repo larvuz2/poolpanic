@@ -382,7 +382,16 @@ export class RescueController extends SanitationController {
     if (!c.swimming) {
       super.updateCoach(dt);
       if (c.busy) return;
-      if (distance(c, this.waterPoint()) >= 1.6) c.rescueEntryArmed = true;
+      // (just climbed out, he dives again only from a step away, or when he turns back to the water with a ring and somebody to save)
+      const edge = this.waterPoint(),
+        off = distance(c, edge);
+      if (
+        off >= 1.6 ||
+        (this.rescue?.stage === "stranded" &&
+          c.carry === "lifering" &&
+          (c.input.x * (edge.x - c.x) + c.input.z * (edge.z - c.z)) / (off || 1) > 0.3)
+      )
+        c.rescueEntryArmed = true;
       this.tryRescueEntry();
       return;
     }
@@ -569,11 +578,13 @@ export class RescueController extends SanitationController {
         p.recoveryStage = "resting";
         p.restTime = R.restSeconds;
         p.angle = Math.PI / 2;
-        Object.assign(this.lifeRings[p.rescueRingId], {
-          state: "deck",
-          owner: null,
-          ...this.venue.rescue.approach,
-        });
+        // (none if they made it to the edge alone, the lesson's: sim.mjs `savedThemselves`)
+        if (this.lifeRings[p.rescueRingId])
+          Object.assign(this.lifeRings[p.rescueRingId], {
+            state: "deck",
+            owner: null,
+            ...this.venue.rescue.approach,
+          });
       }
     } else {
       p.restTime = Math.max(0, p.restTime - dt);

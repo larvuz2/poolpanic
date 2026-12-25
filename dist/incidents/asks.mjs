@@ -4,12 +4,16 @@
 //     the guest hops, and it is a few points and one more for the streak. Missed, they just walk on: it costs nothing.
 //   - a nervous guest in the line: they will not go in until a coach has had a word (E beside them). Their patience stops while
 //     they are nervous, and after a while they get over it alone, a little less happy: a lane is never held up for long.
-// The flow director starts them when the deck is quiet (`filler`); `triggerChaos("asks")` starts one too. Never counted as an
+// Some guests are so by themselves (`chance`, 25 December 2026: left to the director alone, a tester met one in eight shifts), never
+// while the deck is full; the flow director starts them too when it is quiet (`filler`); `triggerChaos("asks")` as well. Never counted as an
 // incident (`isActive` stays false), and their numbers come from a random stream of their own, so nothing else in the shift moves.
+import { flowOn } from "../flow.mjs";
+
 export const ASK_TUNING = {
   reach: 1.9, // m
   highTen: {
-    perShift: 4, // the director's limit for one coach…
+    chance: 0.3, // the share of happy guests going home who would like one…
+    perShift: 4, // …the limit for one coach…
     perShiftCrew: 6, // …and for a crew
     gap: 10, // s between two
     wait: 6, // s a guest stands waiting for it
@@ -18,6 +22,7 @@ export const ASK_TUNING = {
     door: 3.5, // m: not asked this near the door
   },
   nervous: {
+    chance: 0.15, // the share of guests in the line who are
     perShift: 3,
     perShiftCrew: 4,
     gap: 18,
@@ -160,7 +165,7 @@ export const Asks = {
   filler: {
     weight: 1,
     quick: true,
-    can: (sim) => open(sim) && (canTen(sim) || canNerves(sim)),
+    can: (sim) => sim.fun?.asks !== false && open(sim) && (canTen(sim) || canNerves(sim)),
     start: (sim) => open(sim) && startOne(sim, canTen(sim), canNerves(sim)),
   },
   describe(sim) {
@@ -174,7 +179,16 @@ export const Asks = {
   },
   update(sim, dt) {
     for (const c of sim.coaches) if (c.highTen > 0) c.highTen = Math.max(0, c.highTen - dt);
+    const some = flowOn(sim) && sim.fun.asks !== false && !sim.flow?.full && open(sim);
     for (const p of sim.people) {
+      // (each guest is asked once, on the way out and in the line)
+      if (some && !p.tenAsked && p.status === "exit" && canHighTen(sim, p)) {
+        p.tenAsked = true;
+        if (asksRandom(sim) < T.highTen.chance && canTen(sim)) startHighTen(sim, p);
+      } else if (some && !p.nervesAsked && p.status === "queue" && canBeNervous(sim, p)) {
+        p.nervesAsked = true;
+        if (asksRandom(sim) < T.nervous.chance && canNerves(sim)) startNervous(sim, p);
+      }
       if (p.highTen > 0) {
         p.highTen -= dt;
         // (gone off some other way: a fish in the pool, a fall)

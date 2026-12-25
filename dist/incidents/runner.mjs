@@ -15,8 +15,9 @@
 import { addWetSpot } from "./wet.mjs";
 
 export const RUNNER = {
-  perShift: 3, // the director's limit for one coach…
-  perShiftCrew: 4, // …and for a crew
+  perShift: 2, // the director's limit for one coach…
+  perShiftCrew: 3, // …and for a crew
+  rest: 0.25, // the share of shifts with none at all: a shift must not have everything every time
   gap: 20, // s between two of them, at the least
   fuse: 9, // s of running before the fall…
   fuseLate: 7, // …from level `late`
@@ -454,7 +455,10 @@ export const Runner = {
   filler: {
     weight: 1,
     quick: true,
-    can: (sim) => clear(sim) && allowed(sim),
+    can(sim) {
+      sim.runnerRest ??= runnerRandom(sim) < T.rest;
+      return !sim.runnerRest && clear(sim) && allowed(sim);
+    },
     start: (sim) => Runner.filler.can(sim) && Runner.start(sim),
   },
   describe(sim) {
