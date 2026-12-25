@@ -237,6 +237,19 @@ the water, hold E at the leaking tank, Karen's times), its own camera; `?leak` i
    another pool.** The simulation's new rules are switched on by the shift's config (`config.fun`), so a shift
    recorded before replays as it was. Not built: the Daily Shift (with the Steam work, the creator's choice). The creator has
    not ranked the perks, the day rules or the crossovers yet: they are theirs to reorder or cut, like `INCIDENT_ORDER`.
+   **Always something to do (25 December 2026, README "Always something to do: the flow director")**: the creator, after playing with a
+   friend: "there's always something to do, like you're never finished until the time runs out… There's no free time, but it's doable
+   and achievable", alone, for two and for three; and of the start, "the one lane, two lanes, that's all perfect, but it's way, way too
+   repetitive… keep adding another layer of complexity" (the opening, above). A director in the simulation (`dist/flow.mjs`) starts one
+   small job when the deck is quiet and holds the guests back when it is full: **more small jobs, never more guests** (one coach still
+   finds a crowd "too overwhelming"). Guests come to the last seconds, and nobody content is lost at the whistle. The small jobs are
+   the runner (a kid runs, the coach's whistle: NO RUNNING!), high tens, nervous guests, tips, wet spots and each pool's own; two and
+   three coaches get more guests and other kinds of incident on top (`CREW_FLOW`). **A new incident or job tells the director** what it
+   wants (`open`) and whether it may be started by it (`filler`; docs/incidents.md §2). **Measure whatever touches a shift's rhythm**
+   with `node tools/flow-report.mjs --crews 1,2,3 --bots person,casual` (test players at a person's pace, a slower one and `beginner`)
+   and its star targets with `node tools/flow-stars.mjs`: the aim is under a tenth of a shift with nothing to do for one coach, next to
+   nothing for a crew, about 2.5 stars for `person` and 2 for `casual`, 95% of shifts passed. All of them make every date, most by
+   Thursday: the week's goals are as the creator set them on 16 November, and theirs to raise after playing.
    **The Godot test (27 October 2026, `godot/README.md`)**: the creator wants to see how the game feels and looks in Godot instead
    of three.js, so `godot/` holds a Godot 4.7 project of one venue (the Community Pool), Coach Waters and one shift, no menu, built
    from numbers exported from `dist/` (`godot/tools/export-data.mjs`), with its own downloads (`godot-latest`). Nothing in the real game
@@ -433,6 +446,7 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 | The handoff to the creator's own environment (1 December 2026): the state, the next steps, the tools, the machine's setup | `docs/handoff.md`, `docs/handoff/` |
 | Every incident, how a shift picks them, the level table, the director proposal | `docs/incidents.md` |
 | The fun plan (14 November 2026, approved and built the same day: doors and day rules, a pick of perks, overtime, the last call), what each step became and what is still open | `docs/fun-plan.md`, README "The fun plan, built", `fun-check.mjs`, `tools/fun-report.mjs` |
+| Whether there is always something to do: the flow director, the runner, the asks, the crews' numbers, and the reports that measure it | `dist/flow.mjs`, `dist/incidents/runner.mjs`, `dist/incidents/asks.mjs`, `tools/flow-report.mjs`, `tools/flow-stars.mjs`, README "Always something to do" |
 | The week: chapters, the director, cards, wishes, pay, the shop, Marina's scenes | `dist/week.mjs`, `dist/week-ui.mjs`, `dist/marina.mjs`, README "The week" |
 | The road to a Steam release, step by step for the creator (24 December 2026): the submission kit | `marketing/steam/SUBMIT.md`, `marketing/steam/desk/` (a page of it all, to keep open beside Steamworks), `desktop/steam/checklist.md` |
 | The Steam build (release and reviewers' variant on Windows, the channel, the packed app tested), the upload, the achievements list | `desktop/README.md`, `desktop/scripts/`, `dist/channel.mjs`, `.github/workflows/steam-build.yml`, `steam-qa.yml`, `tools/qa/`, `desktop/steam/` |

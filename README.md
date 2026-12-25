@@ -592,7 +592,8 @@ three, over Steam.
   hold a shift's guests and an overfull lane makes its swimmers walk out, whoever is on the deck (a crew of bots lost 20 guests a shift
   with 1.9× the guests); the extra work is in the asks and the incidents, which more hands can answer. The star targets are 1.15× for
   two and 1.2× for three, measured with crews of coach bots (`check-bot.mjs` `CrewBot`: each bot a coach, a job nobody else is on,
-  every frame its turn) over ten levels and three seeds: average stars 1.37 alone, 1.43 for two, 1.33 for three.
+  every frame its turn) over ten levels and three seeds: average stars 1.37 alone, 1.43 for two, 1.33 for three. (Since 25 December
+  2026 the guests and the stars of a crew are `CREW_FLOW`'s, "Always something to do" below; the asks and the incidents still these.)
 - **The network** (`dist/net.mjs`): the shift is seeded and ticks in fixed steps, so the host plays it for real and shares only the
   inputs: every player's input is applied on the host and stamped with the tick it came before, sent to the guests three ticks at a time
   (20 a second) with a hash of the shift every two seconds; each guest plays the same shift and applies the same inputs before the same
@@ -2187,7 +2188,7 @@ Level 2 introduces an early cramp-prone swimmer. Later shifts vary susceptibilit
 2. The victim bobs more strongly, sways, and paddles their arms to look visibly distressed. Other swimmers gently bob while their simulation positions stay fixed.
 3. Available wall rings gain rescue-only highlights and local lighting. Pick up a ring and approach the pool edge to enter automatically.
 4. Swim with normal movement controls, holding the floating ring ahead. It transfers automatically within reach of the victim.
-5. The coach swims back to an edge and climbs out. The victim floats to an end, climbs out, and walks to the recovery bench.
+5. The coach swims back to an edge and climbs out, anywhere along it (where there is no room to stand, a step along: `EDGE_STEPS`, 25 December 2026). The victim floats to an end, climbs out, and walks to the recovery bench.
 6. The pool resumes when the victim climbs out. The victim rests for four seconds, then returns to their original lane and unfinished workout with equipment preserved.
 7. Retrieve the ring beside the bench and return it to its original hook.
 
@@ -2636,24 +2637,54 @@ verified**: how it looks on the creator's machines.
 
 ### Always something to do: the flow director (25 December 2026)
 
-The creator: "there's always something to do… you're never finished until the time runs out… but it's doable". Every shift of a week
-and of free play is built with `config.fun.flow` (week.mjs `FUN`; a lesson and a shift recorded before are left as they were).
-`dist/flow.mjs` holds the director and its constants (`FLOW`).
+The creator, after playing with a friend: "there's always something to do… you're never finished until the time runs out… There's no
+free time, but it's doable and achievable", for one, two and three players. Every shift of a week, of free play and of a crew is built
+with `config.fun.flow` (week.mjs `FUN`; a lesson and a shift recorded before are left as they were). `dist/flow.mjs` holds the director
+and its constants (`FLOW`).
 
 - **Twice a second it counts what wants a coach.** Too quiet (fewer jobs for a body than coaches, for 2 s; 1.5 s from level 6, 1 s from
   12 and for a crew) and it starts one small job from a shuffled bag: the plan's next incident brought forward, the next guest (or one
-  more, once the schedule has run out and there is room), a swimmer's tip, a wet spot behind somebody walking, or a system's own
-  `filler` (a margarita on the roof and the ship, a monkey at the springs, a line-cutter at the Jumping Pool). Never the same twice
-  running while another can. Too much (3 jobs a coach, 4 from level 6, 5 from 12) and the arrivals wait, 8 s a shift at most.
+  more, once the schedule has run out and there is room), a swimmer's tip, a wet spot behind somebody walking, the runner, a high ten, a
+  nervous guest, or a pool's own (a margarita on the roof and the ship, a monkey at the springs, a line-cutter at the Jumping Pool).
+  Never the same twice running while another can. Too much (3 jobs a coach, 4 from level 6, 5 from 12) and the arrivals wait, 8 s a
+  shift at most. **More small jobs, never a flood of guests** (the creator, 16 November 2026: "too many swimmers").
+- **How a system joins in**: `open(sim)` says how many things of its own want a coach's body now (none given: one while it is active),
+  and `filler` (`weight`, `quick`, `can(sim)`, `start(sim)`) is what the director may start. Both run in the simulation: no list, no
+  string, and random numbers from a stream of their own.
 - **To the last second.** Guests arrive until 12 s before the end (30 before), the first three 2 s apart. At the whistle a guest sent in
   and content goes home content; one still waiting after 6 s, or in trouble, costs.
 - **A planned incident always comes**: one kept waiting 10 s, or with under 35 s left, no longer waits for the big moment or the breath
-  after trouble, and the big moment waits for it.
-- **A crew** gets fewer guests than it did (1.2 and 1.35 times one coach's; fewer again on the Lazy River, which has its ten tubes) and
-  its extra incidents are other kinds the pool can have (`config.spare`).
-- **Stars** were measured again with a coach at a person's pace (`week.mjs FLOW_SCALE`, `crew.mjs CREW_FLOW.stars`; 2.4 on average):
-  `node tools/flow-stars.mjs` (about six minutes) prints the factors, near 1.00 while they still hold.
-- `node tools/flow-report.mjs [--crews 1,2,3] [--bots person,novice]` measures it pool by pool; `flow-check.mjs` holds the limits.
+  after trouble, and the big moment waits for it. Below level 6 a coach alone never gets a second one on top.
+- **The Lazy River**, where every guest is a walk for the coach (a tube to each), has one incident fewer (`HANDS_FULL`) and nobody else
+  comes while more than two guests a coach wait for a tube (`FLOW.unserved`): a slower player lost four guests in ten there, now one in
+  six.
+- **A crew** has 1.35 times one coach's guests for two and 1.6 for three (it was 1.53 and 1.73; 1.25 and 1.5 on the Lazy River, which
+  has its ten tubes), and its extra incidents are other kinds the pool can have (`config.spare`, `CREW_FLOW` in crew.mjs).
+- **The coach climbs out anywhere along the edge**: when the place he swims to has no room to stand (a planter, a chair), he comes out a
+  step along it (`EDGE_STEPS` in rescue.mjs). At Senior Aqua Fit a metre of the edge never let him out.
+- **Stars** were measured again with a coach at a person's pace (`week.mjs FLOW_SCALE`, `crew.mjs CREW_FLOW.stars`; 2.5 on average):
+  `node tools/flow-stars.mjs` (about three minutes) prints the factors, near 1.00 while they still hold.
+
+Measured over all fifteen pools and three weeks with test players (`node tools/flow-report.mjs --crews 1,2,3 --bots person,casual`;
+`person` thinks 0.8 s before a job and takes 1.2 s to send a guest, `casual` 1.8 s and 2.2 s with one guest in seven sent wrong). They
+know the game; a person does not, so read the numbers against each other:
+
+| | nothing to do | longest gap | kinds of job a shift | guests lost | stars | shifts passed |
+| --- | --- | --- | --- | --- | --- | --- |
+| one coach, before (`person`) | 31% | 19 s | 5 | 26% | | |
+| one coach (`person`) | 9% | 4 s | 10 | 6% | 2.57 | 100% |
+| one coach (`casual`) | 7% | 3 s | 10 | 9% | 2.07 | 99% |
+| two, before (`person`) | 25% | 15 s | | 29% | 2.44 | |
+| two (`person`) | 2% | 2 s | 13 | 8% | 2.56 | 100% |
+| two (`casual`) | 2% | 2 s | 13 | 11% | 2.03 | 100% |
+| three, before (`person`) | 24% | 14 s | | 28% | 2.69 | |
+| three (`person`) | 1% | 1 s | 14 | 10% | 2.44 | 100% |
+| three (`casual`) | 1% | 1 s | 14 | 14% | 2.13 | 99% |
+
+A third test player, `beginner` (3 s to see a job, one guest in four sent wrong), passes 97% of one coach's shifts at 1.5 stars. In whole
+runs (`tools/fun-report.mjs --bots person,casual,beginner`) all three make every date of the season, most of them by Wednesday or
+Thursday: **the week's goals were left as the creator set them** on 16 November 2026, and are theirs to raise once people have played.
+`flow-check.mjs` holds the limits. **Not verified**: how any of it feels to a person.
 
 ### The intro cinematic (every pool, 5 November 2026)
 
@@ -3206,7 +3237,8 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/sanitation.mjs` | Stomach warning, evacuation, skimmer workflow, chemistry recovery |
 | `dist/rescue.mjs` | Cramp and crash rescues, rings, water missions, recovery bench and return |
 | `dist/chaos.mjs` | Incident scheduling, visitors, puddles, the storm's weather and rain puddles, fleeing swimmers, shared hooks, pointer shortcuts |
-| `dist/incidents/*.mjs` | One module per incident: `fish`, `dog`, `carl`, `outage`, `trampoline`, `karen`, `massage` (the massage table, in the pools that have one), `wet` (the wet spots and the mop); plus `twist` (the five mid-shift twists: rush, closure, swim team, aqua class, storm) |
+| `dist/flow.mjs` | The flow director: counts what wants a coach, starts one small job when the deck is quiet, holds the arrivals when it is full (`FLOW`, `flowStep`, `bodyJobs`, `topJobs`, `homeContent`) |
+| `dist/incidents/*.mjs` | One module per incident: `fish`, `dog`, `carl`, `outage`, `trampoline`, `karen`, `runner` (the kid who runs, and the whistle), `asks` (high tens and nervous guests), `massage` (the massage table, in the pools that have one), `wet` (the wet spots and the mop); plus `twist` (the five mid-shift twists: rush, closure, swim team, aqua class, storm) |
 | `dist/deck-physics.mjs` | Deck contacts, separation, passing and route cooperation |
 | `dist/teamwork.mjs` | Co-op's many hands: a hold-E job fills faster with every coach on it (each job's times for one, two and three: `teamTime`), and the faces on its wheel (`teamTag`); Karen and the massage |
 | `dist/crew.mjs` | Co-op: the six coaches (three at most in a crew), and the shift a crew of two or three plays (`crewConfig`, `CREW`) |
@@ -3233,6 +3265,7 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/scene/fish-model.mjs` | The fish (`dist/assets/fish.glb`): loads it, stands it in a group of the fish's size, dresses the classic koi `fishObject` builds with it (now or when it arrives), and gives each fish its own swim wave in the vertex shader |
 | `dist/input.mjs` | Keyboard/touch intents and held input |
 | `dist/guidance.mjs` | Shared world/HUD guidance state and pulse |
+| `tools/flow-report.mjs`, `tools/flow-jobs.mjs`, `tools/flow-stars.mjs` | The flow report: test players at a person's pace play every pool alone and as a crew, and it prints how much of a shift had nothing to do, the longest gap, the guests lost and the stars; what counts as a job; the star targets that give the average asked for |
 | `tools/fun-report.mjs` | The fun report: the coach bots play whole runs taking doors and perks, and it prints what the loop's numbers do (stars, idle, pressure, the day a week is decided, deluxe dates, how alike two runs are, how many different pools a run sees and how big its crowds are; `--lost 3` plays as a coach who has lost runs). Run before and after anything that touches them |
 | `dist/incident-cards.mjs` | What needs the coach now, as the HUD shows it: one card an incident pending (its sticker, a name, one short line), the sticker and the line of each sting; pure |
 | `dist/moments.mjs` | Incident moments: sting and stamp text, first sightings, queueing, slow motion and hit-stop timing (written, switched off by `MOMENT_FEEL`), edge-arrow geometry |
@@ -4013,6 +4046,9 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node coachcam-check.mjs` | Coach Cam: facing follows the look, E prefers what is in view, view-relative movement, eye and water-level height with the body hidden, hand lag and settle, head bob (off with reduced motion), landing dip, items in hand, field of view, crosshair target |
 | `node fish-model-check.mjs` | The fish model: the file's shape (one mesh, matte, no skeleton, nose to +z and back to +y from its vertices), fish dressed when the model comes or when they are made, each with a wave of its own and one program, a model that does not load leaving the koi, and the fish of the incident seen in the pool only once the kid has tipped it out |
 | `node cinematic-check.mjs` | The intro cinematic: three shots in about five seconds in every venue (the coach's in front of him, the sweep low on the deck), the venues' own beats (the snow monkey, Valentina, the DJ and the bartender close up, the Jumping Pool's crane from low to high, the coach out of them), the world's camera and the coach's acting while it runs, the overview's lens back after (by itself or skipped), the shift held, the skip and the Settings switch, never in co-op, the Coach Cam or a replay |
+| `node flow-check.mjs` | The flow director (25 December 2026): short shifts alone and in crews, played at a person's pace, always have something to do and lose few guests; the same seed is the same shift; no director without the flow; a system's `filler` drawn, arrivals held when the deck is full; jobs to the last seconds, content guests home content at the whistle; a crew's extra incidents of other kinds |
+| `node runner-check.mjs` | The runner: the way round of every pool on dry deck (never water, a wall or a counter) and long enough; in every pool a coach on foot at a person's pace can stop one; left alone, the fall with its points, moods and wet spot; two playing tag stopped by one whistle, a crew, the director's limits; nothing else moved |
+| `node asks-check.mjs` | High tens and nervous guests: a nervous guest will not go in, gets over it alone or with a word; a high ten stops the guest, missed they walk on; in every pool a coach on foot can give one, never where they do not fit; the director's limits; nothing else moved |
 | `node fun-check.mjs` | The fun plan of 14 November 2026: the third star's pay; the day's doors (a later pool swaps the two days, never two days running, every rule fits its pool) and what each day rule makes of a shift; the pick (one free with a catch, six slots, a build that lasts the run) and what a build pays; overtime, the carry, a deluxe date and Marina's gift; a veteran's Monday; the challenges and the scrapbook; an endless week's conditions; the last call, making it up, the golden guest, the perks the simulation reads, the director's hold, breath and fill, the crossovers; a built shift played the same twice and a bot through a week of doors and picks; the page wired to it |
 | `node stickers-check.mjs` | The HUD of 13 November 2026: 25 stickers with their pictures, made by the tool from the game's own characters; a sticker and one line for every sting; one card an incident pending (three at once, the rescue first), a name and one short line that never names a key, in bot-played shifts in all 14 venues; the page with the stickers' row and card and no banner, status box or steps; no lane buttons, the chips that are left, and in every venue a place to click that glows softly while a waiting guest is selected and answers the mouse. |
 | `node pace-check.mjs` | The game's clock: the limit counted in frames at every screen rate (60 to 240 Hz, with jitter), the rate measured from the frames, exactly k ticks a frame on a locked screen, steps even (under 2%) at every other rate, a dropped frame, a stall, a pause and a hidden page forgiven, the in-between values exact and restored (also when the draw throws), and every pool played with them on keeping the same hash at every tick |
