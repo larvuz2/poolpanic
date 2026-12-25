@@ -628,21 +628,23 @@ function showPayoff(pay) {
 // area when that target is off screen (or behind the Coach Cam).
 let markerHalf = 0,
   markerWatch = null;
+function noAlert(marker, arrow) {
+  putFlag(marker, "hidden", true);
+  putFlag(arrow, "hidden", true);
+  alertKey = "";
+}
 function updateAlert() {
   const marker = $("alert-marker"),
     arrow = $("alert-arrow"),
     a = mode === "playing" ? sim.loudestAlert() : null;
-  if (!a) {
-    putFlag(marker, "hidden", true);
-    putFlag(arrow, "hidden", true);
-    alertKey = "";
-    return;
-  }
+  if (!a) return noAlert(marker, arrow);
   const b = world.cameraBounds(),
     rect = { left: b.left + 28, right: b.right - 28, top: b.top + 28, bottom: b.bottom - 28 },
     p = world.screenPoint(a.x, a.y ?? 1.8, a.z),
-    edge = edgeArrow(p, rect),
-    far = Math.hypot(a.x - sim.coach.x, a.z - sim.coach.z),
+    edge = edgeArrow(p, rect);
+  // (`away`: a target whose own tag says it all needs pointing out only when it is out of view)
+  if (a.away && !edge) return noAlert(marker, arrow);
+  const far = Math.hypot(a.x - sim.coach.x, a.z - sim.coach.z),
     label = a.label + (far > (a.near ?? 4) ? " · " + Math.round(far) + " m" : ""),
     tone = a.urgency >= 85 ? " danger" : "",
     key = (edge ? "edge|" : "mark|") + a.icon + "|" + label + "|" + tone,

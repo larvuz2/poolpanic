@@ -541,6 +541,7 @@ export const Runner = {
           y: 1.7,
           urgency: 66,
           id: v.id,
+          away: true, // (only while the kid is out of view: a red tag over the head says the rest)
         });
       return;
     }
