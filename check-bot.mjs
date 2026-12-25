@@ -86,11 +86,19 @@ export class CoachBot {
         this.s[name] = (...a) => {
           if (!this.managing) return real.apply(this.s, a);
           if (this.clicked) return false;
+          // (`slips`: the share of guests sent to the wrong place, tools/flow-report.mjs `casual`)
+          if (name === "assign" && this.slip() < (this.person.slips || 0))
+            a = [Math.floor(this.slip() * this.s.lanes.length)];
           const did = real.apply(this.s, a);
           if (did !== false) this.clicked = true;
           return did;
         };
       }
+  }
+  // (a clumsy person's dice, their own: the shift's random numbers are never touched)
+  slip() {
+    this.slipSeed = (Math.imul(this.slipSeed ?? (this.s.seed ^ 0x51ed27) >>> 0, 1664525) + 1013904223) >>> 0;
+    return this.slipSeed / 4294967296;
   }
   // Plays one of the generators below to its end on its own, ticking the shift between its frames.
   drive(gen) {

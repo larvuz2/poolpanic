@@ -30,6 +30,7 @@ export const WetSpots = {
   },
   // A chore, not an incident (never counted, never planned, never started by hand).
   isActive: () => false,
+  open: (sim) => Math.min(3, sim.wetSpots.length),
   describe(sim) {
     const n = sim.wetSpots.length;
     return n || sim.mopState.state === "coach" ? n + " wet · mop " + sim.mopState.state : "";

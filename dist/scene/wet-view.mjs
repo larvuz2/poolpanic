@@ -26,40 +26,8 @@ function tripoMop(w) {
   });
 }
 
-export function buildMopStation(w, venue) {
-  const p = venue.fixtures.mop;
-  if (!p) return;
-  const g = w.group(p.x, 0, p.z, w.scene, p.angle || 0);
-  (w.liveProps ||= []).push(g); // (its stand-ins give way to the models when they load: never baked into a batch)
-  g.add(
-    propModel("mop-bucket", { height: 0.72 }, (b) => {
-      w.cyl(0.3, 0.25, 0.55, BUCKET, 0, 0.32, 0, b, 16);
-      w.cyl(0.24, 0.24, 0.02, 0x7fc4e8, 0, 0.56, 0, b, 16);
-      for (const x of [-0.18, 0.18]) for (const z of [-0.18, 0.18]) w.ball(0.05, 0x2b5fd0, x, 0.05, z, b);
-    }),
-  );
-  // The mop in its bucket (hidden while the coach has it).
-  const mop = mopObject(w);
-  mop.position.set(0.08, 0.2, 0);
-  mop.rotation.z = -0.18;
-  g.add(mop);
-  w.mopRack = mop;
-  stationHit(w, { kind: "fixture", item: "mop" }, p, 1.1, 1.8);
-  w.labels.push({
-    text: "E · MOP",
-    x: p.x,
-    y: 2,
-    z: p.z,
-    when: (s) => (s.wetSpots?.length || 0) > 0 && s.coach.carry !== "mop",
-  });
-}
-
-// Every frame: a patch for each wet spot (made when it appears, gone when it is mopped), the mop in its bucket or not.
-export function syncWetSpots(w, sim, time) {
-  if (w.mopRack) w.mopRack.visible = sim.mopState?.state !== "coach";
-  const spots = sim.wetSpots || [],
-    meshes = (w.wetMeshes ||= new Map()),
-    alive = new Set();
+// The spots' one shape and two materials.
+function wetKit(w) {
   if (!w.wetMats) {
     w.wetMats = {
       pool: new THREE.MeshStandardMaterial({
@@ -79,6 +47,50 @@ export function syncWetSpots(w, sim, time) {
     };
     w.wetGeo = { disc: new THREE.CircleGeometry(1, 30), rim: new THREE.RingGeometry(0.92, 1.06, 36) };
   }
+}
+
+export function buildMopStation(w, venue) {
+  const p = venue.fixtures.mop;
+  if (!p) return;
+  const g = w.group(p.x, 0, p.z, w.scene, p.angle || 0);
+  (w.liveProps ||= []).push(g); // (its stand-ins give way to the models when they load: never baked into a batch)
+  g.add(
+    propModel("mop-bucket", { height: 0.72 }, (b) => {
+      w.cyl(0.3, 0.25, 0.55, BUCKET, 0, 0.32, 0, b, 16);
+      w.cyl(0.24, 0.24, 0.02, 0x7fc4e8, 0, 0.56, 0, b, 16);
+      for (const x of [-0.18, 0.18]) for (const z of [-0.18, 0.18]) w.ball(0.05, 0x2b5fd0, x, 0.05, z, b);
+    }),
+  );
+  // The mop in its bucket (hidden while the coach has it).
+  const mop = mopObject(w);
+  mop.position.set(0.08, 0.2, 0);
+  mop.rotation.z = -0.18;
+  g.add(mop);
+  w.mopRack = mop;
+  // (the spots' shape is made with the station, unseen, not in the frame of the first spot, and goes with the pool: the flow director
+  // drips spots any time, flow.mjs)
+  wetKit(w);
+  const kit = new THREE.Group();
+  kit.add(new THREE.Mesh(w.wetGeo.disc, w.wetMats.pool), new THREE.Mesh(w.wetGeo.rim, w.wetMats.rim));
+  kit.visible = false;
+  g.add(kit);
+  stationHit(w, { kind: "fixture", item: "mop" }, p, 1.1, 1.8);
+  w.labels.push({
+    text: "E · MOP",
+    x: p.x,
+    y: 2,
+    z: p.z,
+    when: (s) => (s.wetSpots?.length || 0) > 0 && s.coach.carry !== "mop",
+  });
+}
+
+// Every frame: a patch for each wet spot (made when it appears, gone when it is mopped), the mop in its bucket or not.
+export function syncWetSpots(w, sim, time) {
+  if (w.mopRack) w.mopRack.visible = sim.mopState?.state !== "coach";
+  const spots = sim.wetSpots || [],
+    meshes = (w.wetMeshes ||= new Map()),
+    alive = new Set();
+  wetKit(w);
   const calm = w.reducedMotion?.matches;
   w.wetMats.rim.opacity = calm ? 0.55 : 0.4 + 0.3 * Math.sin(time * 4);
   for (const s of spots) {

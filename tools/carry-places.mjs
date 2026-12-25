@@ -12,7 +12,21 @@ import { join } from "node:path";
 const dir = process.argv[2];
 if (!dir) throw new Error("usage: node tools/carry-places.mjs DIR");
 const COACHES = ["waters", "brooks", "rivers", "storm", "fontaine", "marsh"];
-const ITEMS = ["fins", "tube", "lifering", "flashlight", "medkit", "chlorine", "relief", "goggles", "treats", "mop", "fishnet", "skimmer", "tray"];
+const ITEMS = [
+  "fins",
+  "tube",
+  "lifering",
+  "flashlight",
+  "medkit",
+  "chlorine",
+  "relief",
+  "goggles",
+  "treats",
+  "mop",
+  "fishnet",
+  "skimmer",
+  "tray",
+];
 const docs = {};
 for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
   const raw = JSON.parse(readFileSync(join(dir, file), "utf8"));

@@ -458,6 +458,7 @@ export const POOLS = {
   // swimmer among them).
   senior: {
     name: "Senior Aqua Fit",
+    crowd: 0.9, // (25 December 2026: the flow report, one coach over the top and losing guests)
     icon: "👵",
     style: { venue: "senior", lighting: "senior" },
     events: [
@@ -476,6 +477,7 @@ export const POOLS = {
   // paddles his tube faster than the current).
   river: {
     name: "Lazy River",
+    crowd: 0.85, // (25 December 2026: the flow report, one coach over the top and losing guests)
     icon: "🛟",
     style: { venue: "river", lighting: "river" },
     events: ["Jungle cruise", "Tube parade", "Monsoon float", "Explorer day", "Lazy Sunday", "Temple rapids"],
@@ -520,6 +522,7 @@ export const POOLS = {
   // loungers that slide, the pool sloshing over its ends. Every incident still comes, Marco too (he has the lanes).
   cruise: {
     name: "Cruise Ship",
+    crowd: 0.8, // (25 December 2026: the flow report, one coach over the top and losing guests)
     icon: "🛳️",
     style: { venue: "cruise", lighting: "cruise" },
     events: [
@@ -2041,7 +2044,11 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
     solo = gentle || week.lesson ? 1 : SOLO_CROWD,
     crowd = (pool.crowd || 1) * solo,
     // (the last call and making it up add points to every shift but the gentle minute: the star targets follow, FUN_SCALE)
-    k = scoreScale(look.venue, tier) * tierScale(tier) * crowd * (gentle ? 1 : FUN_SCALE);
+    k =
+      scoreScale(look.venue, tier) *
+      tierScale(tier) *
+      crowd *
+      (gentle ? 1 : FUN_SCALE * ((FUN.flow && FLOW_SCALE[poolId]) || 1));
   let blueprint = {
     name: ref.name,
     duration: ref.duration,
@@ -2174,8 +2181,17 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
         : step >= 3 && goldRoll() < GOLDEN_CHANCE
           ? [+(0.25 + goldRoll() * 0.5).toFixed(2)]
           : [];
+  // What else the player knows that this pool can have, beyond the shift's own: a crew's extra incidents are other kinds, never only
+  // the same again (crew.mjs, 25 December 2026).
+  const spare = gentle
+    ? []
+    : [
+        ...INCIDENT_ORDER.filter((k) => known.includes(k) && !venueSkips(rest.venue).includes(k)),
+        ...Object.keys(VENUE_INCIDENTS).filter((k) => VENUE_INCIDENTS[k].where(rest.venue)),
+      ].filter((k) => !plan.incidents.includes(k));
   const config = {
     ...rest,
+    ...(spare.length && !rule.quiet && { spare }),
     name: pool.name, // under the HUD's "WEEK 1 · MON · 1/6", and on the countdown
     day: DAYS[index],
     pool: poolId,
@@ -2330,6 +2346,29 @@ export const FUN = {
   hold: 3, // the director starts no new incident while this many things want the coach (one more for each coach more)
   breath: 8, // seconds of nothing new after an incident ends
   calm: 10, // from level 6: seconds of nothing for the coach's body before the director fills the calm
+  // Always something to do (25 December 2026, flow.mjs): the director that starts a small job when the deck is quiet and holds the
+  // arrivals when it is full, guests to the last seconds, and nobody content lost at the whistle. (It takes over from `calm`.)
+  flow: true,
+};
+// The star targets of each pool with the flow director (25 December 2026): a shift with something to do to the last second scores
+// more, and by how much depends on the pool. Measured with a coach bot at a person's pace (`node tools/flow-stars.mjs`, which
+// prints the numbers that give it 2.4 stars on average in every pool). The crew's own factor is crew.mjs CREW_FLOW.stars.
+export const FLOW_SCALE = {
+  club: 2.28,
+  resort: 2.3,
+  lagoon: 2.29,
+  aquatic: 1.64,
+  disco: 1.88,
+  kids: 1.8,
+  senior: 1.71,
+  river: 1.36,
+  wave: 1.72,
+  beach: 2.12,
+  roof: 1.5,
+  cruise: 1.86,
+  onsen: 1.54,
+  dive: 1.41,
+  arena: 2.2,
 };
 // What the last call and making it up add to a shift's points, measured with the coach bots (tools/fun-report.mjs): the star
 // targets of every shift played by these rules are raised by as much.

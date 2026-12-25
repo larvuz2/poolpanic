@@ -2634,6 +2634,27 @@ at the plan's place, the model's own rack and pairs gone), and played in Chromiu
 nine pools with the coach by the station. The guided fins lesson is the Community Pool's, whose rack did not move. **Not
 verified**: how it looks on the creator's machines.
 
+### Always something to do: the flow director (25 December 2026)
+
+The creator: "there's always something to do… you're never finished until the time runs out… but it's doable". Every shift of a week
+and of free play is built with `config.fun.flow` (week.mjs `FUN`; a lesson and a shift recorded before are left as they were).
+`dist/flow.mjs` holds the director and its constants (`FLOW`).
+
+- **Twice a second it counts what wants a coach.** Too quiet (fewer jobs for a body than coaches, for 2 s; 1.5 s from level 6, 1 s from
+  12 and for a crew) and it starts one small job from a shuffled bag: the plan's next incident brought forward, the next guest (or one
+  more, once the schedule has run out and there is room), a swimmer's tip, a wet spot behind somebody walking, or a system's own
+  `filler` (a margarita on the roof and the ship, a monkey at the springs, a line-cutter at the Jumping Pool). Never the same twice
+  running while another can. Too much (3 jobs a coach, 4 from level 6, 5 from 12) and the arrivals wait, 8 s a shift at most.
+- **To the last second.** Guests arrive until 12 s before the end (30 before), the first three 2 s apart. At the whistle a guest sent in
+  and content goes home content; one still waiting after 6 s, or in trouble, costs.
+- **A planned incident always comes**: one kept waiting 10 s, or with under 35 s left, no longer waits for the big moment or the breath
+  after trouble, and the big moment waits for it.
+- **A crew** gets fewer guests than it did (1.2 and 1.35 times one coach's; fewer again on the Lazy River, which has its ten tubes) and
+  its extra incidents are other kinds the pool can have (`config.spare`).
+- **Stars** were measured again with a coach at a person's pace (`week.mjs FLOW_SCALE`, `crew.mjs CREW_FLOW.stars`; 2.4 on average):
+  `node tools/flow-stars.mjs` (about six minutes) prints the factors, near 1.00 while they still hold.
+- `node tools/flow-report.mjs [--crews 1,2,3] [--bots person,novice]` measures it pool by pool; `flow-check.mjs` holds the limits.
+
 ### The intro cinematic (every pool, 5 November 2026)
 
 The creator: "a system that I can turn off later in a toggle for game cinematics as intro… a close-up of the coach always, and

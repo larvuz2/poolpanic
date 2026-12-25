@@ -5,7 +5,9 @@
 //
 //   nothing   share of the shift with no open job and nobody at work (what a player feels as "nothing to do")
 //   gap       the longest stretch of that in a shift, on average, in seconds
-//   jobs      open jobs at once, on average, and the share of the time with more than a crew can hold (3 a coach)
+//   jobs      open jobs at once, on average, and the share of the time with more than a crew can hold (dist/flow.mjs `topJobs`: 3 a
+//             coach at levels 1 to 5, 4 from 6, 5 from 12). Since 25 December 2026 wet spots, monkeys, loungers, sunbeds and cloudy
+//             water count as jobs too.
 //   kinds     how many different kinds of job a shift had
 //   lost      guests who went home cross, as a share of the guests
 // The bot is `person` (check-bot.mjs): a person's pace, every job answered. About a minute and a half for everything.
@@ -16,7 +18,8 @@ import { join } from "node:path";
 import * as W from "../dist/week.mjs";
 import { crewConfig } from "../dist/crew.mjs";
 import { CoachBot, CrewBot } from "../check-bot.mjs";
-import { openJobs } from "../dist/flow.mjs";
+import { topJobs } from "../dist/flow.mjs";
+import { openJobs } from "./flow-jobs.mjs";
 
 const args = Object.fromEntries(
   process.argv.slice(2).flatMap((a, i, all) => (a.startsWith("--") ? [[a.slice(2), all[i + 1] ?? "1"]] : [])),
@@ -33,11 +36,14 @@ const KINDS = {
   novice: { proactive: false, tips: false },
   // a person's pace: a moment's thought before each job, one guest sent at a time, the cramps rescued (check-bot.mjs `person`)
   person: { proactive: true, tips: true, person: true },
+  // somebody playing for fun, not for stars: slower to see a job and to click, and one guest in seven sent to the wrong place
+  casual: { proactive: true, tips: true, person: { think: 110, click: 130, slips: 0.15 } },
 };
 const mean = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
 const pct = (n) => String(Math.round(n * 100)).padStart(3) + "%";
 
-export function playFlow({ pool, chapter, day, crew = 1, kind = "steady", seed = 1 }) {
+// (`seconds`: a shorter shift, for flow-check.mjs; `watch`: called with the shift before it starts)
+export function playFlow({ pool, chapter, day, crew = 1, kind = "steady", seed = 1, seconds, watch }) {
   const week = {
     chapter,
     shift: day,
@@ -48,8 +54,20 @@ export function playFlow({ pool, chapter, day, crew = 1, kind = "steady", seed =
     fund: 0,
     known: chapter > 1 ? W.INCIDENT_ORDER : W.INCIDENT_ORDER.slice(0, Math.max(0, day - 1)),
   };
-  const shift = W.buildShift(week, null, week.known, W.POOL_IDS),
-    config = crewConfig(shift.config, crew),
+  const shift = W.buildShift(week, null, week.known, W.POOL_IDS);
+  if (seconds) {
+    const k = seconds / shift.config.duration;
+    Object.assign(shift.config, {
+      duration: seconds,
+      total: Math.round(shift.config.total * k),
+      thresholds: shift.config.thresholds.map((t) => Math.round((t * k) / 50) * 50),
+      chaos: (shift.config.chaos || []).map((e) => ({
+        ...e,
+        window: e.window.map((t) => Math.round(t * k)),
+      })),
+    });
+  }
+  const config = crewConfig(shift.config, crew),
     options = { ...KINDS[kind], config, perks: shift.perks },
     team =
       crew > 1
@@ -60,6 +78,7 @@ export function playFlow({ pool, chapter, day, crew = 1, kind = "steady", seed =
     s = bot.s,
     gens = bots.map((b) => b.run$());
   for (const b of bots) b.cap = Math.ceil(s.config.duration * 60 * 4);
+  watch?.(s);
   const out = { nothing: 0, seconds: 0, gap: 0, jobs: 0, over: 0, idle: 0, kinds: {} };
   let calm = 0,
     frame = 0;
@@ -79,7 +98,7 @@ export function playFlow({ pool, chapter, day, crew = 1, kind = "steady", seed =
     for (const j of jobs) out.kinds[j.kind] = (out.kinds[j.kind] || 0) + 1;
     out.seconds += 0.5;
     out.jobs += n * 0.5;
-    if (n > 3 * crew) out.over += 0.5;
+    if (n > topJobs(s)) out.over += 0.5;
     if (!n && !busy) {
       out.nothing += 0.5;
       calm += 0.5;
@@ -103,8 +122,14 @@ export function playFlow({ pool, chapter, day, crew = 1, kind = "steady", seed =
     guests: config.total,
     perMinute: (config.total / Math.max(30, config.duration)) * 60,
     stars: sum.stars,
+    score: s.score,
+    thresholds: config.thresholds,
     passed: s.score >= W.passMark(config) ? 1 : 0,
     met: s.met || [],
+    // (the plan's incidents that really started: a planned one must come, 25 December 2026)
+    planned: (s.chaosPlan || []).filter((e) => e.kind !== "twist").length,
+    came: (s.chaosPlan || []).filter((e) => e.started).length,
+    home: sum.home || 0,
     incidents: (s.met || []).length,
     kinds: out.kinds,
   };
@@ -124,6 +149,8 @@ function line(name, l) {
       "body idle " + pct(mean2(l, "idle")),
       "kinds " + mean(l.map((r) => Object.keys(r.kinds).length)).toFixed(1),
       "incidents " + mean2(l, "incidents").toFixed(1),
+      "planned met " +
+        pct(mean2(l, "came") ? l.reduce((n, r) => n + r.came, 0) / l.reduce((n, r) => n + r.planned, 0) : 0),
       "guests " + mean2(l, "guests").toFixed(0),
       "lost " + pct(mean2(l, "lost")),
       "stars " + mean2(l, "stars").toFixed(2),

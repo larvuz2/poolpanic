@@ -1094,6 +1094,12 @@ export function updateDive(sim, dt) {
 // The line-cutter: now and then, from level 5, someone in a line of two or more pushes to its front and argues there; the line
 // gets crosser by the second. The coach sends them to the back (E beside them, +40). Left alone, they win the argument and go up
 // first, and everyone they pushed past is crosser for it.
+// (a line with somebody at its back who could cut it; `this` is the shift)
+function cuttable(B) {
+  if (B.line.length < 2) return false;
+  const q = this.get(B.line[B.line.length - 1]);
+  return !!q && q.dive === "line" && !q.star && !q.bigGuy;
+}
 function updateCut(sim, dt) {
   const D = sim.dive;
   if (sim.status !== "playing") return;
@@ -1110,7 +1116,8 @@ function updateCut(sim, dt) {
     }
     return;
   }
-  if (sim.level < T.cutFrom || sim.config.duration - sim.time < 20) return;
+  // (the flow director's cut comes to the last seconds: flow.mjs)
+  if (sim.level < T.cutFrom || sim.config.duration - sim.time < (sim.fun?.flow ? 10 : 20)) return;
   D.nextCut -= dt;
   if (D.nextCut > 0) return;
   D.nextCut = between(sim, T.cutEvery);
@@ -1205,6 +1212,18 @@ export const DivingBoards = {
   key: "boards",
   // Not an incident: the venue's own life (it never counts towards the incidents a shift may run at once).
   isActive: () => false,
+  open: (sim) => (sim.dive?.cut?.argue > 0 ? 1 : 0),
+  // (somebody cuts a line now, when the deck is quiet: flow.mjs)
+  filler: {
+    weight: 1,
+    quick: true,
+    can: (sim) =>
+      !!sim.dive && !sim.dive.cut && sim.level >= T.cutFrom && sim.dive.boards.some(cuttable, sim),
+    start(sim) {
+      sim.dive.nextCut = 0;
+      return true;
+    },
+  },
   // A jump already under way when the time runs out lands before the shift ends (its points count): a second or two at most,
   // and never a new one (nobody leaves a board once the clock has stopped).
   holdsClock: (sim) =>

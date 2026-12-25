@@ -16,6 +16,7 @@ import { planTwists, startTwist } from "./incidents/twist.mjs";
 import { WetSpots, useMop } from "./incidents/wet.mjs";
 import { CoachTips } from "./tips.mjs";
 import { BigMoment } from "./big-moment.mjs";
+import { FLOW, flowOn, flowStep, tooMuch } from "./flow.mjs";
 import { WaveMachine } from "./wave-pool.mjs";
 import { WAVE } from "./waves.mjs";
 import { RooftopParty } from "./rooftop.mjs";
@@ -139,15 +140,21 @@ export class ChaosController extends RescueController {
   // Why an incident cannot start now, in a few words ("" when it can): the shift's clock must be running, nothing else may be going
   // on, and the level allows only so many at once. `ignoreStatus` leaves the clock out (the playtest panel asks while the shift waits
   // behind its dialog).
-  chaosBlocker(system, ignoreStatus = false) {
+  // `press`: a planned incident that has waited long enough (flow.mjs): it no longer waits for the big moment, and may come on top
+  // of one other.
+  chaosBlocker(system, ignoreStatus = false, press = false) {
     if (!ignoreStatus && this.status !== "playing") return "the shift is not running";
     if (system.isActive(this)) return "it is already going on";
     if (this.venue.skips?.includes(system.key)) return "not at this pool";
-    if (this.rescue) return "a rescue is going on";
+    if (this.rescue && !(press && this.config.duration - this.time < FLOW.lastPress))
+      return "a rescue is going on";
     if (this.cleanup) return "a cleanup is going on";
     if (this.closed) return "the pool is closed";
-    if (["announce", "live"].includes(this.big?.stage)) return "the big moment is on";
-    if (this.activeSystems().length >= (this.config.maxChaos || 1)) return "another incident is going on";
+    if (!press && ["announce", "live"].includes(this.big?.stage)) return "the big moment is on";
+    // (never two at once for one coach in the first weeks: more to do, but it has to be doable)
+    const more = press && (this.level >= FLOW.two || this.coaches.length > 1) ? 1 : 0;
+    if (this.activeSystems().length >= (this.config.maxChaos || 1) + more)
+      return "another incident is going on";
     return system.canStart && !system.canStart(this) ? "not just now" : "";
   }
   canStartChaos(system) {
@@ -172,8 +179,12 @@ export class ChaosController extends RescueController {
     const fun = this.fun;
     if (!fun) return;
     const n = this.pressure();
-    if (n < (this.pressureBefore || 0)) this.breathUntil = this.arrivalTime + fun.breath;
+    const flow = flowOn(this);
+    if (n < (this.pressureBefore || 0))
+      this.breathUntil = this.arrivalTime + (flow ? FLOW.breath : fun.breath);
     this.pressureBefore = n;
+    // (a shift with the flow director has no calm to fill here: flow.mjs does it, to the second)
+    if (flow) return flowStep(this, dt);
     const calm = n === 0 && !this.wetSpots?.length && !this.big?.stage?.match?.(/announce|live/);
     this.calmFor = calm ? (this.calmFor || 0) + dt : 0;
     if (
@@ -210,10 +221,13 @@ export class ChaosController extends RescueController {
   }
   updateChaos(dt) {
     this.paceChaos(dt);
-    const full = this.fun ? this.fun.hold + this.coaches.length - 1 : Infinity;
+    const flow = flowOn(this),
+      full = this.fun ? this.fun.hold + this.coaches.length - 1 : Infinity;
+    let due = false;
     for (const entry of this.chaosPlan) {
       if (entry.done || this.arrivalTime < entry.at) continue;
-      if (this.config.duration - this.time < 14) {
+      const left = this.config.duration - this.time;
+      if (left < (flow && entry.kind !== "twist" ? FLOW.last : 14)) {
         entry.done = true;
         continue;
       }
@@ -229,19 +243,32 @@ export class ChaosController extends RescueController {
         continue;
       }
       const system = this.system(entry.kind);
+      // (a planned incident always comes, 25 December 2026: one that has waited long, or that would not fit any later, stops
+      // waiting for a calm deck)
+      let press = false;
+      if (flow) {
+        entry.due ??= this.arrivalTime;
+        due = true;
+        press = left < FLOW.press || this.arrivalTime - entry.due > FLOW.late;
+      }
       // (the fun plan's director: nothing new while the coach is full, nor in the breath after trouble ends)
-      if (this.fun && (this.pressure() >= full || this.arrivalTime < (this.breathUntil || 0))) {
+      if (
+        !press &&
+        this.fun &&
+        ((flow ? tooMuch(this) : this.pressure() >= full) || this.arrivalTime < (this.breathUntil || 0))
+      ) {
         entry.at = this.arrivalTime + 1.5;
         continue;
       }
       // (the second guided shift: the incidents wait until its fins and its cramp are done, sim.mjs lessonsDone)
-      if (!system || !this.canStartChaos(system) || !this.lessonsDone()) {
-        entry.at = this.arrivalTime + 2.5;
+      if (!system || this.chaosBlocker(system, false, press) || !this.lessonsDone()) {
+        entry.at = this.arrivalTime + (flow ? 1 : 2.5);
         continue;
       }
-      entry.done = system.start(this) !== false;
+      entry.done = entry.started = system.start(this) !== false;
       if (entry.done) (this.met ??= []).push(entry.kind); // (what the player really met: summary().met)
     }
+    if (flow && this.flow) this.flow.due = due;
     // Each incident's update reads "the coach" (who it follows, flees, marches up to): with a crew, the one it is about
     // (`focus`: the coach holding its item, else the nearest, coach.mjs `focusCoach`).
     for (const system of this.systems) {

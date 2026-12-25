@@ -603,6 +603,9 @@ export function roofLeaving(sim, p) {
 
 // ---- the margaritas ----------------------------------------------------------------------------------------------------
 
+// Somebody who would order a margarita now, for the flow director (a deck gone quiet: flow.mjs).
+const thirsty = (p) =>
+  p.chill && (p.status === "swim" || p.status === "lounge") && !p.problem && !(p.sipping > 0);
 function order(sim, p, dt) {
   if (p.problem === "drink") {
     p.orderT = (p.orderT || 0) + dt;
@@ -615,6 +618,9 @@ function order(sim, p, dt) {
   p.orderIn = between(sim, every) * (p.vip ? 0.8 : 1);
   const chance = p.vip ? 1 : Math.min(0.9, 0.5 + sim.level * 0.03 + (p.type === "advanced" ? 0.15 : 0));
   if (roofRandom(sim) >= chance) return;
+  placeOrder(sim, p);
+}
+function placeOrder(sim, p) {
   p.problem = "drink";
   p.orderT = 0;
   sim.stats.orders = (sim.stats.orders || 0) + 1;
@@ -1008,10 +1014,23 @@ export function roofServicePoint(sim, p) {
 
 // ---- the party as a system (chaos.mjs SYSTEMS): alerts, the coach's options, hints, the banner, the diary -------------
 
+const messyCount = (n, b) => n + (b.messy ? 1 : 0);
 export const RooftopParty = {
   key: "roof",
   // Not an incident: the venue's own life (it never counts towards the incidents a shift may run at once).
   isActive: () => false,
+  open: (sim) => (sim.roof ? Math.min(1, sim.roof.beds.reduce(messyCount, 0)) : 0),
+  filler: {
+    weight: 1,
+    quick: true,
+    can: (sim) => !!sim.roof && sim.people.some(thirsty),
+    start(sim) {
+      const p = sim.people.filter(thirsty).sort((a, b) => a.h - b.h || a.id - b.id)[0];
+      if (!p) return false;
+      placeOrder(sim, p);
+      return true;
+    },
+  },
   describe(sim) {
     const R = sim.roof;
     if (!R) return "";

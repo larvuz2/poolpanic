@@ -18,7 +18,15 @@ const run = (s, seconds, each = null) => {
 };
 const quiet = (level, extra = {}, options = {}, seed = 7) => {
   const s = new PoolSimulation(level, seed, {
-    config: { ...SHIFTS[level - 1], chaos: [], twist: [], sickRate: 0, fun: { ...W.FUN }, ...extra },
+    // (the fun plan's own rules: the flow director, which starts jobs of its own, is flow-check.mjs's)
+    config: {
+      ...SHIFTS[level - 1],
+      chaos: [],
+      twist: [],
+      sickRate: 0,
+      fun: { ...W.FUN, flow: false },
+      ...extra,
+    },
     ...options,
   });
   s.start();

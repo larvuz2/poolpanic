@@ -2,6 +2,7 @@ import { crewConfig, normalCrew } from "./crew.mjs";
 import { prepareDeck, resolveDeck, deckHeading } from "./deck-physics.mjs";
 import { waitingInWater, heldInWater } from "./rescue.mjs";
 import { ChaosController, HOLD_LIMIT } from "./chaos.mjs";
+import { flowOn, homeContent } from "./flow.mjs";
 import { ENTRY, VENUES, createCoach, withLanes } from "./spatial.mjs";
 import { BOOKINGS, applyBooking } from "./bookings.mjs";
 import { WetSpots, wetSpotAt, slippedInWet } from "./incidents/wet.mjs";
@@ -519,6 +520,11 @@ export function loopPosition(p, center = 0) {
 }
 // How long after its moment the lesson's runner comes, in seconds (tickLessons).
 const RUNNER_BEAT = 2;
+// How long before the end the last guest of the schedule arrives: to the last seconds where the flow director runs (flow.mjs).
+const LAST_ARRIVAL = { plain: 30, flow: 12 };
+const FIRST_GUEST = 0.5, // (and the first of all at once)
+  OPENING_GUESTS = 3, // ...and how many of the first come this many seconds apart
+  OPENING_GAP = 2;
 // (the second guided shift's fins guest, still coming in or waiting for a lane: tickLessons, lessonsDone)
 const finsWaiting = (p) => !!p && (p.status === "arriving" || p.status === "queue");
 
@@ -851,8 +857,12 @@ export class PoolSimulation extends ChaosController {
         type,
         sick: false,
       }));
+    // (with the flow director the first guests come on each other's heels: a shift starts with something to do, not with a wait)
+    const soon = flowOn(this)
+      ? (i, at) => (i < OPENING_GUESTS ? Math.min(at, i * OPENING_GAP) : at)
+      : (i, at) => at;
     const n = this.config.total,
-      span = this.config.duration - 30,
+      span = this.config.duration - (flowOn(this) ? LAST_ARRIVAL.flow : LAST_ARRIVAL.plain),
       slot = (f) => Math.round(f * (n - 1)),
       daredevils = new Set((this.config.daredevilAt || []).map(slot)),
       vips = new Set(),
@@ -877,11 +887,12 @@ export class PoolSimulation extends ChaosController {
         i++;
       if (i < n) golden.add(i);
     }
+    const first = flowOn(this)
+      ? Math.min(FIRST_GUEST, this.venue.arrival.firstDelay)
+      : this.venue.arrival.firstDelay;
     return (
       Array.from({ length: n }, (_, i) => ({
-        at:
-          this.venue.arrival.firstDelay +
-          (i === 0 ? 0 : Math.max(2, (i * span) / (n - 1) + (this.random() - 0.5) * 3)),
+        at: first + (i === 0 ? 0 : soon(i, Math.max(2, (i * span) / (n - 1) + (this.random() - 0.5) * 3))),
         type: i < opening.length ? opening[i] : i === aquaSlot ? "aqua" : null,
         sick: this.level >= 3 && i >= 2 && i < n - 2 && this.random() < (this.config.sickRate ?? 0.2),
       }))
@@ -1995,6 +2006,12 @@ export class PoolSimulation extends ChaosController {
           // (the Jumping Pool: still walking to a board, or waiting in its line)
           (p.status === "dive" && ["walk", "line"].includes(p.dive))
         ) {
+          // (guests to the last second: one sent in and content goes home content, flow.mjs `homeContent`)
+          if (flowOn(this) && homeContent(this, p)) {
+            this.stats.home = (this.stats.home || 0) + 1;
+            p.status = "gone";
+            continue;
+          }
           this.stats.lost++;
           this.score -= this.config.closingPenalty ?? 100;
           p.status = "gone";

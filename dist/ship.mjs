@@ -579,6 +579,14 @@ export const ShipDeck = {
   key: "ship",
   // Not an incident: the venue's own life (it never counts towards the incidents a shift may run at once).
   isActive: () => false,
+  // (rows of loungers adrift, for the flow director's count: flow.mjs)
+  open: (sim) =>
+    sim.roof
+      ? Math.min(
+          2,
+          sim.roof.beds.reduce((n, b) => n + (b.adrift ? 1 : 0), 0),
+        )
+      : 0,
   describe(sim) {
     const S = sim.ship;
     if (!S) return "";

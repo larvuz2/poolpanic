@@ -601,10 +601,24 @@ function updateMonkeys(sim, dt) {
 }
 
 // The snow monkeys as a system (chaos.mjs SYSTEMS): alerts, the coach's options, hints, the banner, the diary.
+const liveCount = (n, m) => n + (m.stage === "flee" || m.stage === "gone" ? 0 : 1);
 export const SnowMonkeys = {
   key: "monkeys",
   // Not an incident: the venue's own life (it never counts towards the incidents a shift may run at once).
   isActive: () => false,
+  open: (sim) => (sim.onsen ? sim.onsen.monkeys.reduce(liveCount, 0) : 0),
+  // (one more monkey out of the forest when the terrace is quiet: flow.mjs)
+  filler: {
+    weight: 2,
+    quick: true,
+    can: (sim) => !!sim.onsen && sim.onsen.monkeys.reduce(liveCount, 0) < sim.coaches.length + 1,
+    // (and the next of the forest's own waits longer for it: the director brings monkeys closer together, it does not double them)
+    start(sim) {
+      if (!spawnMonkey(sim)) return false;
+      sim.onsen.nextMonkey += 10;
+      return true;
+    },
+  },
   describe(sim) {
     const O = sim.onsen;
     if (!O) return "";

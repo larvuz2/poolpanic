@@ -53,6 +53,14 @@ export const CREW = {
   together: [0, 1, 1],
   stars: [1, 1.15, 1.2],
 };
+// With the flow director (25 December 2026, `config.fun.flow`): a crew drowned in guests (measured: three coaches lost 70 of every 100),
+// so it gets fewer of them than it did, and more to do from more kinds of incident instead. Both against the shift one coach plays.
+export const CREW_FLOW = {
+  guests: [1, 1.2, 1.35],
+  stars: [1, 1.14, 1.12],
+  // the Lazy River has its ten tubes however many coaches there are: fewer guests again
+  venue: { river: [1, 1.05, 1.15] },
+};
 
 const round50 = (n) => Math.round(n / 50) * 50;
 
@@ -65,13 +73,20 @@ export function crewConfig(config, size) {
     out = { ...config, crewSize: n };
   // (a shift built for one coach has three quarters of its level's crowd, week.mjs SOLO_CROWD: a crew starts from the whole one)
   const solo = config.solo || 1;
-  if (config.total) out.total = Math.round((config.total / solo) * CREW.guests[k]);
+  const flow = !!config.fun?.flow && !config.tutorial;
+  if (config.total)
+    out.total = Math.round(
+      flow
+        ? config.total * (CREW_FLOW.venue[config.venue] || CREW_FLOW.guests)[k]
+        : (config.total / solo) * CREW.guests[k],
+    );
   out.finBoost = (config.finBoost || 1) * CREW.fins[k];
   out.tipBoost = (config.tipBoost || 1) * CREW.tips[k];
   const chaos = config.chaos || [];
   if (chaos.length) {
     const want = Math.round(chaos.length * CREW.incidents[k]),
-      kinds = [...new Set(chaos.flatMap((e) => e.kinds))],
+      own = [...new Set(chaos.flatMap((e) => e.kinds))],
+      spare = (flow && config.spare) || [],
       duration = config.duration || 120,
       extra = [];
     // The extra incidents: any kind the shift already has, one after another through the later part of the shift (the plan
@@ -81,15 +96,19 @@ export function crewConfig(config, size) {
         mid = (from.window[0] + from.window[1]) / 2,
         at = Math.min(duration - 25, mid + duration * (0.18 + 0.12 * i)),
         span = Math.max(8, (from.window[1] - from.window[0]) / 2);
+      // (other kinds first, one each, from a place in the list that the plan's own times pick: nothing of the shift's is drawn)
       extra.push({
-        kinds,
+        kinds: spare.length ? [spare[(Math.round(mid) + i) % spare.length]] : own,
         window: [Math.max(10, at - span), Math.max(12, Math.min(duration - 15, at + span))],
       });
     }
     out.chaos = [...chaos, ...extra];
   }
   out.maxChaos = (config.maxChaos || 1) + CREW.together[k];
-  if (config.thresholds) out.thresholds = config.thresholds.map((t) => round50((t / solo) * CREW.stars[k]));
+  if (config.thresholds)
+    out.thresholds = config.thresholds.map((t) =>
+      round50(flow ? t * CREW_FLOW.stars[k] : (t / solo) * CREW.stars[k]),
+    );
   return out;
 }
 
