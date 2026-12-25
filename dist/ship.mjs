@@ -19,7 +19,7 @@
 //
 // Pure simulation (seeded): the scene reads `sim.ship` to tip the deck, the sea and the water.
 import { CRUISE, LOUNGERS, loungerSpot } from "./cruise-plan.mjs";
-import { addWetSpot } from "./incidents/wet.mjs";
+import { addWetSpot, wetEnough } from "./incidents/wet.mjs";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -474,7 +474,7 @@ function slosh(sim, dt) {
   S.spillCool = 1.2;
   const s = Math.sign(S.slosh),
     x = -CRUISE.halfX + 0.6 + shipRandom(sim) * (CRUISE.free.x1 - 1.2 + CRUISE.halfX),
-    spot = addWetSpot(sim, x, s * (CRUISE.halfZ + 0.95));
+    spot = wetEnough(sim) ? null : addWetSpot(sim, x, s * (CRUISE.halfZ + 0.95));
   S.spills++;
   sim.emit("spill", { side: s, x, z: s * (CRUISE.halfZ + 0.6) });
   if (spot && !S.spillTold) {

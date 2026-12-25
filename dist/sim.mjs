@@ -2298,7 +2298,9 @@ export class PoolSimulation extends ChaosController {
     });
   }
   summary() {
-    const stars = this.config.thresholds.filter((t) => this.score >= t).length;
+    // (never three in a lesson whose swimmer had to save themselves)
+    const reached = this.config.thresholds.filter((t) => this.score >= t).length,
+      stars = this.lessonMissed ? Math.min(2, reached) : reached;
     return {
       ...this.stats,
       score: this.score,

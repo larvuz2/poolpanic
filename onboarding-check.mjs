@@ -544,6 +544,7 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     assert.ok((s.met || []).includes("runner"), "with its runner");
     assert.equal(s.stats.lost, 0, "nobody lost for it");
     assert.equal(s.summary().lessons, false, "not done: played once more");
+    assert.ok(s.summary().stars <= 2, "nor three stars");
     assert.ok(!said.includes("finale"), "and no well done");
   }
   {

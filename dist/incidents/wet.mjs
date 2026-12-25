@@ -99,8 +99,7 @@ export const WetSpots = {
       sim.status !== "playing"
     )
       return null;
-    // (a deck as full as its coaches can hold: no more puddles on top, flow.mjs)
-    if (sim.flow?.full) return null;
+    if (wetEnough(sim)) return null;
     return addWetSpot(sim, where.x, where.z);
   },
 };
@@ -111,6 +110,11 @@ function wetRandom(sim) {
   sim.wetSeed = (Math.imul(sim.wetSeed, 1664525) + 1013904223) >>> 0;
   return sim.wetSeed / 4294967296;
 }
+
+// No more puddles on top, from a swimmer, a wave over the ship's side or the DJ's drop, on a deck as full as its coaches can hold
+// (flow.mjs), or with two spots a coach lying already: the rooftop and the ship had three or four at any moment (25 December 2026).
+export const wetEnough = (sim) =>
+  !!sim.fun?.flow && (!!sim.flow?.full || sim.wetSpots.length >= 2 * sim.coaches.length);
 
 // (`told`: what the first one of a shift says, when it is no swimmer's: the runner's fall, runner.mjs)
 export function addWetSpot(sim, x, z, told = null) {

@@ -894,7 +894,7 @@ export const PERKS = {
     sim: { speed: 1.12 },
   },
   whistle: {
-    icon: "📯",
+    icon: "💨",
     name: "Turbo trainers",
     text: "Dash again 40% sooner",
     price: 20,

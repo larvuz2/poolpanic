@@ -2670,6 +2670,8 @@ for the ring to be hung up, and the coach climbs out where he used to be stuck).
 - **The Lazy River**, where every guest is a walk for the coach (a tube to each), has one incident fewer (`HANDS_FULL`) and nobody else
   comes while more than two guests a coach wait for a tube (`FLOW.unserved`): a slower player lost four guests in ten there, now one in
   six.
+- **Wet spots**: with two a coach on the deck, or the deck full, no swimmer, wave or DJ's drop adds another (`wetEnough`): the rooftop and
+  the ship had three or four at any moment, and a beginner passed half their shifts on the roof (all of them now).
 - **A crew** has 1.35 times one coach's guests for two and 1.6 for three (it was 1.53 and 1.73; 1.25 and 1.5 on the Lazy River, which
   has its ten tubes), and its extra incidents are other kinds the pool can have (`config.spare`, `CREW_FLOW` in crew.mjs).
 - **The coach climbs out anywhere along the edge**: when the place he swims to has no room to stand (a planter, a chair), he comes out a
@@ -2686,19 +2688,21 @@ know the game; a person does not, so read the numbers against each other:
 | | nothing to do | longest gap | kinds of job a shift | guests lost | stars | shifts passed |
 | --- | --- | --- | --- | --- | --- | --- |
 | one coach, before (`person`) | 31% | 19 s | 5 | 26% | | |
-| one coach (`person`) | 9% | 4 s | 10 | 6% | 2.57 | 100% |
-| one coach (`casual`) | 7% | 3 s | 10 | 9% | 2.07 | 99% |
+| one coach (`person`) | 9% | 4 s | 10 | 4% | 2.54 | 100% |
+| one coach (`casual`) | 6% | 3 s | 10 | 6% | 2.11 | 100% |
 | two, before (`person`) | 25% | 15 s | | 29% | 2.44 | |
-| two (`person`) | 2% | 2 s | 13 | 8% | 2.56 | 100% |
-| two (`casual`) | 2% | 2 s | 13 | 11% | 2.03 | 100% |
+| two (`person`) | 2% | 2 s | 13 | 7% | 2.53 | 100% |
+| two (`casual`) | 2% | 2 s | 13 | 9% | 2.21 | 100% |
 | three, before (`person`) | 24% | 14 s | | 28% | 2.69 | |
-| three (`person`) | 1% | 1 s | 14 | 10% | 2.44 | 100% |
-| three (`casual`) | 1% | 1 s | 14 | 14% | 2.13 | 99% |
+| three (`person`) | 1% | 1 s | 13 | 11% | 2.38 | 100% |
+| three (`casual`) | 1% | 1 s | 14 | 12% | 2.09 | 99% |
 
-A third test player, `beginner` (3 s to see a job, one guest in four sent wrong), passes 97% of one coach's shifts at 1.5 stars. In whole
+A third test player, `beginner` (3 s to see a job, one guest in four sent wrong), passes 91% of one coach's shifts at 1.5 stars. In whole
 runs (`tools/fun-report.mjs --bots person,casual,beginner`) all three make every date of the season, most of them by Wednesday or
 Thursday: **the week's goals were left as the creator set them** on 16 November 2026, and are theirs to raise once people have played.
-`flow-check.mjs` holds the limits. **Not verified**: how any of it feels to a person.
+`flow-check.mjs` holds the limits. Before it went live four independent testers went through it (the first evening of a new player, crews of
+two and three, all fifteen pools in the real page, the code), and what they found is in it. **Not verified**: how any of it feels to a
+person, on a real graphics card, or over Steam; the new sounds were not listened to.
 
 ### The intro cinematic (every pool, 5 November 2026)
 

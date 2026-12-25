@@ -22,7 +22,7 @@
 // the drop everyone in the water jumps and cheers, and the water slops over the near edge and the ends onto the deck: wet spots
 // to mop. Anyone up on the edge for a selfie when the drop hits goes straight over.
 import { ROOF } from "./roof-plan.mjs";
-import { WetSpots, addWetSpot } from "./incidents/wet.mjs";
+import { WetSpots, addWetSpot, wetEnough } from "./incidents/wet.mjs";
 import { bigTime } from "./big-moment.mjs";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -947,7 +947,7 @@ function drop(sim) {
       const at = end
         ? { x: clamp(p.x, -ROOF.halfX, ROOF.halfX - 0.5), z: Math.sign(p.z) * (ROOF.halfZ + 0.95) }
         : { x: -ROOF.halfX - 0.85, z: p.z };
-      if (addWetSpot(sim, at.x, at.z)) spots++;
+      if (!wetEnough(sim) && addWetSpot(sim, at.x, at.z)) spots++;
     }
   }
   if (spots) sim.emit("drop-splash", { spots });

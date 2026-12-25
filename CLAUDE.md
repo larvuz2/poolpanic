@@ -153,8 +153,10 @@ table glaring round the hall, `dist/scene/officials.mjs`), the **Aqua
    beginners; from the second, two lanes, beginners and Pros, passed only sorted, `save.sorting`; then
    two lanes, fins (the station by the waiting line) and a cramp rescue (done once the swimmer is out, then the first runner),
    `lessonDue`; **since 25 December 2026** the second is played once, passed or not (the third says the sorting again), and the
-   third comes back once only if the swimmer was not saved; then **the opening adds a layer every shift** until all five incidents
-   are met, whatever the run (`OPENING`, in `INCIDENT_ORDER`: the 1st; the 2nd and 3rd; the 4th and 5th); its fins marked with metres like the life ring, `near` in coach.mjs; a card and a two-levels-easier shift the first time each pool appears, `POOL_INTROS`; the lane choice judged
+   third comes back once only if the swimmer was not saved (nobody is left standing in it: after 45 s the swimmer gets out alone); then
+   **the opening adds a layer every shift** until all five incidents are met, whatever the run (`OPENING`, in `INCIDENT_ORDER`: the 1st;
+   the 2nd and 3rd; the 4th and 5th), and what else is new waits its turn (`later`: no race, VIPs, tummy ache, high tens or nerves in the
+   first of them; **a new thing goes in a later shift, never all at once**); its fins marked with metres like the life ring, `near` in coach.mjs; a card and a two-levels-easier shift the first time each pool appears, `POOL_INTROS`; the lane choice judged
    at once, `laneVerdict`; one meaning per key, the numbers for places, Z waves, B bar; the old map off the main screen; a calmer
    HUD, since 5 November 2026 less of it: the Water Check, the fins and the hand only when needed, no Interact button, tags only
    where who goes where is a choice or a guest needs the coach, and the HUD the Overcooked way: nothing over the pool, the shift's
