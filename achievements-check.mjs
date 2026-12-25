@@ -182,7 +182,7 @@ const earned = new Map(); // id -> how
   };
   // 1. A whole run of four weeks as a coach would play it (the fun report's bot): the shifts, the dates, the finale, the stars.
   {
-    const seed = 4002, // (a run with a cramp in it to rescue, as most have)
+    const seed = 4002,
       save = W.normalizeWeekSave({ v: 2, tutorial: true, lesson2: true });
     for (let g = 0; g < 40 && save.chapter <= W.FINALE_WEEK; g++) {
       if (!save.week) save.week = W.newWeek(save, (seed * 7919 + save.chapter * 104729) >>> 0);
@@ -211,7 +211,15 @@ const earned = new Map(); // id -> how
       }
     }
   }
-  // 2. The two the bot does not do in a run: the fish that got loose, and the accident cleaned up by hand.
+  // 2. The three this bot does not do in a run: a cramp rescued (it plays with the cramps off; the one at a person's pace meets about
+  // one a shift), the fish that got loose, and the accident cleaned up by hand.
+  {
+    const sh = freePlayShift("club", "normal", 5),
+      bot = new CoachBot(sh.tier, 5, { proactive: true, tips: true, person: true, config: sh.config });
+    watch(bot.s);
+    bot.run();
+    how("a cramp in a shift");
+  }
   {
     const bot = new CoachBot(8, 31, {
       proactive: false,

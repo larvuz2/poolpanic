@@ -29,6 +29,8 @@ const KINDS = {
   // a person's pace (check-bot.mjs `person`): a moment's thought before each job, one guest sent at a time, the cramps rescued
   person: { proactive: true, tips: true, person: true },
   casual: { proactive: true, tips: true, person: { think: 110, click: 130, slips: 0.15 } },
+  // a first evening with the game: three seconds to see a job, three and a half to send a guest, one in four to the wrong place
+  beginner: { proactive: true, tips: true, person: { think: 180, click: 210, slips: 0.25 } },
 };
 const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
 const pct = (n) => Math.round(n * 100) + "%";

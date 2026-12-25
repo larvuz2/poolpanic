@@ -18,6 +18,7 @@ import {
   newWeek,
   normalizeWeekSave,
   finishShift,
+  HANDS_FULL,
   INCIDENT_ORDER,
   bandOf,
   LESSON_STEP,
@@ -759,7 +760,9 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
       const n = r.sh.plan.chaos.length;
       assert.ok(r.c.duration >= 90, "no 60-second shift after the lessons");
       assert.equal(new Set(r.sh.plan.chaos.map((x) => x.kinds[0])).size, n, "no kind twice");
-      if (r !== rows[3]) assert.ok(n >= (r.c.duration >= 120 ? 3 : 2) && n <= 4, "incidents: " + n);
+      // (one fewer at the Lazy River in a long shift: every guest there is a walk for the coach already)
+      const least = r.c.duration >= 120 && !HANDS_FULL.includes(r.c.venue) ? 3 : 2;
+      if (r !== rows[3]) assert.ok(n >= least && n <= 4, "incidents: " + n);
     }
   }
   // The second not passed, the swimmer never saved: the Community Pool four days, then the opening; all five met in week 2.
