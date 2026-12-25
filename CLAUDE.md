@@ -127,8 +127,8 @@ table glaring round the hall, `dist/scene/officials.mjs`), the **Aqua
    mops it (Q, `dist/incidents/wet.mjs`; the coach slips in one too, down for 1.3 s, unless he jumps over it), and a tummy ache can be a poo or **a wee** (yellow water, chlorine only). **Marco swims in
    more than half of all shifts, in every pool but the Kids Pool and the Rooftop Pool** (`STAR_CHANCE`, 0.66; at Senior Aqua Fit, the Lazy River, the Wave Pool, the Cruise Ship, the Mountain Hot Springs and the Jumping Pool, where he dives, too; at the Mountain Hot Springs nobody swims, Marco neither: every guest only relaxes, their tag ♨️ Hot tub, never a swimmer's skill, the creator's, 2 November 2026; a VIP or Marco arriving shows no message anywhere, they just appear), and **VIPs come in every
    shift**, more as the run goes on (the creator wants to see them often); incidents drawn by a director
-   (`INCIDENT_ORDER` in `dist/week.mjs` is the creator's to reorder: one new incident a shift from the first Tuesday, all five
-   met in week 1, then a fair mix where one that just came is less likely, `RECENT`). A shift not passed pays nothing but the week goes on. Marina's
+   (`INCIDENT_ORDER` in `dist/week.mjs` is the creator's to reorder: after the lessons the opening brings them one, two and two a shift until all are
+   met, then a fair mix where one that just came is less likely, `RECENT`). A shift not passed pays nothing but the week goes on. Marina's
    wishes for each shift, and (since 14 November 2026, the fun plan below) a door to pick before each shift and a perk to pick after
    each one passed, two of the three paid out of the Date Fund (one money). **FREE PLAY** (on the menu since 21 October 2026, `dist/free-ui.mjs`) is
    a window of every pool, like the coach's locker: the pools a run has worked at, at a difficulty a run has reached (Easy to
@@ -150,8 +150,11 @@ table glaring round the hall, `dist/scene/officials.mjs`), the **Aqua
    `dist/tutorial.mjs`, since 29 November 2026 three, all at the Community Pool in a pool one lane wide, then two (its basin as wide as its lanes, the Harbourside's coping, tile
    bands, ladders and deck brought in round it: `withLanes`, `narrowBasin`, `warpBasin`), with their own few
    guests and over when they have gone, `GUIDED`, `guidedShift`, `guidedDue` in week.mjs: the first shift one lane and four
-   beginners; from the second, two lanes, beginners and Pros, passed only sorted, repeated until passed, `save.sorting`; then
-   two lanes, fins (the station by the waiting line) and a cramp rescue, repeated until done, `lessonDue`; then the game as it is; its fins marked with metres like the life ring, `near` in coach.mjs; a card and a two-levels-easier shift the first time each pool appears, `POOL_INTROS`; the lane choice judged
+   beginners; from the second, two lanes, beginners and Pros, passed only sorted, `save.sorting`; then
+   two lanes, fins (the station by the waiting line) and a cramp rescue (done once the swimmer is out, then the first runner),
+   `lessonDue`; **since 25 December 2026** the second is played once, passed or not (the third says the sorting again), and the
+   third comes back once only if the swimmer was not saved; then **the opening adds a layer every shift** until all five incidents
+   are met, whatever the run (`OPENING`, in `INCIDENT_ORDER`: the 1st; the 2nd and 3rd; the 4th and 5th); its fins marked with metres like the life ring, `near` in coach.mjs; a card and a two-levels-easier shift the first time each pool appears, `POOL_INTROS`; the lane choice judged
    at once, `laneVerdict`; one meaning per key, the numbers for places, Z waves, B bar; the old map off the main screen; a calmer
    HUD, since 5 November 2026 less of it: the Water Check, the fins and the hand only when needed, no Interact button, tags only
    where who goes where is a choice or a guest needs the coach, and the HUD the Overcooked way: nothing over the pool, the shift's

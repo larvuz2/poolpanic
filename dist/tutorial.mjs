@@ -3,11 +3,13 @@
 // that's it for the tutorial"; three since 29 November 2026, each at the Community Pool in a pool one lane wide or two,
 // week.mjs GUIDED). They teach the job by doing it, one short line at a time, instead of a page of rules:
 //   1. the run's first shift (`config.tutorial` 1): one lane and four beginners: send each to the lane, and that is all;
-//   2. from its second shift (`config.tutorial` 3): two lanes, 🐢 beginners and ⚡ Pros: one lane each, or the shift is not passed
-//      (and comes back the next shift until it is);
-//   3. from its third, once the second is passed (`config.tutorial` 2, week.mjs `LESSON_STEP`): carry fins to the guest who asks
+//   2. its second shift (`config.tutorial` 3): two lanes, 🐢 beginners and ⚡ Pros: one lane each, or the shift is not passed (it pays
+//      nothing then, and the week goes on);
+//   3. its third (`config.tutorial` 2, week.mjs `LESSON_STEP`): carry fins to the guest who asks
 //      for them (the station a few steps from the waiting line), then rescue a swimmer with a cramp: the ring, the dive, the swim,
-//      the climb out, the ring back on its hook. Not finished, it comes back the next shift until it is (or the tips are skipped).
+//      the climb out. Then the first runner, and the whistle. (The ring back on its hook is a tip, not a condition.)
+// The second is played once; a player who missed it hears how to sort again at the start of the third (`config.sortingReminder`).
+// The third comes back once if the swimmer was not saved, with its runner in the middle (`config.rematch`, week.mjs GUIDED).
 // The simulation sets the stage (sim.mjs: everyone patient, no illness, nobody else asking for fins, no wet spots, the fins guest
 // and the lesson's cramp in the third; two speeds in one lane held up in the second and third, `sorting`). This module only reads
 // the simulation and says what to do next.
@@ -15,11 +17,23 @@
 // Each lesson has `ready` (its moment has come), `done` (the player did it) and `text`. The current tip is the first lesson that
 // is ready and not done; a lesson once done stays done. When all are done, a last line says well done for a few seconds.
 
+import { GAME_NAME_UPPER } from "./name.mjs";
+
 const queued = (sim) => sim.people.filter((p) => p.status === "queue");
 const finsGuest = (sim) => sim.people.find((p) => p.finsFirst && p.status !== "gone");
 const victim = (sim) => (sim.rescue ? sim.get(sim.rescue.victim) : null);
 const stranded = (sim) => sim.rescue?.kind === "cramp" && sim.rescue.stage === "stranded";
 const inWater = (sim) => !!(sim.coach.swimming || sim.coach.waterTransition);
+// The runner (incidents/runner.mjs), while one is tearing round.
+const running = (sim) => !!sim.system?.("runner")?.isActive(sim);
+const RUNNER = {
+  id: "runner",
+  ready: running,
+  done: (sim) => !running(sim),
+  // (the game's name is what a lifeguard shouts: the moment it lands)
+  text: () =>
+    "🏃 " + GAME_NAME_UPPER + " A kid is tearing round the pool. Get close and press E to blow your whistle!",
+};
 
 // The first shift: lanes.
 const FIRST = [
@@ -129,6 +143,7 @@ const SECOND = [
     skip: (sim, seen) => seen.rescued && !inWater(sim),
     text: () => "Saved! Now swim to the edge and keep pushing into it to climb out.",
   },
+  RUNNER,
   {
     id: "hang",
     // (once the swimmer on the bench has let go of it, or the coach has it)
@@ -137,7 +152,9 @@ const SECOND = [
       !inWater(sim) &&
       (sim.coach.carry === "lifering" || sim.lifeRings.some((r) => r.state === "deck")),
     done: (sim) => sim.lifeRings.every((r) => r.state === "wall"),
-    skip: (sim, seen) => seen.rescued && !inWater(sim) && sim.lifeRings.every((r) => r.state === "wall"),
+    // (nobody waits for it: once the runner has been seen to, the lesson moves on)
+    skip: (sim, seen, done) =>
+      seen.rescued && !inWater(sim) && (done.has("runner") || sim.lifeRings.every((r) => r.state === "wall")),
     text: (sim) =>
       sim.coach.carry === "lifering"
         ? "Hang the life ring back on its hook on the wall: walk up to it and press E."
@@ -145,20 +162,29 @@ const SECOND = [
   },
 ];
 
+// (the third, for a player who did not pass the second: how to sort, said once)
+const REMINDER = {
+  id: "sorted-again",
+  ready: (sim) => queued(sim).length > 0,
+  done: (sim, seen) => seen.assigned > 0,
+  text: () => "Two lanes again: 🐢 beginners in one, ⚡ Pros in the other. Keep them sorted!",
+};
+
 export const LESSON_SETS = { 1: FIRST, 2: SECOND, 3: SORTING };
 export const LESSONS = FIRST; // (the first shift's, as before)
 export const FINALES = {
   1: "That's the job, coach! Keep them happy: a happy streak multiplies your points.",
-  2: "You're a real lifeguard now! Fins and rescues: you've got this.",
+  2: "You're a real lifeguard now! Fins, rescues and no running: you've got this.",
   3: "Sorted! Slow with slow, fast with fast: that's the secret of the job.",
 };
 export const FINALE = FINALES[1];
 export const FINALE_SECONDS = 6;
 
 export class Tutor {
-  constructor(set = 1) {
+  constructor(set = 1, reminder = false) {
     this.set = set === 2 || set === 3 ? set : 1;
     this.lessons = LESSON_SETS[this.set];
+    if (reminder && this.set === 2) this.lessons = [REMINDER, ...this.lessons];
     this.done = new Set();
     this.armed = new Set();
     this.seen = { assigned: 0, pros: 0, selectDone: false, rescued: false };
@@ -176,6 +202,9 @@ export class Tutor {
     }
     // (the ring handed over: the rescue is no longer waiting for it)
     if (this.armed.has("swim") && !stranded(sim)) this.seen.rescued = true;
+    // (where the game has no runner, there is no runner's tip to wait for)
+    if (this.lessons.includes(RUNNER) && !sim.system?.("runner"))
+      this.lessons = this.lessons.filter((l) => l !== RUNNER);
     // A lesson is armed once its moment has come, and done once armed and done (even if its moment has passed by then: a guest
     // sent to a lane is no longer waiting).
     for (const lesson of this.lessons) {

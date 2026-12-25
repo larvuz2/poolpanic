@@ -40,6 +40,8 @@ import {
   drawWishes,
   checkWishes,
   directShift,
+  incidentCount,
+  BIG_ROOM,
   dayDoors,
   VENUE_INCIDENTS,
   SOLO_CROWD,
@@ -446,8 +448,9 @@ for (const kind of Object.keys(TWIST_RULES)) assert.ok(TWISTS[kind], kind + " is
   }
 }
 
-// 2) The director: a gentle first Monday, then the next incident in the order every shift until all five are met (the creator,
-// 17 October 2026: "I never got Karen, I never got the cannonballs… a fair mix"), only incidents the player has met plus that one,
+// 2) The director: a gentle first Monday, then new trouble every shift until all five are met (the creator, 17 October 2026: "I
+// never got Karen, I never got the cannonballs… a fair mix"; from the fourth shift the opening's layers, 25 December 2026,
+// `OPENING`), only incidents the player has met plus the new ones,
 // spread over the shift and never in its last 20 s, twists only where the pool allows them, the same draw for the same week, and
 // a different one for another.
 {
@@ -460,19 +463,19 @@ for (const kind of Object.keys(TWIST_RULES)) assert.ok(TWISTS[kind], kind + " is
       const sh = buildShift(save.week, null, save.known);
       const kinds = sh.plan.chaos.map((c) => c.kinds[0]);
       if (i === 0) assert.equal(kinds.length, 0, "the gentle first Monday has no roaming incident");
-      const next = INCIDENT_ORDER.find((k) => !save.known.includes(k));
+      const next = INCIDENT_ORDER.find((k) => !save.known.includes(k)),
+        fresh = sh.plan.fresh;
       for (const k of kinds)
         // (a pool's own incident, the massage or the influencer, comes whenever the pool has what it needs: since 16 November
         // 2026 a first week can be at such a pool)
         assert.ok(
-          save.known.includes(k) || k === next || VENUE_INCIDENTS[k],
-          `only met incidents, or the next (${k})`,
+          save.known.includes(k) || fresh.includes(k) || VENUE_INCIDENTS[k],
+          `only met incidents, or new ones (${k})`,
         );
-      if (i >= 1) assert.equal(sh.plan.surprise, next, "a new incident every shift from Tuesday");
-      if (sh.plan.surprise) {
-        assert.ok(kinds.includes(sh.plan.surprise), "the surprise comes");
-        surprises++;
-      }
+      if (i >= 1 && next) assert.equal(fresh[0], next, "something new every shift from Tuesday");
+      for (const k of fresh) assert.ok(kinds.includes(k), "what is new comes: " + k);
+      assert.equal(sh.plan.surprise, fresh[0] || null);
+      surprises += fresh.length;
       for (const c of sh.plan.chaos) {
         assert.equal(c.kinds.length, 1);
         assert.ok(
@@ -536,17 +539,62 @@ for (const kind of Object.keys(TWIST_RULES)) assert.ok(TWISTS[kind], kind + " is
     );
   }
   assert.ok(tuesdays.size >= 4, "Saturday is not the same twice (" + tuesdays.size + " kinds of Saturday)");
-  // Later chapters: every incident can come, and the count follows the blueprint with a little give.
-  const counts = new Set();
+  // Later shifts (25 December 2026): by their length, one in a minute, two in 90 s, three in 120 s or more, four from week 3 in
+  // the long ones; one more for a budget; never the same kind twice while another is free; the pool's own incident first; the big
+  // moment left its room.
+  assert.deepEqual(
+    [60, 90, 120, 135, 150, 180].map((d) => [incidentCount(d, 2), incidentCount(d, 3)]),
+    [
+      [1, 1],
+      [2, 2],
+      [3, 3],
+      [3, 3],
+      [3, 4],
+      [3, 4],
+    ],
+  );
   for (let seed = 1; seed <= 60; seed++) {
-    const random = stream(seed);
-    const bp = SHIFTS[19];
-    const plan = directShift({ blueprint: bp, venue: bp.venue, random, known: INCIDENT_ORDER, index: 9 });
-    counts.add(plan.chaos.length);
-    assert.ok(plan.chaos.length >= bp.chaos.length - 1 && plan.chaos.length <= bp.chaos.length + 1);
-    assert.equal(plan.surprise, null, "nothing left to surprise with");
+    const bp = SHIFTS[19],
+      big = 0.66 * bp.duration,
+      args = { blueprint: bp, venue: bp.venue, known: INCIDENT_ORDER, index: 9, big };
+    for (const chapter of [1, 3]) {
+      const plan = directShift({ ...args, random: stream(seed), chapter });
+      assert.equal(plan.chaos.length, chapter === 3 ? 4 : 3);
+      assert.equal(new Set(plan.chaos.map((c) => c.kinds[0])).size, plan.chaos.length, "no kind twice");
+      assert.equal(plan.surprise, null, "nothing left to surprise with");
+      for (const { window } of plan.chaos)
+        assert.ok(
+          window[1] <= big - BIG_ROOM[0] + 1 || window[0] >= big + BIG_ROOM[1] - 1,
+          "room: " + window,
+        );
+    }
+    const more = directShift({ ...args, random: stream(seed), chapter: 2, extraBudget: 3 });
+    assert.equal(more.chaos.length, 4, "a budget adds one");
   }
-  assert.ok(counts.size >= 2, "the count of incidents varies");
+  // A pool's own incident: about three shifts in five have one (`OWN_SHARE`), never every shift; the beach's shark always.
+  for (const venue of ["aquatic", "disco", "wave"]) {
+    let any = 0;
+    for (let seed = 1; seed <= 600; seed++) {
+      const plan = directShift({
+        blueprint: SHIFTS[3],
+        venue,
+        random: stream(seed),
+        known: INCIDENT_ORDER,
+        index: 9,
+      });
+      if (plan.incidents.some((k) => VENUE_INCIDENTS[k])) any++;
+    }
+    assert.ok(any > 600 * 0.45 && any < 600 * 0.75, venue + ": its own in " + any + " of 600");
+  }
+  for (let seed = 1; seed <= 100; seed++) {
+    const plan = directShift({
+      blueprint: SHIFTS[3],
+      venue: "beach",
+      random: stream(seed),
+      known: INCIDENT_ORDER,
+    });
+    assert.ok(plan.incidents.includes("shark"), "the shark patrols every ordinary beach shift");
+  }
   // A sign makes its incident rare.
   const tally = (weights) => {
     let dogs = 0;
@@ -638,7 +686,9 @@ for (const kind of Object.keys(TWIST_RULES)) assert.ok(TWISTS[kind], kind + " is
       tally[k] > mean * 0.8 && tally[k] < mean * 1.2,
       k + " comes about as often as the others (" + JSON.stringify(tally) + ")",
     );
-  assert.ok(repeats < pairs * 0.3, "fewer repeats right after (" + repeats + " of " + pairs + ")");
+  // (three or four of the five in a shift since 25 December 2026, so some must come again: by chance alone three of five would
+  // repeat six times in ten)
+  assert.ok(repeats < pairs * 0.52, "fewer repeats right after (" + repeats + " of " + pairs + ")");
   assert.ok(full > weeks * 0.7, "most weeks see all five (" + full + " of " + weeks + ")");
 }
 

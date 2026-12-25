@@ -184,7 +184,8 @@ const clipsOf = (file) => {
   const bot = new CoachBot(sh.tier, 17, { config: sh.config }).run();
   const s = bot.s,
     sum = s.summary();
-  assert.ok(sum.served >= 8, "the bot served seniors (" + sum.served + ")");
+  // (three incidents in two minutes since 25 December 2026, where there was one or two: the simplest bot serves fewer)
+  assert.ok(sum.served >= 6, "the bot served seniors (" + sum.served + ")");
   assert.ok(sum.stars >= 1, "and passed the shift (" + sum.score + ")");
   assert.ok(
     s.people.every((p) => p.chaos || !p.type || p.type === "senior" || p.star),

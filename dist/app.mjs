@@ -2267,7 +2267,7 @@ function startNow(bookingId = null, week = null) {
           booking: activeBooking,
           config: { ...SHIFTS[level - 1], ...shiftGuests, ...man },
         });
-  tutor = sim.config.tutorial ? new Tutor(sim.config.tutorial) : null;
+  tutor = sim.config.tutorial ? new Tutor(sim.config.tutorial, sim.config.sortingReminder) : null;
   $("tutor").hidden = true;
   // (the DEV menu's start options, for this shift only; a replay forces nothing: its recording has the inputs)
   const dev = coop || replayRun ? null : devStart;

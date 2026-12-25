@@ -31,7 +31,7 @@ import {
 import { kioskTreats } from "./resort.mjs";
 import { tubeObject } from "./river-view.mjs";
 import { propModel } from "./prop-models.mjs";
-import { syncLostTubes } from "./wave-view.mjs";
+import { syncLostTubes, starShape } from "./wave-view.mjs";
 import { waveClubReady, buildWaveClub } from "./waveclub.mjs";
 
 const TAU = Math.PI * 2;
@@ -105,6 +105,7 @@ export function waveContext(w, venue) {
 // Live: the lost tubes riding in, and spray along a crest the moment it breaks (app.mjs calls `waveBreak` on the event).
 export function waveLife(w, spray = null) {
   w.lostTubes = new Map();
+  starShape(w);
   w.updaters.push((time, dt, world, sim) => syncLostTubes(w, sim, time));
   w.waveBreak =
     spray ||

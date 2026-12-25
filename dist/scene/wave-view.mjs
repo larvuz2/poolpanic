@@ -33,21 +33,26 @@ function tubeOf(w, p, g) {
   return u.tube;
 }
 
+// A woozy star's shape, one for every bather's: made with the venue (wave.mjs waveLife), never in the frame a bather turns dizzy
+// (25 December 2026, spawn-check.mjs).
+export const starShape = (w) =>
+  w.geo("wave-star", () => {
+    const s = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2,
+        r = i % 2 ? 0.045 : 0.11;
+      if (i) s.lineTo(Math.sin(a) * r, Math.cos(a) * r);
+      else s.moveTo(Math.sin(a) * r, Math.cos(a) * r);
+    }
+    return new THREE.ShapeGeometry(s);
+  });
+
 // The stars over a woozy bather's head: three little gold stars on a ring, made once per body.
 function starsOf(w, g) {
   const u = g.userData;
   if (!u.stars) {
     const ring = new THREE.Group();
-    const geo = w.geo("wave-star", () => {
-      const s = new THREE.Shape();
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2,
-          r = i % 2 ? 0.045 : 0.11;
-        if (i) s.lineTo(Math.sin(a) * r, Math.cos(a) * r);
-        else s.moveTo(Math.sin(a) * r, Math.cos(a) * r);
-      }
-      return new THREE.ShapeGeometry(s);
-    });
+    const geo = starShape(w);
     const mat = new THREE.MeshBasicMaterial({ color: 0xffd23f, side: THREE.DoubleSide });
     for (let k = 0; k < 3; k++) {
       const star = new THREE.Mesh(geo, mat);

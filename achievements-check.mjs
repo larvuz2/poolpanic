@@ -182,7 +182,7 @@ const earned = new Map(); // id -> how
   };
   // 1. A whole run of four weeks as a coach would play it (the fun report's bot): the shifts, the dates, the finale, the stars.
   {
-    const seed = 4001,
+    const seed = 4002, // (a run with a cramp in it to rescue, as most have)
       save = W.normalizeWeekSave({ v: 2, tutorial: true, lesson2: true });
     for (let g = 0; g < 40 && save.chapter <= W.FINALE_WEEK; g++) {
       if (!save.week) save.week = W.newWeek(save, (seed * 7919 + save.chapter * 104729) >>> 0);

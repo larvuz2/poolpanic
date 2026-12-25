@@ -30,7 +30,7 @@
 
 import { SHIFTS, MARCO, STAR_CHANCE } from "./sim.mjs";
 import { VENUES } from "./spatial.mjs";
-import { planBig } from "./big-moment.mjs";
+import { planBig, bigTime } from "./big-moment.mjs";
 
 export const WEEK_KEY = "pool-panic.week.v1";
 export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -39,10 +39,26 @@ export const SHIFTS_PER_WEEK = DAYS.length;
 
 // ---- the incident director -------------------------------------------------------------------------------------------
 
-// The order in which the roaming incidents first surprise a player. Change it freely: the director brings in the next one in
-// this list each shift from the first Tuesday (the creator, 17 October 2026: "I never got Karen, I never got the cannonballs…
-// make sure that we have a fair mix"), so a new player has met all five by the end of the first week.
+// The order in which a player meets the roaming incidents. Change it freely: the opening brings them in this order, the first,
+// then the second and third, then the fourth and fifth (`OPENING`), once the lessons are done (the creator, 17 October 2026: "I
+// never got Karen, I never got the cannonballs… make sure that we have a fair mix").
 export const INCIDENT_ORDER = ["dog", "fish", "carl", "outage", "karen"];
+// The opening (25 December 2026, the creator: the lessons start "perfect", then it is "way too repetitive… it should feel like we
+// keep adding another layer of complexity"): until all five have been met, every shift adds something, a new pool and new trouble
+// on top of what the player knows. One row a shift: the level it is played at (3 is 90 s, 4 and 5 are 120 s: no 60-second shift
+// after the lessons) and how many incidents never met it brings, in `INCIDENT_ORDER`: one, then two, then the rest (three at
+// most). From the second row one they already know comes too. A pool that leaves one out takes the next, and what was not met
+// comes the next shift. It goes by what is known, not by the day or the run: a coach who lost their first week carries on.
+export const OPENING = [
+  { level: 3, count: 1 },
+  { level: 4, count: 2 },
+  { level: 5, count: 3 }, // (up to three: what a skipped one left over)
+];
+// (the run's fourth shift, the first after the lessons: from then week 1 has no 60-second shift)
+export const OPENING_STEP = 3;
+// How often a shift at a pool with an incident of its own (the massage, the influencer, the leak) has one of them: drawn first
+// that often, else left out (the creator, 5 November 2026: "drawn at random like any other incident there, never every shift").
+export const OWN_SHARE = 0.6;
 
 // Every roaming incident the director can draw: how heavy it is (`cost`, what it takes from a shift's budget) and how often
 // it comes (`weight`: the same for all five since 17 October 2026, a fair mix). All of them work in every pool.
@@ -198,7 +214,9 @@ export const bandOf = (chapter) =>
   WEEK_BANDS[Math.min(WEEK_BANDS.length, Math.max(1, Math.floor(chapter) || 1)) - 1];
 export function tierFor(chapter, day, random) {
   if (chapter <= 1 && day <= 0) return 1;
-  const [lo, hi] = bandOf(chapter),
+  const [foot, hi] = bandOf(chapter),
+    // (no 60-second shift after the lessons: from Thursday of week 1, level 3 at least)
+    lo = chapter <= 1 && day >= OPENING_STEP ? Math.max(3, foot) : foot,
     centre = lo + ((hi - lo) * Math.max(0, Math.min(SHIFTS_PER_WEEK - 1, day))) / (SHIFTS_PER_WEEK - 1),
     roll = random();
   return Math.max(lo, Math.min(hi, Math.round(centre + (roll < 0.25 ? -1 : roll < 0.75 ? 0 : 1))));
@@ -227,12 +245,17 @@ export const FIRST_SHIFT = { duration: 60, total: 7 };
 //   2 (`config.tutorial` 3, from the second shift): two lanes, 🐢 beginners and ⚡ Pros; two speeds in one lane share one line
 //     (`sorting`, sim.mjs), so a Pro behind a beginner is held up, and a coach who mixes them does not score the pass
 //     (`passScore`: measured 29 November 2026, beginners and Pros sorted 1518 to 1656 points whether sent at once or after 10 s,
-//     every lane mixed 165 to 780, one swimmer in the wrong lane 340 to 1245). Not passed, it comes back the next shift:
+//     every lane mixed 165 to 780, one swimmer in the wrong lane 340 to 1245). Not passed, it pays nothing, as any shift:
 //     `save.sorting`.
 //   3 (`config.tutorial` 2, from the third shift, once the second is passed): two lanes, fins for the guest who asks, then a
-//     cramp to rescue. Not finished, it comes back the next shift (`save.lesson2`).
+//     cramp to rescue, then the first runner. The swimmer not saved, it comes back once (`save.lesson2`).
 // (The numbers are what the shifts are recorded with: 2 was the fins and cramp lesson before the second came, 5 November 2026.)
 // The levels the simulation plays them at are their own (`tier`), whatever the week draws, so the lessons are the same for all.
+// No lesson comes more than twice (25 December 2026, the creator: "way, way too repetitive"). The second is played once, passed or
+// not: the third has its two lanes and two speeds, and for a player who missed it a reminder (`save.sortingMissed`,
+// `config.sortingReminder`). The third is done once the swimmer is out of the water, then the first runner comes; not saved, it
+// comes back once, not the same shift (`again`: another order of guests, its line at the door, and the runner in the middle,
+// sim.mjs `lessonRunnerDue`), and after that the week goes on whatever happened (`save.lesson2Missed`).
 const B = "beginner",
   PRO = "advanced";
 const arrive = (types, gap) => types.map((type, i) => ({ at: i * gap, type }));
@@ -275,6 +298,10 @@ export const GUIDED = {
     arrivals: arrive([B, B, PRO, PRO, B, PRO, B, PRO], 5),
     thresholds: [700, 1300, 1700],
     passScore: 300,
+    again: {
+      arrivals: arrive([PRO, B, B, PRO, PRO, B, PRO, B], 5),
+      action: "New order this time, and a runner halfway through.",
+    },
   },
 };
 // (the first one's length: the gentle minute played a little longer, so its lessons fit)
@@ -291,13 +318,21 @@ export function guidedDue(save) {
   if (!save.sorting) return step >= 1 ? 3 : 0;
   return step >= LESSON_STEP ? 2 : 0;
 }
+// What the lesson due takes from the save: whether it is the third's second go (`rematch`), and whether it says again how the
+// speeds are sorted (`reminder`: the second was not passed).
+export const lessonExtras = (save, kind) => ({
+  rematch: kind === 2 && !!save.lesson2Missed,
+  reminder: kind === 2 && !!save.sortingMissed,
+});
 // (the fins and cramp one: as before, the run's third shift or later)
 export const lessonDue = (save) => guidedDue(save) === 2;
 // The day's shift made the guided one: its pool, lanes, guests, length, targets and pass; no VIP, Marco, golden guest, incident,
 // twist or big moment; wishes that fit a shift of a few guests and no trouble.
-export function guidedShift(shift, kind) {
+export function guidedShift(shift, kind, { rematch = false, reminder = false } = {}) {
   const g = GUIDED[kind];
   if (!g) return shift;
+  const again = rematch ? g.again : null,
+    arrivals = (again || g).arrivals;
   const {
     big: _big,
     star: _star,
@@ -317,8 +352,12 @@ export function guidedShift(shift, kind) {
     lanes: g.lanes,
     ...(g.sorting && { sorting: true }),
     duration: g.duration,
-    total: g.arrivals.length,
-    arrivals: g.arrivals.map((a) => ({ ...a })),
+    total: arrivals.length,
+    arrivals: arrivals.map((a) => ({ ...a })),
+    // (the third's runner, 25 December 2026: a lesson recorded before has none and replays as it was)
+    ...(kind === 2 && { firstRunner: true }),
+    ...(again && { rematch: true }),
+    ...(reminder && { sortingReminder: true }),
     endWhenDone: true,
     thresholds: [...g.thresholds],
     ...(g.passScore && { passScore: g.passScore }),
@@ -342,9 +381,9 @@ export function guidedShift(shift, kind) {
     shift.chapter?.pay ?? 1,
     shift.wishes.length || WISHES_PER_SHIFT,
   );
-  const plan = { ...shift.plan, chaos: [], twist: null, incidents: [], surprise: null };
+  const plan = { ...shift.plan, chaos: [], twist: null, incidents: [], surprise: null, fresh: [] };
   // (the door says which lesson it is: `intro` with `lesson`, week-ui showDoor)
-  const intro = { ...g.card, lesson: g.lesson };
+  const intro = { ...g.card, ...(again && { action: again.action }), lesson: g.lesson };
   return { ...shift, tier: g.tier, config, plan, wishes, pass: passMark(config), intro, guided: kind };
 }
 // VIPs (a big tip, short patience) in every shift (the creator, 16 October 2026: "always"): one in the gentle first minute, two from
@@ -534,8 +573,8 @@ export const POOL_IDS = Object.keys(POOLS);
 
 // The card a pool shows before its first shift (Phase 1, 19 October 2026): what is different here, in one line, and the one thing
 // to do about it, in another. The picker shows it with the pool's icon; that shift is played FIRST_VISIT_EASE levels easier (never
-// below the week's band).
-export const FIRST_VISIT_EASE = 2;
+// below the week's band; one level since 25 December 2026, two before; an opening shift has its own level, `OPENING`).
+export const FIRST_VISIT_EASE = 1;
 export const POOL_INTROS = {
   club: {
     rule: "Three lanes. Keep speeds together: Pros hate getting stuck behind Beginners.",
@@ -1446,6 +1485,32 @@ export function checkWishes(wishes, summary, stats = {}) {
 // ---- building a shift -------------------------------------------------------------------------------------------------
 
 const roundPay = (n) => Math.max(5, Math.round(n / 5) * 5);
+// Whether the week's next shift is one of the opening's (`OPENING`): there is trouble still to meet, whatever the run or the day.
+// (Not the gentle first minute, the finale or the overtime, nor free play, `week.tier`.)
+const opening = (week, known) =>
+  !week.tier &&
+  !week.overtime &&
+  !(week.chapter === FINALE_WEEK && week.shift === SHIFTS_PER_WEEK - 1) &&
+  !(stepOf(week) <= 0 && !week.veteran && !week.returning) &&
+  INCIDENT_ORDER.some((k) => !known.includes(k));
+// What that shift adds: its row (by how much has been met, so a lesson played twice only moves it back), the incidents new in
+// it at this venue (`news`) and whether one they know comes too (`again`); or null.
+export function openingFor(week, known = [], venue = "club") {
+  if (!opening(week, known)) return null;
+  const unmet = INCIDENT_ORDER.filter((k) => !known.includes(k)),
+    row = unmet.length === INCIDENT_ORDER.length ? 0 : unmet.length > 2 ? 1 : 2,
+    news = unmet.filter((k) => !venueSkips(venue).includes(k)).slice(0, OPENING[row].count);
+  return news.length ? { ...OPENING[row], news, again: row > 0 } : null;
+}
+
+// How many incidents a shift has (25 December 2026): one in a minute, two in 90 s, three in 120 s or more, and from week 3 four
+// in the long ones.
+export const LONG_SHIFT = 150;
+export const incidentCount = (duration, chapter = 1) =>
+  duration < 90 ? 1 : duration < 120 ? 2 : chapter >= 3 && duration >= LONG_SHIFT ? 4 : 3;
+// The seconds a shift keeps clear of planned incidents, around its big moment (`big`: when it is announced).
+export const BIG_ROOM = [4, 22];
+
 // The director's draw for one shift. `known` are the incidents the player has met; the next one not yet known comes as a
 // surprise (`surprise`) in every shift from the first Tuesday until all are met. `recent` are the incidents of the shifts before
 // this one, the latest last (a list of lists), for the fair mix. `extraBudget` is the mystery card's. Returns { chaos, twist,
@@ -1464,18 +1529,23 @@ export function directShift({
   must = [],
   quiet = false,
   twists = [],
+  chapter = 1,
+  layer = null,
+  big = null,
 }) {
-  const slots = (blueprint.chaos || []).length;
-  // Gentle at first: the first shifts of the first week have nothing, then the count follows the blueprint, with a little
-  // give either way so a player cannot count on it.
-  let count = slots;
-  if (slots > 0) count = Math.max(1, slots + (random() < 0.3 ? -1 : random() < 0.35 ? 1 : 0));
-  count = Math.min(slots + heat + 1, count + extraBudget + heat);
+  // By the shift's length (`incidentCount`), one more for a budget (a mystery, a rule, a perk, a condition) and for the heat of
+  // the weeks past the last band. An opening shift (`layer`, openingFor) has its new ones, and from its second row the known.
+  const full = incidentCount(blueprint.duration, chapter);
+  let count = layer
+    ? layer.again
+      ? Math.max(layer.news.length + 1, full) // (a leftover one alone: the known ones fill the shift)
+      : layer.news.length
+    : full + heat + Math.min(extraBudget, 1);
   // A surprise: the next incident in the order, in every shift from the first Tuesday until the player has met them all.
   const next = INCIDENT_ORDER.find((k) => !known.includes(k)),
     skips = venueSkips(venue);
   random(); // (the roll the surprise used to take: kept, so the rest of the draw stays as it was)
-  const surprise = next && index >= 1 && !quiet && !skips.includes(next) ? next : null;
+  const surprise = !layer && next && index >= 1 && !quiet && !skips.includes(next) ? next : null;
   // (a quiet day has no roaming incident at all; a rule's or a perk's incidents come for sure, `must`, where the pool has them)
   if (quiet) count = 0;
   const sure = quiet ? [] : must.filter((k) => known.includes(k) && !skips.includes(k));
@@ -1499,11 +1569,20 @@ export function directShift({
   ];
   const kinds = [];
   if (surprise) kinds.push(surprise);
+  if (layer && !quiet) kinds.push(...layer.news);
   kinds.push(...sure);
-  while (kinds.length < count && pool.length) {
+  // A pool's own incident (the massage, the influencer, the leak; the shark is in `sure` already): one comes first
+  // `OWN_SHARE` of the time, else the draw is from the others. Never the same kind twice in a shift while another is free.
+  const own = pool.filter((p) => VENUE_INCIDENTS[p.kind]),
+    others = pool.filter((p) => !VENUE_INCIDENTS[p.kind]),
+    owns = own.length > 0 && random() < OWN_SHARE;
+  if (owns && kinds.length < count) kinds.push(pickWeighted(random, own).kind);
+  const draw = owns || !others.length ? pool : others;
+  while (kinds.length < count && draw.length) {
+    const free = draw.filter((p) => !kinds.includes(p.kind));
     const choice = pickWeighted(
       random,
-      pool.map((p) => ({ ...p, weight: kinds.includes(p.kind) ? p.weight * RECENT.again : p.weight })),
+      free.length ? free : draw.map((p) => ({ ...p, weight: p.weight * RECENT.again })),
     );
     kinds.push(choice.kind);
   }
@@ -1515,12 +1594,32 @@ export function directShift({
   // Give the shark the first window so the late monster set can't crowd it out.
   const patrol = kinds.indexOf("shark");
   if (patrol > 0) [kinds[0], kinds[patrol]] = [kinds[patrol], kinds[0]];
+  // The big moment (about two thirds in) is left its room: the windows are laid out over the rest of the shift.
   const start = Math.max(12, blueprint.duration * 0.14),
     end = blueprint.duration - 22,
-    span = Math.max(1, (end - start) / Math.max(1, kinds.length));
+    clear =
+      big === null
+        ? [[start, end]]
+        : [
+            [start, Math.min(end, big - BIG_ROOM[0])],
+            [big + BIG_ROOM[1], end],
+          ],
+    room = clear.filter(([a, b]) => b - a >= 6),
+    parts = room.length ? room : [[start, end]],
+    total = parts.reduce((sum, [a, b]) => sum + b - a, 0),
+    span = Math.max(1, total / Math.max(1, kinds.length));
+  // (a moment `t` seconds into the clear time, as shift seconds, and which part of it that is)
+  const place = (t) => {
+    let i = 0;
+    while (i < parts.length - 1 && t > parts[i][1] - parts[i][0]) t -= parts[i][1] - parts[i++][0];
+    return [parts[i][0] + t, i];
+  };
   const chaos = kinds.map((kind, i) => {
-    const a = start + i * span + random() * span * 0.25;
-    return { kinds: [kind], window: [Math.round(a + span * 0.05), Math.round(a + span * 0.7)] };
+    const a = i * span + random() * span * 0.25,
+      [from, part] = place(a + span * 0.05),
+      [to, last] = place(a + span * 0.7),
+      lo = Math.round(from);
+    return { kinds: [kind], window: [lo, Math.max(lo + 1, Math.round(last === part ? to : parts[part][1]))] };
   });
   // Twists: as many as the blueprint had, of kinds this pool allows, at random moments.
   const allowed = Object.entries(TWIST_RULES)
@@ -1546,7 +1645,8 @@ export function directShift({
     });
   }
   twist.sort((a, b) => a.at - b.at);
-  return { chaos, twist, incidents: [...new Set(kinds)], surprise };
+  const fresh = layer ? (quiet ? [] : layer.news) : surprise ? [surprise] : [];
+  return { chaos, twist, incidents: [...new Set(kinds)], surprise: fresh[0] || null, fresh };
 }
 
 // ---- the day's rules, and the doors (the fun plan, 14 November 2026) ------------------------------------------------------
@@ -1772,7 +1872,14 @@ export function dayDoors(week, known = week.known || [], seen = null) {
     finale = week.chapter === FINALE_WEEK && index === SHIFTS_PER_WEEK - 1 && today === FINALE_POOL;
   if (week.overtime) return [doorOf("overtime", today)];
   // One door is no choice: the season finale, the first two shifts of a first run, a lesson.
-  if (finale || week.lesson || week.oneDoor || (step < 2 && !week.veteran && !week.returning))
+  // (nor a shift of the opening: what it adds is the day, `OPENING`)
+  if (
+    finale ||
+    week.lesson ||
+    week.oneDoor ||
+    opening(week, known) ||
+    (step < 2 && !week.veteran && !week.returning)
+  )
     return [doorOf("regular", today)];
   const random = stream((week.seed ^ Math.imul(index + 7, 40503)) >>> 0),
     pick = (list) => list[Math.floor(random() * list.length)],
@@ -1906,7 +2013,15 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
               back && step <= 0 ? 1 : index,
               stream((week.seed ^ Math.imul(step + 11, 2246822519)) >>> 0),
             ),
-    tier = firstVisit ? Math.max(Math.min(drawn, bandOf(week.chapter)[0]), drawn - FIRST_VISIT_EASE) : drawn,
+    // (an opening shift is played at its row's level, in weeks 1 and 2; a first visit elsewhere a level easier)
+    layer = openingFor(week, known, poolVenue(poolOf)),
+    foot = week.chapter <= 1 && index >= OPENING_STEP ? 3 : bandOf(week.chapter)[0],
+    tier =
+      layer && week.chapter <= 2
+        ? layer.level
+        : firstVisit
+          ? Math.max(Math.min(drawn, foot), drawn - FIRST_VISIT_EASE)
+          : drawn,
     heat = heatOf(week.chapter),
     // Past the last band: a bigger crowd and higher targets every week (at most half as much again).
     f = Math.min(1.5, 1 + 0.1 * heat);
@@ -1996,6 +2111,9 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
   if (rule.maxChaos) blueprint.maxChaos = (blueprint.maxChaos || 1) + rule.maxChaos;
   // The finale is no door to pick: a regular day, the biggest of the season.
   const cards = doors;
+  // The shift's big moment (Phase 3, big-moment.mjs): every shift but the gentle first one, about two thirds of the way; the
+  // director leaves it room.
+  const big = gentle ? null : planBig(stream((week.seed ^ Math.imul(key + 13, 2654435761)) >>> 0));
   const plan = directShift({
     blueprint,
     venue: blueprint.venue,
@@ -2012,8 +2130,13 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
     twistWeights: pool.twists,
     recent: week.history.map((h) => (Array.isArray(h?.incidents) ? h.incidents : [])),
     must: gentle ? [] : [...(rule.must || []), ...effects.must],
-    quiet: !!rule.quiet,
+    // (the gentle minute has nothing)
+    quiet: !!rule.quiet || gentle,
     twists: rule.twists || [],
+    // (free play and a crew's shift have no week: four in the long ones from the levels week 3 is played at)
+    chapter: week.tier ? (tier >= WEEK_BANDS[3][0] ? 3 : 2) : week.chapter,
+    layer,
+    big: big && bigTime(blueprint.duration, big.at),
   });
   // A crossover, now and then (the fun plan: "incidents meet"): two incidents that have something to say to each other come
   // seconds apart, so they are on the deck together (CROSSOVERS, sim.mjs `find`).
@@ -2023,7 +2146,7 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
     stream((week.seed ^ Math.imul(key + 19, 0x165667b1)) >>> 0),
     known,
     step,
-    gentle,
+    gentle || !!layer,
     week.history[week.history.length - 1]?.incidents || [],
   );
   if (paired) blueprint.maxChaos = Math.max(2, blueprint.maxChaos || 1);
@@ -2063,8 +2186,7 @@ export function buildShift(week, card = null, known = week.known || [], seen = n
     ...(vips > 0 && { vipAt: vipSlots(vips, random) }),
     week: { chapter: week.chapter, shift: index },
     ...(finale && { finale: true }),
-    // The shift's big moment (Phase 3, big-moment.mjs): every shift but the gentle first one, about two thirds of the way.
-    ...(!gentle && { big: planBig(stream((week.seed ^ Math.imul(key + 13, 2654435761)) >>> 0)) }),
+    ...(big && { big }),
     // The rules of the fun plan the simulation plays by (last call, making it up, the director's breath: sim.mjs `fun`).
     fun: { ...FUN },
     ...(solo !== 1 && { solo }),
@@ -2467,6 +2589,9 @@ export function normalizeWeekSave(saved = {}) {
     tutorial: !!s.tutorial,
     lesson2: !!s.lesson2,
     sorting: !!s.sorting,
+    // (the second lesson not passed: the third says it again; the third not got through: its one rematch, `lessonExtras`)
+    sortingMissed: !!s.sortingMissed,
+    lesson2Missed: !!s.lesson2Missed,
     ladder,
     album,
     stars,
@@ -2519,9 +2644,17 @@ export function finishShift(save, shift, summary, stats = {}) {
   if (Array.isArray(save.recent) && POOLS[shift.pool])
     save.recent = [...save.recent.filter((p) => p !== shift.pool), shift.pool];
   if (shift.config?.tutorial) save.tutorial = true;
-  if (shift.config?.tutorial === 2 && summary.lessons) save.lesson2 = true;
-  // (the sorting lesson is done once passed: sorted lanes are the pass, GUIDED)
-  if (shift.config?.tutorial === 3 && passed) save.sorting = true;
+  // (the third lesson is done once the swimmer is saved, and after its rematch whatever happened; it has said the sorting again)
+  if (shift.config?.tutorial === 2) {
+    if (summary.lessons || shift.config.rematch) save.lesson2 = true;
+    else save.lesson2Missed = true;
+    save.sortingMissed = false;
+  }
+  // (the sorting lesson is played once, passed or not: not passed, the third says it again)
+  if (shift.config?.tutorial === 3) {
+    save.sorting = true;
+    save.sortingMissed = !passed;
+  }
   // What lasts: the stars, and the best at this pool.
   const starsBefore = save.stars || 0;
   save.stars = starsBefore + stars;
@@ -2640,6 +2773,8 @@ export function finishShift(save, shift, summary, stats = {}) {
     difficulty:
       FREE_LEVELS.filter((l) => l.tier <= save.unlocked && l.tier > unlockedBefore).pop()?.name || "",
     surprise: shift.plan.surprise,
+    // (the incidents this shift brought for the first time, and really did: the results name them)
+    fresh: (shift.plan.fresh || []).filter((k) => met.includes(k)),
     finale: !!shift.finale,
     rule: shift.card?.rule || "regular",
     nextStar:

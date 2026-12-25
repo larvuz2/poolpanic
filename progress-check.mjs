@@ -274,14 +274,14 @@ function playWeek(save, starsEach = 3) {
   assert.equal(heatOf(WEEK_BANDS.length + 2), 2);
   for (let t = 1; t <= 20; t++)
     assert.ok(tierScale(t) >= 0.5 && tierScale(t) <= 1.5, "level " + t + "'s scale");
-  // A pool's first visit sits at the foot of the week's band (two levels easier, never below it).
+  // A pool's first visit sits at the foot of the week's band (one level easier, never below it; two until 25 December 2026).
   for (let seed = 1; seed <= 60; seed++) {
     const save = normalizeWeekSave({ v: 2, chapter: 3, known: INCIDENT_ORDER });
     const week = { ...newWeek(save, seed), shift: 4, pools: Array(6).fill("disco") };
     const seen = buildShift(week, null, INCIDENT_ORDER, ["disco"]),
       first = buildShift(week, null, INCIDENT_ORDER, []);
     assert.ok(first.firstVisit && first.tier >= bandOf(3)[0] && first.tier <= seen.tier);
-    assert.equal(first.tier, Math.max(bandOf(3)[0], seen.tier - 2));
+    assert.equal(first.tier, Math.max(bandOf(3)[0], seen.tier - 1));
   }
 }
 

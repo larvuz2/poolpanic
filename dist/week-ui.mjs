@@ -49,6 +49,7 @@ import {
   LESSON_POOL,
   guidedDue,
   guidedShift,
+  lessonExtras,
 } from "./week.mjs";
 import { scene, money } from "./marina.mjs";
 import { ART } from "./story.mjs";
@@ -89,7 +90,7 @@ export function installWeek({
   const build = (w, card) => {
     const sh = buildShift(planned(w), card, save.known, save.seen),
       guided = w === save.week ? guidedDue(save) : 0;
-    return guided ? guidedShift(sh, guided) : sh;
+    return guided ? guidedShift(sh, guided, lessonExtras(save, guided)) : sh;
   };
   // The week as buildShift reads it: its pools, the gear the coach wears now, and the challenges done (the day rules open).
   // (a guided shift is at the Community Pool, whatever the week drew for the day: week.mjs guidedDue; one door)
@@ -467,8 +468,8 @@ export function installWeek({
         (result.deluxeDate ? "A deluxe date 💎: Marina has a gift for you on Monday." : "")
       : texts.length
         ? `Marina: “${texts[texts.length - 1].text}”`
-        : result.surprise && result.passed
-          ? `New: ${INCIDENTS[result.surprise].icon} ${INCIDENTS[result.surprise].name}. It can turn up in any shift now.`
+        : result.fresh.length && result.passed
+          ? `New: ${result.fresh.map((k) => `${INCIDENTS[k].icon} ${INCIDENTS[k].name}`).join(" and ")}. ${result.fresh.length > 1 ? "They" : "It"} can turn up in any shift now.`
           : !result.last
             ? result.fund >= result.goal
               ? result.fund >= result.deluxe

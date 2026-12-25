@@ -474,16 +474,22 @@ scenes; `week-check.mjs`). The main screen has **one START** (CONTINUE when a we
   drawn from the shift's seed; the shift's record keeps the guests it added (`guests`), so `tools/replay.mjs` builds the same
   shift, and a trial or a hunt (which replay old recordings) has none.
 - **The shifts are built, not written** (the **incident director**, `directShift`): the level is the blueprint (its length, crowd, star
-  targets and features), and the incidents come from a budget that follows it with a little give either way, at random times, with its
-  twists from the ones the pool allows (the storm only at the Sunset Lagoon, the aqua class only at the club). From the first
-  Tuesday, **every shift brings in the next incident in `INCIDENT_ORDER`** (dog, fish kid, cannonball man, power cut, Karen: change
-  the list to change the order) as a **surprise** until the player has met all five, by Saturday of their first week; each is in the
-  draw for good once met (`known`, kept across runs). **A fair mix** (the creator, 17 October 2026: "too many dogs… I never got
-  Karen… I never got the cannonballs"): the five have the same weight, an incident that came in the last shift is less likely
-  (×0.4) and one from the shift before a little less (×0.7), never ruled out (the same one can still come two shifts running), and
-  one already drawn for a shift is much less likely to come twice in it (×0.2; `RECENT`). Over 300 simulated weeks the director drew
-  761 to 796 of each. The same week
-  always draws the same shifts (its seed), so a shift can be replayed from a report; a new week draws new ones.
+  targets and features). **How many incidents** follows the shift's length (25 December 2026, `incidentCount`): one in a minute, two
+  in 90 s, three in 120 s or more, four from week 3 in the long ones (150 s or more), one more for a budget (a mystery, a rule, a
+  perk) and for the weeks past the last band. Never the same kind twice in a shift while another is free. **A pool's own
+  incident** (the massage, the influencer, the leak) comes in about three shifts in five at those pools (`OWN_SHARE`), never every
+  shift (the creator, 5 November 2026); the shark patrols every ordinary beach shift. Windows are laid out round the big moment
+  (`BIG_ROOM`), and twists from the ones the pool allows (the storm only at the Sunset Lagoon, the aqua class only at the club).
+  **A fair mix** (the creator, 17 October 2026: "too many dogs… I never got Karen… I never got the cannonballs"): the five have the
+  same weight, an incident that came in the last shift is less likely (×0.4) and one from the shift before a little less (×0.7),
+  never ruled out (`RECENT`). The same week always draws the same shifts (its seed), so a shift can be replayed from a report.
+- **The opening** (25 December 2026, `OPENING`, the creator: "it should feel like we keep adding another layer of complexity"):
+  until all five have been met, every shift adds something on top of a new pool, in `INCIDENT_ORDER` (change that one list to
+  change the order: dog, fish kid, cannonball man, power cut, Karen): the first shift after the lessons meets the 1st (level 3,
+  90 s), the next the 2nd and 3rd (level 4, 120 s), the next the 4th and 5th (level 5, 120 s); from the second, one they know comes
+  too. It goes by what is known, not by the day or the run: a coach who lost week 1, or played lesson 3 twice, carries on where
+  they were. A pool that leaves one out takes the next, and what never started comes the next shift. Each is in the draw for good
+  once met (`known`, kept across runs); a coach who knows all five has the director above.
 - **The cards.** Before each shift the player picks a gig: a **Regular day**, from Wednesday a **booking** (tour group, stag
   party, kids' party, night swim: more trouble, better pay; only those whose trouble the player has met) and from Friday sometimes a
   **Mystery gig** (one more incident, ×1.3 pay, maybe the next surprise). A card's payout multiplies the pay, never the points, so
@@ -939,7 +945,8 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
     The tips: two speeds, *give the Pro the other lane*, *Keep them sorted: 🐢 with 🐢, ⚡ with ⚡. Mix them up and you won't
     score enough to pass!*, then *Sorted!* The pass is its own (`passScore` 1,100, the one-star target): sorted, 1,518 to 1,656
     points (three stars) whether each guest is sent at once or after 10 s, over in under a minute; every lane mixed 165 to 1,025;
-    one swimmer in the wrong lane 340 to 1,245. Not passed, it comes back the next shift until it is (`save.sorting`).
+    one swimmer in the wrong lane 340 to 1,245. Played once, passed or not: not passed, it pays nothing, and lesson 3 (two lanes, two speeds too) says the sorting again at its
+    start (`save.sortingMissed`, `config.sortingReminder`).
   - **Lesson 3, fins and a cramp** (`config.tutorial` 2, `LESSON_STEP`, `lessonDue`: the third shift or later, once lesson 2 is
     passed): two lanes, eight guests (beginners and Pros, 5 s apart). Its second guest asks for fins before they will swim, and
     waits on the station's side of the line: the station stands a few steps from it, by the MEN's door (below), so the walk is
@@ -947,21 +954,27 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
     coach.mjs): *🦶 Fin rack* while the guest waits, then the guest's name once the coach has a pair, shown from 1 m away (`near`;
     the other alerts from 4 m), and only in this lesson. Once that guest is sent, the swimmer longest in the water cramps three
     seconds later (`tickLessons` in sim.mjs; the fins guest if nobody else is in), and the tips walk through the rescue: a glowing
-    ring from the wall, the edge (the coach dives in), the swim, the climb out, and the ring back on its hook once the swimmer on
-    the bench lets go of it (a marker with metres on the ring, *🛟 Life ring*, then on *Its hook*); then *You're a real lifeguard now!* Played by the check's script, 2,351 points in 92 s (three stars
-    of 700 / 1,300 / 1,700; its pass is 300: the lesson is what counts). Not finished (`summary().lessons`), it comes back on the
-    next shift until it is (`lesson2` in the week save). After it the game goes on as it is.
+    ring from the wall, the edge (the coach dives in), the swim, the climb out. **Then the first runner** (25 December 2026, incidents/runner.mjs, `lessonRunnerDue`):
+    *NO RUNNING!*, get close and blow the whistle; the shift is not over before the runner has been and gone. The ring back on its
+    hook once the swimmer on the bench lets go of it is a tip, not a condition (a marker with metres on the ring, *🛟 Life ring*,
+    then on *Its hook*); then *You're a real lifeguard now!* Played by the check's script, 2,351 points in 92 s (three stars
+    of 700 / 1,300 / 1,700; its pass is 300: the lesson is what counts). It is done once the swimmer is out of the water (`summary().lessons`);
+    not done, it comes back once, as a rematch.
+  - **A rematch** (lesson 3's only, when the swimmer was not saved: `config.rematch`, `save.lesson2Missed`): another order of guests
+    (`GUIDED[2].again`), a line at the door saying it is different, and the runner in the middle, before the cramp, which waits
+    for them. After it the lesson is done whatever happened, so the Community Pool is four days at the very most.
   - In all three, everyone waits 2.5 times longer and nobody falls ill or cramps unless the lesson says so; never on the finale
     Saturday nor the overtime. **Skip tips** stops them and marks that lesson done (`tutorial`, `sorting` or `lesson2`); a
     finished lesson is never shown again. A replay rebuilds the shift from its config, so a lesson replays exactly, and a shift
     recorded before (no `lanes`, `arrivals`, `endWhenDone` or `sorting`) plays as it did. A guided shift pays like any other by its
-    stars (week.mjs `finishShift`), so a first week with its lessons passed is no poorer; a coach who keeps mixing the lanes in
-    lesson 2 keeps playing it, unpaid, until the week runs out. `tools/fun-report.mjs` plays runs past the lessons, so its numbers
+    stars (week.mjs `finishShift`), so a first week with its lessons passed is no poorer; a coach who mixes the lanes
+    goes on to lesson 3. `tools/fun-report.mjs` plays runs past the lessons, so its numbers
     do not move.
 - **A gig picker with one card is no choice**: a plain *Start the shift ▶* button.
 - **A pool's first visit** (`POOL_INTROS`, `FIRST_VISIT_EASE` in `dist/week.mjs`; `seen` in the week save, every pool played): the
   picker shows a card, *NEW POOL · its name · a little easier the first time*, with the pool's one rule and the one action to learn,
-  and that shift is two levels easier (never below the week's band, Phase 2). The first Monday is not a first visit.
+  and that shift is one level easier (never below the week's band; two until 25 December 2026; an opening shift has its own
+  level). The first Monday is not a first visit.
 - **The lane choice judged at once** (`laneVerdict` in `dist/guidance.mjs`): a swimmer sent to a lane gets a floating word over them,
   green or orange: *Own lane 👍*, *Good match 👍*, *Sharing 👍*, *Stuck behind slower swimmers 😬*, *Too slow for this lane 😬*,
   *Aqua in the way 😬*, *OK 👌*. Nothing in a pool without lap lanes.

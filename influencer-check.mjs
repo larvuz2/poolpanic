@@ -40,7 +40,8 @@ const WHERE = ["arena", "disco", "river", "wave"];
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// The director: random, in the pool of incidents at those four venues (not every shift), never anywhere else, never a surprise.
+// The director: at those four venues, drawn at random there and never every shift (about three shifts in five have one of the
+// pool's own, `OWN_SHARE`), never anywhere else, never a surprise.
 {
   assert.ok(
     !INCIDENT_ORDER.includes("influencer") && !INCIDENTS.influencer,
@@ -48,7 +49,8 @@ const WHERE = ["arena", "disco", "river", "wave"];
   );
   assert.equal(VENUE_INCIDENTS.influencer.icon, "🤳");
   for (const venue of Object.keys(VENUES)) {
-    let n = 0;
+    let n = 0,
+      any = 0;
     for (let seed = 1; seed <= 300; seed++) {
       const r = directShift({
         blueprint: { chaos: [{}, {}], duration: 180 },
@@ -58,9 +60,14 @@ const WHERE = ["arena", "disco", "river", "wave"];
         index: 3,
       });
       if (r.incidents.includes("influencer")) n++;
+      if (r.incidents.some((k) => VENUE_INCIDENTS[k])) any++;
     }
-    if (WHERE.includes(venue)) assert.ok(n > 50 && n < 160, `${venue}: the influencer in ${n} of 300 shifts`);
-    else assert.equal(n, 0, venue + ": never");
+    const others = Object.entries(VENUE_INCIDENTS).filter(([k, i]) => k !== "influencer" && i.where(venue));
+    // (a pool with an incident of its own has one in about three shifts in five, never every shift; two share that)
+    if (WHERE.includes(venue)) {
+      assert.ok(any > 135 && any < 225, `${venue}: one of its own in ${any} of 300 shifts`);
+      assert.ok(others.length ? n > 75 : n === any, `${venue}: the influencer in ${n} of 300 shifts`);
+    } else assert.equal(n, 0, venue + ": never");
   }
   const first = directShift({
     blueprint: { chaos: [{}, {}, {}], duration: 180 },
