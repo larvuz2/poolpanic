@@ -429,6 +429,9 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 - **One look, shared** (26 December 2026): every venue, a new one too, uses the one picture pipeline, water, surface library, plant
   library and props batch, never a shader, sky or station of its own in their place; a new venue needs its grade (`grades.mjs`),
   water row (`WATER_LOOKS`), surface design (`VENUE_SURFACES`), planting and paint (README "Adding a pool in the new look").
+- **Whatever is placed, moved or taken out of a pool is looked at from both sides at eye height** (26 December 2026: the player's camera and
+  one Coach Cam view had hidden halves of old props, boards sunk in walls and a lawn that was never drawn): `tools/art/shoot.cjs --views
+  stations`; then the floors' shade is laid again (`tools/art/things/floor.cjs`, `floor_shade.py`; README "Props and stations").
 - **The first-person arms are each coach's own cartoon arms, never realistic** (the creator: "It's supposed to be just like the
   character… very relatable to each coach").
 - **The quality levels (`dist/gfx.mjs`) are measured on a real card before they change** (`tools/perf/gpu-cost.mjs`, `perf.yml`):

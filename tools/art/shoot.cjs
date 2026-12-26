@@ -7,6 +7,8 @@
 //   --views          wide    the player's own camera over the pool             eye    the Coach Cam (hands and all), looking across the pool
 //                    low     a low camera over the deck toward the pool        water  close over the water, swimmers in it
 //                    guest   the nearest waiting guest, close                  coach  Coach Waters, close, from the front
+//                    stations  every station, board and rack from its left and its right at eye height, on one sheet (what a thing that was
+//                            placed, moved or taken out is looked at with; --size 800x450 is enough)
 //                    or a camera of your own:  name=x,y,z>x,y,z@fov  (metres; the pool's middle is 0,0,0; the player's camera looks from -x to +x… see `wide`)
 //   --carry mop      what the coach holds (mop, lifering, chlorine, fins, medkit, relief, goggles, skimmer, fishnet, flashlight, treats…)
 //   --look waters    which coach (waters, brooks, rivers, storm, fontaine, marsh)
@@ -75,6 +77,60 @@ const server = http.createServer((q, r) => {
   r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" });
   fs.createReadStream(p).pipe(r);
 });
+// (runs in the page) The pool's things that a coach walks up to, each from two sides, eight to a row.
+function stationSheet() {
+  const w = window.__pool.world,
+    v = w.venue,
+    cam = w.camera,
+    places = [];
+  const add = (name, p) => Number.isFinite(p?.x) && Number.isFinite(p?.z) && places.push([name, p.x, p.z]);
+  for (const group of [v.stations, v.fixtures, v.sanitation])
+    for (const [k, p] of Object.entries(group || {}))
+      if (Array.isArray(p)) p.forEach((q, i) => add(k + i, q));
+      else add(k, p);
+  (w.ringAt || v.ringMounts || []).forEach((p, i) => add("ring" + i, p || v.ringMounts[i]));
+  const CW = 320,
+    CH = 240,
+    sheet = document.createElement("canvas"),
+    ctx = sheet.getContext("2d");
+  sheet.width = CW * 8;
+  sheet.height = CH * 2 * Math.ceil(places.length / 8);
+  ctx.font = "13px sans-serif";
+  const keep = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov, near: cam.near };
+  w.coachGroups?.forEach((g) => g && (g.visible = false));
+  window.__draw = true;
+  try {
+    places.forEach(([name, x, z], i) => {
+      const far = Math.hypot(x, z) || 1;
+      for (const side of [-1, 1]) {
+        const a = Math.atan2(-z / far, -x / far) + side * 0.75;
+        cam.position.set(x + Math.cos(a) * 3, 1.75, z + Math.sin(a) * 3);
+        cam.fov = 48;
+        cam.near = 0.05;
+        cam.lookAt(x, 1, z);
+        cam.updateProjectionMatrix();
+        cam.updateMatrixWorld(true);
+        if (w.picture?.shadows) w.picture.shadows.key = null;
+        w.render();
+        const c = w.renderer.domElement,
+          cw = Math.min(c.width, (c.height * CW) / CH),
+          at = [(i % 8) * CW, (Math.floor(i / 8) * 2 + (side > 0)) * CH];
+        ctx.drawImage(c, (c.width - cw) / 2, 0, cw, c.height, at[0], at[1], CW - 2, CH - 2);
+      }
+      ctx.fillStyle = "#fd3";
+      ctx.fillText(name, (i % 8) * CW + 6, Math.floor(i / 8) * 2 * CH + 16);
+    });
+  } finally {
+    window.__draw = false;
+    cam.position.copy(keep.p);
+    cam.quaternion.copy(keep.q);
+    Object.assign(cam, { fov: keep.fov, near: keep.near });
+    cam.updateProjectionMatrix();
+    w.coachGroups?.forEach((g) => g && (g.visible = true));
+  }
+  return sheet.toDataURL("image/jpeg", 0.88);
+}
+
 (async () => {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
@@ -230,6 +286,21 @@ const server = http.createServer((q, r) => {
     if (dump) fs.writeFileSync(`${OUT}-${pool}-dump.png`, Buffer.from(dump.split(",")[1], "base64"));
     for (const view of VIEWS) {
       const [name, custom] = view.split("=");
+      if (name === "stations") {
+        // (the near wall, the ceiling and the sky, which the player's camera leaves out, and a moment for the sky to come up)
+        const room = (up) => {
+          const w = window.__pool.world;
+          w.hall?.setCoach(up);
+          w.sky?.setVisible(up);
+        };
+        await page.evaluate(room, true);
+        await page.waitForTimeout(800);
+        const sheet = await page.evaluate(stationSheet);
+        await page.evaluate(room, false);
+        fs.writeFileSync(`${OUT}-${pool}-stations.jpg`, Buffer.from(sheet.split(",")[1], "base64"));
+        console.log(`${OUT}-${pool}-stations.jpg`);
+        continue;
+      }
       if (name === "eye")
         await page.evaluate(() => {
           const P = window.__pool,

@@ -4,7 +4,14 @@
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import * as THREE from "./dist/assets/three.module.js";
-import { CARRY_ITEMS, CARRY_PROPS, PROP_FILES, carriedModel, useProp } from "./dist/scene/prop-models.mjs";
+import {
+  CARRY_ITEMS,
+  CARRY_PROPS,
+  PROP_FILES,
+  carriedModel,
+  expectProps,
+  useProp,
+} from "./dist/scene/prop-models.mjs";
 
 // ---- the files: a model for each item, light ---------------------------------------------------------------------------------
 assert.equal(CARRY_ITEMS.length, 14, "fourteen things a coach carries (the plant room's hammer the last)");
@@ -79,6 +86,25 @@ assert.ok(
   "its middle where the item's was (the glow not counted)",
 );
 assert.ok(Math.abs(Math.max(size.x, size.y, size.z) - 0.6) < 1e-6, "its longest side as long as the item's");
+// Promised before it is fetched (the launch's first pool, built behind the menu): the code-built item stands in, and the model
+// takes its place when it comes, the same shift.
+{
+  expectProps(["carry-mop"]);
+  const early = carriedModel("carry-mop", codeBuilt());
+  assert.equal(early.getObjectByName("stand-in").visible, true, "the stand-in shows until it is in");
+  assert.ok(!early.getObjectByName("prop-model"), "and nothing else");
+  const mop = new THREE.Group();
+  mop.add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 0.5), new THREE.MeshBasicMaterial()));
+  useProp("carry-mop", mop);
+  assert.ok(early.getObjectByName("prop-model"), "the model once it is in");
+  assert.equal(early.getObjectByName("stand-in").visible, false, "in the stand-in's place");
+  const app = readFileSync(new URL("./dist/app.mjs", import.meta.url), "utf8");
+  assert.ok(
+    app.includes("expectProps(CARRY_PROPS)"),
+    "the game promises them before its first pool is built",
+  );
+}
+
 // Turned (the Coach Cam's net): about the same middle.
 const turned = carriedModel("carry-fins", codeBuilt(), [], Math.PI / 2);
 const tm = visibleBox(turned).getCenter(new THREE.Vector3());

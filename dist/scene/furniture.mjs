@@ -7,7 +7,7 @@ import { whenThings, placeThing, placeSign } from "./things.mjs";
 const KINDS = {
   bench: { name: "bench" },
   lounger: { name: "lounger" },
-  umbrella: { name: "parasol", half: [1.4, 1.4], minY: 0.004 },
+  umbrella: { name: "parasol", half: [0.4, 0.4], canopy: 1.52 }, // (its pole and foot, and what is spread over them)
   chair: { name: "lifeguard-chair" },
 };
 const ENOUGH = 24; // (triangles of the model's own that say something stood there)
@@ -20,14 +20,27 @@ export function furnish(w, venue) {
       const kind = KINDS[f.kind];
       if (!kind || !Number.isFinite(f.x)) continue;
       // (a parasol only where the model's own stood over the place: its canopy, up high; the loungers round it prove nothing)
-      if (f.kind === "umbrella" && clear({ x: f.x, z: f.z, hx: 0.35, hz: 0.35 }, { minY: 1.6 }) < 4) continue;
+      if (
+        f.kind === "umbrella" &&
+        clear({ x: f.x, z: f.z, hx: 0.35, hz: 0.35 }, { minY: 1.6, probe: true }) < 4
+      )
+        continue;
       // (a bench's plan box lies along z already; `angle` is the plan's turn of it)
-      const gone = clear({
-        x: f.x,
-        z: f.z,
-        hx: (kind.half?.[0] ?? f.hx) + 0.12,
-        hz: (kind.half?.[1] ?? f.hz) + 0.12,
-      });
+      // (by the piece: a canopy wider than its place left its rim behind, and the drinks beside a pole stay)
+      let gone = clear(
+        {
+          x: f.x,
+          z: f.z,
+          hx: (kind.half?.[0] ?? f.hx) + 0.12,
+          hz: (kind.half?.[1] ?? f.hz) + 0.12,
+        },
+        { whole: 0.35, maxY: 3.6 },
+      );
+      if (kind.canopy)
+        gone += clear(
+          { x: f.x, z: f.z, hx: kind.canopy, hz: kind.canopy },
+          { whole: 0.35, minY: 1.5, maxY: 3.6 },
+        );
       if (gone < ENOUGH) continue;
       // (long things lie along their footprint and face the pool)
       const turn =

@@ -1211,7 +1211,7 @@ function umbrella(ctx, x, z) {
   g.rotation.y = x + z;
   w.scene.add(g);
 }
-function deckChair(ctx, x, z, angle) {
+export function deckChair(ctx, x, z, angle) {
   const { w } = ctx;
   const g = propModel("deck-chair", { height: 0.95 }, (stand) => {
     w.box(0.6, 0.06, 1.0, TEAK, 0, 0.35, 0, 0.02, stand);

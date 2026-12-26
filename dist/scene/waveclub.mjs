@@ -43,6 +43,7 @@ import {
   flags,
   pennants,
   tubeStack,
+  deckChair,
   pickVolume,
   waveLife,
 } from "./wave.mjs";
@@ -147,6 +148,11 @@ export function buildWaveClub(w, venue) {
   for (const [x, z] of NEAR_CROWNS) cutBaked(root, { x, z, r: 4.4 }, { minY: 2.5, classes: ["cut"] });
   for (const [x, z, r] of NEAR_TRUNKS) cutBaked(root, { x, z, r }, { minY: 0.3, classes: ["matte"] });
   openBeach(root);
+  // (its own deck chairs' cloth has one side: from the pool they were bare frames; the beach's chairs in their places)
+  for (const f of venue.furniture.filter((q) => q.kind === "deck-chair")) {
+    cutBaked(root, { x: f.x, z: f.z, hx: 0.55, hz: 0.45, maxY: 1.2 }, { whole: 0.3 });
+    deckChair(ctx, f.x, f.z, f.angle || 0);
+  }
   paintLamps(root);
   water(ctx);
   if (A.Surge) surges(ctx, A.Surge);

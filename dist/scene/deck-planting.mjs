@@ -33,7 +33,14 @@ function shipRails(put, room) {
         length: i % 2 ? 1.6 : 2.4,
         fill: ["flowers", "grass", "flowers"][i % 3],
       });
-      if (i % 2 === 0) put("fanPalm", x + 0.7, z, { y: 0.45, height: 1.1, scale: 0.7, far: true });
+      // (the third on the far rail stands left of the fish net's board, which it grew through)
+      if (i % 2 === 0)
+        put("fanPalm", x + (s > 0 && i === 2 ? -0.95 : 0.7), z, {
+          y: 0.45,
+          height: 1.1,
+          scale: 0.7,
+          far: true,
+        });
     }
   for (const z of [-10, 10]) put("planterBox", room.maxX - 0.34, z, { turn: Math.PI / 2, length: 2.6 });
 }
@@ -42,6 +49,7 @@ function roofSides(put, room) {
   for (const s of [-1, 1]) {
     const z = s > 0 ? room.maxZ - 0.75 : room.minZ + 0.75;
     for (const [i, x] of [-12.6, -10.2, -7.6, -5, -2.4, 0.2, 2.8].entries()) {
+      if (s > 0 && x > -1.8) continue; // (the DJ's stage: an olive's leaves came through his screen)
       if (i % 3 === 0) put("olivePot", x, z, { scale: 1.05, pot: "#e8e2d4" });
       else if (i % 3 === 1)
         put("planterBox", x, z, { turn: 0, length: 2, fill: "grass", pot: "#3b3f46", band: "#b08a4a" });

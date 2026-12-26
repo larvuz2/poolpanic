@@ -937,8 +937,7 @@ export class PoolWorld extends SceneKit {
     buildMassageTable(this, venue); // (only where the venue has one: incidents/massage.mjs)
     buildLeakRoom(this, venue); // (the PLANT ROOM door and the plant room: the Aquatic Centre's, incidents/leak.mjs)
     this.sky = venue.scenery ? new Sky(this, SCENERY[venue.scenery]) : null;
-    this.sky?.setVisible(this.viewMode === "coach");
-    this.hall?.setCoach(this.viewMode === "coach");
+    this.closeRoom();
     this.batchStatic();
     // (a garden sky behind the conservatory's glass, where there was one flat colour)
     this.backdrop = venue.id === "senior" ? backdrop(this, SENIOR_SKY) : null;
@@ -2490,6 +2489,15 @@ export class PoolWorld extends SceneKit {
     if (!this.noParticles) this.fx.confetti();
   }
 
+  // What the overview must not have in its way, the near walls, the ceiling and the sky, as the view of the moment wants them: up for the
+  // Coach Cam and for the intro's low shots. (Whatever takes them for a moment gives them back through here: the room's reflections, taken
+  // during the intro's first shot, left the coach before an empty sky: 26 December 2026.)
+  closeRoom() {
+    const k = this.cinematic,
+      coach = this.viewMode === "coach";
+    this.hall?.setCoach(k ? k.kind !== "crane" : coach);
+    this.sky?.setVisible(k ? this.venue.id !== "onsen" : coach); // (the springs have their own painted sky round them)
+  }
   // Switch between the overview camera and the first-person Coach Cam (hands, head bob, mouse look).
   setViewMode(mode, sim = null) {
     const next = mode === "coach" ? "coach" : "overview";
@@ -2498,8 +2506,7 @@ export class PoolWorld extends SceneKit {
     this.viewMode = next;
     // The sky, the horizon and the hall's upper structure are only for the Coach Cam: the overview looks down on
     // the room like a dollhouse and would find them in its way.
-    this.sky?.setVisible(next === "coach");
-    this.hall?.setCoach(next === "coach");
+    this.closeRoom();
     if (this.coachCam?.inline) this.coachCam.inline.visible = next === "coach"; // ?handsinline: not in the overview
     if (next === "coach" && sim) this.coachCam.reset(sim);
     if (next !== "coach" && typeof document !== "undefined" && document.pointerLockElement)
@@ -2703,8 +2710,7 @@ export class PoolWorld extends SceneKit {
   endCinematic() {
     if (!this.cinematic) return;
     this.cinematic = null;
-    this.hall?.setCoach(this.viewMode === "coach");
-    this.sky?.setVisible(this.viewMode === "coach");
+    this.closeRoom();
     this.resize(); // (the overview's own lens, framing and near plane back)
     this.onCinematic?.(-1, null);
   }
@@ -2728,8 +2734,7 @@ export class PoolWorld extends SceneKit {
       // (in or out of the picture from this frame: syncCoach, which drew him already, has the last shot's kind)
       if (this.coach) this.coach.visible = COACH_SHOTS.has(at.kind);
       // (a low shot looks where the overview never does: the room's near walls and roof are up for it, as for the Coach Cam)
-      this.hall?.setCoach(at.kind !== "crane");
-      this.sky?.setVisible(this.venue.id !== "onsen"); // (the springs have their own painted sky round them)
+      this.closeRoom();
       this.onCinematic?.(at.index, at.kind);
     }
     const { w, h } = this.viewSize(),
@@ -3243,8 +3248,7 @@ export class PoolWorld extends SceneKit {
         dome.material.dispose();
       }
       this.sky?.dome.position.copy(this.camera.position);
-      this.hall?.setCoach(this.viewMode === "coach");
-      this.sky?.setVisible(this.viewMode === "coach");
+      this.closeRoom();
     }
   }
   // The shift's warm-up (4 November 2026, the creator: "every time the dog enters… the game lags for a second"). The first time

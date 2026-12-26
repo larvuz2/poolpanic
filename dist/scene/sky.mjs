@@ -640,7 +640,8 @@ export class Sky {
     );
     this.sea.position.set(c.shoreX - 4 - 350, SEA_LEVEL, 0);
     this.group.add(this.sea);
-    // A gentle ramp of sand from the lawn down into the water.
+    // A gentle ramp of sand from the lawn down into the water (its top a hair under the lawns, which are at -1.95: where a dressed
+    // venue's ground goes on over it, its edge showed as a pale line across the grass).
     this.beach = new THREE.Mesh(
       new THREE.BufferGeometry(),
       new THREE.MeshBasicMaterial({ color: 0xf1d9a5, side: THREE.DoubleSide }),
@@ -652,16 +653,16 @@ export class Sky {
       new THREE.Float32BufferAttribute(
         [
           x0,
-          -1.94,
+          -1.96,
           -400,
           x0,
-          -1.94,
+          -1.96,
           400,
           x1,
           SEA_LEVEL,
           400,
           x0,
-          -1.94,
+          -1.96,
           -400,
           x1,
           SEA_LEVEL,

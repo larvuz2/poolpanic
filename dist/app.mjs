@@ -1,6 +1,6 @@
 import { GAME_NAME, GAME_NAME_UPPER } from "./name.mjs";
 import { LOCKED, coopEnabled, supportLine } from "./channel.mjs"; // (first: a Steam build's address is scrubbed before any other module reads it)
-import { loadProp, CARRY_PROPS } from "./scene/prop-models.mjs";
+import { loadProp, expectProps, CARRY_PROPS } from "./scene/prop-models.mjs";
 import { loadArms } from "./scene/arms.mjs";
 import { loadLeakModels, leakDoorTransit } from "./scene/leak-view.mjs";
 import { screenMovement, VENUES } from "./spatial.mjs";
@@ -6088,7 +6088,10 @@ try {
   // (what the coaches carry, behind the menu too: thirteen small Meshy models, scene/prop-models.mjs CARRY_PROPS; the code-built
   // items stand in until they are in, and for ?nomodels)
   if (!tuning.has("nomodels")) behind(() => loadThings());
-  if (!tuning.has("nomodels")) for (const name of CARRY_PROPS) behind(() => loadProp(name));
+  if (!tuning.has("nomodels")) {
+    expectProps(CARRY_PROPS); // (the first pool is built before they are fetched)
+    for (const name of CARRY_PROPS) behind(() => loadProp(name));
+  }
   // (the Coach Cam's arms, scene/arms.mjs: the simple hands stand in until they are in, and for ?nomodels)
   if (!tuning.has("nomodels")) behind(() => loadArms()); // (Coach Waters'; another coach's when wanted)
   if (swimmersLoading && waitForSwimmers) fetching.push(swimmersLoading);

@@ -1209,6 +1209,15 @@ pennants and loose props are one draw each. To make one: `tools/art/things/` (`c
 repainted by `retexture.py`; thin things are built, never decimated). Still the venues' own: ladders, rails, the trampoline tower
 and the venue models' own furniture.
 
+**A thing that takes a baked one's place is looked at from beside it, not only from the player's camera** (26 December 2026: the Coach
+Cam and the intro's low shots had shown halves of old props, signs left in the air, boards sunk in a hedge or a brick wall, black
+squares on the floor and, at the Kids Pool, trees standing on the sky). What a place gives up is cut by the triangle inside its box, or
+**by the whole piece** (`whole`: furniture, and the Kids Pool's boards on their rope fence), so nothing is left hanging; a wall or
+hedge that comes in further than the plan's has a row in `PROUD` (`stations.mjs`); a ground modelled facing down is turned over as it
+loads (`faceUp`). The floors' baked shade is lifted where a place was cleared and laid under the new things by
+`tools/art/things/floor.cjs` and `floor_shade.py` (**run both again after a venue's model is packed again or a station moves**).
+Check: `clearance-check.mjs`.
+
 ### Effects
 
 `dist/scene/effects.mjs`: every splash, puff, star, heart and puddle is a painted sprite from one atlas (`dist/assets/fx/`), drawn
@@ -1226,7 +1235,8 @@ asks for it with `userData.skin`, and its third picture's blue channel says what
 `tools/art/people/make.sh NAME` (it starts from the original file in git, never from our own output; `concept.py` is the paid
 step). The coaches (about 16,800 triangles with face, hands and whistle, a 2048 px colour picture), the swimmers, the fish kid,
 Karen, Carl, the leopard man, Marco, the four seniors, Valentina, the DJ, the bartender, the two officials (16,000, Karen
-18,000, 1024 px) and the snow monkey are done; the dog, the macaws, the fish and the crowd's bodies are as they were (the shark is a new model, above). A
+18,000, 1024 px) and the snow monkey are done; the dog, the macaws, the fish and the crowd's bodies are as they were (the shark is a
+new model, above; the crowd's shirts had white cracks, closed in their mask by `tools/art/people/crowd_mask.py`). A
 VIP's crown is `dist/scene/crown.mjs`: gold, five points, a velvet cap, in two draws.
 The locker's portraits (`dist/assets/coach-<name>.webp`) are of the new models.
 **A new or rebuilt character is looked at running, from the side, not only standing**: a straight limb reduced to its budget loses every
@@ -1267,7 +1277,8 @@ No longer code shapes: `dist/scene/beach.mjs` is the build order, with `beach-ki
 
 - **Pictures**: `NODE_PATH=$(npm root -g) node tools/art/shoot.cjs --pools club,wave --views wide,eye --out PREFIX` takes the same
   shift, guests and frame every time, so before and after lie side by side (`--quality`, `--look <coach>`, `--carry <item>`; views
-  `wide`, `eye`, `low`, `water`, `guest`, `coach` or your own). Drawn in software: true to the shaders, silent about speed. One paid
+  `wide`, `eye`, `low`, `water`, `guest`, `coach`, **`stations`** (every station and board from two sides, on one sheet: look at it
+  whenever a thing is placed, moved or taken out) or your own). Drawn in software: true to the shaders, silent about speed. One paid
   image or model job: `node tools/art/fal.mjs` (`FAL_KEY`; it logs what it cost). What is in a model: `tools/art/glb-info.mjs`.
 - **A real card**: `tools/perf/gpu-cost.mjs --pool club --real [--parts] [--queries "&noaa|&noglow"] [--menu]` says what a frame
   costs the card in milliseconds and which part of the picture costs it. Without a card here, GitHub's Macs have one: a `mac` part

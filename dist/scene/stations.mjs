@@ -29,8 +29,8 @@ const THINGS = {
     words: "WASTE",
     ink: "#1f4d55",
   },
-  treats: { name: "treat-table", half: [0.45, 0.45] },
-  medkit: { name: "medkit-cabinet", half: [0.75, 0.4] },
+  treats: { name: "treat-table", half: [0.62, 0.62] }, // (with the sign its old posts held up)
+  medkit: { name: "medkit-cabinet", half: [0.84, 0.62] }, // (the dressed halls' own is deeper than ours)
 };
 // The boards on the walls: how far behind its place the panel's face stands.
 const BOARDS = {
@@ -45,6 +45,14 @@ const BOARDS = {
   },
   net: { name: "net-board", sign: [3.06, 1.0, 0.34], face: -0.1, words: "FISH NET", ink: "#245c4a" },
 };
+// How far a venue's own wall comes in from the plan's place where its model's boards hung flat on it: Senior Aqua Fit's brick and
+// its sill, the Jumping Pool's rose hedge (our boards stand on feet in front of it).
+const PROUD = {
+  senior: { ring: 0.22, net: 0.22, skimmer: 0.22, fuses: 0.1 },
+  dive: { ring: 0.66, net: 0.64, skimmer: 0.42, fuses: 0.6 },
+};
+// Where a board clears by the piece and no wider than itself: the Kids Pool's rope fence, which goes on behind it.
+const CLEARS = { kids: { ring: 0.68, net: 0.6, skimmer: 1.85 } };
 
 // (how far forward the shape's surface lies at height y, looking at it from the front)
 const depths = new Map();
@@ -112,6 +120,20 @@ export function stationModel(w, item, point, angle = 0, { title = "", later = fa
 // `stand` (the boxes, which show until it is here). `place` is the fuse box's {x, z, angle}.
 export function fuseCabinet(w, place, stand) {
   return whenThings(w, () => {
+    // (the Lazy River's own box: a front of planks that hid our door; what hangs behind ours stays)
+    const nx = Math.sin(place.angle),
+      nz = Math.cos(place.angle),
+      across = Math.abs(nx) > 0.5;
+    w.clearBaked?.(
+      {
+        x: place.x + nx * 0.14,
+        z: place.z + nz * 0.14,
+        hx: across ? 0.09 : 0.66,
+        hz: across ? 0.66 : 0.09,
+        maxY: OVER,
+      },
+      { minY: 0.8 },
+    );
     const box = shapeOf("fuse-box").boundingBox,
       back = 0.08 - (box.max.z - box.min.z) / 2,
       turn = place.angle,
@@ -127,12 +149,15 @@ export function fuseCabinet(w, place, stand) {
   });
 }
 
+// (only in the dressed venue: the classic's walls are the plan's)
+export const standsProud = (w, kind) => (w.anchors && PROUD[w.venue?.id]?.[kind]) || 0;
+
 // How far the venue's own wall stands in from the plan's place (Splash Park's glass balustrade is half a metre inside the ring
 // mounts): the model's LifeRing anchors on the same wall say.
-export function wallInset(w, place) {
+export function wallInset(w, place, kind = "ring") {
   const nx = Math.sin(place.angle),
     nz = Math.cos(place.angle);
-  let inset = 0;
+  let inset = standsProud(w, kind);
   for (const [x, , z] of w.anchors?.LifeRing || []) {
     const out = (x - place.x) * nx + (z - place.z) * nz,
       along = Math.abs((x - place.x) * nz - (z - place.z) * nx);
@@ -150,16 +175,21 @@ export function hangingBoard(w, kind, place, { later = false, placed = null } = 
     () => {
       const nx = Math.sin(place.angle),
         nz = Math.cos(place.angle),
-        across = Math.abs(nx) > 0.5;
+        across = Math.abs(nx) > 0.5,
+        own = CLEARS[w.venue?.id]?.[kind],
+        half = own || b.half || 1.05;
       // (a venue's baked board stands up to 0.6 m out from the plan's place or just behind it)
-      w.clearBaked?.({
-        x: place.x + nx * 0.14,
-        z: place.z + nz * 0.14,
-        hx: across ? 0.74 : b.half || 1.05,
-        hz: across ? b.half || 1.05 : 0.74,
-        maxY: OVER,
-      });
-      const inset = wallInset(w, place),
+      w.clearBaked?.(
+        {
+          x: place.x + nx * 0.14,
+          z: place.z + nz * 0.14,
+          hx: across ? 0.74 : half,
+          hz: across ? half : 0.74,
+          maxY: OVER,
+        },
+        own ? { whole: 0.35 } : {},
+      );
+      const inset = wallInset(w, place, kind),
         back = inset + b.face - faceAt(b.name, 1.3);
       placeThing(w, b.name, { x: place.x + nx * back, z: place.z + nz * back, turn: place.angle });
       signOn(w, { x: place.x, z: place.z, turn: place.angle }, b.name, b.sign, b.words, b.ink, back);

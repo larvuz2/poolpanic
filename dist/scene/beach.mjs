@@ -16,6 +16,7 @@ import {
   fuseBox,
 } from "./props.mjs";
 import { kioskTreats } from "./resort.mjs";
+import { propTemplate } from "./prop-models.mjs";
 import { buildShark } from "./shark.mjs";
 import { Bins, grained, ropeTexture } from "./beach-kit.mjs";
 import { buildJetties } from "./beach-jetty.mjs";
@@ -110,7 +111,8 @@ function facilities({ w, venue }) {
   fishNetHook(w, venue.fixtures.fishNet);
   flashlightHolder(w, venue.fixtures.flashlight);
   fuseBox(w, venue.fixtures.fuseBox);
-  kioskTreats(w, venue.fixtures.treats);
+  // (on the surf shack's own counter, where the shack is in)
+  kioskTreats(w, venue.fixtures.treats, propTemplate("beach-shack") ? { top: 0.85, out: 0.06 } : {});
 }
 
 export function buildBeach(w, venue) {

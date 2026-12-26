@@ -2,7 +2,6 @@
 // tall umbrella pines, cypresses and coconut palms round the park over a belt of flowering shrubs, a hedge full of roses at the
 // open end, bougainvillea spilling off the hotel's balconies and climbing by its door, olive and lemon trees in glazed pots along
 // its front, palms in the deck's planters. Nothing stands on the walking floor.
-import { THREE } from "./kit.mjs";
 import { plants, plantsReady, uproot, TRUNKS } from "./plants.mjs";
 import { tuneGrass } from "./planting.mjs";
 
@@ -33,12 +32,8 @@ function oldPlanting(cls, colour, x, y, z) {
 export function plantSplashPark(w, root) {
   if (!plantsReady()) return;
   uproot(root, oldPlanting);
-  // (the ground under the trees is wound to face down in the model, so the sky showed through it between the trunks)
   root.traverse((o) => {
-    if (o.isMesh && o.material.name === "dressed:tile_groundcover") {
-      o.material.side = THREE.DoubleSide;
-      o.material.color.setRGB(1.3, 1.25, 1.1);
-    }
+    if (o.isMesh && o.material.name === "dressed:tile_groundcover") o.material.color.setRGB(1.3, 1.25, 1.1);
   });
   tuneGrass(root, /groundcover/, { tint: [1.02, 0.86, 0.9], soften: 0.22 });
   let seed = 7;

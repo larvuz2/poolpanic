@@ -227,6 +227,7 @@ export function dressModel(w, model, { look, name, deckSet, hour = false, causti
   root.traverse((o) => {
     if (!o.isMesh) return;
     const cls = (o.material?.name || "satin").replace(/^H_/, "");
+    faceUp(o.geometry);
     o.material = material(cls);
     const base = cls.replace(/_n$/, "");
     if (["satin", "gloss", "matte", "metal"].includes(base)) thickenWires(o.geometry);
@@ -273,6 +274,23 @@ export function dressModel(w, model, { look, name, deckSet, hour = false, causti
   return root;
 }
 
+// A great flat ground wound to face down (Splash Park's and the Kids Pool's, round their decks) is not drawn from above: the trees
+// stood on the sky. Turned over once; the clones of a model share its shapes.
+export function faceUp(g) {
+  const p = g?.attributes?.position,
+    n = g?.attributes?.normal;
+  if (!g?.index || !p || !n || p.count > 64) return false;
+  g.boundingBox || g.computeBoundingBox();
+  const b = g.boundingBox;
+  if (b.max.y - b.min.y > 0.1 || b.max.x - b.min.x < 60) return false;
+  for (let i = 0; i < n.count; i++) if (n.getY(i) > -0.9) return false;
+  const index = g.index.array;
+  for (let t = 0; t + 2 < index.length; t += 3) [index[t + 1], index[t + 2]] = [index[t + 2], index[t + 1]];
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+  g.index.needsUpdate = n.needsUpdate = true;
+  return true;
+}
+
 // Where each dressed venue's model has its own fin rack baked: its scripts put one at the plan's fin station (tools/venues/<venue>/),
 // until the stations moved to every pool's lower-left corner and became one shared station (18 November 2026). The box holds the
 // rack and the fins hanging on it, and nothing else: x and z in the game's frame, half its width and depth.
@@ -309,21 +327,24 @@ export function dressedFinStation(w, root, venue) {
 
 // Takes a baked prop out of a dressed model: every triangle lying wholly inside `area` (in the model's own frame, the game's: a box,
 // its middle x and z and half its width hx and depth hz; or a round one, its middle and radius r) and rising above `minY` (the
-// floor by default; from higher up, lying wholly above it) and not wholly above `maxY` (what hangs over a station stays) collapses to nothing; the floor and whatever stands only partly inside stay as they are. `classes`: only the
-// meshes of those material classes (a dressed model's: matte, satin, cut…). `names`: the model's own nodes for it, taken away. The
-// clones of a model share its geometry, so a venue played again finds it done (and nothing is cut twice). Returns how many
-// triangles went.
+// floor by default; from higher up, lying wholly above it) and not wholly above `maxY` (what hangs over a station stays) collapses
+// to nothing; the floor and whatever stands only partly inside stay as they are. `classes`: only the meshes of those material
+// classes (a dressed model's: matte, satin, cut…). `names`: the model's own nodes for it, taken away.
+// `whole` (metres): by the piece, not the triangle: what stands with its middle in the box and reaches no more than so far out of it
+// goes altogether, and everything else stays altogether (a parasol wider than its box left its rim hanging in the air). `probe`: only
+// counts. The clones of a model share its geometry, so a venue played again finds it done (and nothing is cut twice). Returns how
+// many triangles went.
 export function cutBaked(
   root,
   area,
-  { minY = 0.004, maxY = area.maxY ?? Infinity, classes = null, names = [] } = {},
+  { minY = 0.004, maxY = area.maxY ?? Infinity, classes = null, names = [], whole = 0, probe = false } = {},
 ) {
   for (const n of names) {
     const o = root.getObjectByName(n);
     o?.parent?.remove(o);
   }
   root.updateMatrixWorld(true);
-  const key = JSON.stringify([area.x, area.z, area.hx, area.hz, area.r, minY, maxY, classes]),
+  const key = JSON.stringify([area.x, area.z, area.hx, area.hz, area.r, minY, maxY, classes, whole, probe]),
     toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert(),
     m = new THREE.Matrix4(),
     v = new THREE.Vector3(),
@@ -342,6 +363,11 @@ export function cutBaked(
     const before = cut;
     done.set(key, 0);
     m.multiplyMatrices(toRoot, o.matrixWorld);
+    if (whole) {
+      const n = cutPieces(g, m, { ...area, minY, maxY, reach: whole });
+      done.set(key, n);
+      return void (cut += n);
+    }
     const pos = g.attributes.position,
       // (each vertex's height when it lies inside the area's footprint, -Infinity outside)
       y = new Float32Array(pos.count);
@@ -360,13 +386,108 @@ export function cutBaked(
       if (minY > 0.004 ? Math.min(a, b, c) <= minY : Math.max(a, b, c) <= minY) continue;
       if (Math.min(a, b, c) > maxY) continue;
       if (index[t] === index[t + 1] && index[t] === index[t + 2]) continue;
+      cut++;
+      if (probe) continue;
       index[t + 1] = index[t + 2] = index[t];
       changed = true;
-      cut++;
     }
     if (changed) g.index.needsUpdate = true;
     done.set(key, cut - before);
   });
+  return cut;
+}
+
+// The pieces a shape is made of (triangles that share a corner's place): the piece of each triangle, and the box round each piece.
+// Worked out once a shape, while a venue loads.
+const PIECES = new WeakMap();
+function piecesOf(g) {
+  let made = PIECES.get(g);
+  if (made) return made;
+  const pos = g.attributes.position,
+    index = g.index.array,
+    n = pos.count,
+    size = 1 << Math.ceil(Math.log2(n * 2 + 2)),
+    slots = new Int32Array(size).fill(-1),
+    same = new Int32Array(n),
+    P = new Float32Array(n * 3),
+    bits = new Int32Array(P.buffer);
+  for (let i = 0; i < n; i++) {
+    P[i * 3] = pos.getX(i) + 0; // (+ 0: a minus nought is a nought)
+    P[i * 3 + 1] = pos.getY(i) + 0;
+    P[i * 3 + 2] = pos.getZ(i) + 0;
+    const a = bits[i * 3],
+      b = bits[i * 3 + 1],
+      c = bits[i * 3 + 2];
+    let h = (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) >>> 0;
+    h = (h ^ (h >>> 15)) & (size - 1);
+    while (true) {
+      const k = slots[h];
+      if (k < 0) {
+        slots[h] = same[i] = i;
+        break;
+      }
+      if (bits[k * 3] === a && bits[k * 3 + 1] === b && bits[k * 3 + 2] === c) {
+        same[i] = k;
+        break;
+      }
+      h = (h + 1) & (size - 1);
+    }
+  }
+  const up = new Int32Array(n).map((_, i) => i),
+    top = (i) => {
+      while (up[i] !== i) i = up[i] = up[up[i]];
+      return i;
+    };
+  for (let t = 0; t + 2 < index.length; t += 3) {
+    const a = top(same[index[t]]);
+    up[top(same[index[t + 1]])] = a;
+    up[top(same[index[t + 2]])] = a;
+  }
+  const of = new Int32Array(index.length / 3),
+    boxes = new Map();
+  for (let t = 0; t < of.length; t++) {
+    const k = (of[t] = top(same[index[t * 3]]));
+    let b = boxes.get(k);
+    if (!b) boxes.set(k, (b = new THREE.Box3()));
+    for (let c = 0; c < 3; c++) {
+      const i = index[t * 3 + c] * 3;
+      b.min.x = Math.min(b.min.x, P[i]);
+      b.min.y = Math.min(b.min.y, P[i + 1]);
+      b.min.z = Math.min(b.min.z, P[i + 2]);
+      b.max.x = Math.max(b.max.x, P[i]);
+      b.max.y = Math.max(b.max.y, P[i + 1]);
+      b.max.z = Math.max(b.max.z, P[i + 2]);
+    }
+  }
+  PIECES.set(g, (made = { of, boxes }));
+  return made;
+}
+// Whole pieces of a shape out of an area (cutBaked `whole`): how many triangles went. `m`: the shape's frame in the model's.
+function cutPieces(g, m, { x, z, hx, hz, minY, maxY, reach }) {
+  const { of, boxes } = piecesOf(g),
+    b = new THREE.Box3(),
+    go = new Set();
+  for (const [k, box] of boxes) {
+    b.copy(box).applyMatrix4(m);
+    const mx = (b.min.x + b.max.x) / 2,
+      mz = (b.min.z + b.max.z) / 2;
+    if (Math.abs(mx - x) >= hx || Math.abs(mz - z) >= hz || b.min.y > maxY) continue;
+    if ((minY > 0.004 ? b.min.y : b.max.y) <= minY) continue; // (from the floor: what rises off it; higher up: what lies above)
+    if ((b.max.x - b.min.x) / 2 + Math.abs(mx - x) > hx + reach) continue;
+    if ((b.max.z - b.min.z) / 2 + Math.abs(mz - z) > hz + reach) continue;
+    go.add(k);
+  }
+  if (!go.size) return 0;
+  const index = g.index.array;
+  let cut = 0;
+  for (let t = 0; t < of.length; t++) {
+    if (!go.has(of[t])) continue;
+    const i = t * 3;
+    if (index[i] === index[i + 1] && index[i] === index[i + 2]) continue;
+    index[i + 1] = index[i + 2] = index[i];
+    cut++;
+  }
+  if (cut) g.index.needsUpdate = true;
   return cut;
 }
 

@@ -438,6 +438,32 @@ export function stage(ctx, x, z, { body = true } = {}) {
 }
 
 // ---- deck furniture ------------------------------------------------------------------------------------------
+// A loudspeaker's face, looking along +y: a brushed ring, the rubber roll inside it, the paper cone going in, the cap in its middle.
+function speakerCone(r) {
+  const at = [
+      [1.06, -0.06, 0x8d86a8],
+      [1.06, 0.03, 0xb9b3d2],
+      [0.94, 0.06, 0xb9b3d2],
+      [0.9, 0.035, 0x1a1428],
+      [0.84, 0.055, 0x2b2340],
+      [0.76, 0.03, 0x1a1428],
+      [0.74, 0.02, 0x5a4d86],
+      [0.34, -0.055, 0x3b3160],
+      [0.32, -0.05, 0x8f7fd0],
+      [0.2, 0.0, 0xa99be6],
+      [0.0, 0.02, 0xc4b8f5],
+    ],
+    g = new THREE.LatheGeometry(
+      at.map(([k, y]) => new THREE.Vector2(k * r, y)),
+      24,
+    ),
+    colour = new THREE.Color(),
+    c = new Float32Array(g.attributes.position.count * 3);
+  // (a lathe's points run up the profile, one turn after the next)
+  for (let i = 0; i < g.attributes.position.count; i++) colour.set(at[i % at.length][2]).toArray(c, i * 3);
+  g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+  return g;
+}
 // A speaker stack: two cones that pump on the beat, and a moving head on top.
 // (`body`: the cabinet and its LED strip; the dressed disco's model has its own cabinets, turned to face the pool's middle)
 export function speaker(ctx, x, z, { body = true } = {}) {
@@ -450,8 +476,8 @@ export function speaker(ctx, x, z, { body = true } = {}) {
     [0.6, 0.4],
   ]) {
     const cone = new THREE.Mesh(
-      new THREE.CylinderGeometry(r, r * 0.6, 0.12, 20),
-      new THREE.MeshStandardMaterial({ color: 0x2a2440, roughness: 0.5, metalness: 0.3 }),
+      w.geo(`speaker:${r}`, () => speakerCone(r)),
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.2 }),
     );
     cone.rotation.x = Math.PI / 2;
     const holder = new THREE.Group();
@@ -471,7 +497,7 @@ export function speaker(ctx, x, z, { body = true } = {}) {
     w.liveProps.push(strip);
   }
   ctx.beats.push((t, d, p, lit) => {
-    for (const c of cones) c.scale.set(1 + 0.12 * p, 1, 1 + 0.12 * p);
+    for (const c of cones) c.scale.set(1 + 0.03 * p, 1 + 1.4 * p, 1 + 0.03 * p); // (the cone jumps out, its ring stays)
     led.color.setHSL((0.5 + 0.3 * Math.sin(t * 0.7 + x)) % 1, 1, 0.5).multiplyScalar(lit * (0.5 + 0.5 * p));
   });
 }

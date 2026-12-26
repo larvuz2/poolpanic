@@ -6,7 +6,7 @@ import { woodTexture } from "./textures.mjs";
 import { dressFish } from "./fish-model.mjs";
 import { placeFinStation } from "./fin-station.mjs";
 import { mergeGeometries } from "../assets/BufferGeometryUtils.js";
-import { stationModel, fuseCabinet, hangingBoard, wallInset } from "./stations.mjs";
+import { stationModel, fuseCabinet, hangingBoard, wallInset, standsProud } from "./stations.mjs";
 
 export function woodMaterial(w, base = "#d7a064", seed = 9) {
   const key = "wood:" + base + seed;
@@ -401,13 +401,16 @@ export function sanitationCorner(w, venue, { board = true, bin = true } = {}) {
   const r = venue.sanitation.rack,
     b = venue.sanitation.bin,
     wallX = venue.deck.minX - 0.45;
-  const ours = hangingBoard(w, "skimmer", { x: wallX + 0.2, z: r.z, angle: Math.PI / 2 }, { later: !board });
+  const place = { x: wallX + 0.2, z: r.z, angle: Math.PI / 2 },
+    ours = hangingBoard(w, "skimmer", place, { later: !board }),
+    inset = ours ? wallInset(w, place, "skimmer") : 0;
   if (ours) board = false;
   if (board) w.box(0.16, 1.25, 3.9, 0x174752, wallX, 1.75, r.z, 0.07, g);
-  for (const z of [r.z - 1, r.z + 1])
-    w.rod([wallX + 0.15, 1.8, z], [wallX + 0.65, 1.8, z], 0.07, 0xe5ba57, g);
+  if (!ours)
+    for (const z of [r.z - 1, r.z + 1])
+      w.rod([wallX + 0.15, 1.8, z], [wallX + 0.65, 1.8, z], 0.07, 0xe5ba57, g);
   w.skimmerRack = carriedModel("carry-skimmer", skimmerObject(w)); // (as the coach will hold it)
-  w.skimmerRack.position.set(wallX + 0.55, ours ? 1.0 : 1.85, r.z - 1.5); // (on our board's hooks)
+  w.skimmerRack.position.set(wallX + 0.55 + inset, ours ? 1.0 : 1.85, r.z - 1.5); // (on our board's hooks)
   g.add(w.skimmerRack);
   if (board) {
     const title = w.textPlane("POOL SKIMMER", 2.7, 0.4, "#f6daa1", "#245762", wallX - 0.1, 2.65, r.z, g, 42);
@@ -540,7 +543,7 @@ export function fishNetHook(w, p, { board = true } = {}) {
   w.fishNetRack.rotation.set(-Math.PI / 2, 0, 0);
   w.fishNetRack.rotation.y = p.angle;
   if (ours) {
-    const inset = wallInset(w, p);
+    const inset = wallInset(w, p, "net");
     w.fishNetRack.position.x += Math.sin(p.angle) * inset;
     w.fishNetRack.position.z += Math.cos(p.angle) * inset;
   }
@@ -632,7 +635,9 @@ export function flashlightHolder(w, p, { post = true, at = null } = {}) {
 }
 
 export function fuseBox(w, p) {
-  const g = w.group(p.x, 0, p.z, w.scene, p.angle);
+  const proud = standsProud(w, "fuses"),
+    at = { x: p.x + Math.sin(p.angle) * proud, z: p.z + Math.cos(p.angle) * proud, angle: p.angle };
+  const g = w.group(at.x, 0, at.z, w.scene, p.angle);
   const stand = w.group(0, 0, 0, g);
   w.box(1.2, 1.5, 0.3, 0x8fa3a8, 0, 1.55, -0.12, 0.05, stand);
   w.box(1.08, 1.36, 0.06, 0x6f848a, 0, 1.55, 0.05, 0.03, stand);
@@ -640,7 +645,7 @@ export function fuseBox(w, p) {
   // (on two legs: where the wall behind is only a railing it would hang in the air)
   const legs = [-0.45, 0.45].map((x) => new THREE.BoxGeometry(0.09, 0.94, 0.09).translate(x, 0.47, -0.1));
   w.mesh(mergeGeometries(legs), 0x4c5a62, 0, 0, 0, g).castShadow = false;
-  fuseCabinet(w, p, stand);
+  fuseCabinet(w, at, stand);
   w.fuseLever = new THREE.Group();
   w.fuseLever.position.set(0, 1.35, 0.1);
   g.add(w.fuseLever);
