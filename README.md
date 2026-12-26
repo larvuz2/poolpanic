@@ -1213,7 +1213,10 @@ font by hand: `lettering-check.mjs` fails on it, builds all the pools and measur
 Cruise Ship came out mirrored; `tools/venues/common/floor_words.py` mended the pictures where they were). A word near the pool
 reads for the player's camera (from -x) or for whoever walks up from the pool; paint on a deck shows only on the venue's
 `deckSet` tiles, and not clearly on its mosaic bands. `lettering-check.mjs` also goes through every printed triangle of the
-venues' models and fails on a mirrored one.
+venues' models and fails on a mirrored one, on one covered in its middle by a solid piece of its model, and on one turned to the
+wall it lies on (the Jumping Pool's LOW, MID and HIGH boards had their posts up through the words, and three of the Wave Pool's
+faced into the wall, so nobody had ever read them). What covers a sign is moved by the piece as the model loads (`movePieces` in
+dressed.mjs), the model's file left as it is.
 
 ### Props and stations
 
