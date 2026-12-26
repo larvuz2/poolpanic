@@ -1621,7 +1621,7 @@ only, its assets made by `tools/venues/lagoon/` with the shared kit. A Polynesia
 You got this AAA indie …lots of good quality blender made assets that add lots to the scene !!"). The next venue on the ladder, the
 same way, three.js only, its assets made by `tools/venues/disco/` with the shared kit. An art-deco nightclub round the pool:
 - **The floor and the pool**: a dance floor of black glass squares wall to wall, some glowing softly from inside in the club's
-  colours, gold inlay lines; the deep-blue glass basin with a mirror starburst in its floor, a violet and gold band, a polished
+  colours, gold inlay lines; the deep-blue glass basin with a mirror starburst in its floor, a mosaic mirror ball at its middle (`dist/scene/disco-floor.mjs`), a violet and gold band, a polished
   black coping with a chrome edge (the game's LED rim chases over its gutter), chrome ladders, the zones' numbers painted gold.
 - **The walls**: a black gloss dado under a gold rail, buttoned velvet bays between mirror-mosaic columns with gold capitals, a gold
   cornice with a neon cove, acoustic slats above with gold deco fans; neon script words high on the far wall (Dance, Splash, Repeat),
