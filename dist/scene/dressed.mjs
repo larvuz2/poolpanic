@@ -670,7 +670,15 @@ function makeMaterials(w, U, model, deckSet) {
       );
     } else if (base === "signs")
       m = venueShader(
-        new THREE.MeshStandardMaterial({ map: T.atlas_signs, roughness: 0.6, vertexColors: true }),
+        // (a print wins over the board it is pasted on, at any distance and on any card)
+        new THREE.MeshStandardMaterial({
+          map: T.atlas_signs,
+          roughness: 0.6,
+          vertexColors: true,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -4,
+        }),
         w,
         U,
         model,

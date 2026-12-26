@@ -1218,6 +1218,11 @@ loads (`faceUp`). The floors' baked shade is lifted where a place was cleared an
 `tools/art/things/floor.cjs` and `floor_shade.py` (**run both again after a venue's model is packed again or a station moves**).
 Check: `clearance-check.mjs`.
 
+**No two faces of a venue's model may lie on one plane and be painted differently**: they fight for the pixels (26 December 2026:
+the Community Pool's whiteboard showed plain brown, its NOTICES half black). `tools/venues/common/settle.mjs` lifts what was laid
+on the other (a print, else the smaller piece) 1.2 mm off it, wherever a camera can see it; the packing scripts run it, and the
+prints' material wins by a polygon offset too. Check: `coplanar-check.mjs`.
+
 ### Effects
 
 `dist/scene/effects.mjs`: every splash, puff, star, heart and puddle is a painted sprite from one atlas (`dist/assets/fx/`), drawn
