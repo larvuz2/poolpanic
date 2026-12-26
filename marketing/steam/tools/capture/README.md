@@ -39,7 +39,7 @@ still or a range after a fast-forward `warm: 6`: with less, the confetti of the 
 ## On GitHub's runners (the way the finals are made)
 
 This machine draws the 3D game in software, and its render slots are shared. The finals and the clips are filmed on the runners
-(`.github/workflows/film.yml`): `film-remote.sh "<note>" <queue file>` (in the session's scratchpad: it snapshots the tree and pushes one commit
+(`.github/workflows/film.yml`): `./film-remote.sh "<note>" <queue file>` (here; commit and push the code to be filmed first, then it pushes one commit
 that changes only the queue) starts one runner a job; a job (`marketing/steam/tools/trailer/film-job.mjs`, format in its header) is one recorded
 shift and the ranges of it to film (`still: true` keeps the PNG frames, else a near-lossless MKV). My queues: `store-queue.json` (the ten screenshots and
 their candidates), `store-clips-queue.json` (the About clips). Then `fetch-artifacts.sh <run id> <dir>`, `pick-shots.py <dir>` (the picks are in
