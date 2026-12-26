@@ -2,13 +2,13 @@
 // in Node cannot see what the page does to a shift around its ticks (24 December 2026: the menu nudged the clock of every shift begun from it,
 // so a session's first highlight could never be played: "This one can't be replayed, sorry").
 //
-//   NODE_PATH=$(npm root -g) node tools/perf/replays.cjs [--dist dist] [--pools club,onsen] [--level hard] [--idle]
+//   NODE_PATH=$(npm root -g) node tools/perf/replays.cjs [--dist dist] [--pools club,onsen] [--level hard] [--idle] [--coachcam]
 //   NODE_PATH=$(npm root -g) node tools/perf/replays.cjs --run 4        a new player's first shifts instead, from START, each by the results' button
 //
 // Every shift is played at real speed to its end in a real browser (the drawing left out), with the coach bot (check-bot.mjs), stray keys and
 // clicks and a pause on the game's own inputs. Then its record is played again beside it and everybody's place compared at every tick, and the
 // highlight is watched to its end. What the game caught and only wrote in its own log is read too: such an error is a fault nobody sees.
-// `--incidents` starts every incident the pool can have, one after another. One line a shift; the exit code says whether all was well.
+// `--incidents` starts every incident the pool can have, one after another; `--coachcam` plays in the Coach Cam, looking where the coach walks. One line a shift; the exit code says whether all was well.
 const { chromium } = require("playwright"),
   http = require("http"),
   fs = require("fs"),
@@ -27,7 +27,8 @@ const ROOT = path.resolve(__dirname, "../.."),
   level = arg("level", "hard"),
   run = +arg("run", 0),
   idle = process.argv.includes("--idle"),
-  incidents = process.argv.includes("--incidents");
+  incidents = process.argv.includes("--incidents"),
+  coachcam = process.argv.includes("--coachcam");
 const TYPES = {
   ".html": "text/html",
   ".mjs": "text/javascript",
@@ -63,7 +64,7 @@ const server = http.createServer((ask, answer) => {
 });
 
 // In the page: keeps what each tick left, and plays the shift through the simulation's own inputs.
-function rider({ idle, incidents }) {
+function rider({ idle, incidents, coachcam }) {
   const look = (s) =>
     JSON.stringify([
       s.status,
@@ -115,27 +116,6 @@ function rider({ idle, incidents }) {
         }
       );
     };
-    // (and it puts fins it does not want down by hand; in the game that is E, an `interact`)
-    const down = sim.dropCarriedFins.bind(sim);
-    sim.dropCarriedFins = () => {
-      if (rec.depth === 0) rec.guard(() => rec.log("dropCarriedFins", []));
-      rec.depth++;
-      try {
-        return down();
-      } finally {
-        rec.depth--;
-      }
-    };
-    // (and it lets go of the guest it has selected by hand: only an input may)
-    let holder = sim;
-    while (holder && !Object.getOwnPropertyDescriptor(holder, "selected"))
-      holder = Object.getPrototypeOf(holder);
-    const held = Object.getOwnPropertyDescriptor(holder, "selected");
-    Object.defineProperty(sim, "selected", {
-      configurable: true,
-      get: () => held.get.call(sim),
-      set: (id) => rec.depth > 0 && held.set.call(sim, id),
-    });
     // (the game asks the keyboard which way to walk every frame: the bot has the coach's legs, or the two would fill the record in half a shift)
     let bots = false;
     const walk = sim.setMovement;
@@ -194,6 +174,18 @@ function rider({ idle, incidents }) {
     const swimmer = kind === "cramp" && sim.people.find((p) => p.status === "swim" && !p.problem);
     if (kind === "cramp" ? swimmer && sim.startCramp(swimmer.id) : sim.triggerChaos(kind)) begun[turn] = kind;
   }, 500);
+  // (the Coach Cam: on once the shift is under way, its eyes turned after the coach's walk and never quite still)
+  let turned = 0;
+  setInterval(() => {
+    const pool = window.__pool;
+    if (!coachcam || !window.__ride.rec || !pool || pool.mode !== "playing") return;
+    if (pool.world.viewMode !== "coach") return pool.coachCam(true);
+    const { vx, vz } = pool.sim.coach,
+      yaw = pool.world.coachCam.yaw,
+      want = Math.hypot(vx, vz) > 0.5 ? Math.atan2(vx, vz) : yaw;
+    pool.world.coachCam.yaw =
+      yaw + Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)) * 0.6 + Math.sin(++turned / 7) * 0.05;
+  }, 100);
   // (nothing is drawn: there is no graphics card here, and what is asked is the shift)
   for (const name of [
     "drawElements",
@@ -260,7 +252,7 @@ async function compare() {
   });
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   page.on("pageerror", (e) => console.log("PAGE ERROR", e.message));
-  await page.addInitScript(rider, { idle, incidents });
+  await page.addInitScript(rider, { idle, incidents, coachcam });
   await page.addInitScript(() => {
     if (!localStorage.getItem("pool-panic.settings.v1"))
       localStorage.setItem("pool-panic.settings.v1", JSON.stringify({ intros: false, quality: "low" }));
