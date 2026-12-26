@@ -5,41 +5,43 @@
     "fps": 30,
     "size": "1920x1080",
     "warm": 6,
-    "quality": "ultra"
+    "quality": "ultra",
+    "runner": "macos-26"
   },
   "jobs": [
     {
-      "id": "c-k-karen",
-      "pool": "senior",
+      "id": "c-k-club",
+      "pool": "club",
       "seed": 5,
       "level": "expert",
       "zoom": 1.5,
       "clear": 8,
-      "force": "karen@65",
-      "args": "--coachcam --aim v:karen",
+      "line": 14,
       "ranges": [
         {
-          "name": "karen",
-          "from": 69,
-          "to": 70.6
+          "name": "run",
+          "from": 54.8,
+          "to": 61.6
         }
-      ]
+      ],
+      "group": "c-mc"
     },
     {
-      "id": "c-k-arena",
-      "pool": "arena",
-      "seed": 4,
-      "level": "hard",
-      "zoom": 1.3,
-      "force": "outage@40",
+      "id": "c-k-dive",
+      "pool": "dive",
+      "seed": 15,
+      "level": "expert",
+      "zoom": 1.4,
+      "clear": 8,
       "ranges": [
         {
-          "name": "blackout",
-          "from": 41.6,
-          "to": 43.2
+          "name": "show",
+          "from": 116.8,
+          "to": 122.2
         }
-      ]
+      ],
+      "group": "c-mc"
     }
   ],
-  "requested": "2026-12-26T15:28:28.901Z"
+  "requested": "2026-12-26T15:42:19.587Z"
 }
