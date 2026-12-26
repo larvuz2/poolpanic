@@ -480,6 +480,10 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
     }
   #endif
   if (depth < -0.005) discard; // (under the sand: the shoreline is where the water meets it)
+  // (halfway between two crests one row of the mesh changes from the one to the other, and across it the distance to "the nearest"
+  // runs through nought: a hairline of its lip was drawn along the whole pool there, 26 December 2026. There it is steeper than the
+  // floor itself, which is how it is known)
+  float whole = 1.0 - smoothstep(2.0, 4.0, length(vec2(dFdx(vWave.x), dFdy(vWave.x))) / max(1e-6, length(vec2(dFdx(vWorld.x), dFdy(vWorld.x)))));
   float t = uTime;
   vec2 p = vWorld.xz;
   float n1 = texture2D(tSurface, p * 0.23 + vec2(t * 0.035, t * 0.012)).b;
@@ -500,7 +504,7 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
     // The breaker's own foam (26 December 2026): a thin bright lip, a face of tumbling clumps with holes over glassy water,
     // streaks down the back and a trail that comes apart in patches.
     foam = max(0.0, foam - vEx.y);
-    float u = vWave.x, k = min(vWave.y * 1.25, 1.0);
+    float u = vWave.x, k = min(vWave.y * 1.25, 1.0) * whole;
     float clump = texture2D(tSurface, vec2(p.x * 0.55 + t * 0.12, p.y * 0.5)).b;
     float holes = texture2D(tSurface, vec2(p.x * 1.5 - t * 0.1, p.y * 1.35 + t * 0.07)).b;
     float uu = u + (clump - 0.5) * 0.34;
@@ -515,7 +519,7 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
       col = mix(col, vec3(0.3, 0.62, 0.66) * mix(0.2, 1.0, uLight), 0.5 * k * exp(-pow((uu - 0.1) / 0.35, 2.0)));
       foam += k * (lip * 1.1 + tumble * 0.95 + back * 0.7 * mix(1.0, patches, smoothstep(0.4, 1.4, uu)));
     }
-    foam += vWave.z * exp(-pow((uu - 0.03) / 0.09, 2.0)) * smoothstep(0.35, 0.6, holes);
+    foam += whole * vWave.z * exp(-pow((uu - 0.03) / 0.09, 2.0)) * smoothstep(0.35, 0.6, holes);
     // The edge on the sand: a thin ragged lip, lace with the sand seen through it, and the last swash's thread behind.
     float d = depth + (texture2D(tSurface, p * 1.9 + vec2(0.0, t * 0.04)).b - 0.5) * 0.016;
     float lace2 = foamLace(p * 1.45 + vec2(t * 0.05, -t * 0.03), 0.72);
@@ -538,7 +542,7 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
   // The lip on a wave's crest (26 December 2026: seen from the water the crest was a ruled cut in a pane of glass): a thin
   // ragged thread of spray that comes and goes along it, lace trailing behind, and the thin water under it lit. As strong as the
   // wave is tall, nothing on a gentle swell; far off (the player's camera) much quieter.
-  float tall = smoothstep(0.22, 0.75, vCrest) * smoothstep(0.03, 0.16, vWave.w);
+  float tall = whole * smoothstep(0.22, 0.75, vCrest) * smoothstep(0.03, 0.16, vWave.w);
   if (tall > 0.0 && abs(vWave.x) < 1.2) {
     float torn = texture2D(tSurface, p * vec2(1.7, 0.9) + vec2(t * 0.11, t * 0.05)).b;
     float along = texture2D(tSurface, vec2(p.y * 0.17 + t * 0.03, vCrest * 0.7)).b;
@@ -1372,7 +1376,11 @@ export function pickVolume(ctx) {
   pick.userData = { kind: "lane", lane: 0 };
   w.scene.add(pick);
   w.clickables.push(pick);
-  const glow = placeFill(w, new THREE.PlaneGeometry(sizeX - 0.2, sizeZ - 0.2).rotateX(-Math.PI / 2));
+  const glow = placeFill(w, new THREE.PlaneGeometry(sizeX - 0.2, sizeZ - 0.2).rotateX(-Math.PI / 2), -1000, [
+    0,
+    sizeX / 2 - 0.1,
+    sizeZ / 2 - 0.1,
+  ]);
   glow.position.set(0, -0.1, 0);
   w.scene.add(glow);
   w.riverHighlight = glow;
