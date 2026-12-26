@@ -93,7 +93,7 @@ shot("swing", "t-aq", 19.5, 3)
 shot("hammer", "t-aq", 28.0, 3)
 shot("streak", "t-glow", 88.0, 4)
 card("guard")
-shot("blackout", "t-outage", 81.6, 6)
+shot("blackout", "t-outage", 81.6, 6, cuts=[[0.15, 14 / 60], [20 / 60, 3.0]])   # the two dim frames of the flicker are cut: 3 flashes a second is the limit
 shot("freak", "t-outage2", 84.0, 3, cam(seg(0, D(3), "coach", 2.6, 1.4, 0, 1.4, 36, d2=2.0, rel=True)))
 shot("rescue", "t-rescue", 94.9, 3, cam(seg(0, D(3), "coach", 4.0, 1.4, -90, 0.3, 42, d2=3.2)))
 T.append({"type": "still", "id": "marina", "beat": b, "beats": 4, "image": "dist/assets/story/marina-ready.webp", "zoom": [1.0, 1.07]}); b += 4
@@ -116,7 +116,7 @@ q("shark", 0.8, "splash-3", -9); q("shark", 1.2, "vo-f-scream-1", -8); q("shark"
 for p, f in [("cruise", "ship-bell-1"), ("roof", "clink-2"), ("onsen", "monkey-1"), ("disco", "air-horn-1"), ("wave", "wave-crash-1"), ("river", "whoosh-1"), ("senior", "clink-1"), ("arena", "cheer-1")]: q("pool-" + p, 0.05, f, -9)
 q("swing", 0.1, "leak-spray-1", -8); q("hammer", 0.2, "hammer-hit-1", -4); q("hammer", 0.9, "hammer-hit-2", -4)
 q("streak", 0.4, "cheer-2", -12); q("streak", 1.2, "clink-2", -10); q("streak", 2.0, "clink-2", -9)
-q("blackout", 0.4, "power-down-1", -4); q("blackout", 1.2, "vo-f-scream-2", -10); q("blackout", 2.2, "vo-m-panic-1", -10)
+q("blackout", 0.33, "power-down-1", -4); q("blackout", 1.2, "vo-f-scream-2", -10); q("blackout", 2.2, "vo-m-panic-1", -10)
 q("freak", 0.2, "vo-m-argh-1", -8); q("rescue", 0.1, "whistle-2", -8)
 q("marina", 1.2, "plop-3", -12)
 q("end", 0.2, "splash-3", -5); q("end", 0.9, "whistle-2", -6); q("end", 2.0, "cheer-2", -14)
