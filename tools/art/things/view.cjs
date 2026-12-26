@@ -22,50 +22,73 @@ const server = http.createServer((q, r) => {
 });
 server.listen(0, async () => {
   const b = await chromium.launch({
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+    args: [
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      "--ignore-gpu-blocklist",
+    ],
   });
   const p = await b.newPage({ viewport: { width: 1200, height: 360 * files.length } });
   p.on("console", (m) => m.type() === "error" && console.log(m.text()));
   p.on("pageerror", (e) => console.log(e.message));
   await p.goto(`http://127.0.0.1:${server.address().port}/`);
-  await p.evaluate(async ([n, under, parts]) => {
-    const THREE = await import("/assets/three.module.js");
-    const { GLTFLoader } = await import("/assets/GLTFLoader.js");
-    const c = document.getElementById("c");
-    const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
-    r.setSize(1200, 360 * n, false);
-    c.style.width = "1200px";
-    r.setScissorTest(true);
-    r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.05;
-    for (let i = 0; i < n; i++) {
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xcfd8da);
-      scene.add(new THREE.HemisphereLight(0xdcefff, 0x9a7a5c, 1.6));
-      const sun = new THREE.DirectionalLight(0xfff0d8, 2.4);
-      sun.position.set(3, 5, 4);
-      scene.add(sun);
-      const g = (await new GLTFLoader().loadAsync("/f/" + i)).scene;
-      // (NAME after # keeps that one mesh of an atlas)
-      if (parts[i]) for (const m of [...g.children]) if (m.name !== parts[i]) g.remove(m);
-      scene.add(g);
-      const box = new THREE.Box3().setFromObject(g),
-        mid = box.getCenter(new THREE.Vector3()),
-        size = box.getSize(new THREE.Vector3()).length();
-      (under ? [[30, -45], [0, 89], [200, -70]] : [[35, 25], [0, 5], [-60, 60]]).forEach(([yaw, pitch], k) => {
-        const cam = new THREE.PerspectiveCamera(28, 400 / 360, 0.01, 200);
-        const d = size * 1.85,
-          y = (yaw * Math.PI) / 180,
-          t = (pitch * Math.PI) / 180;
-        cam.position.set(mid.x + d * Math.sin(y) * Math.cos(t), mid.y + d * Math.sin(t), mid.z + d * Math.cos(y) * Math.cos(t));
-        cam.lookAt(mid);
-        const row = (n - 1 - i) * 360;
-        r.setViewport(k * 400, row, 400, 360);
-        r.setScissor(k * 400, row, 400, 360);
-        r.render(scene, cam);
-      });
-    }
-  }, [files.length, under, files.map((f) => f.split("#")[1] || "")]);
+  await p.evaluate(
+    async ([n, under, parts]) => {
+      const THREE = await import("/assets/three.module.js");
+      const { GLTFLoader } = await import("/assets/GLTFLoader.js");
+      const c = document.getElementById("c");
+      const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
+      r.setSize(1200, 360 * n, false);
+      c.style.width = "1200px";
+      r.setScissorTest(true);
+      r.toneMapping = THREE.ACESFilmicToneMapping;
+      r.toneMappingExposure = 1.05;
+      for (let i = 0; i < n; i++) {
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xcfd8da);
+        scene.add(new THREE.HemisphereLight(0xdcefff, 0x9a7a5c, 1.6));
+        const sun = new THREE.DirectionalLight(0xfff0d8, 2.4);
+        sun.position.set(3, 5, 4);
+        scene.add(sun);
+        const g = (await new GLTFLoader().loadAsync("/f/" + i)).scene;
+        // (NAME after # keeps that one mesh of an atlas)
+        if (parts[i]) for (const m of [...g.children]) if (m.name !== parts[i]) g.remove(m);
+        scene.add(g);
+        const box = new THREE.Box3().setFromObject(g),
+          mid = box.getCenter(new THREE.Vector3()),
+          size = box.getSize(new THREE.Vector3()).length();
+        (under
+          ? [
+              [30, -45],
+              [0, 89],
+              [200, -70],
+            ]
+          : [
+              [35, 25],
+              [0, 5],
+              [-60, 60],
+            ]
+        ).forEach(([yaw, pitch], k) => {
+          const cam = new THREE.PerspectiveCamera(28, 400 / 360, 0.01, 200);
+          const d = size * 1.85,
+            y = (yaw * Math.PI) / 180,
+            t = (pitch * Math.PI) / 180;
+          cam.position.set(
+            mid.x + d * Math.sin(y) * Math.cos(t),
+            mid.y + d * Math.sin(t),
+            mid.z + d * Math.cos(y) * Math.cos(t),
+          );
+          cam.lookAt(mid);
+          const row = (n - 1 - i) * 360;
+          r.setViewport(k * 400, row, 400, 360);
+          r.setScissor(k * 400, row, 400, 360);
+          r.render(scene, cam);
+        });
+      }
+    },
+    [files.length, under, files.map((f) => f.split("#")[1] || "")],
+  );
   await p.screenshot({ path: out });
   await b.close();
   server.close();

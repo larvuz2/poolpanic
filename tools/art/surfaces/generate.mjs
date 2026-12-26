@@ -10,7 +10,18 @@ const one = (n) =>
   new Promise((done) => {
     const c = spawn(
       "node",
-      [fal, "google/nano-banana-3", `${out}/${n}`, JSON.stringify({ prompt: (n.startsWith("medal") || n.startsWith("d_") ? "" : P._style) + P[n], aspect_ratio: "1:1", resolution: "1K" }), "--tag", "surfaces"],
+      [
+        fal,
+        "google/nano-banana-3",
+        `${out}/${n}`,
+        JSON.stringify({
+          prompt: (n.startsWith("medal") || n.startsWith("d_") ? "" : P._style) + P[n],
+          aspect_ratio: "1:1",
+          resolution: "1K",
+        }),
+        "--tag",
+        "surfaces",
+      ],
       { stdio: "inherit" },
     );
     c.on("close", done);

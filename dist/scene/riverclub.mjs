@@ -99,11 +99,9 @@ export function buildRiverClub(w, venue) {
     });
   const root = dressModel(w, O, { look: w.look, name: "riverclub", deckSet: "sandstone", caustics: boxes });
   plantRiver(w, root, venue);
-  barkPalms(
-    root,
-    venue.furniture.filter((f) => f.kind === "palm"),
-    "6a5540",
-  );
+  const palms = venue.furniture.filter((f) => f.kind === "palm");
+  barkPalms(root, palms, "6a5540");
+  barkPalms(root, palms, "2a5a2a", { reach: 0.3, foot: 0.6 }); // (the little one on the near side: a black stalk)
   cutStalactites(root);
   water(ctx);
   waterfall(ctx);

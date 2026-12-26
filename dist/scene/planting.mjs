@@ -47,8 +47,9 @@ export function groundOf(root, match, fallback) {
 
 // The palms a model keeps by its pool (`spots`: where they stand) were one flat dark brown (`brown`), pipes rather than trunks:
 // their rings (the model's own shape swells and narrows up the trunk) are painted in the plant library's palm bark, a light ring
-// and a darker one in turn (26 December 2026). Once a shape, which a pool played again shares.
-export function barkPalms(root, spots, brown) {
+// and a darker one in turn (26 December 2026). `reach`: how far from the foot the trunk may lean; `foot`: no darker than this in
+// its own shade. Once a shape, which a pool played again shares.
+export function barkPalms(root, spots, brown, { reach = 2.4, foot = 0 } = {}) {
   const colour = new THREE.Color(),
     light = new THREE.Color("#bd9a72"),
     dark = new THREE.Color("#7d6044"),
@@ -56,15 +57,15 @@ export function barkPalms(root, spots, brown) {
   root.updateMatrixWorld(true);
   root.traverse((o) => {
     const g = o.isMesh && o.geometry;
-    if (!g?.attributes.color || g.userData.barked) return;
-    g.userData.barked = true;
+    if (!g?.attributes.color || g.userData.barked?.has(brown)) return;
+    (g.userData.barked ||= new Set()).add(brown);
     const { position, color } = g.attributes;
     for (const f of spots) {
       const trunk = [],
         heights = [];
       for (let i = 0; i < position.count; i++) {
         v.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld);
-        if (Math.hypot(v.x - f.x, v.z - f.z) > 2.4) continue;
+        if (Math.hypot(v.x - f.x, v.z - f.z) > reach) continue;
         if (colour.setRGB(color.getX(i), color.getY(i), color.getZ(i)).getHexString() !== brown) continue;
         trunk.push([i, v.y]);
         heights.push(v.y);
@@ -77,6 +78,7 @@ export function barkPalms(root, spots, brown) {
         while (k + 1 < rings.length && rings[k + 1] <= y + 1e-4) k++;
         const c = k % 2 ? light : dark;
         color.setXYZ(i, c.r, c.g, c.b);
+        if (foot && color.itemSize === 4) color.setW(i, Math.max(color.getW(i), foot));
       }
     }
     color.needsUpdate = true;

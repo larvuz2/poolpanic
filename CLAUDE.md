@@ -431,7 +431,10 @@ the app and depot ids, the store page, the price, written proof that the AI tool
   water row (`WATER_LOOKS`), surface design (`VENUE_SURFACES`), planting and paint (README "Adding a pool in the new look").
 - **Whatever is placed, moved or taken out of a pool is looked at from both sides at eye height** (26 December 2026: the player's camera and
   one Coach Cam view had hidden halves of old props, boards sunk in walls and a lawn that was never drawn): `tools/art/shoot.cjs --views
-  stations`; then the floors' shade is laid again (`tools/art/things/floor.cjs`, `floor_shade.py`; README "Props and stations").
+  stations,walk` (every station from both sides; the pool from twenty places); then the floors' shade is laid again
+  (`tools/art/things/floor.cjs`, `floor_shade.py`; README "Props and stations"). `hanging-check`, `coplanar-check` and `lettering-check` hold it.
+- **What is hidden while a pool is built, or moves later, goes in `liveProps`** (26 December 2026): joined with the still furniture, a stand-in
+  monkey of balls stood among the hot springs' stones in every shift, and the Gala's trophy turned without its handles.
 - **The first-person arms are each coach's own cartoon arms, never realistic** (the creator: "It's supposed to be just like the
   character… very relatable to each coach").
 - **The quality levels (`dist/gfx.mjs`) are measured on a real card before they change** (`tools/perf/gpu-cost.mjs`, `perf.yml`):
