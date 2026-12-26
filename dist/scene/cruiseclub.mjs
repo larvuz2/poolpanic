@@ -28,7 +28,7 @@ import {
   treatsTable,
   medkitCabinet,
 } from "./props.mjs";
-import { dressedVenue, dressModel, ringsFromModel, dressedFinStation } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, dressedFinStation, movePieces } from "./dressed.mjs";
 import { buildCast } from "./roof-view.mjs";
 import {
   cruiseContext,
@@ -122,6 +122,19 @@ export function buildCruiseClub(w, venue) {
     caustics: POOL_BOX,
     frame: w.scene,
   });
+  // (the shuffleboard's cues stood over the words of its sign: cut to end under it, 26 December 2026)
+  movePieces(root, { x: 7.5, z: -15.87, hx: 0.45, hz: 0.03 }, { minY: -0.05, classes: ["satin"] }, (p) => {
+    p.y = Math.min(p.y, 1.08);
+  });
+  // (and a lamp's pole through the Lido Bar's cocktails: the card stands on the pole's face)
+  movePieces(
+    root,
+    { x: 16.05, z: -10.65, hx: 0.03, hz: 0.03 },
+    { minY: 1, under: 1.2, classes: ["signs"] },
+    (p) => {
+      p.x -= 0.06;
+    },
+  );
   water(ctx);
   ropes(ctx, { hooks: false });
   screen(ctx, { frame: false });

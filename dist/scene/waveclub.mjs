@@ -32,7 +32,7 @@ import {
   fuseBox,
 } from "./props.mjs";
 import { kioskTreats } from "./resort.mjs";
-import { dressedVenue, dressModel, ringsFromModel, cutBaked } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, cutBaked, movePieces } from "./dressed.mjs";
 import {
   waveContext,
   water,
@@ -143,6 +143,26 @@ export const waveClubPictures = WAVE_CLUB.pictures;
 export const loadWaveClub = (base) => WAVE_CLUB.load(base);
 
 // The Wave Pool, the model and what the game moves round it. `w` is the PoolWorld being built.
+// The three signs on the wave house's side walls (the pump house's plate and gauge, the siren's warning) faced into the wall:
+// turned half round where they hang (26 December 2026; tools/venues/wave/props_house.py `pic_z`).
+function turnSideSigns(root) {
+  for (const [x, z] of [
+    [11.6, -10.43],
+    [10.2, -10.43],
+    [9.0, 10.42],
+  ])
+    movePieces(
+      root,
+      { x, z, hx: 0.05, hz: 0.015 },
+      { minY: 1, classes: ["signs"] },
+      (p, round) => {
+        p.x = round.min.x + round.max.x - p.x;
+        p.z = round.min.z + round.max.z - p.z;
+      },
+      (n) => ((n.x = -n.x), (n.z = -n.z)),
+    );
+}
+
 export function buildWaveClub(w, venue) {
   const ctx = waveContext(w, venue),
     O = waveClubModel(),
@@ -159,6 +179,16 @@ export function buildWaveClub(w, venue) {
   });
   for (const [x, z] of NEAR_CROWNS) cutBaked(root, { x, z, r: 4.4 }, { minY: 2.5, classes: ["cut"] });
   for (const [x, z, r] of NEAR_TRUNKS) cutBaked(root, { x, z, r }, { minY: 0.3, classes: ["matte"] });
+  turnSideSigns(root);
+  // (the kiosk's corner post ran through DOG TREATS: the plate stands on the post's face)
+  movePieces(
+    root,
+    { x: -10.83, z: 10.45, hx: 0.03, hz: 0.03 },
+    { minY: 0.7, under: 0.85, classes: ["signs"] },
+    (p) => {
+      p.x += 0.075;
+    },
+  );
   openBeach(root);
   endSand(root);
   // (its own deck chairs' cloth has one side: from the pool they were bare frames; the beach's chairs in their places)

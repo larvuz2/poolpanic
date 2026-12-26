@@ -43,7 +43,7 @@ import {
 } from "./props.mjs";
 import { THREE } from "./kit.mjs";
 import { buildPool } from "./pool.mjs";
-import { dressedVenue, dressModel, ringsFromModel, dressedFinStation } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, dressedFinStation, movePieces } from "./dressed.mjs";
 import {
   seniorContext,
   glowDimmer,
@@ -108,6 +108,33 @@ export function buildSeniorClub(w, venue) {
     deckSet: "travertine",
     caustics: [R.minX, R.maxX, R.minZ, R.maxZ],
   });
+  // (a dark square stood in front of DORIS on the CAP OF THE WEEK's easel: back into the board)
+  movePieces(
+    root,
+    { x: 6.6, z: 12.9, hx: 0.08, hz: 0.015 },
+    { minY: 0.9, under: 1.05, classes: ["satin"] },
+    (p) => {
+      p.z += 0.07;
+    },
+  );
+  // (her card leaned back into its board: just in front of it)
+  movePieces(
+    root,
+    { x: 6.6, z: 12.92, hx: 0.05, hz: 0.05 },
+    { minY: 0.9, under: 1.05, classes: ["signs"] },
+    (p) => {
+      p.z -= 0.035;
+    },
+  );
+  // (and the easel's two front legs crossed her name: behind the board they hold)
+  movePieces(
+    root,
+    { x: 6.6, z: 12.86, hx: 0.2, hz: 0.04 },
+    { minY: -0.05, under: 0.1, classes: ["metal"] },
+    (p) => {
+      p.z += 0.12;
+    },
+  );
   const at = (f, name) => (A[name]?.[0] ? { ...f, x: A[name][0][0], z: A[name][0][2] } : f);
   for (const f of venue.furniture) {
     if (f.kind === "spa") spa(ctx, at(f, "Spa"), { body: false });

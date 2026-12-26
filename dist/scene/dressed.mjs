@@ -515,10 +515,11 @@ function cutPieces(g, m, { x, z, hx, hz, minY, maxY, reach }) {
 
 // Whole pieces of a dressed model moved: the pieces that lie wholly above `minY` with their middle in the box `area` (x, z, hx,
 // hz, as cutBaked's) are taken together and every corner of theirs handed to `move(point, round)`, in the model's frame (`round`:
-// the box round all of them, as they were). Once a shape, which a venue played again shares. Returns how many pieces went.
-export function movePieces(root, area, { minY, classes }, move) {
+// the box round all of them, as they were). `under`: only pieces that begin below it. `facing(normal)` turns their normals too, for
+// a move that turns them. Once a shape, which a venue played again shares. Returns how many pieces went.
+export function movePieces(root, area, { minY, under = Infinity, classes }, move, facing) {
   root.updateMatrixWorld(true);
-  const key = JSON.stringify([area.x, area.z, area.hx, area.hz, minY, classes]),
+  const key = JSON.stringify([area.x, area.z, area.hx, area.hz, minY, under, classes]),
     toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert(),
     round = new THREE.Box3(),
     found = [];
@@ -537,7 +538,7 @@ export function movePieces(root, area, { minY, classes }, move) {
       go = new Set();
     for (const [k, box] of boxes) {
       const b = box.clone().applyMatrix4(m);
-      if (b.min.y <= minY) continue;
+      if (b.min.y <= minY || b.min.y >= under) continue;
       if (Math.abs((b.min.x + b.max.x) / 2 - area.x) >= area.hx) continue;
       if (Math.abs((b.min.z + b.max.z) / 2 - area.z) >= area.hz) continue;
       go.add(k);
@@ -562,6 +563,12 @@ export function movePieces(root, area, { minY, classes }, move) {
         move(v.fromBufferAttribute(pos, i).applyMatrix4(m), round);
         v.applyMatrix4(back);
         pos.setXYZ(i, v.x, v.y, v.z);
+        const n = facing && g.attributes.normal;
+        if (!n) continue;
+        facing(v.fromBufferAttribute(n, i).transformDirection(m));
+        v.transformDirection(back);
+        n.setXYZ(i, v.x, v.y, v.z);
+        n.needsUpdate = true;
       }
     }
     pos.needsUpdate = true;

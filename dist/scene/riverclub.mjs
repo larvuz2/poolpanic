@@ -98,6 +98,14 @@ export function buildRiverClub(w, venue) {
       return [Math.min(...xs) - pad, Math.max(...xs) + pad, Math.min(...zs) - pad, Math.max(...zs) + pad];
     });
   const root = dressModel(w, O, { look: w.look, name: "riverclub", deckSet: "sandstone", caustics: boxes });
+  // (the posts of two signs on the near end stood in front of their words: behind their boards, 26 December 2026)
+  for (const [x, z] of [
+    [-12.1, 12.75],
+    [0.6, 13.05],
+  ])
+    movePieces(root, { x, z, hx: 0.005, hz: 0.005 }, { minY: -0.05, under: 0.3, classes: ["matte"] }, (p) => {
+      p.z += 0.07;
+    });
   plantRiver(w, root, venue);
   barkPalms(
     root,
