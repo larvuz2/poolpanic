@@ -1,0 +1,441 @@
+{
+ "lifeguard-chair": {
+  "raw": "chair-seed-1.glb",
+  "tris": 1400,
+  "height": 2.3,
+  "width": 1.15,
+  "depth": 1.3,
+  "map": 1024,
+  "tint": {
+   "main": [
+    [
+     40,
+     60,
+     0.55,
+     0.55,
+     1
+    ]
+   ],
+   "accent": [
+    [
+     18,
+     39,
+     0.45,
+     0.15,
+     0.95
+    ]
+   ]
+  }
+ },
+ "water-station": {
+  "raw": "water-seed-1.glb",
+  "tris": 1800,
+  "width": 1.6,
+  "depth": 0.95,
+  "height": 2.2,
+  "map": 1024,
+  "tint": {
+   "accent": [
+    [
+     12,
+     34,
+     0.35,
+     0.12,
+     0.85
+    ]
+   ]
+  }
+ },
+ "eye-station": {
+  "raw": "eye-station-seed-1.glb",
+  "tris": 1800,
+  "width": 1.2,
+  "depth": 0.95,
+  "height": 2.1,
+  "map": 1024,
+  "tint": {
+   "main": [
+    [
+     160,
+     205,
+     0.22,
+     0.1,
+     1
+    ]
+   ]
+  }
+ },
+ "fuse-box": {
+  "raw": "fuse-box-seed-1.glb",
+  "tris": 900,
+  "width": 1.3,
+  "height": 1.55,
+  "map": 1024,
+  "tint": {
+   "main": [
+    [
+     180,
+     240,
+     0.04,
+     0.12,
+     0.72
+    ]
+   ]
+  }
+ },
+ "treat-table": {
+  "raw": "treat-table-seed-1.glb",
+  "tris": 800,
+  "width": 0.8,
+  "height": 1.35,
+  "map": 1024,
+  "tint": {
+   "accent": [
+    [
+     18,
+     42,
+     0.4,
+     0.15,
+     0.9
+    ]
+   ]
+  }
+ },
+ "waste-bin": {
+  "raw": "waste-bin-seed-1.glb",
+  "tris": 800,
+  "width": 1.2,
+  "depth": 1.2,
+  "height": 1.45,
+  "map": 1024,
+  "tint": {
+   "main": [
+    [
+     160,
+     205,
+     0.22,
+     0.1,
+     1
+    ]
+   ],
+   "accent": [
+    [
+     30,
+     55,
+     0.4,
+     0.15,
+     1
+    ]
+   ]
+  }
+ },
+ "ring-board": {
+  "raw": "ring-board-seed-1.glb",
+  "tris": 700,
+  "width": 1.75,
+  "height": 2.95,
+  "map": 1024,
+  "tint": {
+   "main": [
+    [
+     160,
+     205,
+     0.22,
+     0.1,
+     1
+    ]
+   ],
+   "accent": [
+    [
+     20,
+     48,
+     0.4,
+     0.2,
+     1
+    ]
+   ]
+  }
+ },
+ "net-board": {
+  "raw": "net-board-seed-1.glb",
+  "tris": 700,
+  "width": 1.3,
+  "height": 3.3,
+  "map": 1024,
+  "tint": {
+   "main": [
+    [
+     100,
+     180,
+     0.22,
+     0.08,
+     1
+    ]
+   ],
+   "accent": [
+    [
+     20,
+     48,
+     0.4,
+     0.2,
+     1
+    ]
+   ]
+  }
+ },
+ "skimmer-board": {
+  "raw": "skimmer-board-seed-1.glb",
+  "tris": 700,
+  "width": 3.8,
+  "height": 2.75,
+  "map": 1024,
+  "tint": {
+   "main": [
+    [
+     190,
+     240,
+     0.22,
+     0.08,
+     1
+    ]
+   ],
+   "accent": [
+    [
+     20,
+     48,
+     0.4,
+     0.2,
+     1
+    ]
+   ]
+  }
+ },
+ "medkit-cabinet": {
+  "raw": "medkit-cabinet-seed-1.glb",
+  "tris": 1200,
+  "width": 1.35,
+  "height": 2.15,
+  "map": 1024,
+  "tint": {}
+ },
+ "fin-station": {
+  "raw": "fin-station-seed-1.glb",
+  "tris": 1200,
+  "map": 1024,
+  "width": 2.06,
+  "depth": 1.3,
+  "height": 0.75,
+  "tint": {
+   "accent": [
+    [
+     18,
+     45,
+     0.3,
+     0.1,
+     1
+    ]
+   ]
+  },
+  "stretch": [
+   1.04,
+   1,
+   0.8
+  ],
+  "warm": [
+   1.22,
+   1.0,
+   0.7
+  ]
+ },
+ "start-block": {
+  "raw": "start-block-seed-1.glb",
+  "tris": 500,
+  "map": 1024,
+  "width": 1.18,
+  "depth": 1.1,
+  "height": 1.08,
+  "tint": {
+   "main": [
+    [
+     180,
+     230,
+     0.35,
+     0.2,
+     1
+    ]
+   ]
+  },
+  "stretch": [
+   1.2,
+   1.15,
+   1
+  ]
+ },
+ "bench": {
+  "raw": "bench-seed-1.glb",
+  "tris": 900,
+  "map": 1024,
+  "width": 3.2,
+  "depth": 1.3,
+  "height": 1.3,
+  "tint": {
+   "main": [
+    [
+     160,
+     205,
+     0.22,
+     0.1,
+     1
+    ]
+   ],
+   "accent": [
+    [
+     18,
+     45,
+     0.35,
+     0.15,
+     1
+    ]
+   ]
+  },
+  "stretch": [
+   1.33,
+   1,
+   0.9
+  ]
+ },
+ "lounger": {
+  "raw": "lounger-seed-1.glb",
+  "tris": 1000,
+  "map": 1024,
+  "width": 0.95,
+  "depth": 2.05,
+  "height": 1.0,
+  "tint": {
+   "main": [
+    [
+     160,
+     205,
+     0.22,
+     0.1,
+     1
+    ]
+   ],
+   "accent": [
+    [
+     18,
+     42,
+     0.4,
+     0.15,
+     0.92
+    ]
+   ]
+  },
+  "stretch": [
+   1,
+   1,
+   1.2
+  ]
+ },
+ "parasol": {
+  "built": "mesh",
+  "tint": {}
+ },
+ "massage-table": {
+  "raw": "massage-table-seed-1.glb",
+  "tris": 900,
+  "map": 1024,
+  "width": 2.35,
+  "depth": 0.66,
+  "tint": {
+   "main": [
+    [
+     160,
+     205,
+     0.22,
+     0.1,
+     1
+    ]
+   ],
+   "accent": [
+    [
+     18,
+     42,
+     0.4,
+     0.15,
+     0.95
+    ]
+   ]
+  },
+  "spin": -90,
+  "stretch": [
+   0.95,
+   0.95,
+   1.5
+  ]
+ },
+ "bunting-pole": {
+  "built": "pole_mesh",
+  "tint": {}
+ },
+ "goggles-box": {
+  "built": "box_mesh",
+  "picture": "box_picture",
+  "tint": {}
+ },
+ "beach-hut": {
+  "raw": "../../beach/raw/lifeguard-hut-seed-1.glb",
+  "tris": 5200,
+  "map": 1024,
+  "width": 1.9,
+  "depth": 1.9,
+  "height": 3.9
+ },
+ "beach-castle": {
+  "raw": "../../beach/raw/sandcastle-seed-1.glb",
+  "tris": 3600,
+  "map": 512,
+  "width": 1.5,
+  "height": 1.2
+ },
+ "beach-boulders": {
+  "raw": "../../beach/raw/boulders-seed-1.glb",
+  "tris": 900,
+  "map": 512,
+  "width": 2.6
+ },
+ "beach-lighthouse": {
+  "raw": "../../beach/raw/lighthouse-seed-1.glb",
+  "tris": 3600,
+  "map": 512,
+  "height": 8.6
+ },
+ "beach-picnic": {
+  "raw": "../../beach/raw/beach-picnic-seed-1.glb",
+  "tris": 3600,
+  "map": 512,
+  "width": 0.95,
+  "remesh": 0.007
+ },
+ "beach-driftwood": {
+  "raw": "../../beach/raw/driftwood-seed-1.glb",
+  "tris": 800,
+  "map": 512,
+  "width": 1.7
+ },
+ "beach-crab": {
+  "raw": "../../beach/raw/crab-seed-1.glb",
+  "tris": 800,
+  "map": 256,
+  "width": 0.52
+ },
+ "beach-shack": {
+  "raw": "../../beach/raw/surf-shack-seed-1.glb",
+  "tris": 5000,
+  "map": 512,
+  "width": 2.7,
+  "depth": 2.1,
+  "height": 2.9
+ },
+  "menu-palm": {"raw": "menu-palm-seed-1.glb", "tris": 5000, "height": 1.95, "map": 1024}
+}

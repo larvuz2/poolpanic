@@ -98,6 +98,34 @@ st.append(cyl("StageDrum", 2.9, TOP - 0.1, g(SX, 0, SZ), M["gloss"], 48))
 st.append(cyl("StageBand", 2.93, 0.06, g(SX, TOP - 0.12, SZ), M["chrome"], 48))
 st.append(cyl("StageTop", 2.78, 0.06, g(SX, TOP - 0.06, SZ), M["violet_light"], 48))
 st.append(torus("StageNeon", 2.91, 0.025, g(SX, 0.08, SZ), M["neon_pink"], 64, 4))
+# the top: a sunburst floor of gilt and violet rays round a gold heart, a brass rim with a ring of bulbs (the game's light pulses on it)
+brass_lit = lamp_mat("gilt_lit", "#8a5c1c", 1.0)
+ray_light = lamp_mat("ray_violet", "#5a2a9a", 1.0)
+
+
+def wedge(name, a, half, r0, r1, y, m):
+    pts = [(math.cos(a - half * 0.4) * r0, math.sin(a - half * 0.4) * r0), (math.cos(a - half) * r1, math.sin(a - half) * r1), (math.cos(a + half) * r1, math.sin(a + half) * r1), (math.cos(a + half * 0.4) * r0, math.sin(a + half * 0.4) * r0)]
+    verts = [(SX + px, y, SZ + pz) for px, pz in pts]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(g(*v)) for v in verts], [], [(3, 2, 1, 0)])
+    me.update()
+    if me.polygons[0].normal.z < 0:
+        me.flip_normals()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(m)
+    return o
+
+
+for k in range(16):
+    a = k * math.tau / 16
+    st.append(wedge("SunRayTop", a, 0.13, 0.55, 2.55 if k % 2 == 0 else 2.0, TOP + 0.012, ray_light))
+    st.append(wedge("SunLineTop", a + math.tau / 32, 0.012, 0.55, 2.62, TOP + 0.014, brass_lit))
+for r, t in ((0.55, 0.035), (2.68, 0.045), (2.86, 0.06)):
+    st.append(torus("StageRing", r, t, g(SX, TOP + 0.01, SZ), brass_lit, 64, 4))
+for k in range(40):
+    a = k * math.tau / 40
+    st.append(sphere("RimBulb", 0.055, g(SX + math.cos(a) * 2.77, TOP + 0.04, SZ + math.sin(a) * 2.77), M["neon_gold"], 8, 4))
 # a step round the back half (the front stays clear of the walk behind the pool)
 bm = bmesh.new()
 n = 24

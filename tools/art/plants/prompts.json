@@ -1,0 +1,19 @@
+{
+  "endpoint": "openai/gpt-image-2.5/sunburst/text-to-image",
+  "input": {
+    "background": "transparent",
+    "image_size": {
+      "width": 2048,
+      "height": 2048
+    },
+    "quality": "high",
+    "output_format": "png"
+  },
+  "style": "Game texture sheet of foliage cutouts for a stylised 3D video game, hand painted like a big-budget animated film: chunky readable leaf shapes, crisp edges, light lemon-green sunlit top leaves, rich mid greens, deeper blue-green leaves behind, soft painterly shading. Flat front view, even soft light from above, no cast shadow, no ground, no pots, no text, no border, fully transparent background. Exactly four separate clumps arranged in a 2 by 2 grid, each clump roughly round, filling about 85 percent of its quadrant, centred, never touching the other quadrants. ",
+  "sheets": {
+    "a": "Top left: a tuft cluster of Italian stone pine needles, many short fine needle brushes, warm green. Top right: a clump of broad oak leaves on small twigs. Bottom left: a clump of small narrow silvery grey-green olive leaves on thin twigs with a few small dark olives. Bottom right: a clump of glossy dark green lemon tree leaves with small white blossoms.",
+    "b": "Top left: a dense flame-like spray of cypress foliage, dark blue-green scales with lighter tips. Top right: a dense square-ish clump of tiny rounded boxwood hedge leaves. Bottom left: a cascading clump of bright magenta pink bougainvillea bracts with a few green leaves. Bottom right: a clump of soft pink cherry blossom flowers with a few small green leaves.",
+    "c": "Top left: a clump of red and pink garden roses in full bloom with dark green leaves. Top right: two big round hydrangea flower heads, one lavender blue and one white, with large leaves. Bottom left: a mixed flower bed clump of small yellow, white, violet and coral flowers with green leaves. Bottom right: a clump of large red hibiscus flowers with glossy leaves.",
+    "d": "Top left: a single big monstera leaf with its cut lobes and holes, seen face on. Top right: a clump of dark green glossy heart shaped ivy leaves on trailing stems. Bottom left: a clump of deep crimson red Japanese maple leaves. Bottom right: a flat drooping cedar branch spray of blue-green needles."
+  }
+}

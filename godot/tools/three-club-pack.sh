@@ -24,15 +24,7 @@ webp() { # webp <in> <max size> <quality> <out> [extra convert options]
   shift 4
   convert "$in" -resize "${size}>" "$@" -quality "$q" -define webp:method=6 "$out"
 }
-# the tile sets: the deck and the pool's mosaic sharper (they fill the screen), the walls lighter
-for t in deck_tile pool_mosaic; do
-  webp "$TEX/${t}_albedo.png" 1024x1024 84 "$OUT/${t}.webp"
-  webp "$TEX/${t}_normal.png" 512x512 90 "$OUT/${t}_n.webp"
-done
-for t in wall_sea wall_navy wall_cream plaster timber; do
-  webp "$TEX/${t}_albedo.png" 512x512 84 "$OUT/${t}.webp"
-  webp "$TEX/${t}_normal.png" 256x256 90 "$OUT/${t}_n.webp"
-done
+# (the tile sets are not packed since 26 December 2026: the game draws them from dist/assets/surfaces/, scene/surface.mjs)
 webp "$WORK/atlas_signs.png" 2048x2048 86 "$OUT/atlas_signs.webp"
 webp "$WORK/atlas_cut.png" 1024x1024 90 "$OUT/atlas_cut.webp" -define webp:alpha-quality=95
 webp "$WORK/floor_paint.png" 2048x2048 88 "$OUT/floor_paint.webp" -define webp:alpha-quality=95

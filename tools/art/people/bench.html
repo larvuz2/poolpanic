@@ -1,0 +1,163 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style>
+<script type="module">
+// The people pass's bench (tools/art/people/shoot.cjs): one or more characters under the Community Pool's light, at any view, clip and time, with the
+// game's own shading (dist/scene/skin.mjs) when it is there. Everything is asked for through window.bench(spec), which answers with a PNG.
+import * as THREE from "/dist/assets/three.module.js";
+import { GLTFLoader } from "/dist/assets/GLTFLoader.js";
+import { clone } from "/dist/assets/SkeletonUtils.js";
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+let skin = null;
+try { skin = await import("/dist/scene/skin.mjs"); } catch {}
+const cache = new Map();
+const load = (url) => {
+  if (!cache.has(url)) cache.set(url, new GLTFLoader().loadAsync(url));
+  return cache.get(url);
+};
+// The locker's portraits (portraits.py): a soft warm key from the left, a little cool fill, a rim from behind, no floor, nothing behind.
+function studio() {
+  const scene = room(false);
+  scene.children.slice().forEach((o) => scene.remove(o));
+  scene.add(new THREE.HemisphereLight(0xfff0e0, 0x6d5a50, 1.05));
+  const key = new THREE.DirectionalLight(0xffd9ad, 2.3);
+  key.position.set(-3, 2.6, 2.6);
+  const fill = new THREE.DirectionalLight(0xbcd8ea, 0.7);
+  fill.position.set(3, 1, 2);
+  const rim = new THREE.DirectionalLight(0xfff2dc, 2.2);
+  rim.position.set(2.2, 2, -3);
+  scene.add(key, fill, rim);
+  return scene;
+}
+function room(plain) {
+  const scene = new THREE.Scene();
+  // (the harbour's light: scene.mjs LIGHTING.harbour; "plain" is even light for a concept's source picture)
+  scene.add(new THREE.HemisphereLight(0xffeedb, plain ? 0xb09a8a : 0x7d5f44, plain ? 2.2 : 0.8));
+  const sun = new THREE.DirectionalLight(plain ? 0xffffff : 0xffbf7a, plain ? 0.9 : 3.3);
+  sun.position.set(plain ? 1 : 3, plain ? 2 : 3.2, plain ? 4 : 2.4);
+  if (!plain) {
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.1, far: 20 });
+    sun.shadow.normalBias = 0.02;
+    sun.shadow.radius = 4;
+  }
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbcd6e4, plain ? 0.6 : 0.5);
+  fill.position.set(-3, 2, -1.5);
+  scene.add(fill);
+  const env = new THREE.Scene();
+  const geo = new THREE.SphereGeometry(10, 32, 16);
+  const colors = [], c = new THREE.Color(), [a, m, b] = ["#f3e4cc", "#e2cfb2", "#8f6c4c"].map((h) => new THREE.Color(h));
+  for (let i = 0; i < geo.attributes.position.count; i++) {
+    const y = geo.attributes.position.getY(i) / 10;
+    if (y > 0) c.copy(m).lerp(a, y); else c.copy(m).lerp(b, Math.min(1, -y * 2));
+    colors.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  env.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(env, 0.04).texture;
+  scene.environmentIntensity = plain ? 0.4 : 0.52;
+  return scene;
+}
+window.bench = async (spec) => {
+  const { items, width, height, bg = "#8d9aa0", plain = false, floor = !plain } = spec;
+  renderer.setSize(width, height);
+  renderer.setScissorTest(false);
+  renderer.setClearColor(bg || 0x000000, bg ? 1 : 0);
+  renderer.clear();
+  renderer.setScissorTest(true);
+  renderer.toneMapping = plain ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.96;
+  const scene = spec.portrait ? studio() : room(plain);
+  if (floor && !spec.portrait) {
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0xc9a680, roughness: 0.8 }));
+    f.rotation.x = -Math.PI / 2;
+    f.receiveShadow = true;
+    scene.add(f);
+  }
+  const info = [];
+  for (const item of items) {
+    const gltf = await load(item.url);
+    const model = clone(gltf.scene);
+    const meshes = [];
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.frustumCulled = false;
+      o.castShadow = true;
+      o.receiveShadow = !!item.receive;
+      meshes.push(o);
+    });
+    skin?.dressSkin?.(model, item.skin || {});
+    if (item.wet !== undefined) skin?.setWet?.(model, item.wet);
+    for (const n of item.hide || ["Bucket"]) if (model.getObjectByName(n)) model.getObjectByName(n).visible = false;
+    const mixer = new THREE.AnimationMixer(model);
+    if (item.clip) {
+      const clip = gltf.animations.find((c) => c.name === item.clip);
+      mixer.clipAction(clip).play();
+      mixer.setTime(Math.min(item.t * clip.duration, clip.duration - 1e-4));
+    }
+    model.updateMatrixWorld(true);
+    if (item.face) {
+      const { CoachFace } = await import("/dist/scene/coach-face.mjs");
+      const face = new CoachFace(model);
+      face.set(item.face, true);
+      face.update(0.016, { still: true });
+    }
+    model.updateMatrixWorld(true);
+    scene.add(model);
+    const box = new THREE.Box3();
+    const v = new THREE.Vector3();
+    for (const o of meshes) {
+      if (!o.isSkinnedMesh) { box.expandByObject(o); continue; }
+      o.skeleton.update();
+      for (let i = 0; i < o.geometry.attributes.position.count; i += 3) box.expandByPoint(o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld));
+    }
+    const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+    let target = centre.clone(), dist, fov = item.fov || 24;
+    // (Karen's skeleton has its own names, lower case, without the dots once three has loaded them)
+    const KAREN = { Head: "head", neck: "neck", LeftHand: "handL", LeftForeArm: "forearmL", RightHand: "handR", RightForeArm: "forearmR" };
+    const bone = (n) => (model.getObjectByName(n) || model.getObjectByName(KAREN[n]))?.getWorldPosition(new THREE.Vector3());
+    let span = Math.max(size.y, size.x * (item.cell[3] / item.cell[2])) * 1.08;
+    if (item.focus === "face") {
+      const h = bone("Head"), top = bone("head_end")?.y ?? box.max.y;
+      target.set(h.x, (h.y + top) / 2 - 0.02, h.z);
+      span = (top - h.y) * 1.5;
+    } else if (item.focus === "hand") {
+      const side = item.side || "LeftHand";
+      const h = bone(side), f = bone(side.replace("Hand", "ForeArm"));
+      target.copy(h).add(h.clone().sub(f).normalize().multiplyScalar(0.08));
+      span = item.span || 0.36;
+    } else if (item.focus === "bust") {
+      target.copy(bone("neck"));
+      span = size.y * 0.55;
+    } else if (item.span) span = item.span;
+    if (item.ty !== undefined) target.y = item.ty;
+    const az = ((item.az || 0) * Math.PI) / 180, el = ((item.el ?? 4) * Math.PI) / 180;
+    const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    let camera;
+    const [x, y, w, h] = item.cell;
+    if (item.ortho) {
+      camera = new THREE.OrthographicCamera((-span * w) / h / 2, (span * w) / h / 2, span / 2, -span / 2, 0.01, 50);
+      dist = 8;
+    } else {
+      camera = new THREE.PerspectiveCamera(fov, w / h, 0.01, 100);
+      dist = item.dist || span / 2 / Math.tan((fov * Math.PI) / 360);
+    }
+    camera.position.copy(target).addScaledVector(dir, dist);
+    camera.lookAt(target);
+    renderer.setViewport(x, height - y - h, w, h);
+    renderer.setScissor(x, height - y - h, w, h);
+    renderer.render(scene, camera);
+    info.push({ box: [size.x, size.y, size.z], span, target: target.toArray() });
+    scene.remove(model);
+  }
+  return { png: renderer.domElement.toDataURL("image/png"), info };
+};
+window.ready = true;
+</script>

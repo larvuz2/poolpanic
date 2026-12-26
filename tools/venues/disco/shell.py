@@ -48,6 +48,14 @@ M = dict(
     neon_cyan=lamp_mat("neon_cyan", "#3ae8ff", 6.0),
     neon_gold=lamp_mat("neon_gold", "#ffd24a", 6.0),
     bulb=lamp_mat("marquee_bulb", "#fff0c8", 5.0),
+    plum=sm("plum"),
+    # (gilt that holds its colour in the dark room: faintly lit from itself; a metal only mirrors the dark and reads brown)
+    gilt=lamp_mat("gilt_lit", "#8a5c1c", 1.0),
+    mirror_dim=sm("mirror_dim", "#6a6c8a", 0.08, 1.0),
+    lamp_shade=lamp_mat("table_shade", "#ffb45a", 2.0),
+    lamp_shade_pink=lamp_mat("table_shade_pink", "#ff6ab4", 2.0),
+    seat=tmat_tile("quilt", "#5a1a5e", 0.85, tint="#8a2a70"),
+    liquor=[lamp_mat("liquor_" + c[1:], c, 1.0) for c in ("#b0306a", "#1e86a8", "#5c9a22", "#b88414", "#6a48c0")],
 )
 parts, ceiling, floor = [], [], []
 
@@ -194,6 +202,83 @@ PIERS = [-14.6, -11.0, -7.4, -3.7, 0.0, 3.7, 7.4, 10.6, 13.2]  # the columns alo
 POSTERS = {1: [(-12.8, "poster_fever"), (5.55, "poster_splash"), (9.0, "poster_deep")], -1: [(1.85, "poster_synchro"), (-0.0 + 5.55, "poster_fever")]}
 
 
+def bar_at(name, x, y, z, sy, sz, ang, m, side, t=0.05):
+    """A flat strip on a long wall: from (y, z), `sz` long and `sy` wide, turned by `ang` in the wall's plane."""
+    out = []
+    pts = [(-sy / 2, 0), (sy / 2, 0), (sy / 2, sz), (-sy / 2, sz)]
+    verts = []
+    for du, dv in pts:
+        verts.append((x, y + dv * math.sin(ang) + du * math.cos(ang), z + dv * math.cos(ang) - du * math.sin(ang)))
+    verts += [(vx - side * t, vy, vz) for vx, vy, vz in verts]
+    return mesh_from(name, verts, [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]], m)
+
+
+def roundel(x, y, z, side):
+    """A deco medallion: two gilt rings, eight spokes, a lit boss."""
+    rot = (0, PI / 2, 0)
+    out = [torus("Roundel", 0.6, 0.06, g(x, y, z), M["gilt"], 28, 5, rot=rot)]
+    out.append(torus("RoundelIn", 0.27, 0.04, g(x, y, z), M["gilt"], 18, 4, rot=rot))
+    out.append(cyl("RoundelDisc", 0.57, 0.03, g(x + side * 0.05, y, z), M["ink"], 24, rot=rot))
+    for k in range(8):
+        a = k * math.tau / 8
+        out.append(bar_at("Spoke", x + side * 0.02, y + math.sin(a) * 0.27, z + math.cos(a) * 0.27, 0.07, 0.33, a, M["gilt"], side))
+    out.append(sphere("RoundelBoss", 0.1, g(x - side * 0.02, y, z), M["neon_gold"], 8, 6))
+    return out
+
+
+def crown(x, y, z, r, side):
+    """A sunburst fan hanging under the cornice over a velvet bay: nine rays and a half ring."""
+    out = []
+    for k in range(9):
+        a = -PI * (k + 0.5) / 9
+        L = r * (0.62 if k % 2 else 0.45)
+        out.append(bar_at("CrownRay", x, y + math.sin(a) * 0.14, z + math.cos(a) * 0.14 * 2.0, 0.035, L * 0.8, math.atan2(math.sin(a), math.cos(a) * 2.0), M["gilt"], side, 0.02))
+    pts = [(x - side * 0.02, y - math.sin(PI * k / 16) * 0.2, z + math.cos(PI * k / 16) * 0.42) for k in range(17)]
+    out.append(poly_tube("CrownArc", [g(*p) for p in pts], 0.035, M["gilt"], 5, 0.02))
+    return out
+
+
+def bottle_bar(x, z, side):
+    """A mirrored bar back in an arched gilt frame: two glass shelves of lit bottles, a lit edge under each."""
+    out = [slab("BarMirror", x, x - side * 0.03, z - 1.12, z + 1.12, 1.3, 3.05, M["mirror_dim"])]
+    arch = [(x - side * 0.06, 1.3, z - 1.16)]
+    arch += [(x - side * 0.06, 2.78 + 0.45 * math.sin(PI * k / 14), z - math.cos(PI * k / 14) * 1.16) for k in range(15)]
+    arch += [(x - side * 0.06, 1.3, z + 1.16)]
+    out.append(poly_tube("BarArch", [g(*p) for p in arch], 0.06, M["gilt"], 6, 0.03))
+    for row, y in enumerate((1.45, 2.2)):
+        out.append(slab("Shelf", x, x - side * 0.26, z - 1.1, z + 1.1, y - 0.05, y, M["gloss"], 0.006))
+        out.append(slab("ShelfGlow", x - side * 0.262, x - side * 0.25, z - 1.08, z + 1.08, y - 0.045, y - 0.02, M["neon_cyan"] if row else M["neon_pink"]))
+        bz, k = z - 0.95, row
+        while bz < z + 1.0:
+            m = M["liquor"][(k * 3 + row) % 5]
+            h = 0.3 + 0.1 * ((k * 7) % 3)
+            at = x - side * 0.14
+            out.append(cyl("Bottle", 0.075, h, g(at, y, bz), m, 8))
+            out.append(cyl("Neck", 0.03, 0.16, g(at, y + h, bz), m, 6))
+            out.append(cyl("Cork", 0.036, 0.04, g(at, y + h + 0.16, bz), M["gilt"], 6))
+            bz += 0.235
+            k += 1
+    return out
+
+
+def booth(x, z0, z1, side):
+    """A velvet booth against the wall: a shallow seat, a tufted back of rounded channels, a gilt rail and a little table lamp."""
+    d = lambda k: x - side * k  # noqa: E731  (out from the wall)
+    out = [slab("BoothBase", d(0.06), d(0.34), z0, z1, 0.0, 0.22, M["gloss"], 0.02)]
+    out.append(slab("BoothSeat", d(0.06), d(0.38), z0, z1, 0.22, 0.48, M["seat"], 0.07))
+    n = max(3, round((z1 - z0) / 0.34))
+    for k in range(n):
+        za, zb = z0 + (z1 - z0) * k / n, z0 + (z1 - z0) * (k + 1) / n
+        top = 1.25 + 0.3 * math.sin(PI * (k + 0.5) / n)
+        out.append(slab("BoothBack", d(0.06), d(0.22), za, zb, 0.46, top, M["seat"], 0.07))
+        out.append(sphere("BackCap", 0.04, g(d(0.14), top + 0.01, (za + zb) / 2), M["gilt"], 6, 4))
+    zm = (z0 + z1) / 2
+    out.append(cyl("TableLampStem", 0.02, 0.42, g(d(0.3), 1.55, zm), M["gilt"], 6))
+    out.append(cyl("TableLampShade", 0.19, 0.2, g(d(0.3), 1.93, zm), M["lamp_shade_pink"] if int(z0 * 3) % 2 else M["lamp_shade"], 12, r2=0.09))
+    out.append(slab("LampArm", d(0.04), d(0.3), zm - 0.015, zm + 0.015, 1.55, 1.58, M["gilt"]))
+    return out
+
+
 def long_wall(side):
     """One long wall (side -1: x -14, the near side; +1: x +14, the overview's backdrop). Returns (always, coach-only) objects."""
     x = side * WALL_X
@@ -210,12 +295,38 @@ def long_wall(side):
         up.append(slab("Velvet", x - side * 0.06, x, a + 0.3, b - 0.3, RAIL_Y + 0.08, CORNICE - 0.12, M["quilt"] if side > 0 else M["quilt_teal"]))
         up.append(slab("BayFrame", x - side * 0.08, x - side * 0.05, a + 0.26, b - 0.26, CORNICE - 0.14, CORNICE - 0.1, M["gold"], 0))
     for z in PIERS:
-        up.append(slab("Column", x - side * 0.16, x, z - 0.26, z + 0.26, RAIL_Y, CORNICE, M["mirror"]))
+        # a fluted column: a black core, plum ribs standing out of it, gilt bands top and bottom
+        up.append(slab("Column", x - side * 0.1, x, z - 0.28, z + 0.28, RAIL_Y, CORNICE, M["gloss"]))
+        for dz in (-0.18, -0.06, 0.06, 0.18):
+            up.append(cyl("Flute", 0.052, CORNICE - RAIL_Y - 0.28, g(x - side * 0.11, RAIL_Y + 0.14, z + dz), M["plum"], 8))
+        for y in (RAIL_Y + 0.1, CORNICE - 0.14, 2.9):
+            up.append(slab("ColumnBand", x - side * 0.19, x, z - 0.29, z + 0.29, y - 0.035, y + 0.035, M["gilt"], 0.008))
         up.append(slab("ColumnBase", x - side * 0.2, x, z - 0.3, z + 0.3, 0.0, RAIL_Y + 0.04, M["gloss"], 0.02))
         for k, (y0, y1, w_) in enumerate(((CORNICE - 0.06, CORNICE + 0.06, 0.34), (CORNICE + 0.06, CORNICE + 0.16, 0.3), (CORNICE + 0.16, CORNICE + 0.3, 0.24))):
             up.append(slab("Capital", x - side * (0.18 + 0.03 * (2 - k)), x, z - w_, z + w_, y0, y1, M["gold"], 0.01))
-        # a deco fan of gold over each column, high on the slats
-        up.append(cyl("Fan", 0.6, 0.04, g(x - side * 0.02, 6.2, z), M["gold"], 12, rot=(0, PI / 2, 0), r2=0.6))
+        up.extend(roundel(x - side * 0.14, 6.2, z, side))
+    # fluted panels in plum and black high between the roundels, a gilt fillet between two panels
+    for a, b in zip(PIERS[:-1], PIERS[1:]):
+        lo, hi = a + 0.78, b - 0.78
+        if hi - lo < 0.6:
+            continue
+        n = int((hi - lo) / 0.17)
+        for k in range(n + 1):
+            z = lo + (hi - lo) * k / n
+            up.append(cyl("Reed", 0.045, 3.45, g(x - side * 0.01, CORNICE + 0.34, z), M["plum"] if k % 2 else M["gloss"], 6))
+        for z in (lo - 0.09, hi + 0.09):
+            up.append(slab("Fillet", x - side * 0.08, x, z - 0.025, z + 0.025, CORNICE + 0.3, 7.45, M["gilt"]))
+    # over the bays without a poster, a sunburst fan of gilt rising from the rail; booths and bottle bars below
+    for a, b in zip(PIERS[:-1], PIERS[1:]):
+        mid = (a + b) / 2
+        if any(abs(z - mid) < (b - a) / 2 for z, _ in POSTERS[side]) and side < 0:
+            continue
+        up.extend(crown(x - side * 0.075, CORNICE - 0.14, mid, (b - a) / 2 - 0.45, side))
+    if side > 0:
+        for a, b in ((-11.0, -7.4), (0.0, 3.7)):
+            up.extend(bottle_bar(x - side * 0.07, (a + b) / 2, side))
+        for a, b in ((-14.6, -11.0), (3.7, 7.4), (7.4, 10.6)):
+            up.extend(booth(x, a + 0.42, b - 0.42, side))
     # the cornice and its neon cove: a gold band, a tube of light along its top (pink on the near side, cyan on the far)
     up.append(slab("Cornice", x - side * 0.22, x, zs, ze, CORNICE, CORNICE + 0.12, M["gold"], 0.01))
     up.append(slab("CoveLip", x - side * 0.34, x - side * 0.22, zs, ze, CORNICE + 0.06, CORNICE + 0.22, M["ink"], 0.01))
@@ -259,10 +370,16 @@ def neon_waves(x0, x1, y, z, m):
     return out
 
 
+def halo(x, y, z, colour, span=1.8):
+    """Soft glow points along a neon word, hidden just behind its letters."""
+    return [sphere("Light_Neon%s.%d" % (colour, k), 0.012, g(x, y, z + (k - 1) * span / 2), M["neon_" + colour.lower()], 6, 4) for k in range(3)]
+
+
 art_always, art_coach = [], []
 # the far long wall (+x, the overview's backdrop): Dance, Splash, Repeat in the bays between its columns
 for word, z, m in (("Dance", -9.2, M["neon_pink"]), ("Splash", -1.85, M["neon_cyan"]), ("Repeat", 5.55, M["neon_gold"])):
-    art_always.append(neon_word(word, WALL_X - 0.06, 4.9, z, -PI / 2, 1.1, m))
+    art_always.append(neon_word(word, WALL_X - 0.09, 4.9, z, -PI / 2, 1.15, m))
+    art_always += halo(WALL_X - 0.035, 5.15, z, {"Dance": "Pink", "Splash": "Cyan", "Repeat": "Gold"}[word])
 # the near wall (-x, the Coach Cam's): Aqua and Disco, and a palm between them
 for word, z, m in (("Aqua", -9.2, M["neon_cyan"]), ("Disco", 5.55, M["neon_pink"])):
     art_coach.append(neon_word(word, -WALL_X + 0.06, 4.9, z, PI / 2, 1.1, m))

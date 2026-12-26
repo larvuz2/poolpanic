@@ -88,7 +88,7 @@ for s in (-1, 1):
     P_(box("Inlay", LOBBY["x1"] - 0.025, LOBBY["x1"] + 0.025, 0.0, 0.006, s * SZ, s * EZ, M["bronze"], 0.0))
     P_(box("Inlay", LOBBY["x0"] - 0.025, LOBBY["x0"] + 0.025, 0.0, 0.006, s * LOBBY["z"], s * EZ, M["bronze"], 0.0))
     P_(box("Inlay", LOBBY["x0"], SX0, 0.0, 0.006, s * (LOBBY["z"] - 0.025), s * (LOBBY["z"] + 0.025), M["bronze"], 0.0))
-P_(box("TravNear", SX0, -HX - 0.32, T, 0.0, -(HZ + 0.32), HZ + 0.32, M["trav"], 0.0))
+P_(box("TravNear", SX0, -HX - 0.32, T, 0.0, -(GZ + 0.3), GZ + 0.3, M["trav"], 0.0))  # (to the ends' slabs: no hole at the corners)
 P_(box("Inlay", SX0 - 0.025, SX0 + 0.025, 0.0, 0.006, -LOBBY["z"], LOBBY["z"], M["bronze"], 0.0))
 
 # ================================================================================================================================

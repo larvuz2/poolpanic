@@ -13,3 +13,5 @@ blender -b -P "$HERE/disco_textures.py"
 for s in shell props_doors props_stations props_club; do blender -b -P "$HERE/$s.py"; done
 blender -b -P "$COMMON/export_three.py" -- "$HERE"
 "$COMMON/pack.sh" disco
+# (the deck's shadow under the shared fin station, which packing just baked over again)
+"$PY" "$COMMON/fin_shadow.py"

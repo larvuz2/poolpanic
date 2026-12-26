@@ -13,3 +13,5 @@ blender -b -P "$HERE/kids_textures.py"
 for s in shell garden props_stations props_play; do blender -b -P "$HERE/$s.py"; done
 blender -b -P "$COMMON/export_three.py" -- "$HERE"
 "$COMMON/pack.sh" kids
+# (the deck's shadow under the shared fin station, which packing just baked over again)
+"$PY" "$COMMON/fin_shadow.py"
