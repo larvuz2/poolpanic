@@ -1280,6 +1280,10 @@ No longer code shapes: `dist/scene/beach.mjs` is the build order, with `beach-ki
 - **The Community Pool** has a painted harbour outside its windows (`assets/club/harbour.webp`, on half a cylinder 40 m out, so it
   slides as the coach walks), and its near wall, which only the intro's close shots see, the tiles and plaster of the others with a
   clock, pictures and towels (`harbourside.mjs`). **The Rooftop Pool's** city has furnished roofs, streets and a repainted skyline.
+- **Senior Aqua Fit's near side** is only a low wall from the player's camera; for the Coach Cam and the low shots the far
+  side's glazing is mirrored onto it (`seniorclub.mjs` `nearGlazing`), so the roof lands on columns all round.
+- **The Aquatic Centre's name** is a lit sign on a navy board past the window frames, the model's letters set on it
+  (`aquaticclub.mjs` `nameBand`).
 - **The Gala, the Disco and the Kids Pool** got set pieces: the Gala's in a second model, `arena-club/finale.glb`
   (`tools/venues/arena/finale.sh`; the hall itself is not rebuilt), the Disco's and the Kids Pool's in their `shell.py` (a rebuilt
   venue needs `common/fin_shadow.py` run after packing).
