@@ -89,7 +89,8 @@ def pic_x(name, w, h, x, y, z, img, facing=-1, rough=0.5):
 
 
 def pic_z(name, w, h, x, y, z, img, facing=-1, rough=0.5):
-    """A picture in the plane z = const, facing -z (or +z)."""
+    """A picture in the plane z = const, facing -z (or +z). (It comes out facing the other way: the three made with it are turned
+    at run time, dist/scene/waveclub.mjs `turnSideSigns`; mend both together.)"""
     return plane(name, w, h, g(x, y, z), signmat(img, rough), rot=(PI / 2, 0, PI if facing > 0 else 0))
 
 

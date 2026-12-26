@@ -27,7 +27,7 @@ import {
   trampolineTower,
 } from "./props.mjs";
 import { kioskTreats } from "./resort.mjs";
-import { dressedVenue, dressModel, ringsFromModel, dressedFinStation } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, dressedFinStation, movePieces } from "./dressed.mjs";
 import { plantLagoon } from "./lagoon-planting.mjs";
 
 // The model (dist/assets/lagoon/) and its horizon: a painted tropical coast (palm groves on the dunes, jungle hills with
@@ -88,7 +88,27 @@ export function buildLagoonClub(w, venue) {
   });
   faceUp(root.getObjectByName("S_tile_sand"));
   liveParts(w, venue, root, info);
+  boardsOnPost(root);
   plantLagoon(w, root);
+}
+
+// The signpost out on the beach ran up through the middle of its four arrows' words: each arrow (its picture and its back) stands
+// on the post's face now (26 December 2026).
+function boardsOnPost(root) {
+  for (const [y, nx, nz] of [
+    [0.35, -0.5, 0.9],
+    [-0.07, 0.4, 0.9],
+    [-0.49, 0.9, 0.4],
+    [-0.91, -0.9, 0.5],
+  ]) {
+    const k = 0.11 / Math.hypot(nx, nz);
+    movePieces(
+      root,
+      { x: 3.4, z: 18.1, hx: 0.05, hz: 0.05 },
+      { minY: y - 0.13, under: y - 0.09, classes: ["signs", "matte"] },
+      (p) => ((p.x += nx * k), (p.z += nz * k)),
+    );
+  }
 }
 
 // The beach was built facing down (5 November 2026: the creator saw "plain white" past the rail, the sky's own colour through a

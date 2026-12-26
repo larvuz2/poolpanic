@@ -79,6 +79,8 @@ export function plantRiver(w, root, venue) {
   scatter(16, "near", 1, 5, (x, z, i) => put(i % 2 ? "fern" : "shrub", x, z, { scale: 0.9 }));
   // vines and roots over the far wall and the two ends, ferns and tufts in the joints at their foot
   row(room.minZ + 2, room.maxZ - 1, 3.6, (z, i) => {
+    // (not over the sleeping idol's SHHH! on the far wall)
+    if (Math.abs(z - 7.6) < 1.7) return;
     put("vine", room.maxX - 0.15, z, {
       y: 2.3,
       turn: -Math.PI / 2,
