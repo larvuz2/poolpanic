@@ -66,15 +66,18 @@
     if (s.fish && s.fish.stage && s.fish.stage !== "prevented" && !mods.fm?.fishModelReady()) bad.push("fish");
     if (bad.length) { window.__standins.n++; if (window.__standins.first.length < 4) window.__standins.first.push(bad[0] + " @" + (window.__rig.ticks / 60).toFixed(1)); }
   }
-  let room = null; // (what roomUp last asked for: null, the game's own)
+  let room = null; // (what the director last asked for: null, the game's own)
+  const gameRoom = w.closeRoom?.bind(w);
+  function apply() {
+    w.hall?.setCoach(room);
+    w.sky?.setVisible(room && w.venue.id !== "onsen"); // (the springs have their own painted sky round them)
+  }
+  // (the game puts the room back as its own view wants it, also in the middle of a render when it takes the room's reflections: ours holds)
+  if (gameRoom) w.closeRoom = () => (room === null ? gameRoom() : apply());
   function roomUp(up) {
-    // (every frame, not only on a change: the game puts them back down of its own, after the room's reflections are taken and when the dressed
-    // venue's model arrives)
     if (up === null && room === null) return;
     room = up;
-    if (up === null) return void w.closeRoom?.();
-    w.hall?.setCoach(up);
-    w.sky?.setVisible(up && w.venue.id !== "onsen"); // (the springs have their own painted sky round them)
+    w.closeRoom?.();
   }
   w.__directed = false;
   const orig = w.render.bind(w);
@@ -129,7 +132,7 @@
         // room (as for the Coach Cam and the intro's low shots: PoolWorld.closeRoom), or the picture ends in a plain sky where a wall should be. A
         // camera above the walls or outside the near one looks in as the player's does. seg.room: true or false says otherwise.
         const deck = w.venue.deck,
-          inside = cam.position.y < 4.2 && px > deck.minX && px < deck.maxX && pz > deck.minZ && pz < deck.maxZ;
+          inside = w.venue.id !== "cruise" && cam.position.y < 4.2 && px > deck.minX && px < deck.maxX && pz > deck.minZ && pz < deck.maxZ;
         roomUp(seg.room ?? inside);
         return orig();
       }

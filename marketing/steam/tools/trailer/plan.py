@@ -20,9 +20,13 @@ def job(id, pool, seed, clear=8, **k):
     return j
 GLOW = {"GLOW": "1", "GLOW_FROM": "72", "GLOW_BLOCK": "36-72", "GLOW_HOLD": "60"}
 jobs = [
-  job("t-run", "resort", 32),
+  job("t-run", "resort", 13),
+  job("t-flee", "club", 36, clear=0, bot="glow", env={"POO": "1", "GLOW": "0"}),
+  job("t-river", "river", 11, level="expert"),
+  job("t-ship", "cruise", 58, level="expert"),
+  job("t-arena", "arena", 2, level="expert"),
   job("t-slip", "club", 25),
-  job("t-glow", "lagoon", 18, level="expert", bot="glow", env=GLOW),
+  job("t-glow", "lagoon", 18, level="expert", bot="glow", env=GLOW, zoom=1.35),
   job("t-carl", "resort", 15, force="carl@60"),
   job("t-dog", "club", 39, force="dog@60"),
   job("t-fish", "club", 41, force="fish@30"),
@@ -36,7 +40,7 @@ jobs = [
   job("t-rescue", "dive", 2),
   job("t-end", "club", 3, level="expert", bot="glow", env={"GLOW": "1", "GLOW_FROM": "72", "GLOW_BLOCK": "48-72"}),
 ]
-for p in ["cruise", "roof", "onsen", "disco", "wave", "river", "senior", "arena"]:
+for p in ["roof", "onsen", "disco", "wave", "senior"]:
     jobs.append({"id": "t-cine-" + p, "pool": p, "level": "expert", "seed": 6})
 cards = [{"id": "rules", "text": "POOL RULES", "beats": 2, "style": "y"}, {"id": "r1", "num": "1", "text": "NO RUNNING", "beats": 2}, {"id": "r2", "num": "2", "text": "NO DIVING", "beats": 2},
          {"id": "r3", "num": "3", "text": "NO DOGS", "beats": 2}, {"id": "r4", "num": "4", "text": "NO FISHING", "beats": 2}, {"id": "r5", "num": "5", "text": "KEEP IT CLEAN", "beats": 2},
@@ -63,39 +67,47 @@ shot("open3", "t-karen", 62.6, 1, None, use={"shot": "karen", "rec": 62.6})
 shot("open4", "t-beach", 23.0, 1, None, use={"shot": "shark", "rec": 23.0})
 card("rules"); card("r1")
 # 1 NO RUNNING: two kids tear round the deck, the coach meets them and blows the whistle (the game's title, as play)
-shot("sprint", "t-run", 74.7, 4, cam(seg(0, 0.85, "coach", 4.5, 2.0, -65, 0.6, 44, d2=4.2), seg(0.85, D(4), "coach", 3.9, 2.3, -90, 0.6, 44, d2=3.4)))
-shot("slip", "t-slip", 96.65, 4, cam(seg(0, D(4), "coach", 4.0, 1.4, -90, 0.4, 44, d2=3.3)), extra=2.0)
+shot("sprint", "t-run", 75.6, 4, cam(seg(0, D(4), "pt:3.5,-10.3", 4.6, 1.0, -108, 0.7, 40, d2=4.2)))
+shot("slip", "t-slip", 96.75, 4, cam(seg(0, D(4), "pt:-2.6,-10.4", 3.2, 0.9, 140, 0.7, 46, d2=2.9)), extra=2.0)
 # the core of the game: a guest picked, the places glow, the guest walks (the game's own play view and HUD)
 shot("glow", "t-glow", 76.35, 6, None)
 card("r2")
 # 2 NO DIVING: the cannonball man charges, flies and lands (one continuous 2.5 s of the shift)
-shot("carl", "t-carl", 92.9, 6, cam(seg(0, D(2), "carl", 3.0, 1.0, 180, 1.0, 45, d2=3.6, h2=1.4, rel=True), seg(D(2), D(4), "pt:-7.5,2.0", 5.0, 0.8, 60, 1.2, 55), seg(D(4), D(6), "pt:-6.7,2.0", 4.6, 1.5, 110, 0.9, 55, d2=5.4)), extra=2.0)
+shot("carl", "t-carl", 92.9, 6, cam(seg(0, D(2), "carl", 4.0, 1.0, 0, 0.9, 45, d2=3.4, rel=True), seg(D(2), D(4), "pt:-7.5,2.0", 5.0, 0.8, 60, 1.2, 55), seg(D(4), D(6), "pt:-6.7,2.0", 4.6, 1.5, 110, 0.9, 55, d2=5.4)), extra=2.0)
 card("r3")
 # 3 NO DOGS: the dog at its own height, then the coach's face
-shot("dog", "t-dog", 62.5, 6, cam(seg(0, D(5), "dog", 2.3, 0.55, -35, 0.45, 45, d2=3.0, rel=True), seg(D(5), D(6), "coach", 2.0, 1.4, 0, 1.4, 34, rel=True)), extra=2.0)
+shot("dog", "t-dog", 62.5, 6, cam(seg(0, D(5), "dog", 2.3, 0.55, -35, 0.45, 45, d2=3.0, rel=True), seg(D(5), D(6), "coach", 3.5, 1.2, 0, 1.6, 42, d2=3.3, rel=True)), extra=2.0)
 card("r4")
 shot("kid", "t-fish", 34.6, 2, cam(seg(0, D(2), "kid", 2.4, 1.1, -60, 0.95, 38, d2=2.1)))
 shot("fish", "t-fish", 38.4, 2, cam(seg(0, D(2), "fish", 2.3, 1.5, 35, 0.1, 45, d2=1.9, h2=1.3, rel=True)))
-shot("net", "t-fish", 49.2, 2, cam(seg(0, D(2), "coach", 3.2, 1.3, -90, 0.6, 40, d2=2.7)), extra=2.0)
+shot("net", "t-fish", 49.2, 2, cam(seg(0, D(2), "coach", 3.0, 1.3, 110, 0.4, 40, d2=2.7, rel=True)), extra=2.0)
 card("r5")
 # 5 KEEP IT CLEAN: the mess low over the water, everybody out, the coach's face
 shot("poo", "t-poo", 61.2, 2, cam(seg(0, D(2), "poo", 2.2, 0.35, -12, 0.35, 40, d2=1.95), clear=False))
-shot("poo3", "t-poo", 62.4, 2, cam(seg(0, D(2), "pt:-2,3", 9.5, 6.5, -90, 0, 42, d2=9), clear=False))
+shot("poo3", "t-flee", 71.4, 2, cam(seg(0, D(2), "pt:6.7,0.6", 6.0, 1.5, -62, 0.9, 46, d2=5.3), clear=False))
 shot("poo4", "t-poo2", 60.9, 2, cam(seg(0, D(2), "coach", 2.3, 1.4, 0, 1.35, 36, d2=1.9, rel=True), clear=False), extra=2.0)
 card("r6")
-shot("karen", "t-karen", 62.1, 6, cam(seg(0, 1.5, "karen", 3.0, 1.4, 50, 1.5, 36, d2=2.6, rel=True), seg(1.5, D(6), "coach", 2.4, 1.3, -40, 1.3, 36, d2=2.0, rel=True)), extra=2.5)
+shot("karen", "t-karen", 62.1, 6, cam(seg(0, 1.5, "karen", 4.2, 1.4, 45, 1.95, 42, d2=3.9), seg(1.5, D(6), "coach", 2.4, 1.3, -40, 1.3, 36, d2=2.0, rel=True)), extra=2.5)
 card("r7")
-shot("shark", "t-beach", 22.2, 6, cam(seg(0, 1.0, "shark", 3.4, 0.5, -90, 0.2, 45), seg(1.0, 2.1, "shark", 3.0, 0.4, 0, 0.3, 45, rel=True), seg(2.1, D(6), "coach", 2.0, 1.4, 0, 1.4, 34, rel=True)), extra=2.0)
+shot("shark", "t-beach", 22.2, 6, cam(seg(0, 0.7, "shark", 3.4, 0.5, -90, 0.2, 45), seg(0.7, 1.5, "shark", 3.0, 0.4, 0, 0.3, 45, rel=True), seg(1.5, 2.1, "coach", 3.6, 1.5, 95, 1.4, 42, d2=3.2, rel=True), seg(2.1, D(6), "shark", 4.5, 1.2, -90, 0.3, 45)), extra=2.0)
 card("pools")
-for pool, (c0, c1) in [("cruise", (2.2, 3.0)), ("roof", (3.6, 4.4)), ("onsen", (4.0, 4.7)), ("disco", (4.15, 4.85)), ("wave", (2.2, 3.0)), ("river", (1.9, 2.7)), ("senior", (1.9, 2.7)), ("arena", (1.9, 2.7))]:
-    shot("pool-" + pool, "t-cine-" + pool, 70.0, 2, cine(0, D(2), c0, c1))
+POOLSHOTS = {   # a director's camera where the pool's own intro camera has nobody in it
+    "cruise": ("t-ship", 106.8, cam(seg(0, D(2), "pt:0,-11", 7.5, 1.7, 0, 0.8, 50, d2=6.8))),
+    "river": ("t-river", 108.3, cam(seg(0, D(2), "pt:-2.3,1", 6.0, 1.2, -50, 0.5, 46, d2=5.5))),
+    "arena": ("t-arena", 103.6, cam(seg(0, D(2), "pt:0,0", 10.5, 1.9, -90, 1.4, 48, d2=10.0))),
+}
+CINE = {"roof": (3.6, 4.4), "onsen": (4.0, 4.7), "disco": (4.15, 4.85), "wave": (2.2, 3.0), "senior": (1.9, 2.7)}
+for pool in ["cruise", "roof", "onsen", "disco", "wave", "river", "senior", "arena"]:
+    if pool in POOLSHOTS: j, r, c = POOLSHOTS[pool]
+    else: j, r, c = "t-cine-" + pool, 70.0, cine(0, D(2), *CINE[pool])
+    shot("pool-" + pool, j, r, 2, c)
 shot("swing", "t-aq", 19.5, 3)
 shot("hammer", "t-aq", 28.0, 3)
 shot("streak", "t-glow", 88.0, 4)
 card("guard")
 shot("blackout", "t-outage", 81.6, 6, cuts=[[0.15, 13 / 60], [20 / 60, 3.0]])   # the two dim frames of the flicker are cut: 3 flashes a second is the limit
-shot("freak", "t-outage2", 84.0, 3, cam(seg(0, D(3), "coach", 2.6, 1.4, 0, 1.4, 36, d2=2.0, rel=True)))
-shot("rescue", "t-rescue", 94.9, 3, cam(seg(0, D(3), "coach", 4.0, 1.4, -90, 0.3, 42, d2=3.2)))
+shot("freak", "t-outage2", 83.5, 3, cam(seg(0, D(3), "coach", 2.9, 1.4, 0, 1.5, 46, d2=2.7, rel=True)))
+shot("rescue", "t-rescue", 95.45, 3, cam(seg(0, D(3), "pt:-0.4,-4.8", 3.3, 1.0, -30, 0.4, 46, d2=3.0)))
 T.append({"type": "still", "id": "marina", "beat": b, "beats": 4, "image": "dist/assets/story/marina-ready.webp", "zoom": [1.0, 1.07]}); b += 4
 card("date", 4)
 shot("end", "t-end", 100.0, 10, cam(seg(0, D(10), "pt:0,0", 16, 11, -90, 0, 42, d2=13.5, h2=9.5)), kind="end")
@@ -105,14 +117,14 @@ def q(shot, at, file, gain=-6, **k): cues.append({"shot": shot, "at": at, "file"
 for c in cards: q(c["id"], 0, "clink-1", -16)
 cues.append({"beat": 8, "file": "whistle-1", "gain": -4})
 q("open0", 0.0, "vo-m-argh-1", -6); q("open1", 0.0, "dog-bark-1", -6); q("open2", 0.0, "cannonball-1", -6); q("open3", 0.0, "karen-gasp-1", -6); q("open4", 0.0, "vo-f-scream-1", -8)
-q("slip", 0.55, "vo-m-yelp-1", -8); q("slip", 1.0, "bonk-1", -6)
+q("slip", 0.45, "vo-m-yelp-1", -8); q("slip", 0.75, "bonk-1", -6)
 q("glow", 1.4, "clink-1", -10)
 q("carl", 1.0, "bomb-whistle-1", -8); q("carl", 1.9, "cannonball-1", -3); q("carl", 1.95, "splash-2", -8)
 q("dog", 0.3, "dog-bark-1", -6); q("dog", 1.4, "dog-bark-2", -8); q("dog", 2.1, "vo-m-oof-1", -9)
-q("kid", 0.2, "kid-giggle-1", -5); q("fish", 0.15, "fish-flop-1", -6); q("fish", 0.6, "plop-1", -5); q("net", 0.7, "net-swish-1", -6); q("sprint", 0.1, "kid-giggle-1", -7); q("sprint", 1.1, "whistle-2", -4)
+q("kid", 0.2, "kid-giggle-1", -5); q("fish", 0.15, "fish-flop-1", -6); q("fish", 0.6, "plop-1", -5); q("net", 0.7, "net-swish-1", -6); q("sprint", 0.1, "kid-giggle-1", -7); q("sprint", 0.95, "whistle-2", -4)
 q("poo", 0.1, "plop-2", -5); q("poo", 0.5, "ooh-1", -6); q("poo3", 0.05, "crowd-eww-1", -5); q("poo3", 0.2, "crowd-rush-1", -10); q("poo4", 0.3, "vo-m-huff-1", -9)
 q("karen", 0.2, "karen-gasp-1", -4); q("karen", 1.7, "vo-m-panic-1", -10)
-q("shark", 0.8, "splash-3", -9); q("shark", 1.2, "vo-f-scream-1", -8); q("shark", 2.12, "ship-bell-1", -5)
+q("shark", 0.8, "splash-3", -9); q("shark", 1.0, "vo-f-scream-1", -8); q("shark", 1.55, "ship-bell-1", -5)
 for p, f in [("cruise", "ship-bell-1"), ("roof", "clink-2"), ("onsen", "monkey-1"), ("disco", "air-horn-1"), ("wave", "wave-crash-1"), ("river", "whoosh-1"), ("senior", "clink-1"), ("arena", "cheer-1")]: q("pool-" + p, 0.05, f, -9)
 q("swing", 0.1, "leak-spray-1", -8); q("hammer", 0.2, "hammer-hit-1", -4); q("hammer", 0.9, "hammer-hit-2", -4)
 q("streak", 0.4, "cheer-2", -12); q("streak", 1.2, "clink-2", -10); q("streak", 2.0, "clink-2", -9)

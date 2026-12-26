@@ -369,6 +369,7 @@ export function stage(
   trophy.add(star);
   trophy.scale.setScalar(1.15);
   w.scene.add(trophy);
+  (w.liveProps ||= []).push(trophy); // (it turns: joined with the furniture, its handles and its star stayed where they were)
   if (wall) {
     w.box(3.4, 1.2, 3.4, 0xf3ead6, CX, 0.05, TROPHY_Z, 0.1);
     w.box(3.7, 0.24, 3.7, GOLD, CX, 0.66, TROPHY_Z, 0.05);

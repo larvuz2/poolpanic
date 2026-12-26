@@ -150,11 +150,57 @@ const draw = (scene) =>
           held.set(m[k], where + ": " + nameOf(o) + " (" + k + ")");
   });
 
+// What is joined with the furniture as a pool is built (`batchStatic`) is furniture: it showed then, and nothing of the game moves or hides it
+// afterwards, for its picture would stay behind. (26 December 2026: the spare snow monkeys' stand-ins, parked out of sight, stood in the
+// middle of the Hot Springs in every shift; the Arena's trophy turned and left its handles where they were.) What moves goes in the world's
+// `liveProps`, or is marked `userData.prop`.
+const joined = [],
+  shows = (o) => o.visible || o.userData.batchOwner,
+  // (where it is in the scene's own frame: the ship's whole scene rolls)
+  inScene = (scene, o, parent = o.parent) =>
+    scene.matrixWorld.clone().invert().multiply(parent.matrixWorld).multiply(o.matrix);
+{
+  const join = PoolWorld.prototype.batchStatic;
+  PoolWorld.prototype.batchStatic = function () {
+    this.scene.updateMatrixWorld(true);
+    const all = [];
+    this.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const over = [];
+      for (let p = o.parent; p && p !== this.scene; p = p.parent) over.push(p);
+      all.push({ o, over, parent: o.parent, at: inScene(this.scene, o), name: nameOf(o), shown: o.visible });
+    });
+    for (const e of all) e.shown &&= e.over.every(shows);
+    join.apply(this, arguments);
+    joined.push(...all.filter((e) => !e.o.parent));
+  };
+}
+function furnitureStays(id) {
+  for (const e of joined) {
+    assert.ok(
+      e.shown && e.over.every(shows),
+      `${id}: ${e.name} is hidden, yet it was joined with the furniture: it shows for good`,
+    );
+    e.parent.updateWorldMatrix(true, false);
+    const now = inScene(world.scene, e.o, e.parent),
+      off = Math.max(...now.elements.map((v, i) => Math.abs(v - e.at.elements[i])));
+    assert.ok(
+      off < 0.01,
+      `${id}: ${e.name} moves, yet it was joined with the furniture: its picture stays behind`,
+    );
+  }
+  const n = joined.length;
+  joined.length = 0;
+  return n;
+}
+let furniture = 0;
+
 const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, { headless: true });
 const FORCES = ["fish", "karen", "carl", "dog", "massage", "influencer", "shark", "leak"];
 const SECONDS = 9;
 async function shift(id, taken) {
   where = id;
+  joined.length = 0;
   world.build(VENUES[id]);
   taken();
   world.resetActors();
@@ -181,6 +227,7 @@ async function shift(id, taken) {
     if (tick % 15 === 0) draw(world.scene);
   }
   draw(world.scene);
+  furniture += furnitureStays(id);
   return new WeakRef(world.scene);
 }
 // (`--report` says every pool's fate instead of stopping at the first; `--snapshot=DIR` writes what is in memory after each, and
@@ -221,5 +268,5 @@ assert.ok(
 
 console.warn = quiet;
 console.log(
-  `${POOL_IDS.length} pools one after another: every scene gone, every shape and shadow map let go of, ${shared.size} shared pictures kept`,
+  `${POOL_IDS.length} pools one after another: every scene gone, every shape and shadow map let go of, ${shared.size} shared pictures kept; ${furniture} pieces of furniture joined, none of them ever moved or hidden`,
 );

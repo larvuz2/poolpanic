@@ -54,7 +54,7 @@ for jid, rs in by.items():
 for t in e["timeline"]:  # (the teaser cuts: where in that shot's chunk)
     if "use" in t and t["use"]["shot"] in cmap:
         m = cmap[t["use"]["shot"]]; cmap[t["id"]] = {"chunk": m["chunk"], "off": t["use"]["rec"] - m["from"], "from": m["from"]}
-defaults = {"level": "hard", "fps": FPS, "size": {"preview": "1280x720", "stills": "960x540"}.get(mode, "1920x1080"), "quality": "low" if mode == "preview" else "ultra", "warm": 1.5 if mode == "preview" else 2.5, "runner": os.environ.get("RUNNER", "macos-15")}
+defaults = {"level": "hard", "fps": FPS, "size": {"preview": "1280x720", "stills": "960x540"}.get(mode, "1920x1080"), "quality": "low" if mode == "preview" else "ultra", "warm": 1.5 if mode == "preview" else 6, "runner": os.environ.get("RUNNER", "macos-15")}
 if mode == "stills":
     VAR = json.load(open(os.environ["VARIANTS"])) if os.environ.get("VARIANTS") else {}   # {shot id: [{name, at, cam}]} (seconds into the shot): other cameras to compare
     for j in jobs:
