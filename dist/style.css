@@ -5652,6 +5652,14 @@ body:not(.menu) .week-card {
   font-size: 9px;
 }
 /* A swimmer happily swimming keeps a small faded tag: just the icon. The tags that stand out need the coach. */
+/* In the Coach Cam a tag stands aside from a person nearer than its owner (scene/near-eye.mjs `TagCover`). */
+.bubble {
+  transition: opacity 0.15s;
+}
+.bubble.behind {
+  opacity: 0 !important;
+  pointer-events: none;
+}
 .bubble.quiet {
   opacity: 0.55;
   transform-origin: center bottom;
@@ -7555,10 +7563,21 @@ body:not(.menu) .top-actions #fund-pill {
   border-radius: 50%;
   background: #153f4c;
   color: var(--cream);
-  font: 900 11px/1 var(--display);
-  letter-spacing: -1px;
   pointer-events: auto;
   cursor: pointer;
+}
+/* A control's mark is drawn, never a character: a font may join the two bars of ❚❚ into one square (a Mac's does) or draw ◀ and ↩ as
+   colour emoji. */
+.ico {
+  display: block;
+  width: 1em;
+  height: 1em;
+  margin: auto;
+  fill: currentColor;
+}
+.pause-btn .ico {
+  width: 14px;
+  height: 14px;
 }
 .pause-btn:hover,
 .pause-btn:focus-visible {

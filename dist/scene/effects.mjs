@@ -29,6 +29,7 @@ export const CELL = Object.freeze({
 // face: turned to the camera; stretch: along its own speed; flat: on the floor; stand: upright on its foot, turned to the camera.
 export const MODE = Object.freeze({ face: 0, stretch: 1, flat: 2, stand: 3 });
 export const CAPACITY = 900; // particles in flight
+export const CLEAR_LENS = 4.5; // metres round an intro camera that confetti is not drawn in
 const LAYER = 1200, // instances a layer draws (particles and the frame's sprites)
   STRIDE = 16;
 
@@ -243,6 +244,11 @@ export class Effects {
     }
     return p;
   }
+  // Everything in the air goes back to the spare records: an intro cinematic starts with a clear room.
+  clear() {
+    const w = this.w;
+    while (w.particles.length) w.particleSpare.push(w.particles.pop());
+  }
   begin() {
     this.layers[0].n = this.layers[1].n = 0;
   }
@@ -293,7 +299,9 @@ export class Effects {
   // Move the particles on and write them out.
   update(dt, time = 0) {
     const w = this.w,
-      list = w.particles;
+      list = w.particles,
+      // (a close camera is on: no paper within CLEAR_LENS of it, where one piece covers a face or the whole picture)
+      lens = w.cinematic ? w.camera.position : null;
     for (let i = list.length - 1; i >= 0; i--) {
       const p = list[i];
       if (p.delay > 0) {
@@ -325,6 +333,12 @@ export class Effects {
     for (let i = 0; i < list.length; i++) {
       const p = list[i];
       if (p.delay > 0) continue;
+      if (
+        lens &&
+        p.cell === CELL.paper &&
+        (p.x - lens.x) ** 2 + (p.y - lens.y) ** 2 + (p.z - lens.z) ** 2 < CLEAR_LENS * CLEAR_LENS
+      )
+        continue;
       const t = 1 - p.life / p.max;
       let kx = p.k0 + (p.k1 - p.k0) * t,
         ky = kx;

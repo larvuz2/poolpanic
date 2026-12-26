@@ -1315,6 +1315,10 @@ A switch on the welcome panel turns shifts into a physical first-person view, an
 - **HUD.** The E prompt sits just above the hands. It only shows when something is in reach, or when the coach is busy, swimming or slipping. Swimmer tags further than 16 m away are hidden.
 - **Simulation contract.** The app mirrors the view's heading into `sim.coach.lookAngle`. While it is set, the coach faces where the player looks (walking and swimming) and `nearestInteraction` ranks options off to the side lower. With the Coach Cam off it is `null` and the simulation behaves exactly as before. `dist/scene/coach-cam.mjs` is pure view code: it reads the simulation and never changes it.
 
+**At arm's length of the eye nothing is drawn** (26 December 2026, `dist/scene/near-eye.mjs`): at Sharkfin Beach a guest's swim tube filled the screen. A body standing in the eye's own space goes whole, so it is never seen from inside; any rigid thing worn or carried that comes within 0.55 m of the eye goes by itself. It is hidden for the drawing of the frame alone.
+
+**A tag stands aside** (the same day: "Senior" was written across Karen's forehead). Each frame the screen boxes of the people within 5.5 m of the eye are worked out (`TagCover`, numbers written into one array: nothing is read from the page); a tag that would lie on somebody much nearer than its owner, or on a near person's face, fades out and comes back as they move on. Its owner's own hold-E wheel is never faded.
+
 ## Coach Waters — the coach's model
 
 The coach is Coach Waters, a Meshy-generated character (24 bones; repainted by the art pass, [People and skin](#people-and-skin)) with ten clips made in Blender (`tools/blender/README.md`): **Run**, **Walk**, **IdleScan** (head scanning left and right), **IdleScratch** (the same, then a head scratch), **Swim** (a freestyle crawl), **SwimRing** (his own: swimming with the life ring) and **Panic** (jumping without a pause with the hands up, which only the swimmers play); and since 29 November 2026 **CarryUp** (the arms raised over the head to hold up what he carries, laid over the other clips' arms: below). They can be previewed in the Anim Bench artifact (`tools/viewer/README.md`).
@@ -2961,6 +2965,8 @@ by itself or skipped; the jolt and the freak-out cued; the simulation held; the 
 Chromium with software drawing in all 14 venues (a frame of each shot of each), and the four venues' own beats again on 6 November. Not yet seen on the creator's machines; the Coach
 Cam, co-op and replays go straight to the countdown.
 
+**No confetti across the lens** (26 December 2026): the room is cleared of particles as a cinematic starts, and no paper within 4.5 m of its camera is drawn (`CLEAR_LENS`, `scene/effects.mjs`).
+
 ### Carl on the signs (6 November 2026)
 
 The creator: "the slippery sign… the stickman… it's not good… a slippery man like falling off, but choose Carl as the model… if you
@@ -3204,7 +3210,7 @@ Chaos only feels funny when the player can read it, so every problem announces i
   10. the dog and the accident cleanup;
   11. returning the fish.
 - **Fuses.** Timed threats drain a fuse on the incident banner: the flicker's seconds, the fish kid's and Carl's run to the edge, and a daredevil's patience. The fuse blinks red when it is nearly out.
-- **Payoffs.** Every save is a stamp: no freeze (a hit-stop of 0.07–0.15 s until 24 December 2026). Confetti bursts from the spot, the crowd cheers, and a rubber stamp slams down with the points, replacing the usual "+points" pop. The stamps are: RESCUED!, GOOD CATCH!, ALL CLEAN!, SAVE!, GOT IT!, HAPPY KID!, GOOD DOG!, RED CARD!, LIGHTS ON!, STUCK IT! and PATCHED UP!.
+- **Payoffs.** Every save is a stamp: no freeze (a hit-stop of 0.07–0.15 s until 24 December 2026). Confetti bursts from the spot, the crowd cheers, and a rubber stamp slams down with the points, replacing the usual "+points" pop. The stamps are: RESCUED!, GOOD CATCH!, ALL CLEAN!, SAVE!, GOT IT!, HAPPY KID!, GOOD DOG!, RED CARD!, LIGHTS ON!, STUCK IT! and PATCHED UP!. No two stamps lie on each other (`dist/stamps.mjs`, 26 December 2026: two runners caught at once drew NO RUNNING! over NO RUNNING!): two of a kind in the same place are one stamp with their sum, slammed down again, and another kind stands clear, under, over or beside.
 
 How it is built:
 - **The simulation reports facts.** `incident(kind, where)` and `save(kind, where, points)` emit events. Each layer and each incident's `alert()` hook feeds `loudestAlert()`.
@@ -3562,6 +3568,7 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/playtest.mjs`, `dist/replay.mjs`, `tools/replay.mjs` | Playtest mode (`?playtest`): the switch, the live copy's sender and the notes on what has been played and seen (pure); the recorder that makes a shift replayable (pure); and the command line that plays a recorded shift again, headless, and prints its diary |
 | `tools/crash-triage.mjs`, `docs/crash-watch.md` | The crash watch: the reader that lists what the creator's devices have sent and sorts it (a crash, an error, a stuck incident, a flag, a hunt test), and the brief of the scheduled watch that was tried and stopped (kept for what it learned) |
 | `tools/webkit-run.py` | Runs the game in a real WebKit (WebKitGTK, installed with apt) under a virtual display and prints the web process's memory and the game's state each second, and why the process ended if it did ("Running the game in a real WebKit", below). It has the same JavaScript engine as Safari, not the iPad's graphics or memory limits. |
+| `dist/stamps.mjs` | Where a save's stamp goes when another is up: added together, or stood clear (`moments-check.mjs`) |
 | `dist/version.mjs`, `stamp-version.mjs` | The build's identity (`dev` locally, the commit on Netlify) and the script that stamps it |
 | `dist/assets/` | Bundled Three.js, rounded-box helper, the glTF loader with its two helpers, license, `fonts/` (the five font files and their licence), `models/karen.glb` and `audio/`; `coach-panic.glb` for Coach Waters, the five `swimmer-*.glb`, the cannonball men's `carl.glb` and `leopard-man.glb`, the fish kid's `fish-kid.glb` and the fish, `fish.glb` |
 | `*-check.mjs`, `check-bot.mjs`, `check-helpers.mjs` | Deterministic regression and CPU scene checks; the coach bot and helpers they share |
@@ -3844,7 +3851,8 @@ pools: frames with nothing moved 427 to 0, a guest's picture and shapes in their
 1. **Bodies are made ahead** (`makeAhead`, the stocks in swimmer-models.mjs, onsen-view.mjs, senior-view.mjs, scene.mjs's particles): a few
    of each swimmer, kid, senior with their chair, monkey, Karen's words, one at a time in frames with time to spare (judged by what the frame
    has cost so far); an arrival takes one and shows it. A spare is in none of the lists the game picks from: the first version left the
-   warm-up's guests in `clickables`, unseen, taking the clicks of the lanes behind them (found by an independent reading, not by a player).
+   warm-up's guests in `clickables`, unseen, taking the clicks of the lanes behind them (found by an independent reading, not by a player). A model that comes late reaches
+   the monkeys already out too (26 December 2026), one a frame, shown when ready: before, one out ahead of its model stayed a figure of balls.
 2. **A shift's models are in before it starts.** START asks for everything the shift can show (`shiftLoads`: Karen, the dog, the cannonball
    man, the fish kid, the star, the venue's own people, the props, the fin station, what the coach carries) and the doors wait for it, 10 s at
    most. A wait longer than a third of a second says *Filling the pool…* (`#pool-loading`, `whenVenue`): before, a slow disk left the light

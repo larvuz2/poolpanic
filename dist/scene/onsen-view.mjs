@@ -316,7 +316,11 @@ function syncMonkeys(w, sim, time, dt, ctx) {
     seen.add(m.id);
     let g = ctx.monkeys.get(m.id);
     if (!g) {
-      g = ctx.monkeyPool.pop() || makeMonkey(w);
+      g = ctx.monkeyPool.pop();
+      if (!g) {
+        g = makeMonkey(w);
+        ctx.dressing = true; // (one more than were made ahead: dressed like the others, below)
+      }
       wakeMonkey(g);
       ctx.monkeys.set(m.id, g);
     }
@@ -360,9 +364,16 @@ function syncMonkeys(w, sim, time, dt, ctx) {
       ctx.monkeyPool.push(g);
       ctx.monkeys.delete(id);
     }
-  // A model that came after the venue was built: one parked monkey a frame takes it.
+  // A model that came after the venue was built: one monkey a frame takes it, the ones already out first (26 December 2026: one that
+  // came out of the forest before its model stayed a figure of balls until it left), each shown when it is ready (`w.prepare`).
   if (ctx.dressing && template) {
-    const g = ctx.monkeyPool.find((x) => !x.userData.model);
+    let g = null;
+    for (const out of ctx.monkeys.values())
+      if (!out.userData.model) {
+        g = out;
+        break;
+      }
+    g ||= ctx.monkeyPool.find((x) => !x.userData.model);
     if (g) dressMonkey(g, w);
     else ctx.dressing = false;
   }
