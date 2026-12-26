@@ -8,401 +8,193 @@
   },
   "jobs": [
     {
-      "id": "c-sh2-35",
-      "pool": "beach",
-      "seed": 2,
-      "level": "expert",
-      "zoom": 1.5,
+      "id": "c-r4n-a",
+      "pool": "resort",
+      "seed": 4,
+      "level": "normal",
+      "zoom": 1,
       "clear": 8,
+      "line": 14,
+      "group": "c-full",
       "stills": [
         {
-          "name": "t03650",
-          "t": 36.5
+          "name": "t09945",
+          "t": 99.45
         },
         {
-          "name": "t03675",
-          "t": 36.75
+          "name": "t09980",
+          "t": 99.8
         },
         {
-          "name": "t03700",
-          "t": 37
-        },
-        {
-          "name": "t03725",
-          "t": 37.25
-        },
-        {
-          "name": "t03750",
-          "t": 37.5
-        },
-        {
-          "name": "t03775",
-          "t": 37.75
-        },
-        {
-          "name": "t03800",
-          "t": 38
-        },
-        {
-          "name": "t03825",
-          "t": 38.25
-        },
-        {
-          "name": "t03850",
-          "t": 38.5
-        },
-        {
-          "name": "t03875",
-          "t": 38.75
-        },
-        {
-          "name": "t03900",
-          "t": 39
-        },
-        {
-          "name": "t03925",
-          "t": 39.25
-        },
-        {
-          "name": "t03950",
-          "t": 39.5
-        },
-        {
-          "name": "t03975",
-          "t": 39.75
-        },
-        {
-          "name": "t04000",
-          "t": 40
+          "name": "t10020",
+          "t": 100.2
         }
-      ],
-      "force": "shark@35",
-      "stalk": 2.5,
-      "args": "--coachcam --aim shark",
-      "edits": [
-        "33.5:for(let i=0;i<4;i++)P.world.zoomBy(1.035)"
-      ],
-      "group": "c-sh"
+      ]
     },
     {
-      "id": "c-sh8-55",
-      "pool": "beach",
-      "seed": 8,
+      "id": "c-r4d-a",
+      "pool": "resort",
+      "seed": 4,
       "level": "expert",
-      "zoom": 1.5,
+      "zoom": 1,
       "clear": 8,
+      "line": 14,
+      "group": "c-full",
       "stills": [
         {
-          "name": "t06100",
-          "t": 61
+          "name": "t11195",
+          "t": 111.95
         },
         {
-          "name": "t06125",
-          "t": 61.25
+          "name": "t11230",
+          "t": 112.3
         },
         {
-          "name": "t06150",
-          "t": 61.5
+          "name": "t11305",
+          "t": 113.05
         },
         {
-          "name": "t06175",
-          "t": 61.75
-        },
-        {
-          "name": "t06200",
-          "t": 62
-        },
-        {
-          "name": "t06225",
-          "t": 62.25
-        },
-        {
-          "name": "t06250",
-          "t": 62.5
-        },
-        {
-          "name": "t06275",
-          "t": 62.75
-        },
-        {
-          "name": "t06300",
-          "t": 63
-        },
-        {
-          "name": "t06325",
-          "t": 63.25
-        },
-        {
-          "name": "t06350",
-          "t": 63.5
-        },
-        {
-          "name": "t06375",
-          "t": 63.75
-        },
-        {
-          "name": "t06400",
-          "t": 64
-        },
-        {
-          "name": "t06425",
-          "t": 64.25
-        },
-        {
-          "name": "t06450",
-          "t": 64.5
+          "name": "t11330",
+          "t": 113.3
         }
       ],
-      "force": "shark@55",
-      "stalk": 2.5,
-      "args": "--coachcam --aim shark",
-      "edits": [
-        "58:for(let i=0;i<4;i++)P.world.zoomBy(1.035)"
-      ],
-      "group": "c-sh"
+      "force": "dog@50"
     },
     {
-      "id": "c-sh4-55",
-      "pool": "beach",
+      "id": "c-l13-a",
+      "pool": "lagoon",
+      "seed": 13,
+      "level": "expert",
+      "zoom": 1,
+      "clear": 8,
+      "line": 14,
+      "group": "c-full",
+      "stills": [
+        {
+          "name": "t10880",
+          "t": 108.8
+        },
+        {
+          "name": "t10920",
+          "t": 109.2
+        }
+      ]
+    },
+    {
+      "id": "c-c4-a",
+      "pool": "club",
+      "seed": 4,
+      "level": "normal",
+      "zoom": 1,
+      "clear": 8,
+      "line": 14,
+      "group": "c-full",
+      "stills": [
+        {
+          "name": "t10090",
+          "t": 100.9
+        },
+        {
+          "name": "t10130",
+          "t": 101.3
+        }
+      ],
+      "force": "carl@50"
+    },
+    {
+      "id": "c-r4n-b",
+      "pool": "resort",
+      "seed": 4,
+      "level": "normal",
+      "zoom": 1.5,
+      "clear": 8,
+      "line": 14,
+      "group": "c-full",
+      "stills": [
+        {
+          "name": "t09945",
+          "t": 99.45
+        },
+        {
+          "name": "t09980",
+          "t": 99.8
+        },
+        {
+          "name": "t10020",
+          "t": 100.2
+        }
+      ]
+    },
+    {
+      "id": "c-r4d-b",
+      "pool": "resort",
       "seed": 4,
       "level": "expert",
       "zoom": 1.5,
       "clear": 8,
+      "line": 14,
+      "group": "c-full",
       "stills": [
         {
-          "name": "t06100",
-          "t": 61
+          "name": "t11195",
+          "t": 111.95
         },
         {
-          "name": "t06125",
-          "t": 61.25
+          "name": "t11230",
+          "t": 112.3
         },
         {
-          "name": "t06150",
-          "t": 61.5
+          "name": "t11305",
+          "t": 113.05
         },
         {
-          "name": "t06175",
-          "t": 61.75
-        },
-        {
-          "name": "t06200",
-          "t": 62
-        },
-        {
-          "name": "t06225",
-          "t": 62.25
-        },
-        {
-          "name": "t06250",
-          "t": 62.5
-        },
-        {
-          "name": "t06275",
-          "t": 62.75
-        },
-        {
-          "name": "t06300",
-          "t": 63
-        },
-        {
-          "name": "t06325",
-          "t": 63.25
-        },
-        {
-          "name": "t06350",
-          "t": 63.5
-        },
-        {
-          "name": "t06375",
-          "t": 63.75
-        },
-        {
-          "name": "t06400",
-          "t": 64
-        },
-        {
-          "name": "t06425",
-          "t": 64.25
-        },
-        {
-          "name": "t06450",
-          "t": 64.5
+          "name": "t11330",
+          "t": 113.3
         }
       ],
-      "force": "shark@55",
-      "stalk": 2.5,
-      "args": "--coachcam --aim shark",
-      "edits": [
-        "58:for(let i=0;i<4;i++)P.world.zoomBy(1.035)"
-      ],
-      "group": "c-sh"
+      "force": "dog@50"
     },
     {
-      "id": "c-sh16-35",
-      "pool": "beach",
-      "seed": 16,
+      "id": "c-l13-b",
+      "pool": "lagoon",
+      "seed": 13,
       "level": "expert",
       "zoom": 1.5,
       "clear": 8,
+      "line": 14,
+      "group": "c-full",
       "stills": [
         {
-          "name": "t02850",
-          "t": 28.5
+          "name": "t10880",
+          "t": 108.8
         },
         {
-          "name": "t02875",
-          "t": 28.75
-        },
-        {
-          "name": "t02900",
-          "t": 29
-        },
-        {
-          "name": "t02925",
-          "t": 29.25
-        },
-        {
-          "name": "t02950",
-          "t": 29.5
-        },
-        {
-          "name": "t02975",
-          "t": 29.75
-        },
-        {
-          "name": "t03000",
-          "t": 30
-        },
-        {
-          "name": "t03025",
-          "t": 30.25
-        },
-        {
-          "name": "t03050",
-          "t": 30.5
-        },
-        {
-          "name": "t03075",
-          "t": 30.75
-        },
-        {
-          "name": "t03100",
-          "t": 31
-        },
-        {
-          "name": "t03125",
-          "t": 31.25
+          "name": "t10920",
+          "t": 109.2
         }
-      ],
-      "force": "shark@35",
-      "stalk": 2.5,
-      "args": "--coachcam --aim shark",
-      "edits": [
-        "25.5:for(let i=0;i<4;i++)P.world.zoomBy(1.035)"
-      ],
-      "group": "c-sh"
+      ]
     },
     {
-      "id": "c-sh2-20",
-      "pool": "beach",
-      "seed": 2,
-      "level": "expert",
+      "id": "c-c4-b",
+      "pool": "club",
+      "seed": 4,
+      "level": "normal",
       "zoom": 1.5,
       "clear": 8,
+      "line": 14,
+      "group": "c-full",
       "stills": [
         {
-          "name": "t02600",
-          "t": 26
+          "name": "t10090",
+          "t": 100.9
         },
         {
-          "name": "t02625",
-          "t": 26.25
-        },
-        {
-          "name": "t02650",
-          "t": 26.5
-        },
-        {
-          "name": "t02675",
-          "t": 26.75
-        },
-        {
-          "name": "t02700",
-          "t": 27
-        },
-        {
-          "name": "t02725",
-          "t": 27.25
-        },
-        {
-          "name": "t02750",
-          "t": 27.5
-        },
-        {
-          "name": "t02775",
-          "t": 27.75
-        },
-        {
-          "name": "t02800",
-          "t": 28
-        },
-        {
-          "name": "t02825",
-          "t": 28.25
-        },
-        {
-          "name": "t02850",
-          "t": 28.5
-        },
-        {
-          "name": "t02875",
-          "t": 28.75
-        },
-        {
-          "name": "t02900",
-          "t": 29
-        },
-        {
-          "name": "t02925",
-          "t": 29.25
-        },
-        {
-          "name": "t02950",
-          "t": 29.5
+          "name": "t10130",
+          "t": 101.3
         }
       ],
-      "force": "shark@20",
-      "stalk": 2.5,
-      "args": "--coachcam --aim shark",
-      "edits": [
-        "23:for(let i=0;i<4;i++)P.world.zoomBy(1.035)"
-      ],
-      "group": "c-sh"
-    },
-    {
-      "id": "c-jump",
-      "pool": "dive",
-      "seed": 15,
-      "level": "expert",
-      "zoom": 1.5,
-      "clear": 8,
-      "stills": [
-        {
-          "name": "t12140",
-          "t": 121.4
-        },
-        {
-          "name": "t12150",
-          "t": 121.5
-        },
-        {
-          "name": "t12170",
-          "t": 121.7
-        }
-      ],
-      "group": "c-sh"
+      "force": "carl@50"
     }
   ],
-  "requested": "2026-12-26T16:37:38.242Z"
+  "requested": "2026-12-26T16:38:11.257Z"
 }
