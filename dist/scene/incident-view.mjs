@@ -534,7 +534,7 @@ export class IncidentView {
       this.karenField.userData.edge.material.opacity = 0.32 + pulse * 0.3;
       this.karenField.scale.setScalar(1 + (reduced ? 0 : pulse * 0.025));
     }
-    this.scribbles.update(dt, loud, v?.x ?? 0, 2.0, v?.z ?? 0, reduced);
+    this.scribbles.update(dt, loud, v?.x ?? 0, 2.0, v?.z ?? 0, reduced, this.w.camera);
   }
   poseKid(sim, v, g, time, dt = 0.016, annoy = null) {
     const u = g.userData,

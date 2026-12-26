@@ -3857,7 +3857,7 @@ function updateUI() {
   } else if (sim.streak >= 2) {
     put(
       $("combo-text"),
-      sim.streak + " IN A ROW" + (tier.mult > 1 ? " · " + tier.name + " ×" + tier.mult : ""),
+      sim.streak + " IN A ROW" + (tier.mult > 1 ? "\n" + tier.name + " ×" + tier.mult : ""), // (each on its own line)
     );
     put(
       $("combo-sub"),
@@ -5180,7 +5180,7 @@ function events() {
         if (streakNote)
           streakNote = {
             ...streakNote,
-            text: streakNote.text + " · MAKE IT UP ×2",
+            text: streakNote.text + "\nMAKE IT UP ×2",
             until: performance.now() + 3400,
           };
       } else if (e.type === "made-up") {

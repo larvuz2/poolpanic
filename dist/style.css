@@ -7075,10 +7075,17 @@ body.calm .grain {
   /* (never wider than the column, so its pop and shake stay inside the margin: 90% x 1.1) */
   max-width: 90%;
   box-sizing: border-box;
+  padding: 8px 12px;
+  gap: 8px;
   transform: rotate(-2deg);
 }
+.hud-rail > .combo > span {
+  font-size: 26px;
+}
+/* (the count on one line, the streak's name on the next, in letters that take the longest one, UNSTOPPABLE, in any column) */
 .hud-rail > .combo strong {
-  overflow-wrap: anywhere;
+  white-space: pre-line;
+  font-size: clamp(12px, 1.45vw, 20px);
 }
 .hud-rail > .combo.tier-up {
   animation: railComboTier 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
