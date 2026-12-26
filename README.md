@@ -1116,8 +1116,9 @@ some frame times on a real card, not yet on the creator's machines.
 `dist/scene/picture.mjs` draws the scene into a half-float target with its depth, then adds soft contact shadows, a glow on true
 highlights and one last pass (exposure, film curve, the pool's grade, vignette, dithering); the Coach Cam's hands have a target of
 their own. `dist/scene/grades.mjs` has one entry a pool (and `menu`, `plant`): what the venue's lights are multiplied by, then the
-film. The room's own light and reflections are captured from the pool's middle once it is built (`captureRoom`), painted clouds are
-in the sky dome, and still things' shadows are kept in a map and only copied each frame (`StillShadows`; not while the sun slides).
+film. The room's own light and reflections are captured from the pool's middle once it is built (`captureRoom`), under the hour's own
+sky, which is brought up to date for it (the player's camera never shows the sky, so nothing else keeps it current; until 26 December
+2026 a pool that opened without its intro had a white one in its reflections: `cinematic-check.mjs`); painted clouds are in the sky dome, and still things' shadows are kept in a map and only copied each frame (`StillShadows`; not while the sun slides).
 `?nopost`, a headless world or a device with no float targets draws straight to the canvas, as before. A new `ShaderMaterial`
 writes display colours (the pipeline converts them) unless it is marked `userData.sceneLinear`.
 
@@ -1250,7 +1251,7 @@ all (`tools/art/things/changing_room.py`), one draw a pool, dimmed with the venu
 
 `dist/scene/effects.mjs`: every splash, puff, star, heart and puddle is a painted sprite from one atlas (`dist/assets/fx/`), drawn
 by two instanced meshes from fixed buffers (900 particles, nothing made in play; fewer at Low and with Reduce motion). The floor
-ring, the chosen guest's shimmer and the places to click (added light with a golden edge, `placeFill`, `placeRim`) are there too.
+ring, the light that stands behind a chosen guest (never in front: it bleached them) and the places to click (added light with a golden edge, `placeFill`, `placeRim`) are there too.
 Use `w.splash`, `bigSplash`, `sparkle`, `confetti`, `burst` as before; `w.fx.sprite` for one frame. The shift's warm-up draws one of
 each unseen, then empties the buffers and stills the water, so none is left in the first picture shown. Check: `effects-check.mjs`.
 
@@ -1332,7 +1333,9 @@ the flat disc and its beads did.
 - **Pictures**: `NODE_PATH=$(npm root -g) node tools/art/shoot.cjs --pools club,wave --views wide,eye --out PREFIX` takes the same
   shift, guests and frame every time, so before and after lie side by side (`--quality`, `--look <coach>`, `--carry <item>`; views
   `wide`, `eye`, `low`, `water`, `guest`, `coach`, **`stations`** (every station and board from two sides, on one sheet: look at it
-  whenever a thing is placed, moved or taken out) or your own). Drawn in software: true to the shaders, silent about speed. One paid
+  whenever a thing is placed, moved or taken out), **`walk`** (twenty pictures from the deck at eye height, out at every wall and along
+  every walk, on one sheet: look at it after any change to a pool's room, views or light) or your own; a camera inside the room has
+  the near wall, the ceiling and the sky up, as the Coach Cam has). Drawn in software: true to the shaders, silent about speed. One paid
   image or model job: `node tools/art/fal.mjs` (`FAL_KEY`; it logs what it cost). What is in a model: `tools/art/glb-info.mjs`.
 - **A real card**: `tools/perf/gpu-cost.mjs --pool club --real [--parts] [--queries "&noaa|&noglow"] [--menu]` says what a frame
   costs the card in milliseconds and which part of the picture costs it. Without a card here, GitHub's Macs have one: a `mac` part
@@ -3942,6 +3945,9 @@ pools: frames with nothing moved 427 to 0, a guest's picture and shapes in their
 7. **Models are never joined with the furniture** (`batchStatic`). With the models in first, the Rooftop's twenty glasses were models when the
    venue was built, their shapes in packed numbers; joining them stopped the shift from starting. Models, characters and a prop's stand-in are
    left out now, which also ended an old fault: Sharkfin Beach drew its lifeguard's hut twice, the plain one inside the model.
+   **Nor what is hidden when the pool is built, nor what moves later** (26 December 2026, met while filming the store page: every Mountain Hot
+   Springs shift had a stand-in monkey of balls baked among its stones, and the Gala's trophy turned round without its handles). A thing that
+   moves goes in `liveProps`; `memory-check.mjs` plays every pool and fails if a joined piece was hidden or moves.
 8. **The page's young memory is larger in the desktop app** (`--min-semi-space-size=32`, desktop/main.cjs): in the same 24 s of the hot springs it
    is collected 5 times instead of about 70, a quarter of the time in all, for about 50 MB more memory.
 
