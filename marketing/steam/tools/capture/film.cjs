@@ -109,6 +109,8 @@ const log = (...a) => !quiet && console.error(...a);
     });
     console.log("drawn by: " + gpu);
     if (MAC && /swiftshader|software|llvmpipe|none/i.test(gpu)) throw new Error("VOID: no card, " + gpu);
+    // (the pause button's two bars: a Mac's font draws them with no gap, one square; spaced as Windows and Linux show them)
+    if (MAC) await p.addStyleTag({ content: "#pause-btn { letter-spacing: 2px; text-indent: 2px; }" });
     // START says LOADING while the swimmers and the Community Pool's Harbourside come in behind the menu: a shift started before has the
     // classic stand-ins (balls, the old pool). (The polling is by interval: requestAnimationFrame is held later, not yet.)
     await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 300000, polling: 500 });
