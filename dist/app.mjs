@@ -6429,6 +6429,7 @@ try {
         return menuStage;
       },
       startFree,
+      startShift: (shift) => start(null, shift), // (any shift as week.mjs builds it: tools/art/shoot.cjs, the lessons)
       returnMenu,
       // (the leak at once, at the Aquatic Centre: incidents/leak.mjs)
       leak() {

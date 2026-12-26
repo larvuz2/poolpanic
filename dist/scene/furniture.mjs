@@ -92,14 +92,16 @@ export function furnish(w, venue) {
       placeThing(w, kind.name, { x: f.x, z: f.z, turn });
     }
     // the bunting's poles, where the model had its own (scene/pool.mjs: a metre outside the pool, near both ends)
-    const post = (venue.pool?.halfX ?? 0) + 1;
-    for (const x of w.bunting && post > 1 ? [-post, post] : [])
+    // (a lesson's narrow pool, harbourside.mjs: the model's own went when the wide one was built, and nothing is left there to say so)
+    const narrow = !!w.narrowFloor,
+      post = (venue.pool?.halfX ?? 0) + 1;
+    for (const x of w.bunting && post > 1 && !w.ownFittings ? [-post, post] : [])
       for (const z of [-5.7, 5.7])
-        if (clear({ x, z, hx: 0.4, hz: 0.4 }) >= ENOUGH) placeThing(w, "bunting-pole", { x, z });
+        if (clear({ x, z, hx: 0.4, hz: 0.4 }) >= ENOUGH || narrow) placeThing(w, "bunting-pole", { x, z });
     for (const area of LEFTOVERS[venue.id] || []) clear(area, { ...area, fresh: true });
-    if (venue.blocks === false) return;
+    if (venue.blocks === false || w.ownFittings) return;
     (venue.blockXs || venue.lanes || []).forEach((x, i) => {
-      if (clear({ x, z: -9.15, hx: 0.66, hz: 0.62 }) < ENOUGH) return;
+      if (clear({ x, z: -9.15, hx: 0.66, hz: 0.62 }) < ENOUGH && !narrow) return;
       placeThing(w, "start-block", { x, z: -9.15 });
       placeSign(
         w,

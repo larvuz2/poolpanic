@@ -4,6 +4,7 @@
 //   NODE_PATH=$(npm root -g) node tools/art/shoot.cjs --pools club,kids --views wide,eye,low,water --out /path/prefix
 //
 //   --dist DIR       the game to photograph (this repository's dist/)          --size 1600x900   --quality high (Settings > Graphics)
+//   --pools          any of the fifteen, and lesson1, lesson2, lesson3: a new player's first shifts, whose pool is one lane wide, then two
 //   --views          wide    the player's own camera over the pool             eye    the Coach Cam (hands and all), looking across the pool
 //                    low     a low camera over the deck toward the pool        water  close over the water, swimmers in it
 //                    guest   the nearest waiting guest, close                  coach  Coach Waters, close, from the front
@@ -241,12 +242,15 @@ function sheetOf(kind) {
   for (const pool of POOLS) {
     const t0 = Date.now();
     await page.evaluate(
-      ([p, level]) => {
+      async ([p, level]) => {
+        const { freePlayShift, guidedShift } = await import("/week.mjs");
         window.__reseed();
-        const now = Date.now;
+        const now = Date.now,
+          lesson = /^lesson([123])$/.exec(p);
         Date.now = () => 1766600000000;
         try {
-          window.__pool.startFree(p, level);
+          if (lesson) window.__pool.startShift(guidedShift(freePlayShift("club", "easy", 7), +lesson[1]));
+          else window.__pool.startFree(p, level);
         } finally {
           Date.now = now;
         }
