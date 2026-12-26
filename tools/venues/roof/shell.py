@@ -300,7 +300,9 @@ def stencil_paint(name, cx, cz, w, h, turn, colour, strength=0.85):
     dx, dz = WX - cx, WZ - cz
     c_, s_ = math.cos(turn), math.sin(turn)
     u = (dx * c_ + dz * s_) / w + 0.5
-    v = (-dx * s_ + dz * c_) / h + 0.5
+    # (the picture's rows run bottom to top, so v runs up its letters: at no turn their top is toward -z, seen from above. The
+    # other way round they are painted mirrored: 26 December 2026)
+    v = (dx * s_ - dz * c_) / h + 0.5
     inside = (u > 0) & (u < 1) & (v > 0) & (v < 1)
     ui = np.clip((u * (iw - 1)).astype(int), 0, iw - 1)
     vi = np.clip((v * (ih - 1)).astype(int), 0, ih - 1)
@@ -316,14 +318,16 @@ wet = np.clip(1 - dpool / 1.4, 0, 1) * np.clip((n2 - 0.3) * 2.0, 0, 1)
 lay((0.42, 0.33, 0.2), wet * 0.35 * on_deck)
 # SKY POOL · 57 in each lobby, read from the pool's side; the red carpet out of the +z lift (the VIPs')
 for s in (-1, 1):
-    stencil_paint("st_level57", LIFT["x"], s * 13.95, 3.2, 0.68, 0.0 if s < 0 else PI, (0.62, 0.48, 0.2), 0.55)
+    # (on the teak, short of the carpet: the deck's paint shows on the teak alone, scene/roofclub.mjs `deckSet`)
+    stencil_paint("st_level57", LIFT["x"], s * 12.95, 3.2, 0.68, 0.0 if s < 0 else PI, (0.95, 0.84, 0.56), 0.75)
 carpet = rect(LIFT["x"] - 0.7, LIFT["x"] + 0.7, 13.5, DZ - 0.1, 0.01)
 lay((0.55, 0.07, 0.12), carpet * 0.95)
 lay((0.88, 0.7, 0.3), (carpet - rect(LIFT["x"] - 0.62, LIFT["x"] + 0.62, 13.45, DZ, 0.01)).clip(0, 1) * 0.95)
 lay((0.42, 0.04, 0.08), carpet * np.clip((n2 - 0.55) * 3, 0, 1) * 0.3)
 # MIND THE EDGE on the stone past the gutter's ends
 for s in (-1, 1):
-    stencil_paint("st_mind_edge", (G0 + EX1) / 2 - 0.15, s * (GZ + 0.75), 2.0, 0.4, 0.0 if s < 0 else PI, (0.72, 0.16, 0.12), 0.7)
+    # (whole, short of the roof's edge, and on the teak past the travertine)
+    stencil_paint("st_mind_edge", EX1 - 1.1, s * (GZ + 1.8), 2.0, 0.4, 0.0 if s < 0 else PI, (0.72, 0.16, 0.12), 0.7)
 # cocktail rings by the bar and round the side tables
 for q in range(30):
     if q < 12:

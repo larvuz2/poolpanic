@@ -337,11 +337,12 @@ def stencil_paint(name, cx, cz, w, h, turn, colour, strength=0.85):
     bpy.data.images.remove(img)
     a = px.reshape(ih, iw, 4)[:, :, :3]
     lum = a.mean(axis=2)
-    # in the stencil's frame: u across its width, v up its height
     dx, dz = WX - cx, WZ - cz
     c_, s_ = math.cos(turn), math.sin(turn)
     u = (dx * c_ + dz * s_) / w + 0.5
-    v = (-dx * s_ + dz * c_) / h + 0.5
+    # (the picture's rows run bottom to top, so v runs up its letters: at no turn their top is toward -z, seen from above. The
+    # other way round they are painted mirrored: 26 December 2026)
+    v = (dx * s_ - dz * c_) / h + 0.5
     inside = (u > 0) & (u < 1) & (v > 0) & (v < 1)
     ui = np.clip((u * (iw - 1)).astype(int), 0, iw - 1)
     vi = np.clip((v * (ih - 1)).astype(int), 0, ih - 1)
@@ -349,10 +350,10 @@ def stencil_paint(name, cx, cz, w, h, turn, colour, strength=0.85):
     lay(colour, np.clip((ink - 0.25) * 2.0, 0, 1) * strength * (0.75 + 0.25 * n2))
 
 
-stencil_paint("lido_deck", -4.65, 12.6, 5.2, 1.0, 0.0, (0.11, 0.2, 0.34))
-for s in (-1, 1):
-    stencil_paint("no_diving", -1.6, s * (pz + 0.55), 1.2, 0.6, PI if s > 0 else 0.0, (0.75, 0.13, 0.15))
-    stencil_paint("no_diving", 6.8, s * (pz + 0.55), 1.2, 0.6, PI if s > 0 else 0.0, (0.75, 0.13, 0.15))
+stencil_paint("lido_deck", -4.65, 12.6, 5.2, 1.0, PI, (0.11, 0.2, 0.34))
+for s in (-1, 1):  # (beyond the deck's mosaic band, surface-designs.mjs)
+    stencil_paint("no_diving", 0.0 if s < 0 else -1.6, s * (pz + 1.5), 1.2, 0.6, PI if s > 0 else 0.0, (0.75, 0.13, 0.15))
+    stencil_paint("no_diving", 6.8, s * (pz + 1.5), 1.2, 0.6, PI if s > 0 else 0.0, (0.75, 0.13, 0.15))
 # the shuffleboard court on the port side by the bar: its outline, the scoring triangle, the numbers
 CX0, CX1, CZ0, CZ1 = 5.0, 12.6, -12.9, -11.1
 court = outline(CX0, CX1, CZ0, CZ1, 0.05)
