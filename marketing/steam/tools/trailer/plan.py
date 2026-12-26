@@ -86,7 +86,7 @@ shot("karen", "t-karen", 62.1, 6, cam(seg(0, 1.5, "karen", 3.3, 1.65, -28, 1.35,
 card("r7")
 shot("shark", "t-beach", 22.2, 6, cam(seg(0, 1.0, "shark", 3.4, 0.5, -90, 0.2, 45), seg(1.0, 2.1, "shark", 3.0, 0.4, 0, 0.3, 45, rel=True), seg(2.1, D(6), "coach", 2.0, 1.4, 0, 1.4, 34, rel=True)), extra=2.0)
 card("pools")
-for pool, (c0, c1) in [("cruise", (2.2, 3.0)), ("roof", (3.6, 4.4)), ("onsen", (4.0, 4.7)), ("disco", (3.8, 4.5)), ("wave", (2.2, 3.0)), ("river", (1.9, 2.7)), ("senior", (1.9, 2.7)), ("arena", (1.9, 2.7))]:
+for pool, (c0, c1) in [("cruise", (2.2, 3.0)), ("roof", (3.6, 4.4)), ("onsen", (4.0, 4.7)), ("disco", (4.15, 4.85)), ("wave", (2.2, 3.0)), ("river", (1.9, 2.7)), ("senior", (1.9, 2.7)), ("arena", (1.9, 2.7))]:
     shot("pool-" + pool, "t-cine-" + pool, 70.0, 2, cine(0, D(2), c0, c1))
 shot("swing", "t-aq", 19.5, 3)
 shot("hammer", "t-aq", 28.0, 3)
