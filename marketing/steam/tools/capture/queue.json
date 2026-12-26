@@ -1,756 +1,283 @@
 {
-  "note": "trailer: one still of every shot",
   "defaults": {
-    "level": "hard",
-    "fps": 60,
-    "size": "960x540",
-    "quality": "ultra",
+    "fps": 10,
+    "size": "1920x1080",
     "warm": 6,
-    "runner": "ubuntu-latest"
+    "quality": "ultra"
   },
   "jobs": [
     {
-      "pool": "club",
-      "seed": 39,
-      "force": "dog@60",
+      "id": "d15",
+      "pool": "dive",
+      "seed": 15,
+      "level": "expert",
+      "zoom": 1.6,
       "clear": 8,
-      "id": "t-dog",
       "stills": [
         {
-          "name": "dog",
-          "t": 63.75,
-          "cam": {
-            "hud": false,
-            "clear": true,
-            "segs": [
-              {
-                "t0": 62.5,
-                "t1": 64.58333333333333,
-                "subject": "dog",
-                "rel": true,
-                "ease": true,
-                "a": {
-                  "d": 2.3,
-                  "h": 0.55,
-                  "az": -35,
-                  "look": 0.45,
-                  "fov": 45,
-                  "side": 0
-                },
-                "b": {
-                  "d": 3,
-                  "h": 0.55,
-                  "az": -35,
-                  "look": 0.45,
-                  "fov": 45,
-                  "side": 0
-                }
-              },
-              {
-                "t0": 64.58333333333333,
-                "t1": 65,
-                "subject": "coach",
-                "rel": true,
-                "ease": true,
-                "a": {
-                  "d": 3.5,
-                  "h": 1.2,
-                  "az": 0,
-                  "look": 1.6,
-                  "fov": 42,
-                  "side": 0
-                },
-                "b": {
-                  "d": 3.3,
-                  "h": 1.2,
-                  "az": 0,
-                  "look": 1.6,
-                  "fov": 42,
-                  "side": 0
-                }
-              }
-            ]
-          }
+          "name": "t11755",
+          "t": 117.55
         },
         {
-          "name": "open1",
-          "t": 63.808,
-          "cam": {
-            "hud": false,
-            "clear": true,
-            "segs": [
-              {
-                "t0": 62.5,
-                "t1": 64.58333333333333,
-                "subject": "dog",
-                "rel": true,
-                "ease": true,
-                "a": {
-                  "d": 2.3,
-                  "h": 0.55,
-                  "az": -35,
-                  "look": 0.45,
-                  "fov": 45,
-                  "side": 0
-                },
-                "b": {
-                  "d": 3,
-                  "h": 0.55,
-                  "az": -35,
-                  "look": 0.45,
-                  "fov": 45,
-                  "side": 0
-                }
-              },
-              {
-                "t0": 64.58333333333333,
-                "t1": 65,
-                "subject": "coach",
-                "rel": true,
-                "ease": true,
-                "a": {
-                  "d": 3.5,
-                  "h": 1.2,
-                  "az": 0,
-                  "look": 1.6,
-                  "fov": 42,
-                  "side": 0
-                },
-                "b": {
-                  "d": 3.3,
-                  "h": 1.2,
-                  "az": 0,
-                  "look": 1.6,
-                  "fov": 42,
-                  "side": 0
-                }
-              }
-            ]
-          }
+          "name": "t11775",
+          "t": 117.75
+        },
+        {
+          "name": "t11795",
+          "t": 117.95
+        },
+        {
+          "name": "t11850",
+          "t": 118.5
+        },
+        {
+          "name": "t12050",
+          "t": 120.5
         }
       ]
     },
     {
-      "pool": "beach",
+      "id": "d10",
+      "pool": "dive",
+      "seed": 10,
+      "level": "expert",
+      "zoom": 1.6,
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t06225",
+          "t": 62.25
+        },
+        {
+          "name": "t06245",
+          "t": 62.45
+        },
+        {
+          "name": "t06265",
+          "t": 62.65
+        }
+      ]
+    },
+    {
+      "id": "d13",
+      "pool": "dive",
       "seed": 13,
-      "force": "shark@8",
+      "level": "expert",
+      "zoom": 1.6,
       "clear": 8,
-      "id": "t-beach",
       "stills": [
         {
-          "name": "open4",
-          "t": 23.208,
-          "cam": {
-            "hud": false,
-            "clear": true,
-            "segs": [
-              {
-                "t0": 22.2,
-                "t1": 22.849999999999998,
-                "subject": "shark",
-                "rel": false,
-                "ease": true,
-                "a": {
-                  "d": 3.4,
-                  "h": 0.5,
-                  "az": -90,
-                  "look": 0.2,
-                  "fov": 45,
-                  "side": 0
-                },
-                "b": {
-                  "d": 3.4,
-                  "h": 0.5,
-                  "az": -90,
-                  "look": 0.2,
-                  "fov": 45,
-                  "side": 0
-                }
-              },
-              {
-                "t0": 22.849999999999998,
-                "t1": 23.65,
-                "subject": "shark",
-                "rel": true,
-                "ease": true,
-                "a": {
-                  "d": 3,
-                  "h": 0.4,
-                  "az": 0,
-                  "look": 0.3,
-                  "fov": 45,
-                  "side": 0
-                },
-                "b": {
-                  "d": 3,
-                  "h": 0.4,
-                  "az": 0,
-                  "look": 0.3,
-                  "fov": 45,
-                  "side": 0
-                }
-              },
-              {
-                "t0": 23.65,
-                "t1": 24.25,
-                "subject": "pt:-10.6,-0.6",
-                "rel": false,
-                "ease": true,
-                "a": {
-                  "d": 4.4,
-                  "h": 1.7,
-                  "az": -84,
-                  "look": 1.5,
-                  "fov": 44,
-                  "side": 0
-                },
-                "b": {
-                  "d": 4,
-                  "h": 1.7,
-                  "az": -84,
-                  "look": 1.5,
-                  "fov": 44,
-                  "side": 0
-                }
-              },
-              {
-                "t0": 24.25,
-                "t1": 24.7,
-                "subject": "shark",
-                "rel": false,
-                "ease": true,
-                "a": {
-                  "d": 4.5,
-                  "h": 1.2,
-                  "az": -90,
-                  "look": 0.3,
-                  "fov": 45,
-                  "side": 0
-                },
-                "b": {
-                  "d": 4.5,
-                  "h": 1.2,
-                  "az": -90,
-                  "look": 0.3,
-                  "fov": 45,
-                  "side": 0
-                }
-              }
-            ]
-          }
+          "name": "t10520",
+          "t": 105.2
         },
         {
-          "name": "shark",
-          "t": 23.45,
-          "cam": {
-            "hud": false,
-            "clear": true,
-            "segs": [
-              {
-                "t0": 22.2,
-                "t1": 22.849999999999998,
-                "subject": "shark",
-                "rel": false,
-                "ease": true,
-                "a": {
-                  "d": 3.4,
-                  "h": 0.5,
-                  "az": -90,
-                  "look": 0.2,
-                  "fov": 45,
-                  "side": 0
-                },
-                "b": {
-                  "d": 3.4,
-                  "h": 0.5,
-                  "az": -90,
-                  "look": 0.2,
-                  "fov": 45,
-                  "side": 0
-                }
-              },
-              {
-                "t0": 22.849999999999998,
-                "t1": 23.65,
-                "subject": "shark",
-                "rel": true,
-                "ease": true,
-                "a": {
-                  "d": 3,
-                  "h": 0.4,
-                  "az": 0,
-                  "look": 0.3,
-                  "fov": 45,
-                  "side": 0
-                },
-                "b": {
-                  "d": 3,
-                  "h": 0.4,
-                  "az": 0,
-                  "look": 0.3,
-                  "fov": 45,
-                  "side": 0
-                }
-              },
-              {
-                "t0": 23.65,
-                "t1": 24.25,
-                "subject": "pt:-10.6,-0.6",
-                "rel": false,
-                "ease": true,
-                "a": {
-                  "d": 4.4,
-                  "h": 1.7,
-                  "az": -84,
-                  "look": 1.5,
-                  "fov": 44,
-                  "side": 0
-                },
-                "b": {
-                  "d": 4,
-                  "h": 1.7,
-                  "az": -84,
-                  "look": 1.5,
-                  "fov": 44,
-                  "side": 0
-                }
-              },
-              {
-                "t0": 24.25,
-                "t1": 24.7,
-                "subject": "shark",
-                "rel": false,
-                "ease": true,
-                "a": {
-                  "d": 4.5,
-                  "h": 1.2,
-                  "az": -90,
-                  "look": 0.3,
-                  "fov": 45,
-                  "side": 0
-                },
-                "b": {
-                  "d": 4.5,
-                  "h": 1.2,
-                  "az": -90,
-                  "look": 0.3,
-                  "fov": 45,
-                  "side": 0
-                }
-              }
-            ]
-          }
+          "name": "t10540",
+          "t": 105.4
+        },
+        {
+          "name": "t10555",
+          "t": 105.55
         }
       ]
     },
     {
-      "pool": "club",
+      "id": "d28",
+      "pool": "dive",
+      "seed": 28,
+      "level": "expert",
+      "zoom": 1.6,
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t11660",
+          "t": 116.6
+        },
+        {
+          "name": "t11680",
+          "t": 116.8
+        }
+      ]
+    },
+    {
+      "id": "d25",
+      "pool": "dive",
       "seed": 25,
-      "clear": 8,
-      "id": "t-slip",
-      "stills": [
-        {
-          "name": "slip",
-          "t": 97.333,
-          "cam": {
-            "hud": false,
-            "clear": true,
-            "segs": [
-              {
-                "t0": 96.5,
-                "t1": 97.15,
-                "subject": "coach",
-                "rel": true,
-                "ease": true,
-                "a": {
-                  "d": 2.9,
-                  "h": 0.8,
-                  "az": 15,
-                  "look": 0.85,
-                  "fov": 44,
-                  "side": 0
-                },
-                "b": {
-                  "d": 2.6,
-                  "h": 0.8,
-                  "az": 15,
-                  "look": 0.85,
-                  "fov": 44,
-                  "side": 0
-                }
-              },
-              {
-                "t0": 97.15,
-                "t1": 98.16666666666667,
-                "subject": "pt:-2.6,-10.4",
-                "rel": false,
-                "ease": true,
-                "a": {
-                  "d": 3.2,
-                  "h": 0.9,
-                  "az": 140,
-                  "look": 0.7,
-                  "fov": 46,
-                  "side": 0
-                },
-                "b": {
-                  "d": 2.9,
-                  "h": 0.9,
-                  "az": 140,
-                  "look": 0.7,
-                  "fov": 46,
-                  "side": 0
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "pool": "club",
-      "seed": 41,
-      "force": "fish@30",
-      "clear": 8,
-      "id": "t-fish",
-      "stills": [
-        {
-          "name": "kid",
-          "t": 35.017,
-          "cam": {
-            "hud": false,
-            "clear": true,
-            "segs": [
-              {
-                "t0": 34.6,
-                "t1": 35.43333333333334,
-                "subject": "kid",
-                "rel": false,
-                "ease": true,
-                "a": {
-                  "d": 2.4,
-                  "h": 1.1,
-                  "az": -60,
-                  "look": 0.95,
-                  "fov": 38,
-                  "side": 0
-                },
-                "b": {
-                  "d": 2.1,
-                  "h": 1.1,
-                  "az": -60,
-                  "look": 0.95,
-                  "fov": 38,
-                  "side": 0
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "fish",
-          "t": 38.817,
-          "cam": {
-            "hud": false,
-            "clear": true,
-            "segs": [
-              {
-                "t0": 38.4,
-                "t1": 39.233333333333334,
-                "subject": "fish",
-                "rel": true,
-                "ease": true,
-                "a": {
-                  "d": 2.3,
-                  "h": 1.5,
-                  "az": 35,
-                  "look": 0.1,
-                  "fov": 45,
-                  "side": 0
-                },
-                "b": {
-                  "d": 1.9,
-                  "h": 1.3,
-                  "az": 35,
-                  "look": 0.1,
-                  "fov": 45,
-                  "side": 0
-                }
-              }
-            ]
-          }
-        },
-        {
-          "name": "net",
-          "t": 49.617,
-          "cam": {
-            "hud": false,
-            "clear": true,
-            "segs": [
-              {
-                "t0": 49.2,
-                "t1": 50.03333333333334,
-                "subject": "coach",
-                "rel": true,
-                "ease": true,
-                "a": {
-                  "d": 3,
-                  "h": 1.3,
-                  "az": 110,
-                  "look": 0.4,
-                  "fov": 40,
-                  "side": 0
-                },
-                "b": {
-                  "d": 2.7,
-                  "h": 1.3,
-                  "az": 110,
-                  "look": 0.4,
-                  "fov": 40,
-                  "side": 0
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "pool": "club",
-      "seed": 36,
-      "bot": "glow",
-      "env": {
-        "POO": "1",
-        "GLOW": "0"
-      },
-      "id": "t-flee",
-      "stills": [
-        {
-          "name": "poo3",
-          "t": 71.817,
-          "cam": {
-            "hud": false,
-            "clear": false,
-            "segs": [
-              {
-                "t0": 71.4,
-                "t1": 72.23333333333333,
-                "subject": "pt:6.7,0.6",
-                "rel": false,
-                "ease": true,
-                "a": {
-                  "d": 4.8,
-                  "h": 1.4,
-                  "az": -68,
-                  "look": 1,
-                  "fov": 46,
-                  "side": 0
-                },
-                "b": {
-                  "d": 4.2,
-                  "h": 1.4,
-                  "az": -68,
-                  "look": 1,
-                  "fov": 46,
-                  "side": 0
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "pool": "cruise",
-      "seed": 58,
       "level": "expert",
+      "zoom": 1.6,
       "clear": 8,
-      "id": "t-ship",
       "stills": [
         {
-          "name": "pool-cruise",
-          "t": 106.617,
-          "cam": {
-            "hud": false,
-            "clear": true,
-            "segs": [
-              {
-                "t0": 106.2,
-                "t1": 107.03333333333333,
-                "subject": "pt:-8.5,1",
-                "rel": false,
-                "ease": true,
-                "a": {
-                  "d": 6.8,
-                  "h": 1.9,
-                  "az": 90,
-                  "look": 0.9,
-                  "fov": 52,
-                  "side": 0
-                },
-                "b": {
-                  "d": 6.2,
-                  "h": 1.9,
-                  "az": 90,
-                  "look": 0.9,
-                  "fov": 52,
-                  "side": 0
-                }
-              }
-            ]
-          }
+          "name": "t08465",
+          "t": 84.65
+        },
+        {
+          "name": "t08485",
+          "t": 84.85
         }
       ]
     },
     {
+      "id": "on14",
       "pool": "onsen",
-      "seed": 6,
+      "seed": 14,
       "level": "expert",
-      "id": "t-cine-onsen",
+      "zoom": 1.8,
+      "clear": 8,
       "stills": [
         {
-          "name": "pool-onsen",
-          "t": 70.417,
-          "cam": {
-            "hud": false,
-            "segs": [
-              {
-                "t0": 70,
-                "t1": 70.83333333333333,
-                "cine": [
-                  4,
-                  4.7
-                ]
-              }
-            ]
-          }
+          "name": "t03270",
+          "t": 32.7
+        },
+        {
+          "name": "t03320",
+          "t": 33.2
+        },
+        {
+          "name": "t03380",
+          "t": 33.8
+        },
+        {
+          "name": "t04480",
+          "t": 44.8
         }
       ]
     },
     {
-      "pool": "wave",
-      "seed": 6,
+      "id": "on7cc",
+      "pool": "onsen",
+      "seed": 7,
       "level": "expert",
-      "id": "t-cine-wave",
+      "clear": 8,
       "stills": [
         {
-          "name": "pool-wave",
-          "t": 70.417,
-          "cam": {
-            "hud": false,
-            "segs": [
-              {
-                "t0": 70,
-                "t1": 70.83333333333333,
-                "cine": [
-                  2.2,
-                  3
-                ]
-              }
-            ]
-          }
+          "name": "t06620",
+          "t": 66.2
+        },
+        {
+          "name": "t06680",
+          "t": 66.8
+        },
+        {
+          "name": "t06760",
+          "t": 67.6
         }
-      ]
+      ],
+      "args": "--coachcam --aim monkey"
     },
     {
-      "pool": "senior",
-      "seed": 6,
+      "id": "on3cc",
+      "pool": "onsen",
+      "seed": 3,
       "level": "expert",
-      "id": "t-cine-senior",
+      "clear": 8,
       "stills": [
         {
-          "name": "pool-senior",
-          "t": 70.417,
-          "cam": {
-            "hud": false,
-            "segs": [
-              {
-                "t0": 70,
-                "t1": 70.83333333333333,
-                "cine": [
-                  1.9,
-                  2.7
-                ]
-              }
-            ]
-          }
+          "name": "t10560",
+          "t": 105.6
+        },
+        {
+          "name": "t10640",
+          "t": 106.4
         }
-      ]
+      ],
+      "args": "--coachcam --aim monkey"
     },
     {
+      "id": "aq4",
       "pool": "aquatic",
       "seed": 4,
-      "force": "leak@8",
+      "level": "expert",
+      "zoom": 1.5,
       "clear": 8,
-      "id": "t-aq",
       "stills": [
         {
-          "name": "swing",
-          "t": 20.125,
-          "cam": null
+          "name": "t12180",
+          "t": 121.8
         },
         {
-          "name": "hammer",
-          "t": 28.625,
-          "cam": null
+          "name": "t12320",
+          "t": 123.2
+        },
+        {
+          "name": "t12480",
+          "t": 124.8
+        },
+        {
+          "name": "t12650",
+          "t": 126.5
         }
-      ]
+      ],
+      "line": 14
     },
     {
+      "id": "lg4",
+      "pool": "lagoon",
+      "seed": 4,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t12350",
+          "t": 123.5
+        },
+        {
+          "name": "t12550",
+          "t": 125.5
+        },
+        {
+          "name": "t12750",
+          "t": 127.5
+        }
+      ],
+      "line": 14
+    },
+    {
+      "id": "ar3s",
+      "pool": "arena",
+      "seed": 3,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t10750",
+          "t": 107.5
+        },
+        {
+          "name": "t10900",
+          "t": 109
+        },
+        {
+          "name": "t11100",
+          "t": 111
+        }
+      ],
+      "line": 14
+    },
+    {
+      "id": "cl5",
       "pool": "club",
-      "seed": 50,
-      "force": "outage@75",
+      "seed": 5,
+      "level": "expert",
+      "zoom": 1.5,
       "clear": 8,
-      "id": "t-outage",
       "stills": [
         {
-          "name": "blackout",
-          "t": 82.85,
-          "cam": null
-        }
-      ]
-    },
-    {
-      "pool": "dive",
-      "seed": 2,
-      "clear": 8,
-      "id": "t-rescue",
-      "stills": [
+          "name": "t05450",
+          "t": 54.5
+        },
         {
-          "name": "rescue",
-          "t": 96.175,
-          "cam": {
-            "hud": false,
-            "clear": true,
-            "segs": [
-              {
-                "t0": 95.55,
-                "t1": 96.8,
-                "subject": "pt:-0.4,-4.8",
-                "rel": false,
-                "ease": true,
-                "a": {
-                  "d": 3.3,
-                  "h": 1,
-                  "az": -30,
-                  "look": 0.4,
-                  "fov": 46,
-                  "side": 0
-                },
-                "b": {
-                  "d": 3,
-                  "h": 1,
-                  "az": -30,
-                  "look": 0.4,
-                  "fov": 46,
-                  "side": 0
-                }
-              }
-            ]
-          }
+          "name": "t05605",
+          "t": 56.05
+        },
+        {
+          "name": "t05750",
+          "t": 57.5
         }
-      ]
+      ],
+      "line": 14
     }
   ],
-  "requested": "2026-12-26T20:27:57.623Z"
+  "requested": "2026-12-26T20:28:12.255Z"
 }
