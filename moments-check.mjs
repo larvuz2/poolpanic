@@ -614,13 +614,17 @@ console.log(
       const s = stampSize(kind, tier, title, detail);
       return { kind, title, cx: x, cy: y - s.lift, w: s.w, h: s.h, until: 1000 };
     };
-  const first = board.place(make("runner", 1, "NO RUNNING!", "+100", 800, 500), room);
+  const first = board.place(make("runner", 1, SAVES.runner.stamp, "+100", 800, 500), room);
   assert.equal(
-    board.twin(make("runner", 1, "NO RUNNING!", "+50", 810, 480), 0),
+    board.twin(make("runner", 1, SAVES.runner.stamp, "+50", 810, 480), 0),
     first,
     "one stamp, added up",
   );
-  assert.equal(board.twin(make("runner", 1, "NO RUNNING!", "+50", 200, 200), 0), undefined, "far apart: two");
+  assert.equal(
+    board.twin(make("runner", 1, SAVES.runner.stamp, "+50", 200, 200), 0),
+    undefined,
+    "far apart: two",
+  );
   for (const [kind, tier, title, at] of [
     ["cleanup", 2, "ALL CLEAN!", 0],
     ["healed", 1, "PATCHED UP!", 0],
@@ -631,7 +635,7 @@ console.log(
   for (const a of board.live)
     for (const b of board.live) assert.ok(a === b || !stampsOverlap(a, b), `${a.title} over ${b.title}`);
   assert.equal(
-    board.twin(make("runner", 1, "NO RUNNING!", "+50", 800, 500), 2000),
+    board.twin(make("runner", 1, SAVES.runner.stamp, "+50", 800, 500), 2000),
     undefined,
     "gone: a new one",
   );
