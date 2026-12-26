@@ -116,7 +116,7 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   while (rec.ticks < stop * 60 && !(s.status === "ended")) {
     if (pending && rec.ticks >= pending.at) { const p = pending; pending = null; realAssign(...p.a); } // (between ticks, like the bot's own inputs: so that it is recorded)
     // (while a pick is held the bot does nothing, the coach stands: otherwise it tries a second send and the game answers "Pick a waiting swimmer first")
-    if (pending) { if (!pending.still) { pending.still = true; s.setMovement(0, 0); } }
+    if (pending) { const [dx, dz, n] = String(process.env.GLOW_STEP || "0,0,0").split(",").map(Number); const age = rec.ticks - (pending.at - HOLD); if (!pending.still && n && age < n) { if (!pending.step) { pending.step = true; s.setMovement(dx, dz); } } else if (!pending.still) { pending.still = true; s.setMovement(0, 0); } }
     else if (gen.next().done) break;
     bot.tickFrame();
   }

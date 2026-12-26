@@ -1,10 +1,10 @@
 {
- "note": "The picked frame of each store screenshot (26 December 2026, the new look): job id of store-queue.json, range (the moment, in hundredths of a second), frame. 01 and 09 were drawn on the agent's own machine with film.cjs (the same shift, software, quality ultra): the runners' fonts had left a mood face in outline. 06 and spare-gala-lights are frames of the clips' chunks (c-k-leak-swing at 48.0 s, c-k-arena-blackout at 41.98 s). Change a pick and run pick-shots.py again.",
+ "note": "The picked frame of each store screenshot (26 December 2026, the new look): job id of store-queue.json, range (the moment, in hundredths of a second), frame. 01, 03 and 08 were drawn with film.cjs on the agent's own machine (the same shifts, software, quality ultra); 06 and spare-gala-lights are frames of clip ranges (48.0 s and 41.98 s). Change a pick and run pick-shots.py again.",
  "picks": [
   {
-   "out": "01-community-pool-the-line.jpg",
-   "job": "c-f26-club5",
-   "range": "t05600",
+   "out": "01-jumping-pool.jpg",
+   "job": "c-f26-dive2",
+   "range": "t09540",
    "frame": 0
   },
   {
@@ -26,9 +26,9 @@
    "frame": 0
   },
   {
-   "out": "05-cruise-ship.jpg",
-   "job": "c-f26-cruise5",
-   "range": "t06300",
+   "out": "05-rooftop.jpg",
+   "job": "c-f26-roof4",
+   "range": "t10550",
    "frame": 0
   },
   {
@@ -46,7 +46,7 @@
   {
    "out": "08-sharkfin-beach-coach-cam.jpg",
    "job": "c-f26-shark",
-   "range": "t05525",
+   "range": "t02650",
    "frame": 0
   },
   {
@@ -62,27 +62,9 @@
    "frame": 0
   },
   {
-   "out": "spare-hot-springs-coach-cam-monkey.jpg",
-   "job": "c-f26-onsencc",
-   "range": "t07500",
-   "frame": 0
-  },
-  {
-   "out": "spare-dog-resort.jpg",
-   "job": "c-f26-dog",
-   "range": "t04660",
-   "frame": 0
-  },
-  {
-   "out": "spare-rooftop.jpg",
-   "job": "c-f26-roof4",
-   "range": "t10550",
-   "frame": 0
-  },
-  {
-   "out": "spare-jumping-pool.jpg",
-   "job": "c-f26-dive15",
-   "range": "t12140",
+   "out": "spare-cruise-ship.jpg",
+   "job": "c-f26-cruise5",
+   "range": "t06300",
    "frame": 0
   },
   {
@@ -92,9 +74,21 @@
    "frame": 0
   },
   {
+   "out": "spare-dog-resort.jpg",
+   "job": "c-f26-dog",
+   "range": "t04660",
+   "frame": 0
+  },
+  {
    "out": "spare-gala-lights.jpg",
    "job": "c-f26-arena",
    "range": "t04198",
+   "frame": 0
+  },
+  {
+   "out": "spare-hot-springs-coach-cam-monkey.jpg",
+   "job": "c-f26-onsencc",
+   "range": "t07500",
    "frame": 0
   }
  ]

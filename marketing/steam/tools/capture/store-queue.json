@@ -8,23 +8,6 @@
  },
  "jobs": [
   {
-   "id": "c-f26-club5",
-   "pool": "club",
-   "seed": 5,
-   "level": "expert",
-   "zoom": 1.5,
-   "clear": 8,
-   "line": 14,
-   "ranges": [
-    {
-     "name": "t05600",
-     "from": 56.0,
-     "to": 56.3,
-     "still": true
-    }
-   ]
-  },
-  {
    "id": "c-f26-disco4",
    "pool": "disco",
    "seed": 4,
@@ -51,13 +34,7 @@
     {
      "name": "t10800",
      "from": 108.0,
-     "to": 108.3,
-     "still": true
-    },
-    {
-     "name": "t10820",
-     "from": 108.2,
-     "to": 108.5,
+     "to": 108.1,
      "still": true
     }
    ]
@@ -175,26 +152,21 @@
   {
    "id": "c-f26-shark",
    "pool": "beach",
-   "seed": 6,
+   "seed": 2,
    "level": "expert",
-   "zoom": 1.5,
+   "zoom": 1.0,
    "clear": 8,
-   "force": "shark@55",
-   "args": "--coachcam --aim shark",
    "ranges": [
     {
-     "name": "t05525",
-     "from": 55.25,
-     "to": 55.55,
-     "still": true
-    },
-    {
-     "name": "t05540",
-     "from": 55.4,
-     "to": 55.7,
+     "name": "t02650",
+     "from": 26.5,
+     "to": 26.6,
      "still": true
     }
-   ]
+   ],
+   "force": "shark@20",
+   "stalk": 2.5,
+   "args": "--coachcam --aim shark --pitch -0.04"
   },
   {
    "id": "c-f26-wave19",
@@ -246,28 +218,6 @@
      "name": "t10550",
      "from": 105.5,
      "to": 105.8,
-     "still": true
-    }
-   ]
-  },
-  {
-   "id": "c-f26-dive15",
-   "pool": "dive",
-   "seed": 15,
-   "level": "expert",
-   "zoom": 1.5,
-   "clear": 8,
-   "ranges": [
-    {
-     "name": "t12140",
-     "from": 121.4,
-     "to": 121.7,
-     "still": true
-    },
-    {
-     "name": "t12170",
-     "from": 121.7,
-     "to": 122.0,
      "still": true
     }
    ]
@@ -352,6 +302,22 @@
      "name": "t04800",
      "from": 48.0,
      "to": 48.3,
+     "still": true
+    }
+   ]
+  },
+  {
+   "id": "c-f26-dive2",
+   "pool": "dive",
+   "seed": 2,
+   "level": "expert",
+   "zoom": 1.4,
+   "clear": 8,
+   "ranges": [
+    {
+     "name": "t09540",
+     "from": 95.4,
+     "to": 95.5,
      "still": true
     }
    ]
