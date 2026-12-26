@@ -82,7 +82,7 @@ import { cannonballMan } from "./incidents/carl.mjs";
 import { PoolAudio } from "./audio.mjs";
 import { CoachInput } from "./input.mjs";
 import { MomentDirector, edgeArrow } from "./moments.mjs";
-import { StampBoard, stampSize } from "./stamps.mjs";
+import { StampBoard, stampSize, RisingWords } from "./stamps.mjs";
 import { dotted, starRow } from "./stars.mjs";
 import { FrameLimit, Pacer, Smoother, STEP } from "./pace.mjs";
 import { installCrashLog, describeGpu } from "./crashlog-hooks.mjs";
@@ -747,7 +747,8 @@ const STATION_LABEL_NEAR = 6,
 let coinSeen = null,
   coinSimSeen = null,
   coinGather = 0,
-  coinGatherAt = 0;
+  coinGatherAt = 0,
+  coinSide = 0;
 // The Look tuner (look-tuner.mjs): its sidebar, and whether it holds the shift still.
 let lookTuner = null,
   lookFreeze = false;
@@ -4358,6 +4359,9 @@ function coinChange() {
   pop.textContent = (up ? "+" : "−") + Math.abs(coinGather).toLocaleString("en-US");
   const pops = $("coin-pops");
   while (pops.childElementCount >= 3) pops.firstElementChild.remove();
+  // (beside one that is still rising, not on it)
+  coinSide = pops.childElementCount ? 1 - coinSide : 0;
+  pop.style.left = coinSide * 64 + "px";
   pops.append(pop);
   setTimeout(() => pop.remove(), 1200);
   const plaque = $("hud-coins");
@@ -4935,13 +4939,17 @@ function streakBroken(e) {
   badge.classList.remove("tier-up");
   restartClass(badge, "broken");
 }
+const rising = new RisingWords(); // (never two on each other: stamps.mjs)
 function points(e) {
   const p = world.project(e.x, 1.4, e.z),
-    el = document.createElement("div");
+    el = document.createElement("div"),
+    text = String(e.text ?? (e.value > 0 ? "+" : "") + e.value),
+    // (style.css: a score, a verdict, the streak's new name)
+    size = !e.tone ? 25 : e.tone.includes("streak-word") ? 26 : 17;
   el.className = "float-text" + (e.tone ? " verdict " + e.tone : "");
-  el.textContent = e.text ?? (e.value > 0 ? "+" : "") + e.value;
+  el.textContent = text;
   el.style.left = p.x + "px";
-  el.style.top = p.y + "px";
+  el.style.top = rising.place(text, p.x, p.y, size, performance.now()) + "px";
   $("world-labels").appendChild(el);
   setTimeout(() => el.remove(), 1750);
 }

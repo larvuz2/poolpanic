@@ -59,3 +59,27 @@ export class StampBoard {
     return next;
   }
 }
+
+// The words that rise from the deck (a score, a verdict, the streak's new name: style.css `.float-text`): one that would start on another
+// that has only just started goes under it (26 December 2026: "+170" lay under WARMING UP ×1.2, made by the same dive). They all rise at the
+// same pace, so two that start clear of each other stay clear.
+export const RISING = { fresh: 700, gap: 2 };
+export class RisingWords {
+  constructor() {
+    this.live = [];
+  }
+  // Where the top of `text` goes, in letters `size` px high over the middle x, wanted at y.
+  place(text, x, y, size, now) {
+    for (let i = this.live.length - 1; i >= 0; i--)
+      if (now - this.live[i].at > RISING.fresh || now < this.live[i].at) this.live.splice(i, 1);
+    const half = (text.length * size * 0.5) / 2,
+      h = size * 1.1;
+    for (let tries = 0; tries < 6; tries++) {
+      const under = this.live.find((w) => Math.abs(w.x - x) < w.half + half && y < w.y + w.h && y + h > w.y);
+      if (!under) break;
+      y = under.y + under.h + RISING.gap;
+    }
+    this.live.push({ x, y, half, h, at: now });
+    return y;
+  }
+}
