@@ -7,7 +7,7 @@
 // the Coach Cam). The overview camera briefly makes room for a new incident; the Coach Cam never turns your head.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { StampBoard, stampSize, stampsOverlap } from "./dist/stamps.mjs";
+import { StampBoard, stampSize, stampsOverlap, RisingWords, RISING } from "./dist/stamps.mjs";
 import { pathToFileURL } from "node:url";
 import { PoolSimulation } from "./dist/sim.mjs";
 import {
@@ -602,6 +602,27 @@ function diveAt(s, z) {
   assert.ok(Math.abs(behind.lean) < 0.05);
   assert.ok(behindRight.lean > 0.5, "…and one over the right shoulder leans right");
 }
+// The words that rise from the deck never start on one another ("+170" lay under WARMING UP ×1.2, both made by one dive).
+{
+  const words = new RisingWords();
+  assert.equal(words.place("+170", 800, 400, 25, 1000), 400, "the first where it wanted to be");
+  const second = words.place("WARMING UP ×1.2", 810, 398, 26, 1000);
+  assert.ok(second >= 400 + 25, "the next one under it: " + second);
+  const third = words.place("+20", 790, 402, 25, 1100);
+  assert.ok(third >= second + 26, "and the next under both: " + third);
+  assert.equal(words.place("+60", 1200, 400, 25, 1100), 400, "somebody else's, elsewhere, stays");
+  assert.equal(
+    words.place("+15", 800, 400, 25, 1100 + RISING.fresh + 1),
+    400,
+    "once they have risen, the place is free",
+  );
+  assert.equal(words.live.length, 1, "and forgotten");
+  assert.match(
+    readFileSync("dist/app.mjs", "utf8"),
+    /rising\.place\(text, p\.x, p\.y, size, performance\.now\(\)\)/,
+  );
+}
+
 console.log(
   "Moment checks passed: stings and saves for cramps, stomach trouble, spills, the fish kid, loose fish, dogs, Carl, flickers, blackouts, the tower, crashes, landings and first aid; loud alerts point at the next step; first sightings teach once; stings queue; slow motion and hit-stops return; fuse timers drain; edge arrows (and behind-you) point right; the camera nudge stays out of the Coach Cam.",
 );

@@ -253,7 +253,25 @@ const cam = world.coachCam;
     !cover.covers(760, top + 20, 840, top + 60, 0, -0.4),
     "somebody well in front of her keeps theirs",
   );
-  assert.match(readFileSync("dist/app.mjs", "utf8"), /cover\.covers\(/);
+  // (a tag in its own place is never taken from its owner: a swimmer's and an injured guest's float low, inside a standing body's box)
+  for (const [away, up] of [
+    [1.7, 0.8],
+    [2.6, 0.8],
+    [2.8, 1.15],
+    [2.2, 1.55],
+  ]) {
+    karen.position.z = -away;
+    karen.updateMatrixWorld();
+    cover.fill(camera, 1600, 900, new Map(), new Map([[1, karen]]), [], 0);
+    const p = new THREE.Vector3(0, up, -away).project(camera),
+      y = (0.5 - p.y / 2) * 900;
+    assert.ok(!cover.covers(760, y - 40, 840, y, 0, -away, true), `their own tag at ${up} m, ${away} m away`);
+  }
+  assert.match(
+    readFileSync("dist/app.mjs", "utf8"),
+    /cover\.covers\([^;]*b\._sy >= tagTop \+ b\._h/,
+    "only a tag pushed down onto its owner stands aside for them",
+  );
 }
 console.log(
   "Coach Cam checks passed: facing follows the look, E prefers what is in view, view-relative movement, eye-height and water-level camera with the body hidden, hands trail and settle, subtle bob (off with reduced motion), landing dip, carried items in hand, sane field of view, crosshair targets.",

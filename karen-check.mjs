@@ -402,6 +402,31 @@ const events = (s, type) => s.events.filter((e) => e.type === type);
   assert.equal(iv.karenField.visible, true, "Her circle shows while she is loud");
   assert.ok(iv.scribbles.live.length > 0, "Red scribbles fly out of her head");
   assert.ok(iv.scribbles.live.every((x) => x.sprite.position.y > 1.9));
+  // (to one side of her and the other in turn as the camera sees her, so no word lies on the one before it)
+  {
+    const s = iv.scribbles,
+      m = [Math.cos(0.7), 0, -Math.sin(0.7), 0], // (a camera turned by 0.7: its right along the floor)
+      camera = { matrixWorld: { elements: m } },
+      across = (p) => p.x * m[0] + p.z * m[2];
+    s.clear();
+    s.timer = 0;
+    const sides = [];
+    let last = null;
+    for (let i = 0; i < 90; i++) {
+      s.update(1 / 30, true, 0, 2, 0, false, camera);
+      const newest = s.live.find((w) => w.age < 0.034);
+      if (!newest) continue;
+      sides.push(Math.sign(across(newest.sprite.position)));
+      assert.ok(newest.sprite.material.map !== last, "never the same word twice running");
+      last = newest.sprite.material.map;
+    }
+    assert.ok(sides.length >= 5, "she keeps shouting: " + sides.length);
+    assert.ok(
+      sides.every((side, i) => !i || side === -sides[i - 1]),
+      "left and right in turn: " + sides,
+    );
+    s.clear();
+  }
   const u = world.people.get(q.id).userData;
   assert.ok(u.annoy > 0.95, "The person next to her is fully annoyed");
   assert.ok(u.arms[0].rotation.z > 2.5 && u.arms[1].rotation.z < -2.5, "Both hands are over the ears");

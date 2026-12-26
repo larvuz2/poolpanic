@@ -126,15 +126,17 @@ export class TagCover {
     b[at + 6] = z;
   }
   // Whether a tag (its box on screen) of somebody at x, z should stand aside: it lies on a person much nearer than its owner, or on the
-  // face of a near person. Its owner's own face counts too, unless the tag carries the hold-E wheel (`wheel`).
-  covers(left, top, right, bottom, x, z, wheel = false) {
+  // face of a near person. Its owner's own face counts too, unless the tag may lie there (`free`): it carries the hold-E wheel, or it is in
+  // its own place over them, not pushed down onto them by the top of the picture (a swimmer's floats low over the water, one on the
+  // massage table's low over the table: inside the standing body this reckons with).
+  covers(left, top, right, bottom, x, z, free = false) {
     if (!this.count) return false;
     const owner = Math.hypot(x - this.eye.x, z - this.eye.z),
       b = this.boxes;
     for (let i = 0; i < this.count; i++) {
       const at = i * 7,
         own = Math.hypot(b[at + 5] - x, b[at + 6] - z) < 0.3;
-      if (own && wheel) continue;
+      if (own && free) continue;
       const behind = !own && b[at + 4] < owner - COVER.behind,
         // (the face: the head's part of the body's box)
         foot = behind ? b[at + 3] : b[at + 1] + (b[at + 3] - b[at + 1]) * COVER.head;

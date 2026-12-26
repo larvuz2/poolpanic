@@ -928,10 +928,12 @@ kbd {
     animation: none;
   }
 }
-.float-text.streak-word {
+/* (named with the verdict's own classes, whose small green letters won over these) */
+.float-text.verdict.good.streak-word {
   font-size: 26px;
   color: #ffd23f;
-  -webkit-text-stroke: 1.5px #3b1d0a;
+  -webkit-text-stroke: 3px #3b1d0a;
+  paint-order: stroke fill;
 }
 .combo strong {
   display: block;
@@ -1066,12 +1068,12 @@ kbd {
   gap: 5px;
   padding: 4px 7px;
   color: var(--yellow);
-  font-size: 9px;
+  font-size: 13px; /* (9 until 26 December 2026: "SWIM TO…" could not be read on a big screen) */
   font-weight: 900;
   letter-spacing: 0.8px;
   pointer-events: none;
   white-space: nowrap;
-  max-width: 270px;
+  max-width: 320px;
   text-shadow:
     0 1px 2px #082b38,
     1px 0 #082b38,
@@ -1084,7 +1086,7 @@ kbd {
   border-radius: 6px;
   background: #153f49f2;
   padding: 5px 8px;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0;
   text-shadow: none;
 }
@@ -1108,6 +1110,8 @@ kbd {
     2px 0 0 var(--ink),
     -2px 0 0 var(--ink);
   animation: floatUp 1.7s forwards;
+  translate: -50% 0;
+  white-space: nowrap;
   pointer-events: none;
 }
 /* Clubhouse screens retain the same game materials and button vocabulary. */
@@ -1435,14 +1439,15 @@ body.menu .coach-prompt {
     translate: 0 -6px;
   }
 }
+/* (over the middle of its spot: the words stood to the right of it) */
 @keyframes floatUp {
   0% {
     opacity: 1;
-    translate: 0 0;
+    translate: -50% 0;
   }
   100% {
     opacity: 0;
-    translate: 0 -65px;
+    translate: -50% -65px;
   }
 }
 @keyframes danger {
@@ -2936,7 +2941,7 @@ button.bubble:focus-visible .face {
 }
 body.coach-cam .coach-prompt {
   transform: translate(-50%, 0);
-  font-size: 12px;
+  font-size: 14px;
   padding: 6px 10px;
   border-radius: 6px;
   background: #0b2d3bcc;
@@ -5677,8 +5682,6 @@ body:not(.menu) .week-card {
 /* The lane choice judged at once, over the swimmer just sent (guidance.mjs laneVerdict). */
 .float-text.verdict {
   font-size: 17px;
-  white-space: nowrap;
-  translate: -50% 0;
 }
 .float-text.verdict.good {
   color: #9dff9a;
@@ -7072,10 +7075,17 @@ body.calm .grain {
   /* (never wider than the column, so its pop and shake stay inside the margin: 90% x 1.1) */
   max-width: 90%;
   box-sizing: border-box;
+  padding: 8px 12px;
+  gap: 8px;
   transform: rotate(-2deg);
 }
+.hud-rail > .combo > span {
+  font-size: 26px;
+}
+/* (the count on one line, the streak's name on the next, in letters that take the longest one, UNSTOPPABLE, in any column) */
 .hud-rail > .combo strong {
-  overflow-wrap: anywhere;
+  white-space: pre-line;
+  font-size: clamp(12px, 1.45vw, 20px);
 }
 .hud-rail > .combo.tier-up {
   animation: railComboTier 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
@@ -7489,10 +7499,11 @@ body:not(.menu) .top-actions #fund-pill {
       0 0 0 3px #ff7a6a55;
   }
 }
+/* (over the plaque's top edge: it lay on the total, and "6,290" could not be read under "+95") */
 .coin-pops {
   position: absolute;
   left: 92px;
-  bottom: 54px;
+  bottom: 76px;
   width: 0;
   height: 0;
 }
