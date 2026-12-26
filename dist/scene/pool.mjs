@@ -1,7 +1,7 @@
 // Shared basin builder: mosaic basin with animated caustics, coping, lane ropes, starting blocks, pennants,
 // ladders, the water surface and lane pick volumes. Every dimension derives from the venue's lane count.
 import { THREE, COLORS } from "./kit.mjs";
-import { ropeFloatGeometry, hangPennants } from "./props.mjs";
+import { ropeFloatGeometry, ropeFloatClose, CLOSE_VIEW, hangPennants } from "./props.mjs";
 import { mergeGeometries } from "../assets/BufferGeometryUtils.js";
 import {
   mosaicTexture,
@@ -236,6 +236,22 @@ export function buildPool(
     }
     floats.name = "thing:floats";
     rg.add(floats);
+    // (the same floats, round, for a camera down among them: the Coach Cam, the intro's low shots; both shapes are sent to the
+    // card by the shift's warm-up, so changing between them sends nothing)
+    const close = new THREE.InstancedMesh(w.geo("rope-float-close", ropeFloatClose), floats.material, 0);
+    close.instanceMatrix = floats.instanceMatrix;
+    close.instanceColor = floats.instanceColor;
+    close.name = "thing:floats-close";
+    floats.computeBoundingSphere();
+    close.boundingSphere = floats.boundingSphere;
+    rg.add(close);
+    // (by the number drawn, not by hiding one: a mesh of none is still sent to the card)
+    const total = floats.count;
+    close.count = 0;
+    (w.beforeDraw ||= []).push((camera) => {
+      close.count = camera.position.y < CLOSE_VIEW ? total : 0;
+      floats.count = total - close.count;
+    });
     w.mesh(mergeGeometries(lines), 0xd4e5d2, 0, 0, 0, rg).castShadow = false;
   }
   if (blocks) {

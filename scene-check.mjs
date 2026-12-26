@@ -615,6 +615,19 @@ console.log(
     w.sync(sim, 0, 1 / 60);
     assert.equal(w.dynamicLook, false, "Classic moods stay as they were built");
   }
+  // The lane ropes' floats are round for a camera down among them (the Coach Cam, the intro's low shots), light from above.
+  {
+    const w = buildWorld("club"),
+      light = w.laneRopes.getObjectByName("thing:floats"),
+      close = w.laneRopes.getObjectByName("thing:floats-close"),
+      total = light.count + close.count,
+      at = (y) => w.beforeDraw.forEach((view) => view({ position: { y } }));
+    assert.ok(close.geometry.index.count >= 4 * light.geometry.index.count, "a much rounder drum");
+    at(1.6);
+    assert.deepEqual([close.count, light.count], [total, 0]);
+    at(16);
+    assert.deepEqual([close.count, light.count], [0, total]);
+  }
 }
 console.log(
   "Environment checks passed: sky dome only outdoors and hall only indoors, both hidden in the overview, arena lights answer to blackouts, the Lagoon's sun slides through a shift, storms close in fog, dim the sun and bring rain, and reduced motion drops the flashes, the gulls and the cheering and holds the scenery still.",

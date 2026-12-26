@@ -869,7 +869,24 @@ function trampolineHooks(w, t, g, H, sign = true) {
 // ---------------------------------------------------------------------------------------------------------
 // The lane ropes' floats and the backstroke pennants (the art pass, 25 December 2026). One float is a moulded plastic drum:
 // rounded shoulders, a dished end with the rope's hole, five ribs round it, the grooves and ends a shade darker (vertex colours,
-// over the rope's own colour). Its axis lies along z, the rope's; 60 triangles, instanced by the basin (scene/pool.mjs).
+// over the rope's own colour). Its axis lies along z, the rope's; 60 triangles, instanced by the basin (scene/pool.mjs). A camera
+// down at the water sees the ten sides as a cut hexagon: `ropeFloatClose` is the same drum round (20 sides, soft shoulders, five
+// shallow ribs, 280 triangles), drawn in its place from below CLOSE_VIEW.
+export const CLOSE_VIEW = 6.5;
+export function ropeFloatClose(length = 0.224, radius = 0.128) {
+  const half = [
+    [0.25, -0.47, 0.5],
+    [0.7, -0.5, 0.68],
+    [0.93, -0.44, 0.93],
+    [1.0, -0.32, 1],
+  ];
+  const profile = [...half, ...half.map(([r, z, light]) => [r, -z, light]).reverse()];
+  return turnedFloat(profile, 20, length, radius, (a, k) => {
+    // (five ribs round it: how deep the groove is here, on the drum's body only)
+    const groove = k > 1 && k < profile.length - 2 ? 0.5 - 0.5 * Math.cos(5 * a) : 0;
+    return [1 - 0.065 * groove, 1 - 0.2 * groove];
+  });
+}
 export function ropeFloatGeometry(length = 0.224, radius = 0.128) {
   // (radius and place along the rope as shares, from one hole to the other; how dark the paint lies there)
   const profile = [
@@ -878,16 +895,23 @@ export function ropeFloatGeometry(length = 0.224, radius = 0.128) {
     [1.0, 0.3, 1],
     [0.25, 0.5, 0.5],
   ];
-  const sides = 10,
-    at = [],
+  const sides = 10;
+  return turnedFloat(profile, sides, length, radius, (a, k) => {
+    const groove = Math.round((a / Math.PI / 2) * sides) % 2 && k > 0 && k < 3;
+    return groove ? [0.9, 0.74] : [1, 1];
+  });
+}
+// (a drum turned round z from its profile; `rib` gives each corner its share of the radius and of the light)
+function turnedFloat(profile, sides, length, radius, rib) {
+  const at = [],
     colour = [],
     index = [];
   profile.forEach(([r, z, light], k) => {
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2,
-        groove = i % 2 && k > 0 && k < 3 ? 1 : 0,
-        rr = radius * r * (groove ? 0.9 : 1),
-        c = light * (groove ? 0.74 : 1);
+        [out, shade] = rib(a, k),
+        rr = radius * r * out,
+        c = light * shade;
       at.push(Math.cos(a) * rr, Math.sin(a) * rr, z * length);
       colour.push(c, c, c);
     }

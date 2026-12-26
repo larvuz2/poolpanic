@@ -873,6 +873,7 @@ export class PoolWorld extends SceneKit {
     this.dimmers = [];
     this.liveProps = [];
     this.updaters = [];
+    this.beforeDraw = []; // (what follows the camera that is about to draw: the lane floats' two shapes)
     this.waterTargets = [];
     this.floaters = [];
     this.cineSpots = {}; // (the venue's subjects for its own intro shots: scene/intro-cinematic.mjs)
@@ -3501,6 +3502,7 @@ export class PoolWorld extends SceneKit {
   }
   // One frame as it is shown: through the picture pipeline, or straight to the canvas.
   draw() {
+    for (const view of this.beforeDraw || []) view(this.camera);
     const hands = this.viewMode === "coach" && !this.tune.has("nohands");
     if (this.picture)
       this.picture.render(this.scene, this.camera, {
