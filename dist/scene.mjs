@@ -108,6 +108,7 @@ import { annoyPose } from "./scene/karen-view.mjs";
 import { readTuning } from "./tuning.mjs";
 import { coachInfo } from "./crew.mjs";
 import { CoachCam, COACH_CAM } from "./scene/coach-cam.mjs";
+import { NearEye } from "./scene/near-eye.mjs";
 import { waitingInWater, heldInWater } from "./rescue.mjs";
 import { bumpLean } from "./deck-physics.mjs";
 import { CLUB, doorOpening } from "./spatial.mjs";
@@ -2067,7 +2068,7 @@ export class PoolWorld extends SceneKit {
   syncCoach(sim, time, dt) {
     const crew = sim.coaches || [sim.coach];
     if (crew.length === 1) return this.syncOneCoach(sim, 0, this.coach, time, dt, true);
-    const me = sim.actor ?? 0;
+    const me = (this.meIndex = sim.actor ?? 0);
     for (let i = 0; i < crew.length; i++) {
       const g = this.crewGroup(sim, i);
       // (each coach as itself: what the sim says of "the coach" is this one while he is drawn)
@@ -3584,7 +3585,14 @@ export class PoolWorld extends SceneKit {
       if (++this.shadowTurn % every === 1 || !this.sun?.shadow?.map) shadowMap.needsUpdate = true;
     }
     if (this.picture) this.guardLights();
+    // (in the Coach Cam, whatever is at arm's length of the eye stands out of the picture: near-eye.mjs)
+    const close = this.viewMode === "coach" && !this.belowCam && !this.cinematic;
+    if (close) {
+      const mine = (this.nearEye ||= new NearEye());
+      mine.hide(this.camera, this.people, this.incidentView?.visitors, this.coachGroups, this.meIndex);
+    }
     this.drawKept();
+    if (close) this.nearEye.show();
     undo?.();
   }
 }
