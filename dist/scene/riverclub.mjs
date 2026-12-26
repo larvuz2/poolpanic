@@ -24,7 +24,6 @@
 // waterfall and its mist, the flames (at the model's `Anchor_Flame` places), the parrots, the tubes on the rack, the click strip
 // and the guidance's highlight. It loads behind the menu after Senior Aqua Fit (`loadRiverClub`, app.mjs); until it has, and with
 // ?nomodels, the Lazy River is the classic one.
-import { THREE } from "./kit.mjs";
 import {
   station,
   rescueStations,
@@ -37,6 +36,7 @@ import { kioskTreats } from "./resort.mjs";
 import { dressedVenue, dressModel, ringsFromModel, movePieces } from "./dressed.mjs";
 import { riverContext, water, waterfall, flameSprites, parrots, pickVolume, tubeRack } from "./river.mjs";
 import { plantRiver } from "./river-planting.mjs";
+import { barkPalms } from "./planting.mjs";
 
 // Its light (over LIGHTING.river, scene.mjs `withDome`): the game's late-morning jungle light; the lanterns lit softly; slow clouds.
 export const RIVER_LOOKS = {
@@ -81,49 +81,6 @@ export function cutStalactites(root) {
   );
 }
 
-// The deck's two palms by the water were one flat dark brown, pipes rather than trunks: their rings (the model's own shape
-// swells and narrows up the trunk) are painted in the plant library's palm bark, a light ring and a darker one in turn
-// (26 December 2026). Once a shape, which a river played again shares.
-const PALM_BARK = "6a5540"; // (the model's trunk)
-export function barkPalms(root, venue) {
-  const spots = venue.furniture.filter((f) => f.kind === "palm"),
-    colour = new THREE.Color(),
-    light = new THREE.Color("#bd9a72"),
-    dark = new THREE.Color("#7d6044"),
-    v = new THREE.Vector3();
-  let painted = 0;
-  root.updateMatrixWorld(true);
-  root.traverse((o) => {
-    const g = o.isMesh && o.geometry;
-    if (!g?.attributes.color || g.userData.barked) return;
-    g.userData.barked = true;
-    const { position, color } = g.attributes;
-    for (const f of spots) {
-      const trunk = [],
-        heights = [];
-      for (let i = 0; i < position.count; i++) {
-        v.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld);
-        if (Math.hypot(v.x - f.x, v.z - f.z) > 2.4) continue;
-        if (colour.setRGB(color.getX(i), color.getY(i), color.getZ(i)).getHexString() !== PALM_BARK) continue;
-        trunk.push([i, v.y]);
-        heights.push(v.y);
-      }
-      // (the model's rings: the heights its corners stand at, lowest first)
-      const rings = [];
-      for (const y of heights.sort((a, b) => a - b)) if (!(y - rings.at(-1) < 0.09)) rings.push(y);
-      for (const [i, y] of trunk) {
-        let k = 0;
-        while (k + 1 < rings.length && rings[k + 1] <= y + 1e-4) k++;
-        const c = k % 2 ? light : dark;
-        color.setXYZ(i, c.r, c.g, c.b);
-        painted++;
-      }
-    }
-    color.needsUpdate = true;
-  });
-  return painted;
-}
-
 // The Lazy River, the model and what the game moves round it. `w` is the PoolWorld being built.
 export function buildRiverClub(w, venue) {
   const ctx = riverContext(w, venue),
@@ -142,7 +99,11 @@ export function buildRiverClub(w, venue) {
     });
   const root = dressModel(w, O, { look: w.look, name: "riverclub", deckSet: "sandstone", caustics: boxes });
   plantRiver(w, root, venue);
-  barkPalms(root, venue);
+  barkPalms(
+    root,
+    venue.furniture.filter((f) => f.kind === "palm"),
+    "6a5540",
+  );
   cutStalactites(root);
   water(ctx);
   waterfall(ctx);

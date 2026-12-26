@@ -316,7 +316,11 @@ const CORNER_PALM = [
   { x: -14.7, z: -9.6, r: 1.0, minY: 3 },
   { x: -14.7, z: -9.6, r: 3.4, minY: 2.5, classes: ["cut"] },
 ];
-export const BAKED_CLEARANCE = { resort: CORNER_PALM, lagoon: CORNER_PALM };
+// (the Lagoon's palm grew out of a square wooden frame let into the deck, whose corners the round cuts left lying there empty)
+export const BAKED_CLEARANCE = {
+  resort: CORNER_PALM,
+  lagoon: [...CORNER_PALM, { x: -14.7, z: -9.6, hx: 0.66, hz: 0.66, maxY: 0.3 }],
+};
 
 // The fin station in a dressed venue (scene/fin-station.mjs): the model's own rack and its pairs (Fins_1..3) taken out, and the
 // shared station put at the plan's place in the venue's own materials (the classic table until the station's model has loaded).

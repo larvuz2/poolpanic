@@ -230,7 +230,7 @@ assert.ok(
 assert.ok(classes.size <= 30, classes.size + " material classes");
 console.warn = quiet;
 
-// the deck palms' trunks are barked (riverclub.mjs barkPalms): none left in the model's flat brown by the river
+// the deck palms' trunks are barked (planting.mjs barkPalms): none left in the model's flat brown by the river
 let flat = 0;
 const tone = new THREE.Color();
 world.scene.getObjectByName("riverclub").traverse((o) => {

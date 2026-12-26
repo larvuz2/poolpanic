@@ -259,6 +259,23 @@ world.scene.traverse((o) => {
       );
   }
 });
+// the planters' palms are barked (planting.mjs barkPalms): none left in the model's flat brown, nor with the black band the
+// parasol that stood through one left on its trunk (diveclub.mjs moveParasol)
+let flat = 0,
+  banded = 0;
+const tone = new THREE.Color();
+world.scene.getObjectByName("diveclub").traverse((o) => {
+  const c = o.isMesh && o.geometry.attributes.color,
+    p = c && o.geometry.attributes.position;
+  for (let i = 0; c && i < c.count; i++)
+    for (const f of VENUES.dive.furniture.filter((q) => q.kind === "planter")) {
+      const near = Math.hypot(p.getX(i) - f.x, p.getZ(i) - f.z);
+      if (near < 2 && tone.setRGB(c.getX(i), c.getY(i), c.getZ(i)).getHexString() === "6a4932") flat++;
+      if (near < 0.4 && p.getY(i) > 1.9 && p.getY(i) < 2.7 && c.itemSize === 4 && c.getW(i) < 0.5) banded++;
+    }
+});
+assert.equal(flat, 0, "no trunk left as a brown pipe");
+assert.equal(banded, 0, "no black band round a trunk");
 
 console.warn = quiet;
 console.log(
