@@ -1,125 +1,15 @@
 {
-  "note": "The store screenshots of 26 December 2026 (the new look): the picked moments as 3 PNG frames each (picks: store-picks.json). Run: film-remote.sh '<note>' this-file; fetch-artifacts.sh RUN DIR; pick-shots.py DIR.",
+  "note": "The store page's About clips (26 December 2026, the new look): the ranges of real play each clip is cut from (tools/trailer/clips.py, CHUNKS = the downloaded artifacts, CHUNKMAP = clips-chunkmap.json). Run: film-remote.sh '<note>' this-file.",
   "defaults": {
-    "fps": 10,
+    "level": "expert",
+    "fps": 30,
     "size": "1920x1080",
     "warm": 6,
     "quality": "ultra"
   },
   "jobs": [
     {
-      "id": "c-f26-club5",
-      "pool": "club",
-      "seed": 5,
-      "level": "expert",
-      "zoom": 1.5,
-      "clear": 8,
-      "line": 14,
-      "ranges": [
-        {
-          "name": "t05605",
-          "from": 56.05,
-          "to": 56.15,
-          "still": true
-        },
-        {
-          "name": "t05620",
-          "from": 56.2,
-          "to": 56.3,
-          "still": true
-        },
-        {
-          "name": "t05640",
-          "from": 56.4,
-          "to": 56.5,
-          "still": true
-        },
-        {
-          "name": "t05680",
-          "from": 56.8,
-          "to": 56.9,
-          "still": true
-        },
-        {
-          "name": "t11700",
-          "from": 117,
-          "to": 117.1,
-          "still": true
-        }
-      ]
-    },
-    {
-      "id": "c-f26-onsen14",
-      "pool": "onsen",
-      "seed": 14,
-      "level": "expert",
-      "zoom": 2.3,
-      "clear": 8,
-      "ranges": [
-        {
-          "name": "t10800",
-          "from": 108,
-          "to": 108.1,
-          "still": true
-        },
-        {
-          "name": "t10820",
-          "from": 108.2,
-          "to": 108.3,
-          "still": true
-        }
-      ]
-    },
-    {
-      "id": "c-f26-cruise5",
-      "pool": "cruise",
-      "seed": 5,
-      "level": "expert",
-      "zoom": 1.5,
-      "clear": 8,
-      "ranges": [
-        {
-          "name": "t06300",
-          "from": 63,
-          "to": 63.1,
-          "still": true
-        }
-      ]
-    },
-    {
-      "id": "c-f26-wave19",
-      "pool": "wave",
-      "seed": 19,
-      "level": "expert",
-      "zoom": 1.5,
-      "clear": 8,
-      "ranges": [
-        {
-          "name": "t14300",
-          "from": 143,
-          "to": 143.1,
-          "still": true
-        }
-      ]
-    },
-    {
-      "id": "c-f26-roof4",
-      "pool": "roof",
-      "seed": 4,
-      "level": "expert",
-      "zoom": 1.6,
-      "clear": 8,
-      "ranges": [
-        {
-          "name": "t10550",
-          "from": 105.5,
-          "to": 105.6,
-          "still": true
-        }
-      ]
-    },
-    {
-      "id": "c-f26-onsencc",
+      "id": "c-k-onsencc",
       "pool": "onsen",
       "seed": 8,
       "level": "expert",
@@ -128,21 +18,236 @@
       "args": "--coachcam --aim monkey",
       "ranges": [
         {
-          "name": "t07500",
-          "from": 75,
-          "to": 75.1,
-          "still": true
-        },
-        {
-          "name": "t08250",
-          "from": 82.5,
-          "to": 82.6,
-          "still": true
+          "name": "run",
+          "from": 81.6,
+          "to": 83.6
         }
       ]
     },
     {
-      "id": "c-f26-arena",
+      "id": "c-k-carlcc",
+      "pool": "lagoon",
+      "seed": 6,
+      "level": "expert",
+      "clear": 8,
+      "force": "carl@55",
+      "man": "carl",
+      "args": "--coachcam --aim v:carl",
+      "ranges": [
+        {
+          "name": "carl",
+          "from": 66.4,
+          "to": 68
+        }
+      ]
+    },
+    {
+      "id": "c-k-leak",
+      "pool": "aquatic",
+      "seed": 2,
+      "level": "hard",
+      "zoom": 1,
+      "force": "leak@30",
+      "ranges": [
+        {
+          "name": "jump",
+          "from": 39.9,
+          "to": 42
+        },
+        {
+          "name": "swing",
+          "from": 46.6,
+          "to": 48.4
+        },
+        {
+          "name": "hammer",
+          "from": 52,
+          "to": 53.6
+        },
+        {
+          "name": "fixed",
+          "from": 58.6,
+          "to": 59.9
+        }
+      ]
+    },
+    {
+      "id": "c-k-shark",
+      "pool": "beach",
+      "seed": 6,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "force": "shark@55",
+      "args": "--coachcam --aim shark",
+      "ranges": [
+        {
+          "name": "shark",
+          "from": 55,
+          "to": 57.8
+        }
+      ]
+    },
+    {
+      "id": "c-k-club",
+      "pool": "club",
+      "seed": 5,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "line": 14,
+      "ranges": [
+        {
+          "name": "run",
+          "from": 54.8,
+          "to": 61.6
+        }
+      ]
+    },
+    {
+      "id": "c-k-dive",
+      "pool": "dive",
+      "seed": 15,
+      "level": "expert",
+      "zoom": 1.4,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "show",
+          "from": 116.8,
+          "to": 122.2
+        }
+      ]
+    },
+    {
+      "id": "c-k-cruise",
+      "pool": "cruise",
+      "seed": 6,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "dog",
+          "from": 66.6,
+          "to": 68.2
+        },
+        {
+          "name": "roll",
+          "from": 60.6,
+          "to": 61.8
+        }
+      ]
+    },
+    {
+      "id": "c-k-karen",
+      "pool": "senior",
+      "seed": 5,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "force": "karen@65",
+      "args": "--coachcam --aim v:karen",
+      "ranges": [
+        {
+          "name": "karen",
+          "from": 69,
+          "to": 70.6
+        }
+      ]
+    },
+    {
+      "id": "c-k-roof",
+      "pool": "roof",
+      "seed": 4,
+      "level": "expert",
+      "zoom": 1.6,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "pool",
+          "from": 104.6,
+          "to": 105.8
+        }
+      ]
+    },
+    {
+      "id": "c-k-onsen",
+      "pool": "onsen",
+      "seed": 14,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "pool",
+          "from": 44.6,
+          "to": 45.8
+        }
+      ]
+    },
+    {
+      "id": "c-k-disco",
+      "pool": "disco",
+      "seed": 4,
+      "level": "expert",
+      "zoom": 1,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "pool",
+          "from": 127.6,
+          "to": 128.8
+        }
+      ]
+    },
+    {
+      "id": "c-k-wave",
+      "pool": "wave",
+      "seed": 19,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "pool",
+          "from": 98.2,
+          "to": 99.4
+        }
+      ]
+    },
+    {
+      "id": "c-k-river",
+      "pool": "river",
+      "seed": 4,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "pool",
+          "from": 140.8,
+          "to": 142
+        }
+      ]
+    },
+    {
+      "id": "c-k-senior",
+      "pool": "senior",
+      "seed": 13,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "pool",
+          "from": 119.6,
+          "to": 120.8
+        }
+      ]
+    },
+    {
+      "id": "c-k-arena",
       "pool": "arena",
       "seed": 4,
       "level": "hard",
@@ -150,13 +255,27 @@
       "force": "outage@40",
       "ranges": [
         {
-          "name": "t04700",
-          "from": 47,
-          "to": 47.1,
-          "still": true
+          "name": "blackout",
+          "from": 46.2,
+          "to": 47.8
+        }
+      ]
+    },
+    {
+      "id": "c-k-arena3",
+      "pool": "arena",
+      "seed": 3,
+      "level": "expert",
+      "zoom": 1.3,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "pool",
+          "from": 103,
+          "to": 104.2
         }
       ]
     }
   ],
-  "requested": "2026-12-26T14:55:35.556Z"
+  "requested": "2026-12-26T14:55:55.285Z"
 }
