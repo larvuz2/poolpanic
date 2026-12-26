@@ -97,7 +97,7 @@ POOLSHOTS = {   # a director's camera where the pool's own intro camera has nobo
     "river": ("t-river", 108.3, cam(seg(0, D(2), "pt:-2.3,1", 6.0, 1.2, -50, 0.5, 46, d2=5.5))),
     "arena": ("t-arena", 103.5, cam(seg(0, D(2), "pt:0,0", 10.5, 1.6, -90, 1.9, 54, d2=10.0))),
 }
-CINE = {"roof": (3.6, 4.4), "onsen": (4.25, 4.95), "disco": (4.15, 4.85), "wave": (2.55, 3.25), "senior": (1.9, 2.7)}
+CINE = {"roof": (3.6, 4.4), "onsen": (4.0, 4.7), "disco": (4.15, 4.85), "wave": (2.2, 3.0), "senior": (1.9, 2.7)}
 for pool in ["cruise", "roof", "onsen", "disco", "wave", "river", "senior", "arena"]:
     if pool in POOLSHOTS: j, r, c = POOLSHOTS[pool]
     else: j, r, c = "t-cine-" + pool, 70.0, cine(0, D(2), *CINE[pool])
