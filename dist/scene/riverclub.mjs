@@ -34,7 +34,7 @@ import {
   fuseBox,
 } from "./props.mjs";
 import { kioskTreats } from "./resort.mjs";
-import { dressedVenue, dressModel, ringsFromModel } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, movePieces } from "./dressed.mjs";
 import { riverContext, water, waterfall, flameSprites, parrots, pickVolume, tubeRack } from "./river.mjs";
 import { plantRiver } from "./river-planting.mjs";
 
@@ -65,6 +65,21 @@ export const loadRiverClub = (base) => RIVER_CLUB.load(base);
 
 // How big each flame burns, by where its anchor is: the totems' and the camp fire's bigger than the torches'.
 const flameSize = (y) => (y < 1 ? 1.2 : y > 2.7 ? 1.1 : 0.85);
+
+// The nine thin stalactites under the cave mouth's arch were little black triangles against the falls and the sky from the deck
+// (26 December 2026): each goes down under the ground, out of sight.
+export function cutStalactites(root) {
+  return movePieces(
+    root,
+    { x: 9, z: -16.55, hx: 2.3, hz: 0.3 },
+    {
+      minY: 1.4,
+      classes: ["tile_riverrock"],
+      fits: (b) => b.max.x - b.min.x < 0.2 && b.max.z - b.min.z < 0.2 && b.max.y < 3,
+    },
+    (p) => (p.y -= 20),
+  );
+}
 
 // The deck's two palms by the water were one flat dark brown, pipes rather than trunks: their rings (the model's own shape
 // swells and narrows up the trunk) are painted in the plant library's palm bark, a light ring and a darker one in turn
@@ -128,6 +143,7 @@ export function buildRiverClub(w, venue) {
   const root = dressModel(w, O, { look: w.look, name: "riverclub", deckSet: "sandstone", caustics: boxes });
   plantRiver(w, root, venue);
   barkPalms(root, venue);
+  cutStalactites(root);
   water(ctx);
   waterfall(ctx);
   ctx.flames = (A.Flame || []).map(([x, y, z]) => ({ x, y, z, size: flameSize(y) }));
