@@ -36,7 +36,11 @@ jobs:
             const mac = (j) => String(j.runner || q.defaults?.runner || "").startsWith("macos");
             const out = (name, ids) => require("fs").appendFileSync(process.env.GITHUB_OUTPUT, name + "=" + JSON.stringify({ id: ids }) + "\n" + name + "n=" + ids.length + "\n");
             out("linux", q.jobs.filter((j) => !mac(j)).map((j) => j.id));
-            out("mac", q.jobs.filter(mac).map((j) => j.id));
+            // (Macs are scarce: a job not picked up in 15 minutes is dropped. Jobs with the same "group" share one runner, one after another.)
+            const macs = {};
+            for (const j of q.jobs.filter(mac)) (macs[j.group || j.id] ||= { group: j.group || j.id, runner: j.runner || q.defaults.runner, ids: [] }).ids.push(j.id);
+            const groups = Object.values(macs).map((g) => ({ ...g, ids: g.ids.join(" ") }));
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, "mac=" + JSON.stringify({ include: groups }) + "\nmacn=" + groups.length + "\n");
           '
   film:
     needs: plan
@@ -83,11 +87,11 @@ jobs:
           retention-days: 7
           compression-level: 0
   # The same jobs on a real graphics card (26 December 2026: the new look takes 10 to 25 s a frame in software). A queue job (or the queue's defaults) says
-  # "runner": "macos-15"; the film scripts then draw in a headed Chromium on the Mac's card (Metal) and stop if the browser says it draws in software.
+  # "runner": "macos-15" (or another macos-NN label); the film scripts then draw in a headed Chromium on the Mac's card (Metal) and stop if the browser says it draws in software.
   film-mac:
     needs: plan
     if: needs.plan.outputs.macn != '0'
-    runs-on: macos-15
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -108,14 +112,19 @@ jobs:
       - name: ffmpeg
         run: command -v ffmpeg || brew install ffmpeg
       - name: Film
-        run: node marketing/steam/tools/trailer/film-job.mjs marketing/steam/tools/capture/queue.json "${{ matrix.id }}" "$RUNNER_TEMP/out"
+        run: |
+          failed=0
+          for id in ${{ matrix.ids }}; do
+            node marketing/steam/tools/trailer/film-job.mjs marketing/steam/tools/capture/queue.json "$id" "$RUNNER_TEMP/out" || failed=1
+          done
+          exit $failed
       - name: Chunks
         if: always()
         run: ls -la "$RUNNER_TEMP/out" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: film-${{ matrix.id }}
+          name: film-${{ matrix.group }}
           path: |
             ${{ runner.temp }}/out/*.mkv
             ${{ runner.temp }}/out/*.png
