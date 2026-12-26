@@ -114,7 +114,8 @@ const FRAGMENT = `
 // doorway look into one room.
 export function buildDoorways(w, venue) {
   const spec = ROOMS[venue.id];
-  if (!spec || !w.lockerDoors.length) return null;
+  // (only in the dressed venue, whose walls these are: the classic stand-ins have their own doorways)
+  if (!spec || !w.lockerDoors.length || !w.clearBaked) return null;
   if (!picture) {
     // (the first pool is built behind the menu, before the picture is in)
     if (typeof Image === "function" && !globalThis.__poolTuning?.has?.("nomodels")) {
