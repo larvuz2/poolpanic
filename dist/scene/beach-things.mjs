@@ -419,6 +419,18 @@ export function buildTubeHut(bins, ctx) {
     color: 0xd5a85a,
   });
   tubeStack(w, venue, { x: p.x + 0.15, y: 0.22, z: p.z });
+  // (the sign hangs from the awning by two cords, not in the air: 26 December 2026)
+  {
+    const x = f.hx + 0.14,
+      out = Math.min(1, x / 1.12),
+      top = 3.08 - out * 0.56 - 0.07 * Math.sin(Math.PI * out),
+      drop = top - 2.3;
+    for (const z of [-0.5, 0.5])
+      bins.add("wood", new THREE.CylinderGeometry(0.016, 0.016, drop, 6), {
+        at: [p.x + x, 2.3 + drop / 2, p.z + z],
+        color: 0x8a6a3c,
+      });
+  }
   const sign = w.textPlane(
     "TUBES",
     1.25,

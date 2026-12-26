@@ -37,6 +37,7 @@ import {
 } from "./disco.mjs";
 import { buildCast, syncCast } from "./roof-view.mjs";
 import { rngOf } from "./geom.mjs";
+import { mirrorFloor } from "./disco-floor.mjs";
 
 // Its light (over LIGHTING.disco, scene.mjs `withDome`): the game's dark violet room with the water glowing; every lamp in the model lit
 // all the time (the neon, the sconces, the marquee, the bottles), their light on the floor and the walls pink.
@@ -93,6 +94,7 @@ export function buildDiscoClub(w, venue) {
   spotlights(ctx);
   sparkles(ctx);
   lasers(ctx);
+  mirrorFloor(w, ctx.beats, -1.402); // (the mosaic mirror ball in the middle of the pool's floor)
   onTheBeat(ctx);
   // the DJ and the bartender: the Rooftop Pool's models, dancing at the decks and shaking at the bar
   const cast = { djSpot: DJ, djY: DJ.y, djAngle: Math.PI / 2, barSpot: BAR, barAngle: Math.PI / 2 };

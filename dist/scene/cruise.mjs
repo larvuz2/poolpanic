@@ -606,7 +606,7 @@ function basin(ctx) {
     [F.x1 - 0.3, 5.6, -1],
   ])
     for (const dz of [-0.28, 0.28]) {
-      const rail = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 12, Math.PI), ctx.chrome);
+      const rail = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 14, 36, Math.PI), ctx.chrome);
       rail.rotation.y = face > 0 ? Math.PI / 2 : -Math.PI / 2;
       rail.position.set(x - face * 0.12, 0.05, z + dz);
       s.add(rail);

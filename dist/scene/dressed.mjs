@@ -13,6 +13,7 @@ import { strip } from "./trial.mjs";
 import { THREE } from "./kit.mjs";
 import { addCaustics } from "./water.mjs";
 import { finRack } from "./props.mjs";
+import { roundLadders } from "./ladders.mjs";
 import {
   DETAIL,
   VENUE_SURFACES,
@@ -234,6 +235,7 @@ export function dressModel(w, model, { look, name, deckSet, hour = false, causti
     o.castShadow = !cls.endsWith("_n") && !["glass", "lamp", "nightglow", "signs"].includes(base);
     o.receiveShadow = !["nightglow", "glass", "lamp"].includes(base);
   });
+  roundModelLadders(root);
   const ring = horizonRing(w, model, look, name);
   const glow = glows(w, info.lights, name);
   // the hour's lamps: the shader's pools of light, the lanterns' glass, the windows, the glows; all die with the power
@@ -396,6 +398,9 @@ export function cutBaked(
   });
   return cut;
 }
+
+// (the rails of the model's ladders, round: scene/ladders.mjs)
+export const roundModelLadders = (root) => roundLadders(root, piecesOf);
 
 // The pieces a shape is made of (triangles that share a corner's place): the piece of each triangle, and the box round each piece.
 // Worked out once a shape, while a venue loads.
@@ -670,7 +675,15 @@ function makeMaterials(w, U, model, deckSet) {
       );
     } else if (base === "signs")
       m = venueShader(
-        new THREE.MeshStandardMaterial({ map: T.atlas_signs, roughness: 0.6, vertexColors: true }),
+        // (a print wins over the board it is pasted on, at any distance and on any card)
+        new THREE.MeshStandardMaterial({
+          map: T.atlas_signs,
+          roughness: 0.6,
+          vertexColors: true,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -4,
+        }),
         w,
         U,
         model,

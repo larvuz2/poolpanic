@@ -7,7 +7,7 @@ import { WAVE, surfaceAt } from "../waves.mjs";
 import { plants, plantsReady } from "./plants.mjs";
 import { plantIsland, plantShore } from "./beach-planting.mjs";
 import { swayPalm } from "./lagoon.mjs";
-import { ropeFloatGeometry } from "./props.mjs";
+import { ropeFloatClose } from "./props.mjs";
 import { rope, turned } from "./beach-kit.mjs";
 import { stamp } from "./beach-things.mjs";
 
@@ -312,7 +312,7 @@ export function buildFloats(bins, ctx) {
   const g = new THREE.Group();
   g.position.set(7.1, WAVE.water, 0);
   live.add(g);
-  const float = w.geo("rope-float", ropeFloatGeometry);
+  const float = w.geo("rope-float-close", ropeFloatClose);
   const material = new THREE.MeshStandardMaterial({ roughness: 0.32, vertexColors: true });
   const floats = new THREE.InstancedMesh(float, material, 33);
   const m = new THREE.Matrix4(),

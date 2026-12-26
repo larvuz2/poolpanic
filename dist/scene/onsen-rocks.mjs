@@ -16,7 +16,7 @@ const smooth = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 
-// A rock of `detail` (icosphere: 1 is 80 triangles, 2 is 180, 3 is 320). `snow` 0 to 1: how far down the pillow comes;
+// A rock of `detail` (icosphere: 1 is 80 triangles, 2 is 180, 3 is 320, 4 is 500). `snow` 0 to 1: how far down the pillow comes;
 // `flat` squares its top off (a stone to sit or step on).
 export function rockShape(seed, { detail = 3, snow = 0, flat = 0, rough = 0.16 } = {}) {
   const g = new THREE.IcosahedronGeometry(1, detail).deleteAttribute("uv"),
@@ -78,13 +78,17 @@ export function rockShape(seed, { detail = 3, snow = 0, flat = 0, rough = 0.16 }
 }
 
 const SHAPES = () => ({
-  snowy: [rockShape(1.3, { snow: 0.6 }), rockShape(4.1, { snow: 0.8 }), rockShape(7.7, { snow: 0.45 })],
-  bare: [rockShape(2.2), rockShape(9.4, { rough: 0.2 })],
+  snowy: [
+    rockShape(1.3, { detail: 4, snow: 0.6 }),
+    rockShape(4.1, { detail: 4, snow: 0.8 }),
+    rockShape(7.7, { detail: 4, snow: 0.45 }),
+  ],
+  bare: [rockShape(2.2, { detail: 4 }), rockShape(9.4, { detail: 4, rough: 0.2 })],
   flat: [
     rockShape(3.3, { detail: 2, flat: 0.85, rough: 0.1 }),
     rockShape(5.9, { detail: 2, flat: 0.8, rough: 0.13 }),
   ],
-  cap: [rockShape(6.5, { detail: 2, flat: 0.5, snow: 0.45, rough: 0.1 })],
+  cap: [rockShape(6.5, { detail: 4, flat: 0.5, snow: 0.45, rough: 0.1 })],
   slab: [rockShape(8.8, { flat: 0.93, rough: 0.06 })],
 });
 
@@ -205,7 +209,7 @@ function material(w, lamps, detail) {
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
-        "#include <common>\nattribute float aSnow;\nvarying float vSnow;\nvarying vec3 vRock;",
+        "#include <common>\nattribute float aSnow;\nvarying float vSnow;\nvarying vec3 vRock;\nvarying vec3 vSide;",
       )
       .replace(
         "#include <begin_vertex>",
@@ -215,7 +219,14 @@ function material(w, lamps, detail) {
         #ifdef USE_BATCHING
         at_ = batchingMatrix * at_;
         #endif
-        vRock = at_.xyz;`,
+        vRock = at_.xyz;
+        // (which way the stone faces here, smooth over its facets: how much of each side's grain it takes)
+        vec3 side_ = objectNormal;
+        #ifdef USE_BATCHING
+        mat3 b_ = mat3(batchingMatrix);
+        side_ = b_ * (side_ / vec3(dot(b_[0], b_[0]), dot(b_[1], b_[1]), dot(b_[2], b_[2])));
+        #endif
+        vSide = side_;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -223,6 +234,7 @@ function material(w, lamps, detail) {
         `#include <common>
         varying float vSnow;
         varying vec3 vRock;
+        varying vec3 vSide;
         ${detail ? "uniform sampler2D uGrain;" : ""}
         ${lit ? "uniform vec4 uLamps[24];\nuniform int uLampCount;\nuniform vec3 uLampColor;\nuniform float uNight;" : ""}`,
       )
@@ -232,9 +244,13 @@ function material(w, lamps, detail) {
         float snow_ = smoothstep(0.42, 0.62, vSnow);
         ${
           detail
-            ? `vec3 up_ = abs(normalize(cross(dFdx(vRock), dFdy(vRock))));
-            float grain_ = mix(texture2D(uGrain, vec2(vRock.x + vRock.z, vRock.y) * 0.8).g, texture2D(uGrain, vRock.xz * 0.8).g, smoothstep(0.55, 0.8, up_.y));
-        diffuseColor.rgb *= clamp(pow(grain_ / 0.112, 1.5), 0.35, 2.3);`
+            ? `// (from three sides, as the surface library lays it: from two it smeared along the flanks, 26 December 2026)
+        vec3 from_ = pow(abs(normalize(vSide)), vec3(4.0));
+        from_ /= from_.x + from_.y + from_.z;
+        float grain_ = texture2D(uGrain, vRock.zy * 0.8).g * from_.x
+          + texture2D(uGrain, vRock.xz * 0.8).g * from_.y
+          + texture2D(uGrain, vRock.xy * 0.8).g * from_.z;
+        diffuseColor.rgb *= clamp(pow(grain_ / 0.112, 1.3), 0.45, 2.0);`
             : ""
         }
         // (wet where the water and the meltwater lie: a dark line at the foot)
