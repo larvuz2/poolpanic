@@ -21,6 +21,14 @@ frame is checked (a monkey of balls was in the first pictures of the new look); 
 still or a range after a fast-forward `warm: 6`: with less, the confetti of the whole skipped stretch is still in the air. The page's own CSS animations
 (the stamps) run on the shift's clock while filming.
 
+**The film's clock** (26 December 2026). From the first fast-forward or frame on, the page's `performance.now` and `setTimeout` run on the shift's time
+(a tick at a time through a skipped stretch), and so do `requestAnimationFrame` (held, called with the rig's time) and every CSS transition,
+CSS animation and Web Animation (paused, their time set from the tick they were first seen). Before this a frame that took half a minute to
+draw removed a score or a stamp after one frame, and a card from a stretch skipped over (its events reach the page at once) stood in the picture
+long after a player would have seen it go (a stale "STREAK LOST" was in seven of the ten screenshots). Measured in a film: a stamp 1.2 to 1.6 s,
+a rising score 1.77 s, a coin gain 1.2 s, the streak-lost card 3.43 s, as in play. Still on the real clock: `Date.now` (only seeds), `setInterval` and
+`requestIdleCallback` (the crash log and reports; nothing visible). Give `warm: 6` so that whatever the skipped stretch left has run out.
+
 ## How it stays exact
 
 * The page starts a real free-play shift (`__pool.startFree`) with `Date.now` and `Math.random` fixed for that instant, so its plan
