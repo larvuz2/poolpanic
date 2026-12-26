@@ -1296,6 +1296,12 @@ read by scene/sky.mjs): all round (Splash Park, the Kids Pool, the river), no hi
 (the Sunset Lagoon, the Wave Pool), the painting's ends melt into the haze (`openEnds`), a few islands cut from the same painting
 lie far out (`horizon.islands`, in the ring's own mesh: no draw call), and the Wave Pool's sand ends at the shore (`endSand`).
 
+### The lip on a wave (26 December 2026)
+
+Seen from the water a crest was a ruled cut in a pane of glass. The waves' shader (`dist/scene/wave.mjs`, `vCrest`) lays a thin
+ragged thread of spray on each crest, broken along its length, with lace behind it: strong on a big wave, nothing on a gentle
+swell, and quiet from the player's camera. No new draw call; the simulation is not touched.
+
 ### The round hot tubs (26 December 2026)
 
 The Cruise Ship's and Senior Aqua Fit's (`dist/scene/tub.mjs` `hotTubWater`): the shared water in its `spa` look, with round soft

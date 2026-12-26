@@ -437,9 +437,11 @@ void waterShape(inout vec3 p, inout vec2 slope, inout vec4 ex) {
     side = 99.0; // (the sea has no walls: beyond the ropes it goes on, and a negative distance to them read as foam everywhere)
   #endif
   ex = vec4(smoothstep(0.04, 0.32, h) * 0.7, foamAt(at), side, abs(depth) < 0.0005 ? 0.0005 : depth);
-  #ifndef OPEN_SEA
-    // for the foam's own drawing: how far behind the nearest crest, how broken it is, how steep before breaking, its height
+  // for the foam's own drawing: how far behind the nearest crest, how broken it is, how steep before breaking, its height
+  // (and in vCrest that crest's own height, for the lip on it)
+  {
     vWave = vec4(99.0, 0.0, 0.0, h);
+    vCrest = 0.0;
     float best = 0.0;
     for (int i = 0; i < ${MAX_WAVES}; i++) {
       if (float(i) >= uCount) break;
@@ -450,8 +452,9 @@ void waterShape(inout vec3 p, inout vec2 slope, inout vec4 ex) {
       best = near;
       float steep = clamp((wv.y / ${WAVE.show.toFixed(2)} / max(0.12, depthAt(wv.x)) - 0.36) * 9.0, 0.0, 1.0);
       vWave.xyz = vec3(u, wv.z > 0.5 ? max(wv.w, 0.0) * step(0.02, wv.y) : 0.0, wv.z > 0.5 ? 0.0 : steep);
+      vCrest = wv.y;
     }
-  #endif
+  }
 }`;
 // (the wave's back keeps the sun off its rows: glints there stepped with the mesh like dashes)
 const SLOPE = `
@@ -532,6 +535,21 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
     col = mix(col, vec3(0.49, 0.75, 0.87) * mix(0.2, 1.0, uLight), smoothstep(38.0, 112.0, length(p)));
     alpha = mix(alpha, 1.0, smoothstep(6.0, 12.0, p.x));
   #endif
+  // The lip on a wave's crest (26 December 2026: seen from the water the crest was a ruled cut in a pane of glass): a thin
+  // ragged thread of spray that comes and goes along it, lace trailing behind, and the thin water under it lit. As strong as the
+  // wave is tall, nothing on a gentle swell; far off (the player's camera) much quieter.
+  float tall = smoothstep(0.22, 0.75, vCrest) * smoothstep(0.03, 0.16, vWave.w);
+  if (tall > 0.0 && abs(vWave.x) < 1.2) {
+    float torn = texture2D(tSurface, p * vec2(1.7, 0.9) + vec2(t * 0.11, t * 0.05)).b;
+    float along = texture2D(tSurface, vec2(p.y * 0.17 + t * 0.03, vCrest * 0.7)).b;
+    float u = vWave.x + (torn - 0.4) * 0.22 + 0.03 * sin(p.y * 7.0 + t * 2.3);
+    float gaps = 0.08 + 0.92 * smoothstep(0.22, 0.55, along + 0.35 * sin(p.y * 2.3 - t * 1.1) * sin(p.y * 0.9 + t * 0.7));
+    float near = mix(0.4, 1.0, 1.0 - smoothstep(9.0, 24.0, distance(cameraPosition, vWorld)));
+    float lip = exp(-pow(u / (0.07 + 0.13 * torn), 2.0));
+    float lace = smoothstep(0.02, 0.14, u) * exp(-max(u, 0.0) / 0.5) * foamLace(p * 1.6 + vec2(t * 0.09, 0.0), 0.68);
+    col = mix(col, vec3(0.45, 0.8, 0.78) * mix(0.2, 1.0, uLight), 0.3 * tall * exp(-pow((vWave.x + 0.1) / 0.3, 2.0)));
+    foam += tall * near * gaps * (lip * (0.7 + 0.7 * smoothstep(0.1, 0.55, torn)) + lace * 0.6);
+  }
   // (the sea and the pool alike thin away to nothing at the sand's edge)
   alpha *= smoothstep(-0.005, 0.022, depth);
 }`;
@@ -567,8 +585,8 @@ export function water(ctx, geometry = null) {
     // (at the beach the rings reach past the rope, where the reef shark comes from: scene/shark.mjs)
     rect: [x0, -ENDZ, length + (ctx.venue.ocean ? 3.6 : 0), width],
     defines: ctx.venue.ocean ? { OPEN_SEA: 1 } : {},
-    vertexHead: "varying vec4 vWave;",
-    fragmentHead: "varying vec4 vWave;\nuniform float uWetReach;" + FOAM_LACE_GLSL,
+    vertexHead: "varying vec4 vWave;\nvarying float vCrest;",
+    fragmentHead: "varying vec4 vWave;\nvarying float vCrest;\nuniform float uWetReach;" + FOAM_LACE_GLSL,
     shape: SHAPE,
     slope: SLOPE,
     dress: DRESS,

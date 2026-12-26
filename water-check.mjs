@@ -87,6 +87,11 @@ for (const file of files("dist")) {
 // The round hot tubs wear the shared water, not a flat disc with beads on it.
 for (const file of ["dist/scene/cruise.mjs", "dist/scene/senior.mjs"])
   assert.ok(readFileSync(file, "utf8").includes("hotTubWater("), `${file}: the tub's water`);
+// A wave's crest carries a torn lip of foam, as strong as the wave is tall: bare, it was a ruled cut seen from the water.
+assert.ok(
+  readFileSync("dist/scene/wave.mjs", "utf8").includes("smoothstep(0.22, 0.75, vCrest)"),
+  "the crest's lip",
+);
 for (const picture of ["caustics", "surface"])
   assert.ok(statSync(`dist/assets/water/${picture}.webp`).size < 200_000, picture);
 console.log(
