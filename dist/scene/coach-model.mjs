@@ -13,6 +13,7 @@
 // In trouble (21 October 2026): Startle (one shot) when a new incident starts and he is standing, Haul while a heavy job is in
 // his hands (a guest hauled back, a lounger straightened, a guest helped out, a breaker reset), FreakOut when he stands still
 // while something urgent goes unanswered. His face (coach-face.mjs) is posed after the clips, every frame.
+import { dressSkin, overDeck, ownSkin, skinMaterials, setWet, wetness } from "./skin.mjs";
 import { CARRY_PLACES } from "./carry-places.mjs";
 import { THREE } from "./kit.mjs";
 import { pruneRestTracks } from "./clip-prune.mjs";
@@ -296,6 +297,7 @@ async function loadCoachFile(url, who) {
       o.castShadow = true;
       o.frustumCulled = false; // a skinned mesh's bounds are those of its bind pose
     });
+    dressSkin(gltf.scene); // (how people take the light: skin.mjs)
     loaded = { scene: gltf.scene, clips, clone };
   } catch (error) {
     console.warn(who + " did not load; the classic coach stays.", error);
@@ -319,6 +321,9 @@ export class CoachRig {
     this.freakFor = 0;
     this.lift = null; // the raised arms (liftPose), and how far up they are, 0 to 1
     this.lifted = 0;
+    this.skin = null; // the model's materials, and how wet he is (skin.mjs)
+    this.top = null;
+    this.wet = 0;
     this.to("idle", 0);
   }
   static scratchDelay() {
@@ -434,6 +439,10 @@ export class CoachRig {
     // The playing rate follows the coach's speed smoothly; the other clips play as they are.
     this.rate += (rate - this.rate) * Math.min(1, dt * 14);
     if (PACED.has(this.current)) this.actions[this.current].setEffectiveTimeScale(this.rate);
+    if (this.skin) {
+      this.wet = wetness(this.wet, dt, overDeck(this.top) < -0.25);
+      setWet(this.skin, this.wet);
+    }
     this.mixer.update(dt);
     this.raiseArms(dt, lift && !prone && !pole && !hammer);
   }
@@ -504,7 +513,7 @@ export function attachCoachModel(group, choice = activeChoice(), look = "waters"
   if (choice !== "panic" || !t) return null;
   const u = group.userData;
   u.look = t === template ? "waters" : look;
-  const model = t.clone(t.scene);
+  const model = ownSkin(t.clone(t.scene)); // (his own materials: each coach of a crew is wet by himself)
   const kept = new Set([u.carry, u.f]);
   u.classic = u.root.children.filter((child) => !kept.has(child));
   for (const part of u.classic) part.visible = false;
@@ -524,6 +533,8 @@ export function attachCoachModel(group, choice = activeChoice(), look = "waters"
     actions[key] = action;
   }
   u.rig = new CoachRig(mixer, actions);
+  u.rig.top = model;
+  u.rig.skin = skinMaterials(model);
   u.rig.lift = liftPose(model, t.clips[LIFT_CLIP]);
   // His face: the bones coach_face.py put in the file (none in an older file: then nothing moves but the clips).
   const face = new CoachFace(model);

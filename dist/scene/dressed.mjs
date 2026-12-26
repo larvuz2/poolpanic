@@ -3,12 +3,24 @@
 // that need no lights, the glows, and the painted horizon round the venue. Each venue's module (scene/splashpark.mjs,
 // scene/kidspool.mjs) brings its own light at each hour and the game's live parts round the model.
 //
+// The surfaces' own shading (the library's tiles, the floor's design, the wet deck, the fine detail) is scene/surface.mjs's.
+//
 // The venue's shader: caustics on whatever lies under the water; on the deck its paint and its contact shadows (elsewhere the vertex
 // colours' alpha, on the ambient light only); the lamps' light on everything near them after dusk (`uLamps`, the 24 strongest of
 // the model's Light_* places); by day the shade of slow clouds over the sun's light.
+import { thickenWires } from "./wires.mjs";
+import { strip } from "./trial.mjs";
 import { THREE } from "./kit.mjs";
-import { CAUSTIC_GLSL } from "./pool.mjs";
+import { addCaustics } from "./water.mjs";
 import { finRack } from "./props.mjs";
+import {
+  DETAIL,
+  VENUE_SURFACES,
+  loadSurfaces,
+  surfaceKey,
+  surfaceShader,
+  surfaceUniforms,
+} from "./surface.mjs";
 
 // (roughness of each tile set any dressed venue uses)
 const TILE_ROUGH = {
@@ -78,8 +90,11 @@ export function dressedVenue({ dir, file, label, horizon = null }) {
   const BASE = new URL(`../assets/${dir}/`, import.meta.url).href;
   let ready = null,
     loading = null;
+  // (the tile sets whose own pictures left the download: the surface library's stand in their place)
+  const kept = (info) =>
+    Object.keys(info.tiles || {}).filter((t) => !VENUE_SURFACES[dir]?.dropped?.includes(t));
   const pictures = (info) => [
-    ...Object.keys(info.tiles || {}).flatMap((t) => [t, t + "_n"]),
+    ...kept(info).flatMap((t) => [t, t + "_n"]),
     ...Object.keys(info.atlases || {}),
     "floor_paint",
     "floor_ao",
@@ -110,19 +125,24 @@ export function dressedVenue({ dir, file, label, horizon = null }) {
             return [name, t];
           });
         const info = await fetch(base + file + ".json").then((r) => r.json());
-        const [gltf, ...loaded] = await Promise.all([
+        const [gltf, surfaces, ...loaded] = await Promise.all([
           new GLTFLoader().loadAsync(base + file + ".glb"),
+          loadSurfaces(VENUE_SURFACES[dir], loader).catch((error) => {
+            console.error(label + "'s surfaces did not load; its own pictures stay.", error);
+            return { textures: {} };
+          }),
           ...pictures(info).map(picture),
         ]);
-        const textures = Object.fromEntries(loaded);
-        for (const t of Object.keys(info.tiles || {}))
+        const textures = { ...Object.fromEntries(loaded), ...surfaces.textures };
+        for (const t of kept(info))
           for (const k of [t, t + "_n"]) textures[k].wrapS = textures[k].wrapT = THREE.RepeatWrapping;
         if (horizon) {
           // (the horizon goes round several times, every other copy mirrored, so each seam meets itself)
           textures.horizon.wrapS = THREE.MirroredRepeatWrapping;
           textures.horizon.repeat.x = horizon.copies;
         }
-        ready = { scene: gltf.scene, info, textures, horizon };
+        const design = VENUE_SURFACES[dir];
+        ready = { scene: gltf.scene, info, textures, horizon, design, surfaceInfo: surfaces.info };
         return ready;
       })().catch((error) => {
         console.error(label + "'s model did not load; the classic one stays.", error);
@@ -174,36 +194,54 @@ export function dressModel(w, model, { look, name, deckSet, hour = false, causti
     clouds: { value: look.clouds || 0 },
     lampMaterials: [],
     glowMaterials: [],
+    surface: surfaceUniforms(
+      model.design,
+      model.textures,
+      model.surfaceInfo,
+      w.venue?.pool,
+      w.picture?.probe,
+    ),
   };
+  if (U.surface?.wetMap) w.textures?.push(U.surface.wetMap); // (made here: freed with the venue)
   const lamps = (info.lights || [])
     .map((l) => ({ ...l, ...(LAMP[l.kind] || LAMP.default) }))
     .filter((l) => l.light > 0)
     .sort((a, b) => b.light - a.light)
     .slice(0, MAX_LAMPS);
   lamps.forEach((l, i) => U.lamps.value[i].set(l.at[0], l.at[1], l.at[2], l.light));
-  U.lampCount.value = lamps.length;
+  // (lamps=8, a trial's switch: only the strongest light each pixel, tuning.mjs)
+  U.lampCount.value = strip.lamps ? 0 : Math.min(lamps.length, w.cheap?.lamps || lamps.length);
   const root = model.scene.clone(true);
   root.name = name;
   w.scene.add(root);
+  w.surfaceU = U.surface; // (the venue's module moves the shore's water with its waves)
   (w.liveProps ||= []).push(root); // (the model is batched already: never again by scene.mjs)
   if (frame) w.updaters.push(() => U.frame.value.copy(frame.matrixWorld).invert());
   const material = makeMaterials(w, U, model, deckSet);
   root.userData.material = material; // (its classes' materials, lent to the shared props it stands with: the fin station)
+  // (a shared station takes this model's own out of the way: scene/stations.mjs)
+  w.clearBaked = (area, how) => cutBaked(root, area, how);
+  w.thingLamps = U; // (the shared things take them too: scene/things.mjs)
+  root.userData.lamps = U; // (and its lamps, for the plants round it: scene/plants.mjs)
+  w.anchors = info.anchors;
   root.traverse((o) => {
     if (!o.isMesh) return;
     const cls = (o.material?.name || "satin").replace(/^H_/, "");
     o.material = material(cls);
     const base = cls.replace(/_n$/, "");
+    if (["satin", "gloss", "matte", "metal"].includes(base)) thickenWires(o.geometry);
     o.castShadow = !cls.endsWith("_n") && !["glass", "lamp", "nightglow", "signs"].includes(base);
     o.receiveShadow = !["nightglow", "glass", "lamp"].includes(base);
   });
   const ring = horizonRing(w, model, look, name);
   const glow = glows(w, info.lights, name);
   // the hour's lamps: the shader's pools of light, the lanterns' glass, the windows, the glows; all die with the power
+  // (and how strongly the pool's lamps are lit for the picture: scene/grades.mjs `light.lamps`)
   const setLamps = (k) => {
-    U.night.value = k;
-    for (const m of U.lampMaterials) m.emissiveIntensity = 1.6 * k;
-    for (const m of U.glowMaterials) m.color.setScalar(0.85 * k);
+    const strong = w.share?.lamps ?? 1;
+    U.night.value = k * strong;
+    for (const m of U.lampMaterials) m.emissiveIntensity = 1.6 * k * strong;
+    for (const m of U.glowMaterials) m.color.setScalar(0.85 * k * strong);
     if (glow) glow.uniforms.uLight.value = k;
   };
   w.stringLights = glow?.points || null;
@@ -271,17 +309,21 @@ export function dressedFinStation(w, root, venue) {
 
 // Takes a baked prop out of a dressed model: every triangle lying wholly inside `area` (in the model's own frame, the game's: a box,
 // its middle x and z and half its width hx and depth hz; or a round one, its middle and radius r) and rising above `minY` (the
-// floor by default; from higher up, lying wholly above it) collapses to nothing; the floor and whatever stands only partly inside stay as they are. `classes`: only the
+// floor by default; from higher up, lying wholly above it) and not wholly above `maxY` (what hangs over a station stays) collapses to nothing; the floor and whatever stands only partly inside stay as they are. `classes`: only the
 // meshes of those material classes (a dressed model's: matte, satin, cut…). `names`: the model's own nodes for it, taken away. The
 // clones of a model share its geometry, so a venue played again finds it done (and nothing is cut twice). Returns how many
 // triangles went.
-export function cutBaked(root, area, { minY = 0.004, classes = null, names = [] } = {}) {
+export function cutBaked(
+  root,
+  area,
+  { minY = 0.004, maxY = area.maxY ?? Infinity, classes = null, names = [] } = {},
+) {
   for (const n of names) {
     const o = root.getObjectByName(n);
     o?.parent?.remove(o);
   }
   root.updateMatrixWorld(true);
-  const key = JSON.stringify([area.x, area.z, area.hx, area.hz, area.r, minY, classes]),
+  const key = JSON.stringify([area.x, area.z, area.hx, area.hz, area.r, minY, maxY, classes]),
     toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert(),
     m = new THREE.Matrix4(),
     v = new THREE.Vector3(),
@@ -294,9 +336,11 @@ export function cutBaked(root, area, { minY = 0.004, classes = null, names = [] 
     if (!g?.index || !g.attributes.position) return;
     const cls = (o.material?.name || "").replace(/^(H_|dressed:)/, "").replace(/_n$/, "");
     if (classes && !classes.includes(cls)) return;
-    const done = (g.userData.cutBaked ||= []);
-    if (done.includes(key)) return;
-    done.push(key);
+    // (remembered with the shape, which a venue played again shares: what went, so it can still be asked)
+    const done = (g.userData.cutBaked ||= new Map());
+    if (done.has(key)) return void (cut += done.get(key));
+    const before = cut;
+    done.set(key, 0);
     m.multiplyMatrices(toRoot, o.matrixWorld);
     const pos = g.attributes.position,
       // (each vertex's height when it lies inside the area's footprint, -Infinity outside)
@@ -314,12 +358,14 @@ export function cutBaked(root, area, { minY = 0.004, classes = null, names = [] 
       if (a === -Infinity || b === -Infinity || c === -Infinity) continue;
       // (from the floor: whatever rises off it; higher up: only what lies wholly above `minY`)
       if (minY > 0.004 ? Math.min(a, b, c) <= minY : Math.max(a, b, c) <= minY) continue;
+      if (Math.min(a, b, c) > maxY) continue;
       if (index[t] === index[t + 1] && index[t] === index[t + 2]) continue;
       index[t + 1] = index[t + 2] = index[t];
       changed = true;
       cut++;
     }
     if (changed) g.index.needsUpdate = true;
+    done.set(key, cut - before);
   });
   return cut;
 }
@@ -351,13 +397,24 @@ export function ringsFromModel(venue, info) {
 // One addition to every lit material of the venue: caustics on what lies under the water; on the deck its paint and its contact
 // shadows (elsewhere the vertex colours' alpha, on the ambient light only); the lamps' light on everything near them after dusk;
 // by day the shade of slow clouds over the sun's light.
-function venueShader(material, w, U, model, { deck = false } = {}) {
-  const u = w.poolUniforms,
-    T = model.textures,
+function venueShader(material, w, U, model, { deck = false, set = null, flat = null } = {}) {
+  const tiled = set && model.textures[`surf_${set}_c`],
+    surface = {
+      set: tiled && {
+        c: model.textures[`surf_${set}_c`],
+        n: model.textures[`surf_${set}_n`],
+        r: model.textures[`surf_${set}_r`],
+        info: model.surfaceInfo[set],
+        untint: Object.entries(model.design?.untint || {}).find(([t]) => model.design.sets[t] === set)?.[1],
+      },
+      detail: flat && DETAIL[flat],
+      texture: model.textures?.surf_detail,
+      U: U.surface,
+      frame: U.frame,
+    };
+  const T = model.textures,
     P = model.info.paint;
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = u.uTime;
-    shader.uniforms.uCaustic = u.uCaustic;
     shader.uniforms.uLamps = U.lamps;
     shader.uniforms.uLampCount = U.lampCount;
     shader.uniforms.uLampColor = U.lampColor;
@@ -380,15 +437,12 @@ function venueShader(material, w, U, model, { deck = false } = {}) {
       "#include <common>",
       `#include <common>
       varying vec3 vDressed;
-      uniform float uTime;
-      uniform float uCaustic;
       uniform vec4 uLamps[${MAX_LAMPS}];
       uniform int uLampCount;
       uniform vec3 uLampColor;
       uniform float uNight;
       uniform float uClouds;
       uniform vec4 uCausticBox[4];
-      ${CAUSTIC_GLSL}
       ${CAUSTIC_BOX_GLSL}
       float cloudHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float cloudNoise(vec2 p) {
@@ -405,7 +459,7 @@ function venueShader(material, w, U, model, { deck = false } = {}) {
           `#include <map_fragment>
           vec2 paintUv = vec2((vDressed.x - uPaintRect.x) / uPaintRect.z, 1.0 - (vDressed.z - uPaintRect.y) / uPaintRect.z);
           vec4 paint = texture2D(uPaint, paintUv);
-          diffuseColor.rgb = mix(diffuseColor.rgb, paint.rgb, paint.a);`,
+          ${U.surface ? "" : "diffuseColor.rgb = mix(diffuseColor.rgb, paint.rgb, paint.a);"}`,
         )
         .replace(
           "#include <aomap_fragment>",
@@ -428,15 +482,15 @@ function venueShader(material, w, U, model, { deck = false } = {}) {
         #endif
         ${LIGHT_BLOCK}`,
       );
-    shader.fragmentShader = fragment.replace(
-      "#include <emissivemap_fragment>",
-      `#include <emissivemap_fragment>
-      float under = 1.0 - smoothstep(${(WATER_Y - 0.12).toFixed(2)}, ${(WATER_Y + 0.06).toFixed(2)}, vDressed.y);
-      under *= inCausticBox(uCausticBox, vDressed.xz);
-      totalEmissiveRadiance += vec3(0.55, 0.95, 0.95) * caustic(vDressed.xz, uTime) * uCaustic * under * 0.8;`,
-    );
+    shader.fragmentShader = fragment;
+    addCaustics(w, shader, {
+      position: "vDressed",
+      under: `(1.0 - smoothstep(${(WATER_Y - 0.12).toFixed(2)}, ${(WATER_Y + 0.06).toFixed(2)}, vDressed.y)) * inCausticBox(uCausticBox, vDressed.xz)`,
+    });
+    const paint = deck && U.surface ? "diffuseColor.rgb = mix(diffuseColor.rgb, paint.rgb, paint.a);" : "";
+    surfaceShader(shader, { ...surface, paint });
   };
-  material.customProgramCacheKey = () => "dressed" + (deck ? ":deck" : "");
+  material.customProgramCacheKey = () => "dressed" + (deck ? ":deck" : "") + surfaceKey(surface);
   return material;
 }
 
@@ -471,20 +525,27 @@ function makeMaterials(w, U, model, deckSet) {
     const base = cls.replace(/_n$/, "");
     let m;
     if (base.startsWith("tile_")) {
-      const set = base.slice(5);
+      const set = base.slice(5),
+        // (a set from the library in place of the model's own picture, mapped by the shader: scene/surface.mjs)
+        library = model.design?.sets?.[set],
+        tiled = library && T[`surf_${library}_c`];
       m = venueShader(
         new THREE.MeshStandardMaterial({
-          map: T[set],
-          normalMap: T[set + "_n"],
-          normalScale: new THREE.Vector2(0.7, -0.7),
-          roughness: TILE_ROUGH[set] ?? 0.6,
+          ...(tiled || !T[set]
+            ? { roughness: 0.5, color: tiled ? 0xffffff : model.design?.fallback?.[set] || 0xcccccc }
+            : {
+                map: T[set],
+                normalMap: T[set + "_n"],
+                normalScale: new THREE.Vector2(0.7, -0.7),
+                roughness: TILE_ROUGH[set] ?? 0.6,
+              }),
           vertexColors: true,
           envMapIntensity: 0.8,
         }),
         w,
         U,
         model,
-        { deck: [deckSet].flat().includes(set) },
+        { deck: [deckSet].flat().includes(set), set: tiled ? library : null },
       );
     } else if (base === "signs")
       m = venueShader(
@@ -505,6 +566,7 @@ function makeMaterials(w, U, model, deckSet) {
         w,
         U,
         model,
+        { flat: "cut" },
       );
     else if (base === "lamp") {
       // lantern glass and bulbs: pale glass by day, glowing in their own colour once the lamps are lit
@@ -552,6 +614,7 @@ function makeMaterials(w, U, model, deckSet) {
         w,
         U,
         model,
+        { flat: DETAIL[base] ? base : "satin" },
       );
     }
     m.name = "dressed:" + cls;
@@ -615,6 +678,10 @@ const LAMP = {
   // (the Aquatic Centre: the spots over the timing board, the CHANGING boxes; its hall lamps are the Coach Cam's ceiling's, no glow)
   Spot: { color: 0xf4f8ff, size: 0.7, light: 1.0 },
   Sign: { color: 0xbfe6ff, size: 0.6, light: 0.6 },
+  // (the Aqua Disco's neon script: a soft halo of each word's colour round it, no light of its own)
+  NeonPink: { color: 0x8a1f66, size: 4.2, light: 0 },
+  NeonCyan: { color: 0x14707f, size: 4.2, light: 0 },
+  NeonGold: { color: 0x7f5a14, size: 4.2, light: 0 },
   HallLamp: { color: 0xf2f8ff, size: 0, light: 0 },
   default: { color: 0xffe2b0, size: 0.8, light: 0.8 },
 };

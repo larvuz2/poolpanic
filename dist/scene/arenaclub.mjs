@@ -55,7 +55,19 @@ export const arenaClubModel = ARENA_CLUB.model;
 export const primeArenaClub = ARENA_CLUB.prime;
 export const arenaClubPictures = ARENA_CLUB.pictures;
 // Fetch the model and its pictures once (a few MB); resolves to null when they cannot be had (the classic arena stays).
-export const loadArenaClub = (base) => ARENA_CLUB.load(base);
+// With it, the art pass's set pieces (26 December 2026: tools/venues/arena/finale.py), a second small model in the hall's own materials:
+// the stage's velvet and gilt, the lit boxes, the columns, the chandeliers. The hall stands without them if they cannot be had.
+export async function loadArenaClub(base = "./assets/arena-club/") {
+  const model = await ARENA_CLUB.load(base);
+  if (model && model.finale === undefined) {
+    const { GLTFLoader } = await import("../assets/GLTFLoader.js");
+    model.finale = await new GLTFLoader()
+      .loadAsync(base + "finale.glb")
+      .then((g) => g.scene)
+      .catch((error) => (console.error("The Grand Gala Arena's set pieces did not load.", error), null));
+  }
+  return model;
+}
 
 // The Grand Gala Arena, the model and what the game moves round it. `w` is the PoolWorld being built.
 export function buildArenaClub(w, venue) {
@@ -76,6 +88,7 @@ export function buildArenaClub(w, venue) {
   const P = venue.pool,
     box = [-P.halfX - 0.05, P.halfX + 0.05, -P.halfZ - 0.05, P.halfZ + 0.05];
   const root = dressModel(w, A, { look, name: "arenaclub", deckSet: "terrazzo", caustics: box });
+  if (A.finale) setPieces(root, A.finale);
   liveParts(w, venue, root, info);
   // what the Coach Cam alone sees (the near stand's crowd, the scoreboard, the rigs, the balloons) lives in a group of its own
   const near = new THREE.Group();
@@ -87,7 +100,8 @@ export function buildArenaClub(w, venue) {
   // (the drapes hang in the overview too: the stage's wall is the model's, seen from every camera)
   stage(
     { ...ctx, hall: { ...hall, live: w.scene } },
-    { wall: false, trophyY: TROPHY_AT.y, trophyZ: TROPHY_AT.z },
+    // (the set pieces have their own heavy drapes; the flat ones stand in without them)
+    { wall: false, trophyY: TROPHY_AT.y, trophyZ: TROPHY_AT.z, drapes: !A.finale, trophyGlow: true },
   );
   stands(ctx, { tiers: false, models: true });
   scoreboard(ctx);
@@ -95,6 +109,21 @@ export function buildArenaClub(w, venue) {
   balloons(ctx);
   crowdLife(ctx);
   w.hall = coachView(root, hall);
+}
+
+// The set pieces go into the hall's own group, in its materials: one mesh per class, the Coach Cam's (C_) hidden with the hall's.
+function setPieces(root, finale) {
+  const pieces = finale.clone(true);
+  pieces.name = "arena-finale";
+  pieces.traverse((o) => {
+    if (!o.isMesh) return;
+    const cls = (o.material?.name || "satin").replace(/^H_/, "");
+    o.material = root.userData.material(cls);
+    // (the stage's cloth and gilt stand against a wall: no shadow worth its draw)
+    o.castShadow = false;
+    o.receiveShadow = !/^(lamp|glass)/.test(cls);
+  });
+  root.add(pieces);
 }
 
 // What the game moves or asks for: the stations' hit boxes and labels, the rings, the fins, the doors, the treats on the champagne

@@ -188,7 +188,10 @@ function crackTexture(draw, width, height) {
 // doors), red drapes and the giant trophy on its plinth. (`wall: false`: the dressed Arena's model has the wall, the frames, the
 // drapes' rails and the trophy's plinth, `trophyY` and `trophyZ` where the plinth's top is, in its niche over the screen; the
 // screens, the marquee, the drapes and the trophy turning stay the game's.)
-export function stage(ctx, { wall = true, trophyY = 1.2, trophyZ = TROPHY_Z } = {}) {
+export function stage(
+  ctx,
+  { wall = true, trophyY = 1.2, trophyZ = TROPHY_Z, drapes = true, trophyGlow = false } = {},
+) {
   const { w, hall } = ctx,
     z0 = -16.35;
   // A solid backing wall so the stage reads in the overview too (the hall's own rear wall is coach-only), with gold rails.
@@ -331,11 +334,13 @@ export function stage(ctx, { wall = true, trophyY = 1.2, trophyZ = TROPHY_Z } = 
     ctx.hall.live.add(mesh);
     if (wall) w.box(3.6, 0.16, 0.2, GOLD, x, 5.55, z0 + 0.3, 0.02);
   };
-  for (const x of DRAPES) drape(x);
+  if (drapes) for (const x of DRAPES) drape(x);
   // The trophy: a lathe-turned gold cup with handles and a star, turning slowly on a marble plinth.
   const trophy = new THREE.Group();
   trophy.position.set(CX, trophyY, trophyZ);
   const gold = new THREE.MeshStandardMaterial({ color: 0xf2c14e, metalness: 0.85, roughness: 0.28 });
+  // (in its dark niche the cup is lit: a warm lift so it reads as gold, not bronze)
+  if (trophyGlow) gold.emissive.setHex(0x4a3000);
   const profile = [
     [0.95, 0],
     [0.95, 0.3],

@@ -84,7 +84,9 @@ const parse = (bytes) =>
     ),
   );
 const gltf = await parse(readFileSync(DIR + "arena.glb"));
+const finale = await parse(readFileSync(DIR + "finale.glb"));
 primeArenaClub({
+  finale: finale.scene,
   scene: gltf.scene,
   info,
   textures: Object.fromEntries(pictures.map((p) => [p, new THREE.Texture()])),
@@ -103,6 +105,15 @@ gltf.scene.traverse((o) => {
   }
 });
 assert.ok(triangles < 200000, `${triangles} triangles (budget 200k)`);
+// the set pieces: small, and only in classes the hall already has
+let finaleTriangles = 0;
+finale.scene.traverse((o) => {
+  if (!o.isMesh) return;
+  finaleTriangles += o.geometry.index.count / 3;
+  assert.ok(classes.has(o.material.name.replace(/^H_/, "")), o.material.name + ": a class of the hall's");
+});
+assert.ok(finaleTriangles < 70000, finaleTriangles + " triangles of set pieces (budget 70k)");
+assert.ok(statSync(DIR + "finale.glb").size < 3e6, "the set pieces under 3 MB");
 for (const name of ["Door_A", "Door_B", "Fins_1", "Fins_2", "Fins_3"])
   assert.ok(gltf.scene.getObjectByName(name), name + " is its own node");
 assert.equal(info.anchors.LifeRing.length, 3, "a board for each of the three rings");

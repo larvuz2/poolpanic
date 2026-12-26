@@ -1,6 +1,6 @@
 {
  "made": "tools/venues/common/export_three.py -- tools/venues/disco",
- "triangles": 127348,
+ "triangles": 184020,
  "lights": [
   {
    "kind": "Sconce",
@@ -152,6 +152,78 @@
     -3.062,
     0.33,
     12.085
+   ]
+  },
+  {
+   "kind": "NeonCyan",
+   "at": [
+    13.965,
+    5.15,
+    -2.75
+   ]
+  },
+  {
+   "kind": "NeonCyan",
+   "at": [
+    13.965,
+    5.15,
+    -1.85
+   ]
+  },
+  {
+   "kind": "NeonCyan",
+   "at": [
+    13.965,
+    5.15,
+    -0.95
+   ]
+  },
+  {
+   "kind": "NeonGold",
+   "at": [
+    13.965,
+    5.15,
+    4.65
+   ]
+  },
+  {
+   "kind": "NeonGold",
+   "at": [
+    13.965,
+    5.15,
+    5.55
+   ]
+  },
+  {
+   "kind": "NeonGold",
+   "at": [
+    13.965,
+    5.15,
+    6.45
+   ]
+  },
+  {
+   "kind": "NeonPink",
+   "at": [
+    13.965,
+    5.15,
+    -10.1
+   ]
+  },
+  {
+   "kind": "NeonPink",
+   "at": [
+    13.965,
+    5.15,
+    -9.2
+   ]
+  },
+  {
+   "kind": "NeonPink",
+   "at": [
+    13.965,
+    5.15,
+    -8.3
    ]
   },
   {
@@ -342,7 +414,6 @@
   "C_satin",
   "C_signs",
   "C_tile_acoustic",
-  "C_tile_mirrortile",
   "C_tile_quilt",
   "Door_A",
   "Door_B",
@@ -382,6 +453,7 @@
   "at": {
    "x": -9.8,
    "z": -11.0
-  }
+  },
+  "cleared": []
  }
 }

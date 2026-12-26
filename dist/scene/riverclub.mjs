@@ -35,6 +35,7 @@ import {
 import { kioskTreats } from "./resort.mjs";
 import { dressedVenue, dressModel, ringsFromModel } from "./dressed.mjs";
 import { riverContext, water, waterfall, flameSprites, parrots, pickVolume, tubeRack } from "./river.mjs";
+import { plantRiver } from "./river-planting.mjs";
 
 // Its light (over LIGHTING.river, scene.mjs `withDome`): the game's late-morning jungle light; the lanterns lit softly; slow clouds.
 export const RIVER_LOOKS = {
@@ -81,6 +82,7 @@ export function buildRiverClub(w, venue) {
       return [Math.min(...xs) - pad, Math.max(...xs) + pad, Math.min(...zs) - pad, Math.max(...zs) + pad];
     });
   const root = dressModel(w, O, { look: w.look, name: "riverclub", deckSet: "sandstone", caustics: boxes });
+  plantRiver(w, root, venue);
   water(ctx);
   waterfall(ctx);
   ctx.flames = (A.Flame || []).map(([x, y, z]) => ({ x, y, z, size: flameSize(y) }));

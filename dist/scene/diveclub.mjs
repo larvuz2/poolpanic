@@ -30,6 +30,8 @@ import { dressedVenue, dressModel, ringsFromModel } from "./dressed.mjs";
 import { buildDiveCast } from "./dive-view.mjs";
 import { diveContext, diveWater, stations, hotTub, clubhouse, gates, pickVolumes } from "./dive.mjs";
 import { DIVE } from "../dive-plan.mjs";
+import { plantDiveClub } from "./dive-planting.mjs";
+import { plantsReady } from "./plants.mjs";
 
 // Its light (over LIGHTING.dive, scene.mjs `withDome`): the classic's bright summer day, a little cloud shade drifting over.
 export const DIVE_LOOKS = {
@@ -53,9 +55,15 @@ const POOL_BOX = [-DIVE.halfX - 0.05, DIVE.halfX + 0.05, -DIVE.halfZ - 0.05, DIV
 // The Jumping Pool, the model and what the game moves round it. `w` is the PoolWorld being built.
 export function buildDiveClub(w, venue) {
   const ctx = diveContext(w, venue);
+  if (plantsReady()) ctx.spots = [];
   const O = diveClubModel(),
     info = O.info;
-  dressModel(w, O, { look: w.look, name: "diveclub", deckSet: "travertine", caustics: POOL_BOX });
+  const root = dressModel(w, O, {
+    look: w.look,
+    name: "diveclub",
+    deckSet: "travertine",
+    caustics: POOL_BOX,
+  });
   diveWater(ctx);
   stations(ctx, { built: false });
   hotTub(ctx, { cabinet: false });
@@ -64,6 +72,7 @@ export function buildDiveClub(w, venue) {
   liveParts(w, venue, info);
   pickVolumes(ctx);
   buildDiveCast(w, ctx);
+  plantDiveClub(w, root, ctx.spots);
 }
 
 // What the game moves or asks for: the stations' hit boxes and labels, the rings on their boards, the skimmer on its pegs, the

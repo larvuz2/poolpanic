@@ -282,10 +282,40 @@ const mixed = () => {
     OPEN.flash[0] > OPEN.swing && OPEN.then >= OPEN.flash[1],
     "the doors stand open before the light fills the screen",
   );
+  // The doorway (since 26 December 2026 the wall is built in menu-hall.mjs): the flat wall behind everything is cut out in its
+  // shader exactly where the leaves stand, and nothing built on the wall stands in that hole, so that once the doors are open the
+  // guests are seen through them, and never through the wall.
+  const { hallGeometry } = await import("./dist/scene/menu-hall.mjs");
+  assert.ok(
+    readFileSync("dist/scene/menu-hall.mjs", "utf8").includes(
+      `if (vKind > 2.5 && uLeaf < 0.5 && px.x > ${LEAVES.left}.0 && px.x < ${LEAVES.right}.0 && px.y > ${LEAVES.top}.0 && px.y < ${LEAVES.bottom}.0) discard;`,
+    ),
+    "the doorway is cut out",
+  );
+  {
+    const hall = hallGeometry(),
+      uv = hall.attributes.uv,
+      kind = hall.attributes.aKind;
+    let flat = 0;
+    for (let i = 0; i < uv.count; i += 3) {
+      if (kind.getX(i) === 3) {
+        flat++;
+        continue;
+      }
+      const x = ((uv.getX(i) + uv.getX(i + 1) + uv.getX(i + 2)) / 3) * IMG.w,
+        y = (1 - (uv.getY(i) + uv.getY(i + 1) + uv.getY(i + 2)) / 3) * IMG.h;
+      assert.ok(
+        !(x > LEAVES.left + 3 && x < LEAVES.right - 3 && y > LEAVES.top + 3 && y < LEAVES.bottom - 3),
+        `something of the wall stands in the doorway at ${Math.round(x)}, ${Math.round(y)}`,
+      );
+    }
+    assert.ok(flat > 0, "the flat wall is there to be cut");
+    hall.dispose();
+  }
   assert.match(
     stageSrc,
-    /px\.x > 786\.0 && px\.x < 1260\.0 && px\.y > 560\.0 && px\.y < 1080\.0\) discard/,
-    "the doorway is cut out",
+    /this\.outside\.visible = !!this\.open \|\| !!this\.unwarmed;/,
+    "behind shut doors the guests are only their shadows",
   );
   assert.match(
     stageSrc,

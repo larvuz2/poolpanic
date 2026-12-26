@@ -82,6 +82,53 @@ function seeded(text) {
 
 // ---- the props' looks (low poly, each its own little group; materials shared within one venue's build) ----------------------
 
+// Several shapes as one (a prop's leaves: one draw).
+function joined(parts) {
+  const flat = parts.map((p) => (p.index ? p.toNonIndexed() : p)),
+    out = new THREE.BufferGeometry();
+  for (const name of ["position", "normal"]) {
+    const arrays = flat.map((p) => p.attributes[name].array),
+      all = new Float32Array(arrays.reduce((n, a) => n + a.length, 0));
+    arrays.reduce((at, a) => (all.set(a, at), at + a.length), 0);
+    out.setAttribute(name, new THREE.BufferAttribute(all, 3));
+  }
+  for (const p of [...parts, ...flat]) p.dispose();
+  return out;
+}
+
+// A thing's parts as one shape, in its own frame, each part's colour on its points.
+function oneShape(object) {
+  object.updateMatrixWorld(true);
+  const back = new THREE.Matrix4().copy(object.matrixWorld).invert(),
+    m = new THREE.Matrix4(),
+    positions = [],
+    normals = [],
+    colors = [];
+  object.traverse((o) => {
+    if (!o.isMesh) return;
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    g.applyMatrix4(m.multiplyMatrices(back, o.matrixWorld));
+    const c = o.material.color,
+      own = o.material.vertexColors && g.attributes.color,
+      p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      positions.push(p.getX(i), p.getY(i), p.getZ(i));
+      normals.push(g.attributes.normal.getX(i), g.attributes.normal.getY(i), g.attributes.normal.getZ(i));
+      colors.push(
+        c.r * (own ? own.getX(i) : 1),
+        c.g * (own ? own.getY(i) : 1),
+        c.b * (own ? own.getZ(i) : 1),
+      );
+    }
+    g.dispose();
+  });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  out.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  out.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  return out;
+}
+
 function makeKit(venueId) {
   const mats = new Map();
   const mat = (color, extra = {}) => {
@@ -110,7 +157,7 @@ function makeKit(venueId) {
         c = new THREE.Color();
       for (let k = 0; k < pos.count; k++) {
         const gore = Math.floor(((Math.atan2(pos.getZ(k), pos.getX(k)) + Math.PI) / (Math.PI * 2)) * 6) % 6;
-        c.set(gore % 2 ? 0xffffff : palette[gore / 2]);
+        c.set(Math.abs(pos.getY(k)) > 0.225 || gore % 2 ? 0xfffbee : palette[gore / 2]); // (a white cap at each end)
         colors.push(c.r, c.g, c.b);
       }
       geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
@@ -129,29 +176,51 @@ function makeKit(venueId) {
       return g;
     },
     kick(i) {
-      const g = new THREE.Group();
-      g.add(
-        mesh(
-          new THREE.BoxGeometry(0.46, 0.045, 0.3),
-          mat([0x2f8fe0, 0xffcf3a, 0xff5a4f, 0x35c48d][i % 4], { roughness: 0.7 }),
-          0,
-          0.025,
-          0,
-        ),
-      );
+      // a moulded float: a round nose, two hand holes, fat rounded edges, a white band
+      const shape = new THREE.Shape();
+      shape.moveTo(-0.21, -0.13);
+      shape.lineTo(0.06, -0.14);
+      shape.absarc(0.08, 0, 0.14, -Math.PI / 2, Math.PI / 2, false);
+      shape.lineTo(-0.21, 0.13);
+      shape.quadraticCurveTo(-0.25, 0, -0.21, -0.13);
+      for (const side of [-1, 1]) {
+        const hole = new THREE.Path();
+        hole.absellipse(-0.08, side * 0.075, 0.062, 0.022, 0, Math.PI * 2, true);
+        shape.holes.push(hole);
+      }
+      const extrude = (d, bevel) =>
+        new THREE.ExtrudeGeometry(shape, {
+          depth: d,
+          bevelEnabled: bevel > 0,
+          bevelSize: bevel,
+          bevelThickness: bevel,
+          bevelSegments: 2,
+          curveSegments: 10,
+        }).rotateX(-Math.PI / 2);
+      const g = new THREE.Group(),
+        colour = [0x2f8fe0, 0xffcf3a, 0xff5a4f, 0x35c48d][i % 4];
+      g.add(mesh(extrude(0.03, 0.016), mat(colour, { roughness: 0.62 }), 0, 0.018, 0));
+      const band = new THREE.BoxGeometry(0.055, 0.008, 0.29);
+      g.add(mesh(band, mat(0xfff6e4, { roughness: 0.7 }), 0.045, 0.068, 0));
       return g;
     },
     noodle(i) {
-      const g = new THREE.Group(),
-        n = mesh(
-          new THREE.CylinderGeometry(0.05, 0.05, 1.2, 10),
-          mat([0xff5fa8, 0x8be04a, 0xffa531][i % 3], { roughness: 0.6 }),
-          0,
-          0.05,
-          0,
-        );
-      n.rotation.z = Math.PI / 2;
-      g.add(n);
+      // a foam tube with a soft bend and its hole at each end
+      const curve = new THREE.CatmullRomCurve3(
+          [-0.6, -0.3, 0, 0.3, 0.6].map((x) => new THREE.Vector3(x, 0.058, 0.09 * Math.cos(x * 2.6) - 0.05)),
+        ),
+        foam = mat([0xff5fa8, 0x8be04a, 0xffa531][i % 3], { roughness: 0.75 });
+      const g = new THREE.Group();
+      g.add(mesh(new THREE.TubeGeometry(curve, 20, 0.056, 12, false), foam));
+      // (both ends' holes as one shape)
+      const holes = [0, 1].map((t) => {
+        const end = curve.getPointAt(t),
+          away = curve.getTangentAt(t).multiplyScalar(t ? 1 : -1),
+          disc = new THREE.CircleGeometry(0.03, 10);
+        disc.lookAt(away);
+        return disc.translate(end.x, end.y, end.z);
+      });
+      g.add(mesh(joined(holes), mat(0x3a2b33)));
       return g;
     },
     chair(i) {
@@ -170,28 +239,27 @@ function makeKit(venueId) {
       return g;
     },
     pot(i) {
+      // a fat-lipped pot, dark soil, and a crown of broad leaves in two greens
+      const onsen = venueId === "onsen",
+        clay = mat(onsen ? 0x5b4636 : [0xc0643c, 0xb5583a, 0xd1844f][i % 3], { roughness: 0.7 }),
+        v = (r, y) => new THREE.Vector2(r, y);
       const g = new THREE.Group();
-      g.add(
-        mesh(
-          new THREE.CylinderGeometry(0.2, 0.14, 0.34, 12),
-          mat(venueId === "onsen" ? 0x5b4636 : [0xc0643c, 0xb5583a, 0xd1844f][i % 3], { roughness: 0.8 }),
-          0,
-          0.17,
-          0,
-        ),
-      );
-      g.add(
-        mesh(
-          new THREE.IcosahedronGeometry(0.28, 1).scale(1, 1.15, 1),
-          mat(venueId === "onsen" ? 0x3f6a4a : [0x3f9a4a, 0x2f7f5a, 0x5aa83a][i % 3], {
-            roughness: 0.85,
-            flatShading: true,
-          }),
-          0,
-          0.56,
-          0,
-        ),
-      );
+      const body = [v(0.001, 0), v(0.13, 0), v(0.155, 0.03), v(0.19, 0.27), v(0.225, 0.29), v(0.232, 0.33)];
+      body.push(v(0.215, 0.365), v(0.18, 0.36), v(0.17, 0.32), v(0.001, 0.31));
+      g.add(mesh(new THREE.LatheGeometry(body, 18), clay));
+      g.add(mesh(new THREE.CircleGeometry(0.172, 16).rotateX(-Math.PI / 2), mat(0x3b2a1e), 0, 0.33, 0));
+      const leaves = onsen ? [0x3f6a4a, 0x5b8a5c] : [0x2f8a45, 0x6dbb45];
+      for (let layer = 0; layer < 2; layer++) {
+        const parts = [];
+        for (let k = 0; k < 7; k++) {
+          const a = ((k + layer * 0.5) / 7) * Math.PI * 2 + i,
+            lean = layer ? 0.45 : 0.95 + (k % 3) * 0.1;
+          const leaf = new THREE.SphereGeometry(1, 7, 6).scale(0.085, 0.2 + (k % 2) * 0.03, 0.022);
+          leaf.translate(0, 0.19, 0).rotateX(lean).rotateY(a);
+          parts.push(leaf.translate(0, 0.34 + layer * 0.07, 0));
+        }
+        g.add(mesh(joined(parts), mat(leaves[layer], { roughness: 0.55 })));
+      }
       return g;
     },
     cone() {
@@ -199,6 +267,7 @@ function makeKit(venueId) {
       g.add(mesh(new THREE.BoxGeometry(0.34, 0.03, 0.34), mat(0xff6a1a), 0, 0.015, 0));
       g.add(mesh(new THREE.ConeGeometry(0.15, 0.48, 14), mat(0xff6a1a, { roughness: 0.5 }), 0, 0.27, 0));
       g.add(mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.07, 14), mat(0xffffff), 0, 0.27, 0));
+      g.add(mesh(new THREE.SphereGeometry(0.035, 10, 8), mat(0xff6a1a, { roughness: 0.5 }), 0, 0.5, 0));
       return g;
     },
     bucket(i) {
@@ -211,8 +280,9 @@ function makeKit(venueId) {
       g.children[0].material = m.clone();
       g.children[0].material.side = THREE.DoubleSide;
       g.add(mesh(new THREE.CircleGeometry(0.12, 14).rotateX(-Math.PI / 2), m, 0, 0.01, 0));
+      g.add(mesh(new THREE.TorusGeometry(0.15, 0.018, 6, 20).rotateX(Math.PI / 2), m, 0, 0.26, 0));
       const handle = mesh(
-        new THREE.TorusGeometry(0.14, 0.008, 4, 16, Math.PI),
+        new THREE.TorusGeometry(0.14, 0.012, 5, 16, Math.PI),
         mat(wooden ? 0x6a4a2a : 0x333333),
         0,
         0.26,
@@ -342,6 +412,43 @@ export class LooseProps {
       this.adopt(object, kind);
     });
     this.world.scene.add(this.group);
+    this.batch();
+  }
+  // The kit drawn as one (26 December 2026: two to five draws a thing before): each thing's parts made one shape, its colours on
+  // its points, all of them one BatchedMesh whose places follow the things'. The things keep their own parts, unseen.
+  batch() {
+    const kit = this.items.filter((it) => it.object.parent === this.group);
+    if (!kit.length) return;
+    const shapes = kit.map((it) => oneShape(it.object));
+    const batch = new THREE.BatchedMesh(
+      kit.length,
+      shapes.reduce((n, g) => n + g.attributes.position.count, 0),
+      0,
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }),
+    );
+    batch.name = "thing:loose";
+    batch.userData.thing = true;
+    batch.castShadow = batch.receiveShadow = true;
+    batch.sortObjects = false;
+    kit.forEach((it, i) => {
+      it.slot = batch.addInstance(batch.addGeometry(shapes[i]));
+      it.object.updateMatrix();
+      it.was = it.object.matrix.clone();
+      batch.setMatrixAt(it.slot, it.was);
+      shapes[i].dispose();
+    });
+    for (const it of kit) it.object.traverse((o) => o.isMesh && (o.visible = false));
+    this.group.add(batch);
+    this.drawn = batch;
+  }
+  // (only what has moved is written again)
+  follow() {
+    if (!this.drawn) return;
+    for (const it of this.items) {
+      if (it.slot === undefined) continue;
+      it.object.updateMatrix();
+      if (!it.object.matrix.equals(it.was)) this.drawn.setMatrixAt(it.slot, it.was.copy(it.object.matrix));
+    }
   }
   reset1(item) {
     Object.assign(item, {
@@ -369,6 +476,7 @@ export class LooseProps {
   reset() {
     for (const item of this.items) this.reset1(item);
     this.prev.clear();
+    this.follow();
   }
   // Free deck for a thing of this size (walls, furniture, the pool's edge, a river or a spring all say no).
   free(x, z, r) {
@@ -450,6 +558,7 @@ export class LooseProps {
     for (let i = 0; i < this.items.length; i++)
       for (let j = i + 1; j < this.items.length; j++) this.bump(this.items[i], this.items[j]);
     for (const it of this.items) this.step(it, dt);
+    this.follow();
   }
   hits(it, pushers) {
     for (let k = 0; k < pushers.length; k++) {

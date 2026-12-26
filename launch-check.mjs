@@ -12,11 +12,14 @@ assert.doesNotMatch(
   "no 8 s reveal over the pool",
 );
 assert.match(app, /30000 - performance\.now\(\)/, "the loader's cap is 30 s from the page's start");
+// (the stage is kept past the cap, and the backdrop gives way to it only at its first drawn frame: 26 December 2026)
+assert.doesNotMatch(app, /menuDrawn && menuStage\) dropMenuStage/, "a slow computer keeps its menu");
 assert.match(
   app,
-  /if \(!menuDrawn && menuStage\) dropMenuStage\(\);\s*revealGame\(/,
-  "at the cap the stage is dropped first",
+  /if \(!menuDrawn\) \{[^}]*document\.body\.classList\.add\("stage"\)/,
+  "the stage shows once drawn",
 );
+assert.equal(app.split('classList.add("stage")').length, 2, "and nowhere earlier");
 // 2) the loader is lifted only by a drawn menu stage, a stage that is not there (backdrop) or a shift
 assert.match(app, /menuDrawn\)\)\s*revealGame\(/, "the reveal waits for menuDrawn");
 // 3) the launch is told in order, in the player's log

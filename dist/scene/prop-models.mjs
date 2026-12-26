@@ -33,6 +33,8 @@ export const CARRY_ITEMS = [
   "hammer", // (the plant room's, incidents/leak.mjs)
 ];
 export const CARRY_PROPS = CARRY_ITEMS.map((item) => "carry-" + item);
+// (the same with their pictures at twice the size, for the Coach Cam's hands: loaded when it is switched on, scene.mjs)
+export const CARRY_HD = CARRY_PROPS.map((name) => name + "-hd");
 
 export const PROP_FILES = {
   mop: "props/mop.glb",
@@ -93,8 +95,15 @@ export const PROP_FILES = {
       (n) => ["leak-" + n, "leak/" + n + ".glb"],
     ),
   ),
+  // Sharkfin Beach (scene/beach-things.mjs; tools/art/things/, beach-concepts.json)
+  ...Object.fromEntries(
+    ["hut", "castle", "boulders", "lighthouse", "picnic", "driftwood", "crab", "shack"].map((n) => [
+      "beach-" + n,
+      "props/beach-" + n + ".glb",
+    ]),
+  ),
   // What the coaches carry (above)
-  ...Object.fromEntries(CARRY_PROPS.map((name) => [name, "props/" + name + ".glb"])),
+  ...Object.fromEntries([...CARRY_PROPS, ...CARRY_HD].map((name) => [name, "props/" + name + ".glb"])),
 };
 const templates = new Map(),
   loading = new Map(),

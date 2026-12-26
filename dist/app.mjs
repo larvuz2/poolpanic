@@ -1,6 +1,7 @@
 import { GAME_NAME, GAME_NAME_UPPER } from "./name.mjs";
 import { LOCKED, coopEnabled, supportLine } from "./channel.mjs"; // (first: a Steam build's address is scrubbed before any other module reads it)
 import { loadProp, CARRY_PROPS } from "./scene/prop-models.mjs";
+import { loadArms } from "./scene/arms.mjs";
 import { loadLeakModels, leakDoorTransit } from "./scene/leak-view.mjs";
 import { screenMovement, VENUES } from "./spatial.mjs";
 import {
@@ -60,6 +61,8 @@ import {
 import { loadFishModel } from "./scene/fish-model.mjs";
 import { loadHarbourside } from "./scene/harbourside.mjs";
 import { loadSplashPark } from "./scene/splashpark.mjs";
+import { loadPlants } from "./scene/plants.mjs";
+import { loadBeach } from "./scene/beach-things.mjs";
 import { loadKidsPool } from "./scene/kidspool.mjs";
 import { loadLagoonClub } from "./scene/lagoonclub.mjs";
 import { loadDiscoClub } from "./scene/discoclub.mjs";
@@ -120,6 +123,7 @@ import { snapshotFor } from "./sound-mix.mjs";
 import { loadDog } from "./scene/dog-model.mjs";
 import { loadKaren } from "./scene/karen-view.mjs";
 import { loadFinStation } from "./scene/fin-station.mjs";
+import { loadThings } from "./scene/things.mjs";
 import { loadMacaws } from "./scene/macaws.mjs";
 import { pendingInvite } from "./steam-net.mjs";
 import { COACH_TUNING } from "./spatial.mjs";
@@ -135,6 +139,10 @@ import {
   QUALITY_CHOICES,
   qualityOf,
   readQuality,
+  readAuto,
+  writeAuto,
+  forgetAuto,
+  chooseAuto,
   FrameWatch,
   lighterAdvice,
   readAdvice,
@@ -234,6 +242,9 @@ const gfxTier = playHunt ? 2 : 0;
 // The quality the player chose in Help (Auto, Low, Medium, Standard, High, Ultra); a hunt or a trial plays Auto.
 const gfxQuality = testing ? "auto" : readQuality(crashStorage);
 // The Look tuner's antialiasing switch (look-tuner.mjs, dev mode only), read before the drawing surface is made.
+// What Auto measured for this computer (gfx.mjs), if the screen is still about the size it was.
+const screenPixels = () => Math.round(innerWidth * devicePixelRatio * innerHeight * devicePixelRatio);
+const gfxAuto = gfxQuality === "auto" && !testing ? readAuto(crashStorage, screenPixels()) : null;
 const lookNoAA = (() => {
   try {
     const saved = JSON.parse(crashStorage?.getItem("pool-panic.settings.v1") || "{}") || {};
@@ -246,7 +257,7 @@ const tuning = readTuning(location.search, [
   ...(lookNoAA ? ["noaa"] : []),
   ...(huntStep ? huntStep.flags : []),
   ...(handsOff ? ["nohands"] : []),
-  ...graphicsPlan({ tier: gfxTier, quality: gfxQuality }).flags,
+  ...graphicsPlan({ tier: gfxTier, quality: gfxQuality, auto: gfxAuto }).flags,
 ]);
 globalThis.__poolTuning = tuning;
 const gfx = (globalThis.__poolGfx = {
@@ -258,6 +269,7 @@ const gfx = (globalThis.__poolGfx = {
     dprCap: tuning.number("dpr", null),
     testing,
     quality: gfxQuality,
+    auto: gfxAuto,
   }),
   governor: new Governor(),
   scale: 1,
@@ -2018,7 +2030,14 @@ function shiftLoads(s) {
     ...(s.venue.props || ["mop", "mop-bucket"]).map((name) => loadProp(name)),
     ...(tuning.has("nomodels")
       ? []
-      : [loadKaren(), loadDog(), loadFinStation(), ...CARRY_PROPS.map((name) => loadProp(name))]),
+      : [
+          loadKaren(),
+          loadDog(),
+          loadFinStation(),
+          loadArms(),
+          loadThings(),
+          ...CARRY_PROPS.map((name) => loadProp(name)),
+        ]),
   ];
 }
 // The shift that START is about to begin, before its simulation exists: what `shiftLoads` reads of it.
@@ -2039,9 +2058,10 @@ let weekShift = null,
 // second from the desktop app's disk, the doors take three and a half), and the week's next pool is fetched behind the menu.
 // Until a venue is in (and with ?nomodels) its classic look plays, as before.
 const VENUE_LOADS = {
-  resort: ["Splash Park", loadSplashPark],
-  kids: ["Kids Pool", loadKidsPool],
-  lagoon: ["Sunset Lagoon", loadLagoonClub],
+  // (with the plant library's leaves, scene/plants.mjs)
+  resort: ["Splash Park", () => Promise.all([loadSplashPark(), loadPlants()]).then(([m]) => m)],
+  kids: ["Kids Pool", () => Promise.all([loadKidsPool(), loadPlants()]).then(([m]) => m)],
+  lagoon: ["Sunset Lagoon", () => Promise.all([loadLagoonClub(), loadPlants()]).then(([m]) => m)],
   disco: ["Aqua Disco", loadDiscoClub],
   // (the hall's crowd, scene/crowd-models.mjs, and its officials, scene/officials.mjs, come with it)
   aquatic: [
@@ -2050,14 +2070,15 @@ const VENUE_LOADS = {
     () =>
       Promise.all([loadAquaticClub(), loadCrowdModels(), loadOfficials(), loadLeakModels()]).then(([m]) => m),
   ],
-  onsen: ["Mountain Hot Springs", loadOnsenClub],
-  wave: ["Wave Pool", loadWaveClub],
-  senior: ["Senior Aqua Fit", loadSeniorClub],
+  onsen: ["Mountain Hot Springs", () => Promise.all([loadOnsenClub(), loadPlants()]).then(([m]) => m)],
+  wave: ["Wave Pool", () => Promise.all([loadWaveClub(), loadPlants()]).then(([m]) => m)],
+  senior: ["Senior Aqua Fit", () => Promise.all([loadSeniorClub(), loadPlants()]).then(([m]) => m)],
   // (its macaws, scene/macaws.mjs, come with it)
-  river: ["Lazy River", () => Promise.all([loadRiverClub(), loadMacaws()]).then(([m]) => m)],
-  cruise: ["Cruise Ship", loadCruiseClub],
-  roof: ["Rooftop Pool", loadRoofClub],
-  dive: ["Jumping Pool", loadDiveClub],
+  river: ["Lazy River", () => Promise.all([loadRiverClub(), loadMacaws(), loadPlants()]).then(([m]) => m)],
+  beach: ["Sharkfin Beach", () => Promise.all([loadBeach(), loadPlants()]).then(([m]) => m)],
+  cruise: ["Cruise Ship", () => Promise.all([loadCruiseClub(), loadPlants()]).then(([m]) => m)],
+  roof: ["Rooftop Pool", () => Promise.all([loadRoofClub(), loadPlants()]).then(([m]) => m)],
+  dive: ["Jumping Pool", () => Promise.all([loadDiveClub(), loadPlants()]).then(([m]) => m)],
   arena: ["Grand Gala Arena", () => Promise.all([loadArenaClub(), loadCrowdModels()]).then(([m]) => m)],
 };
 const venueLoads = new Map();
@@ -2138,7 +2159,7 @@ function start(bookingId = null, week = null) {
     venue = mine;
   }
   audio.warmBed(week?.config?.venue || SHIFTS[level - 1]?.venue || "club"); // (its ambience decoded before the shift, not in it)
-  if (mode === "menu" && menuStage?.ready && !reducedMotion.matches && !testing) {
+  if (mode === "menu" && menuStage?.ready && menuDrawn && !reducedMotion.matches && !testing) {
     document.querySelectorAll("dialog[open]").forEach((d) => d.close());
     document.activeElement?.blur();
     const flash = $("door-flash");
@@ -4723,6 +4744,7 @@ function hearWorld() {
     return c && { index: i, look: c.look || "waters", local: i === (sim.actor ?? 0), x: c.x, z: c.z };
   };
   world.onCoach = (i, c, o) => audio.coachFrame(i, c, o);
+  world.onLight = (text) => crashlog.crumb("light", text);
 }
 // Once a frame: the mix's snapshot for what is on screen, the venue's ambience, the swimmers in the water, a swimmer stranded
 // with a cramp (where they are), and a changing room's door swinging shut once its last guest is through (sim.doors).
@@ -5122,6 +5144,7 @@ function events() {
         world.confetti();
       }
       if (world.viewMode === "coach") world.coachCam.react(e.type, e);
+      world.feel?.(e, sim); // (hearts, claps, rings and skids on the people: scene.mjs)
       audio.effect(e.type, e);
     } catch (err) {
       console.error(GAME_NAME + " event error", e.type, err);
@@ -5224,6 +5247,40 @@ function revealGame(why = "the menu's stage drew its first frame") {
 // being drawn leaves on the device (a page that died with it still there is said in the next launch's log).
 let lastDrawn = 0,
   drawingMarked = false;
+// Auto (gfx.mjs): once the menu has stood a couple of seconds, the card's own time for a few of its frames picks the level,
+// kept for this computer. Only on the menu, never in a shift, a test or a hunt.
+let menuFrames = 0;
+function autoGraphics() {
+  if (testing || gfxQuality !== "auto" || gfxAuto || ++menuFrames !== 150 || !world.picture) return;
+  try {
+    const canvas = world.renderer.domElement,
+      drawn = canvas.width * canvas.height,
+      most = Math.min(devicePixelRatio, qualityOf("high").ratio * (globalThis.desktop?.zoom?.() || 1)),
+      full = innerWidth * innerHeight * most * most,
+      ms = world.measureFrame(() => menuStage.render(world.renderer)),
+      auto = chooseAuto(ms, { at: gfx.plan.level, drawn, full });
+    writeAuto(crashStorage, { ...auto, ms: Math.round(ms * 10) / 10, screen: screenPixels() });
+    // (the drawing's size and effects follow at once; what is fixed when the drawing surface is made, from the next launch)
+    gfx.plan = graphicsPlan({
+      tier: gfxTier,
+      touch: touchWebKit,
+      deviceRatio: () => devicePixelRatio,
+      zoom: () => globalThis.desktop?.zoom?.(),
+      dprCap: tuning.number("dpr", null),
+      quality: "auto",
+      auto,
+    });
+    world.resize();
+    crashlog.crumb(
+      "gfx",
+      `auto measured ${ms.toFixed(1)} ms a menu frame of ${(drawn / 1e6).toFixed(2)} Mpx: ${auto.level}` +
+        (auto.pixels ? ` at ${(auto.pixels / 1e6).toFixed(2)} Mpx` : "") +
+        ` (the screen ${(full / 1e6).toFixed(2)})`,
+    );
+  } catch (error) {
+    console.error(error);
+  }
+}
 function governFrame(t) {
   const drawing =
     (mode === "playing" || mode === "countdown") && document.visibilityState === "visible" && !testing;
@@ -5512,9 +5569,12 @@ function frame(t) {
         menuStage.render(world.renderer);
       });
       if (drawn) {
-        if (!menuDrawn)
+        if (!menuDrawn) {
           launchCrumb("the menu's stage drew its first frame, in " + Math.round(stageMs.menu) + " ms");
+          document.body.classList.add("stage");
+        }
         menuDrawn = true;
+        autoGraphics();
       } else if (failing.menu > 30) dropMenuStage();
     }
     // The pool behind the menu goes on swimming. Only while it is the menu's: the doors' last frame begins the shift from in here (the stage's
@@ -5782,6 +5842,7 @@ function bind() {
     const b = e.target.closest("[data-quality]");
     if (!b || b.dataset.quality === (settings.quality || "auto")) return;
     settings.quality = b.dataset.quality;
+    if (settings.quality === "auto") forgetAuto(crashStorage); // (Auto chosen anew: measured again)
     saveSettings();
     crashlog.crumb("gfx", "quality chosen: " + settings.quality);
     // Antialiasing is fixed when the drawing surface is made, so a new quality takes a fresh start: now on the menu, or as soon as
@@ -6026,7 +6087,10 @@ try {
   if (!tuning.has("nomodels")) behind(() => loadFinStation());
   // (what the coaches carry, behind the menu too: thirteen small Meshy models, scene/prop-models.mjs CARRY_PROPS; the code-built
   // items stand in until they are in, and for ?nomodels)
+  if (!tuning.has("nomodels")) behind(() => loadThings());
   if (!tuning.has("nomodels")) for (const name of CARRY_PROPS) behind(() => loadProp(name));
+  // (the Coach Cam's arms, scene/arms.mjs: the simple hands stand in until they are in, and for ?nomodels)
+  if (!tuning.has("nomodels")) behind(() => loadArms()); // (Coach Waters'; another coach's when wanted)
   if (swimmersLoading && waitForSwimmers) fetching.push(swimmersLoading);
   // The Community Pool as the Harbourside (scene/harbourside.mjs): a few MB, behind the menu like the swimmers; the classic pool
   // stands in until it is in (and for ?nomodels, the crash hunt's switch for every model). START waits for it with the swimmers.
@@ -6100,8 +6164,7 @@ try {
   // while it comes (12 s at most); one that comes later still takes its place behind the menu. The old menu's picture is never
   // shown (the creator, 2 November 2026: "we don't ever show the old one"); without a stage the menu has a plain backdrop.
   const useMenuStage = (stage) => {
-    menuStage = stage;
-    document.body.classList.add("stage");
+    menuStage = stage; // (the page's backdrop gives way at its first drawn frame, never before: the canvas may still hold the pool)
     if (activeSwimmerChoice() === "models")
       loadMenuGuests(swimmersLoading).catch((e) => crashlog.error("menu-guests", e));
   };
@@ -6194,12 +6257,12 @@ try {
   revealing = true; // (the loader comes off after the first frames: revealGame)
   behind(prefetchNextPool);
   // Never the pool behind the menu (README "Straight to the 3D menu"): the loader waits for the stage's first frame however long a
-  // clean machine's shaders take, 30 s from the page's start at the very most, and then the plain backdrop is made really up first.
+  // clean machine's shaders take, 30 s from the page's start at the very most; then the plain backdrop stands, and the stage takes
+  // its place as soon as it has drawn a frame (26 December 2026: until then it was given up for good).
   setTimeout(
     () => {
       if (!revealing) return;
-      if (!menuDrawn && menuStage) dropMenuStage();
-      revealGame("30 s passed, the plain backdrop instead of the stage");
+      revealGame("30 s passed, the plain backdrop until the stage draws");
     },
     Math.max(1000, 30000 - performance.now()),
   );
@@ -6264,6 +6327,18 @@ try {
       (gfx.plan.govern ? " · governor on" : "") +
       (gfxBoot.died ? " · the last page died in a shift" + (testing ? " (a test: not counted)" : "") : ""),
   );
+  // The shaders of the pool behind the menu and of the menu's stage are asked for all together before either is drawn (26 December
+  // 2026): drawn first, each was compiled when its turn came, one after another, while the page stood still.
+  const asked = performance.now();
+  try {
+    if (!tuning.has("norender")) {
+      world.sync(sim, 0, 0, 0);
+      await world.compileAhead(menuStage, 8000);
+    }
+  } catch (error) {
+    crashlog.error("compile-ahead", error);
+  }
+  launchCrumb("shaders compiled ahead, in " + Math.round(performance.now() - asked) + " ms");
   crashlog.crumb("boot", "ready in " + Math.round(performance.now()) + " ms");
   requestAnimationFrame(animate);
   // QA hook (?debug): drive the fixed-step simulation faster than real time for screenshots and repros.

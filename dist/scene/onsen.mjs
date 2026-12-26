@@ -7,6 +7,8 @@
 //
 // Nothing here moves the simulation: the steam, the snowfall, the ripples and the spout only move in the picture. The guests in the
 // water and the snow monkeys are scene/onsen-view.mjs's.
+import { atlasTexture, placeFill, placeRim } from "./effects.mjs";
+import { createWater } from "./water.mjs";
 import { THREE } from "./kit.mjs";
 import { SPRINGS, ONSEN, BOULDERS, springPoint, springSteps } from "../onsen-plan.mjs";
 import { mergeGeos, paint, placed, rngOf } from "./geom.mjs";
@@ -368,7 +370,8 @@ export function water(ctx) {
     for (let j = 1; j <= rings; j++)
       for (let i = 0; i < n; i++) {
         const r = j / rings,
-          p = springPoint(s, (i / n) * TAU, r * 0.998);
+          // (on under the rim stones: stopped at the basin's own edge it left a black crescent of unlit wall, 25 December 2026)
+          p = springPoint(s, (i / n) * TAU, r * 1.07);
         pos.push(p.x, 0, p.z);
         rho.push(r, s.id);
       }
@@ -389,33 +392,27 @@ export function water(ctx) {
     parts.push(g);
   }
   const geo = mergeGeos(parts, ["position", "normal", "aSpring"]);
-  w.water = new THREE.Mesh(
-    geo,
-    new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: {
-        uTime: { value: 0 },
-        uDirty: { value: 0 },
-        uBrown: { value: 0 },
-        uYellow: { value: 0 },
-        uLight: { value: 1 },
-        uSun: { value: new THREE.Vector3(-0.35, 0.9, 0.3) },
-        uShallow: { value: new THREE.Vector3(...look.shallow) },
-        uDeep: { value: new THREE.Vector3(...look.deep) },
-        uSky: { value: new THREE.Vector3(...(look.sky || [0.8, 0.9, 1])) },
-        uGlint: { value: new THREE.Vector3(...(look.glint || [1, 0.9, 0.75])) },
-        uGlow: { value: look.glow || 0 },
-        uClarity: { value: look.clarity || 0 },
-        uSpout: { value: new THREE.Vector2(SPOUT.x, SPOUT.z) },
-      },
-      vertexShader: WATER_VERTEX,
-      fragmentShader: WATER_FRAGMENT,
-    }),
-  );
+  geo.computeBoundingBox();
+  const box = geo.boundingBox;
+  w.water = createWater(w, geo, "onsen", {
+    shallow: look.shallow,
+    deep: look.deep,
+    sky: look.sky || [0.8, 0.9, 1],
+    glint: look.glint || [1, 0.9, 0.75],
+    glow: look.glow || 0,
+    clarity: look.clarity || 0,
+    bed: FLOOR_Y,
+    level: ONSEN_WATER_Y,
+    rect: [box.min.x, box.min.z, box.max.x - box.min.x, box.max.z - box.min.z],
+    vertexHead: "attribute vec2 aSpring;",
+    fragmentHead: "uniform vec2 uSpout;",
+    shape: SHAPE,
+    slope: SLOPE,
+    dress: DRESS,
+    uniforms: { uSpout: { value: new THREE.Vector2(SPOUT.x, SPOUT.z) } },
+    frustumCulled: false,
+  });
   w.water.position.y = ONSEN_WATER_Y;
-  w.water.renderOrder = 2;
-  w.water.frustumCulled = false;
   w.scene.add(w.water);
   w.poolLamps = null;
 }
@@ -425,69 +422,28 @@ const SPOUT = (() => {
     p = springPoint(s, 0.15, 0.82);
   return { x: p.x, z: p.z };
 })();
-const WATER_VERTEX = `
-attribute vec2 aSpring;
-uniform float uTime;
-varying vec3 vWorld;
-varying vec2 vSpring;
-void main() {
-  vec3 p = position;
-  p.y += sin(p.x * 2.1 + uTime * 0.9) * cos(p.z * 1.7 + uTime * 0.7) * 0.012 * aSpring.x;
-  vec4 world = modelMatrix * vec4(p, 1.0);
-  vWorld = world.xyz;
-  vSpring = aSpring;
-  gl_Position = projectionMatrix * viewMatrix * world;
+// The shared water (scene/water.mjs), milky with the minerals; the springs' own: the rim's distance from each spring's middle, rings
+// from where the spout pours in, a drifting pale cloud and a warmth from the depths at the blue hour.
+const SHAPE = `
+void waterShape(inout vec3 p, inout vec2 slope, inout vec4 ex) {
+  ex.z = (1.0 - aSpring.x) * 1.5;
+  ex.w = 0.0;
+  ex.x = 0.0;
 }`;
-const WATER_FRAGMENT = `
-uniform float uTime;
-uniform float uDirty;
-uniform float uBrown;
-uniform float uYellow;
-uniform float uLight;
-uniform vec3 uSun;
-uniform vec3 uShallow;
-uniform vec3 uDeep;
-uniform vec3 uSky;
-uniform vec3 uGlint;
-uniform float uGlow;
-uniform float uClarity;
-uniform vec2 uSpout;
-varying vec3 vWorld;
-varying vec2 vSpring;
-void main() {
+const SLOPE = `
+void waterSlope(inout vec2 slope) {
+  vec2 from = vWorld.xz - uSpout;
+  float d = length(from);
+  slope += from / (d + 0.1) * sin(d * 9.0 - uTime * 4.0) * exp(-d * 0.9) * 0.14;
+}`;
+const DRESS = `
+void waterDress(inout vec3 col, inout float foam, inout float alpha, float down, float edge) {
   vec2 p = vWorld.xz;
-  float t = uTime;
-  float r = vSpring.x;
-  // Slow swells, and rings spreading from where the spout pours in.
-  float sd = length(p - uSpout);
-  float ring = sin(sd * 9.0 - t * 4.0) * exp(-sd * 0.9) * 0.08;
-  float gx = cos(p.x * 2.3 + p.y * 0.8 + t * 0.5) * 0.04 + cos(p.x * 5.1 - p.y * 2.0 + t * 1.1) * 0.015 + ring * (p.x - uSpout.x) / (sd + 0.1);
-  float gz = sin(p.y * 2.0 + p.x * 0.6 + t * 0.6) * 0.035 + cos(p.y * 4.3 + p.x * 1.4 - t) * 0.012 + ring * (p.y - uSpout.y) / (sd + 0.1);
-  vec3 N = normalize(vec3(-gx * 4.0, 1.0, -gz * 4.0));
-  vec3 V = normalize(cameraPosition - vWorld);
-  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-  float deep = smoothstep(0.15, 0.85, 1.0 - r);
-  vec3 color = mix(uShallow, uDeep, deep * 0.8);
-  // The milky minerals: a soft pale cloud that drifts.
-  float cloud = 0.5 + 0.5 * sin(p.x * 1.3 + t * 0.15) * sin(p.y * 1.1 - t * 0.12);
-  color = mix(color, vec3(0.78, 0.92, 0.9), cloud * 0.18);
-  // Foamy at the rim where the water laps the stones.
-  float lap = smoothstep(0.86, 1.0, r) * (0.55 + 0.45 * sin(atan(p.y, p.x) * 23.0 + t * 1.3 + vSpring.y * 2.0));
-  color = mix(color, vec3(0.40, 0.61, 0.24), uDirty);
-  color = mix(color, vec3(0.38, 0.20, 0.07), uBrown * 0.88);
-  color = mix(color, vec3(0.93, 0.82, 0.18), uYellow * 0.7);
-  vec3 H = normalize(normalize(uSun) + V);
-  float glint = pow(max(dot(N, H), 0.0), 160.0) * 1.2;
-  float clean = 1.0 - uBrown * 0.8;
-  color += vec3(0.92, 1.0, 1.0) * lap * 0.25 * clean * uLight;
-  color += uGlint * glint * (1.0 - uBrown) * uLight;
-  color = mix(color, uSky * uLight, fres * 0.35);
-  // The warmth: a glow from the depths at the blue hour.
-  color += vec3(0.25, 0.75, 0.8) * uGlow * 0.22 * deep;
-  color *= mix(0.22, 1.0, uLight);
-  float clear = uClarity * (1.0 - max(max(uDirty, uBrown), uYellow));
-  float alpha = (0.86 + fres * 0.12 + lap * 0.1 + uDirty * 0.1) * (1.0 - clear * 0.3);
-  gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.97));
+  float t = uTime, deep = smoothstep(0.2, 1.1, edge);
+  float cloud = 0.5 + 0.5 * sin(p.x * 1.3 + t * 0.15 + sin(p.y * 0.9)) * sin(p.y * 1.1 - t * 0.12);
+  float clean = 1.0 - max(max(uDirty, uBrown), uYellow);
+  col = mix(col, vec3(0.45, 0.75, 0.74) * uLight, cloud * 0.22 * clean * (1.0 - body));
+  col += vec3(0.04, 0.5, 0.6) * uGlow * 0.22 * deep;
 }`;
 
 // The flat rim stones round every spring (walkable), a few of them capped with snow, and the steps: wide flat stones going down
@@ -785,12 +741,14 @@ export function mountains(ctx) {
       void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`,
   });
   pano.visible = false;
+  let cap = null;
   roofPicture(
     w,
     "mountains.jpg",
     (t, real) => {
       pano.uniforms.map.value = t;
       pano.visible = real;
+      if (cap) cap.visible = real;
     },
     { dir: "onsen", wrap: THREE.ClampToEdgeWrapping },
   );
@@ -802,6 +760,40 @@ export function mountains(ctx) {
   m.renderOrder = -50;
   m.frustumCulled = false;
   w.scene.add(m);
+  // The sky over the painting, which only reaches 24 degrees up: a flat dome that starts as the picture's own top edge, loses its
+  // shapes going up and ends in a deep navy with a few stars, so that no camera finds an edge (26 December 2026).
+  const sky = new THREE.ShaderMaterial({
+    uniforms: pano.uniforms,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    vertexShader: `varying vec2 vUv; varying vec3 vDir; void main() { vUv = uv; vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying vec3 vDir;
+      void main() {
+        vec3 d = normalize(vDir);
+        float up = asin(clamp(d.y, 0.0, 1.0)) / 1.5708;
+        float u = fract(vUv.x - 0.25); // (the sphere's u starts a quarter turn before the cylinder's)
+        // (the picture's top, smeared more and more sideways as it goes up: no band and no seam)
+        float spread = smoothstep(0.0, 0.3, up) * 0.07;
+        vec3 c = vec3(0.0);
+        for (int k = -3; k <= 3; k++) c += textureLod(map, vec2(fract(u + float(k) * spread), 0.998), spread * 90.0).rgb;
+        c /= 7.0;
+        c = mix(c, vec3(0.075, 0.09, 0.21), smoothstep(0.02, 0.85, up));
+        vec3 cell = floor(d * 90.0);
+        float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        float dotted = 1.0 - smoothstep(0.1, 0.32, length(fract(d * 90.0) - 0.5));
+        c += step(0.985, h) * dotted * smoothstep(0.08, 0.3, up) * (0.25 + 0.55 * fract(h * 57.0));
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+  cap = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 12, 0, Math.PI * 2, 0, Math.PI / 2), sky);
+  cap.scale.y = 0.6;
+  cap.position.y = m.position.y + H / 2;
+  cap.rotation.y = m.rotation.y;
+  cap.renderOrder = -50;
+  cap.frustumCulled = false;
+  cap.visible = pano.visible;
+  w.scene.add(cap);
 }
 
 // ---- the dressing and the stations ---------------------------------------------------------------------------------------
@@ -879,34 +871,43 @@ export function steam(ctx) {
       uScale: { value: 300 },
       uLight: { value: 1 },
       uColor: { value: new THREE.Color(0xf2f6fb) },
+      tAtlas: { value: atlasTexture() },
     },
     vertexShader: `
       attribute vec3 aSeed;
       uniform float uTime;
       uniform float uScale;
       varying float vAlpha;
+      varying float vTurn;
       void main() {
+        vTurn = aSeed.x * 6.28 + uTime * (aSeed.y - 0.5) * 0.4;
         float life = 5.0 + aSeed.y * 3.0;
         float t = fract(uTime / life + aSeed.x);
         vec3 p = position;
         p.y += t * (1.8 + aSeed.y * 1.4);
         p.x += t * t * 1.4 + sin(uTime * 0.6 + aSeed.x * 20.0) * 0.25 * t;
         p.z += sin(uTime * 0.4 + aSeed.y * 30.0) * 0.4 * t;
-        vAlpha = smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.45, 1.0, t)) * 0.42;
+        vAlpha = smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.45, 1.0, t)) * 0.44;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         // (Close to the eye the puffs thin out, so a close look is not a fog.)
         vAlpha *= smoothstep(2.5, 7.0, -mv.z);
-        gl_PointSize = min(220.0, (1.0 + t * 2.8) * uScale / -mv.z);
+        gl_PointSize = min(300.0, (1.7 + t * 3.6) * uScale / -mv.z);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
       uniform vec3 uColor;
       uniform float uLight;
+      uniform sampler2D tAtlas;
       varying float vAlpha;
+      varying float vTurn;
       void main() {
         vec2 d = gl_PointCoord - 0.5;
-        float a = smoothstep(0.5, 0.0, length(d));
-        gl_FragColor = vec4(uColor * mix(0.35, 1.0, uLight), a * a * vAlpha);
+        float c = cos(vTurn), s = sin(vTurn);
+        vec2 q = clamp(mat2(c, -s, s, c) * d + 0.5, 0.0, 1.0);
+        // (the atlas's mist cell: column 4 of 8, the upper row; lit from above, blue in its belly)
+        float a = texture2D(tAtlas, vec2((4.0 + q.x) / 8.0, 1.0 - q.y / 2.0)).a;
+        vec3 col = mix(uColor * vec3(0.68, 0.76, 0.9), uColor * 0.98, smoothstep(0.4, -0.35, d.y));
+        gl_FragColor = vec4(col * mix(0.12, 1.0, uLight), a * vAlpha);
       }`,
   });
   const points = new THREE.Points(g, mat);
@@ -998,19 +999,14 @@ export function pickVolumes(ctx) {
     pick.userData = { kind: "lane", lane: s.id };
     w.scene.add(pick);
     w.clickables.push(pick);
-    const glow = new THREE.Mesh(
-      geo,
-      new THREE.MeshBasicMaterial({ color: 0xffe58b, transparent: true, opacity: 0, depthWrite: false }),
-    );
-    glow.position.y = ONSEN_WATER_Y + 0.02;
-    glow.renderOrder = 3;
+    const glow = placeFill(w, geo);
+    glow.position.y = ONSEN_WATER_Y + 0.04;
     w.scene.add(glow);
     w.springHighlights.push(glow);
-    const rim = new THREE.LineLoop(
-      new THREE.BufferGeometry().setFromPoints(
-        outline(s, 1.0, 64).map((p) => new THREE.Vector3(p.x, 0.05, p.z)),
-      ),
-      new THREE.LineBasicMaterial({ color: 0xffdf52, transparent: true, opacity: 1, depthWrite: false }),
+    const rim = placeRim(
+      w,
+      [outline(s, 0.98, 64).map((p) => ({ x: p.x, y: Math.max(0.05, ONSEN_WATER_Y + 0.07), z: p.z }))],
+      0.34,
     );
     w.scene.add(rim);
     w.springRims.push(rim);

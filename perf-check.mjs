@@ -241,6 +241,9 @@ assert.match(bodyOf(app, "function cueFrame(t)"), /host\.el\.querySelector\(host
   assert.equal(other.customDepthMaterial, body.customDepthMaterial, "one for all the characters");
   assert.equal(crowdMesh.customDepthMaterial?.name, "shadow:instanced");
   assert.notEqual(crowdMesh.customDepthMaterial, body.customDepthMaterial);
+  const batch = cast(new THREE.BatchedMesh(2, 24, 36, new THREE.MeshStandardMaterial()));
+  assert.equal(batch.customDepthMaterial?.name, "shadow:batched", "the pool's batched things: their own too");
+  assert.equal(batch.colorTexture, null, "what three.js asks a batch for, to keep its shader");
   assert.equal(bench.customDepthMaterial, undefined, "everything else keeps three.js's own");
   assert.equal(
     leaves.customDepthMaterial,

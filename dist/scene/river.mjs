@@ -9,9 +9,11 @@
 //
 // Nothing here moves the simulation: the water's flow, the waterfall, the flames, the fronds and the parrots only move in the
 // picture. The guests on their tubes are drawn by scene/river-view.mjs.
+import { CELL, placeFill, placeRim } from "./effects.mjs";
 import { THREE, COLORS } from "./kit.mjs";
 import { loadMacaws, macawModel, flyMacaw } from "./macaws.mjs";
 import { withCaustics } from "./pool.mjs";
+import { createWater } from "./water.mjs";
 import {
   grassTexture,
   paverTextures,
@@ -341,9 +343,9 @@ function channel(ctx) {
   sand.repeat.set(0.5, 0.5);
   w.textures.push(sand);
   const bedMat = withCaustics(
+    w,
     new THREE.MeshStandardMaterial({ map: sand, color: 0xc9d6b0, roughness: 0.95 }),
-    w.poolUniforms,
-    1.5,
+    1.1,
   );
   const bed = new THREE.Mesh(
     ribbon(r, { s0, s1, d0: -r.w - 0.2, d1: r.w + 0.2, y0: BED, y1: BED, across: 8, uvScale: 1 }),
@@ -420,94 +422,39 @@ function channel(ctx) {
 
 // ---- the water --------------------------------------------------------------------------------------------------------
 
-const CAUSTIC = `
-float causticLayer(vec2 p, float t) {
-  float a = sin(p.x * 2.1 + sin(p.y * 1.3 + t * 0.8) * 1.4 + t * 0.6);
-  float b = sin(p.y * 2.3 + sin(p.x * 1.7 - t * 0.7) * 1.3 - t * 0.5);
-  return pow(max(0.0, 1.0 - abs(a + b) * 0.85), 6.0);
-}
-float caustic(vec2 p, float t) {
-  return causticLayer(p * 1.25, t) * 0.75 + causticLayer(p * 2.2 + 3.1, t * 1.25) * 0.45;
-}`;
-const RIVER_VERTEX = `
-attribute vec2 aRiver;
-uniform float uTime;
-uniform float uPhase;
-varying vec3 vWorld;
-varying vec2 vRiver;
-void main() {
-  vec3 p = position;
+// The river's water is the shared one (scene/water.mjs); its own: everything on the surface rides the current (`uPhase`, metres the
+// water has flowed), foam along the banks, round the stones and in long streaks that show its speed, and the dark of the cave and
+// the temple at its two ends.
+const HEAD = "uniform float uPhase, uW, uStart, uEnd;\nvarying vec2 vRiver;";
+const SHAPE = `
+void waterShape(inout vec3 p, inout vec2 slope, inout vec4 ex) {
   float s = aRiver.x - uPhase;
-  p.y += sin(s * 1.7 + aRiver.y * 0.8 - uTime * 0.6) * 0.018 + sin(p.x * 2.3 + uTime) * cos(p.z * 1.9 + uTime * 0.8) * 0.01;
-  vec4 world = modelMatrix * vec4(p, 1.0);
-  vWorld = world.xyz;
+  p.y += sin(s * 1.7 + aRiver.y * 0.8 - uTime * 0.6) * 0.018;
+  ex.z = uW - abs(aRiver.y);
   vRiver = aRiver;
-  gl_Position = projectionMatrix * viewMatrix * world;
 }`;
-const RIVER_FRAGMENT =
-  CAUSTIC +
-  `
-uniform float uTime;
-uniform float uPhase;
-uniform float uDirty;
-uniform float uBrown;
-uniform float uYellow;
-uniform float uLight;
-uniform float uW;
-uniform float uStart;
-uniform float uEnd;
-uniform vec3 uSun;
-uniform vec3 uShallow;
-uniform vec3 uDeep;
-uniform vec3 uSky;
-uniform vec3 uGlint;
-uniform float uGlow;
-uniform float uClarity;
-uniform vec3 uStones[2];
-varying vec3 vWorld;
-varying vec2 vRiver;
-void main() {
-  float s = vRiver.x, d = vRiver.y;
-  vec2 q = vec2(s - uPhase, d); // carried by the current
-  vec2 p = vWorld.xz;
-  float t = uTime;
-  float gx = cos(q.x * 2.4 + q.y * 0.9 + t * 0.3) * 0.05 + cos(q.x * 4.7 - q.y * 2.1 + t * 1.3) * 0.02
-    + cos(p.x * 2.6 + t) * cos(p.y * 2.1 + t * 0.7) * 0.015;
-  float gz = sin(q.y * 2.2 + q.x * 0.7 + t * 0.6) * 0.04 + cos(q.y * 5.1 + q.x * 1.3 - t * 1.1) * 0.015;
-  vec3 N = normalize(vec3(-gx * 5.0, 1.0, -gz * 5.0));
-  vec3 V = normalize(cameraPosition - vWorld);
-  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-  float edge = uW - abs(d);
-  float deep = smoothstep(0.1, 2.4, edge);
-  vec3 color = mix(uShallow, uDeep, deep);
-  // Long thin streaks drifting downstream, and foam where the water meets the banks and the stones.
-  float streak = pow(max(0.0, sin(q.x * 0.8 + sin(q.y * 2.7) * 1.3) * sin(q.y * 5.3 + q.x * 0.21)), 14.0);
-  float foam = (1.0 - smoothstep(0.0, 0.3, edge)) * (0.55 + 0.45 * sin(q.x * 6.5 + d * 3.0));
+const FLOW = `
+void waterFlow(inout vec2 q, float t) {
+  q = vec2(vRiver.x - uPhase, vRiver.y) / uSize;
+}`;
+const DRESS = `
+void waterDress(inout vec3 col, inout float foam, inout float alpha, float down, float edge) {
+  vec2 q = vec2(vRiver.x - uPhase, vRiver.y), p = vWorld.xz;
+  float lace = texture2D(tSurface, vec2(q.x * 0.13, q.y * 0.55)).b;
+  float fine = texture2D(tSurface, vec2(q.x * 0.31 + 0.4, q.y * 0.9)).b;
+  float clean = 1.0 - max(max(uDirty, uBrown), uYellow);
+  // long streaks drifting downstream, lace against the banks
+  foam += smoothstep(0.62, 1.0, lace) * 0.4 * clean;
+  foam += (1.0 - smoothstep(0.0, 0.55, vEx.z)) * smoothstep(0.2, 0.75, fine + 0.2 * sin(q.x * 6.5 + q.y * 3.0));
   for (int i = 0; i < 2; i++) {
     float r = length(p - uStones[i].xy) - uStones[i].z;
-    foam += (1.0 - smoothstep(0.0, 0.45, r)) * (0.6 + 0.4 * sin(q.x * 9.0 + atan(p.y - uStones[i].y, p.x - uStones[i].x) * 3.0));
+    foam += (1.0 - smoothstep(0.0, 0.55, r)) * (0.45 + 0.7 * smoothstep(0.1, 0.6, fine));
   }
-  foam = clamp(foam, 0.0, 1.0);
-  color = mix(color, vec3(0.40, 0.61, 0.24), uDirty);
-  color = mix(color, vec3(0.38, 0.20, 0.07), uBrown * 0.88);
-  color = mix(color, vec3(0.93, 0.82, 0.18), uYellow * 0.7);
-  vec3 H = normalize(normalize(uSun) + V);
-  float glint = pow(max(dot(N, H), 0.0), 200.0) * 1.5;
-  float lines = caustic(q * 1.6, t * 0.8);
-  float clean = 1.0 - uBrown * 0.8;
-  color += vec3(0.8, 1.0, 0.95) * lines * 0.07 * clean * uLight;
-  color += vec3(1.0) * streak * 0.18 * clean * uLight;
-  color += vec3(0.95, 1.0, 0.97) * foam * 0.32 * clean * uLight;
-  color += uGlint * glint * (1.0 - uBrown) * uLight;
-  color = mix(color, uSky * uLight, fres * 0.22);
-  color += vec3(0.3, 0.85, 1.0) * uGlow * 0.15 * deep;
-  color *= mix(0.22, 1.0, uLight);
-  // Into the cave and the temple: dark.
-  float seen = smoothstep(uStart - 1.6, uStart + 0.6, s) * (1.0 - smoothstep(uEnd - 0.6, uEnd + 1.6, s));
-  color *= mix(0.1, 1.0, seen);
-  float clear = uClarity * (1.0 - max(max(uDirty, uBrown), uYellow));
-  float alpha = (0.55 + fres * 0.2 + uDirty * 0.22 + uBrown * 0.2 + foam * 0.2) * (1.0 - clear * 0.5);
-  gl_FragColor = vec4(color, mix(0.97, alpha, seen));
+  // into the cave and the temple: dark
+  float seen = smoothstep(uStart - 1.6, uStart + 0.6, vRiver.x) * (1.0 - smoothstep(uEnd - 0.6, uEnd + 1.6, vRiver.x));
+  col *= mix(0.1, 1.0, seen);
+  foam *= seen;
+  alpha = mix(0.97, alpha, seen);
 }`;
 
 export function water(ctx) {
@@ -516,37 +463,33 @@ export function water(ctx) {
   const geo = ribbon(r, { s0: 0, s1: r.length, d0: -r.w - 0.06, d1: r.w + 0.06, step: 0.22, across: 16 });
   const stones = r.stones.map((st) => new THREE.Vector3(st.x, st.z, st.r));
   while (stones.length < 2) stones.push(new THREE.Vector3(999, 999, 0));
-  w.water = new THREE.Mesh(
-    geo,
-    new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: {
-        uTime: { value: 0 },
-        uPhase: { value: 0 },
-        uDirty: { value: 0 },
-        uBrown: { value: 0 },
-        uYellow: { value: 0 },
-        uLight: { value: 1 },
-        uW: { value: r.w },
-        uStart: { value: r.start },
-        uEnd: { value: r.end },
-        uSun: { value: new THREE.Vector3(-0.35, 0.9, 0.3) },
-        uShallow: { value: new THREE.Vector3(...look.shallow) },
-        uDeep: { value: new THREE.Vector3(...look.deep) },
-        uSky: { value: new THREE.Vector3(...(look.sky || [0.7, 0.93, 0.95])) },
-        uGlint: { value: new THREE.Vector3(...(look.glint || [1, 0.96, 0.86])) },
-        uGlow: { value: look.glow || 0 },
-        uClarity: { value: look.clarity || 0 },
-        uStones: { value: stones },
-      },
-      vertexShader: RIVER_VERTEX,
-      fragmentShader: RIVER_FRAGMENT,
-    }),
-  );
+  geo.computeBoundingBox();
+  const box = geo.boundingBox;
+  w.water = createWater(w, geo, "river", {
+    shallow: look.shallow,
+    deep: look.deep,
+    sky: look.sky,
+    glint: look.glint,
+    glow: look.glow || 0,
+    clarity: look.clarity || 0,
+    bed: BED,
+    level: WATER,
+    rect: [box.min.x, box.min.z, box.max.x - box.min.x, box.max.z - box.min.z],
+    vertexHead: "attribute vec2 aRiver;\n" + HEAD,
+    fragmentHead: HEAD + "\nuniform vec3 uStones[2];",
+    shape: SHAPE,
+    flow: FLOW,
+    dress: DRESS,
+    uniforms: {
+      uPhase: { value: 0 },
+      uW: { value: r.w },
+      uStart: { value: r.start },
+      uEnd: { value: r.end },
+      uStones: { value: stones },
+    },
+    frustumCulled: false,
+  });
   w.water.position.y = WATER;
-  w.water.renderOrder = 2;
-  w.water.frustumCulled = false;
   w.scene.add(w.water);
   w.poolLamps = null;
   // The current: the water's pattern moves at the river's flow while the pumps run, and eases to a standstill when they stop (a
@@ -682,15 +625,15 @@ export function waterfall(ctx) {
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
-      uniforms: { uTime: { value: 0 } },
+      uniforms: { uTime: { value: 0 }, uLight: { value: 1 } },
       vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `uniform float uTime; varying vec2 vUv;
+      fragmentShader: `uniform float uTime, uLight; varying vec2 vUv;
         void main() {
           float x = vUv.x * 40.0;
           float streak = 0.5 + 0.5 * sin(x + sin(x * 0.37) * 2.0) * sin(vUv.y * 9.0 + uTime * 9.0 + sin(x * 1.7) * 3.0);
           float edge = smoothstep(0.0, 0.08, vUv.x) * smoothstep(0.0, 0.08, 1.0 - vUv.x);
           float a = (0.22 + streak * 0.38) * edge * (0.6 + 0.4 * vUv.y);
-          gl_FragColor = vec4(mix(vec3(0.75, 0.93, 0.95), vec3(1.0), streak), a);
+          gl_FragColor = vec4(mix(vec3(0.75, 0.93, 0.95), vec3(1.0), streak) * uLight, a);
         }`,
     }),
   );
@@ -700,22 +643,26 @@ export function waterfall(ctx) {
   fall.renderOrder = 3;
   live.add(fall);
   const mist = [];
-  for (let k = 0; k < 10; k++) {
-    const blob = w.decal(w.glowMap, 1.6, 1.6, 0xeafcff, 0.0);
-    blob.renderOrder = 4;
-    live.add(blob);
-    mist.push({ blob, phase: k / 10, d: (rand() * 2 - 1) * (r.w - 0.6) });
-  }
+  for (let k = 0; k < 14; k++) mist.push({ phase: k / 14, d: (rand() * 2 - 1) * (r.w - 0.6) });
   w.updaters.push((time, dt, world) => {
     const calm = world.reducedMotion?.matches;
     fall.material.uniforms.uTime.value = calm ? 0 : time;
+    fall.material.uniforms.uLight.value = 0.2 + 0.8 * (world.incidentLight ?? 1); // (it goes dark with the power)
+    if (world.noParticles) return;
     for (const m of mist) {
       const t = (time * 0.35 + m.phase) % 1,
-        p = r.point(s + 0.4 + t * 1.2, m.d);
-      m.blob.position.set(p.x, WATER + 0.15 + t * 0.9, p.z);
-      m.blob.quaternion.copy(world.camera.quaternion);
-      m.blob.scale.setScalar(0.6 + t * 1.2);
-      m.blob.material.opacity = 0.22 * Math.sin(t * Math.PI);
+        p = r.point(s + 0.4 + t * 1.2, m.d),
+        size = 0.9 + t * 1.6;
+      world.fx.sprite(
+        CELL.mist,
+        p.x,
+        WATER + 0.2 + t * 0.9,
+        p.z,
+        size,
+        0xf2fdff,
+        0.6 * Math.sin(t * Math.PI),
+        Math.sin(m.phase * 40) * 0.5,
+      );
     }
   });
 }
@@ -1592,18 +1539,8 @@ export function pickVolume(ctx) {
   pick.userData = { kind: "lane", lane: 0 };
   w.scene.add(pick);
   w.clickables.push(pick);
-  const glow = new THREE.Mesh(
-    strip.clone(),
-    new THREE.MeshBasicMaterial({
-      color: 0xffe58b,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    }),
-  );
-  glow.position.y = -0.17;
-  glow.renderOrder = 3;
+  const glow = placeFill(w, strip.clone());
+  glow.position.y = -0.1;
   w.scene.add(glow);
   w.riverHighlight = glow;
   const rim = [];
@@ -1615,10 +1552,8 @@ export function pickVolume(ctx) {
     const p = r.point(s, r.w - 0.1);
     rim.push(new THREE.Vector3(p.x, -0.13, p.z));
   }
-  w.riverRim = new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints(rim),
-    new THREE.LineBasicMaterial({ color: 0xffdf52, transparent: true, opacity: 1, depthWrite: false }),
-  );
+  for (const p of rim) p.y = -0.08;
+  w.riverRim = placeRim(w, [rim], 0.34);
   w.scene.add(w.riverRim);
 }
 

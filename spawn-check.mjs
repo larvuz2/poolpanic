@@ -319,7 +319,6 @@ function play(id, seconds = LONG ? 240 : 36) {
   for (let i = 0; i < 60; i++) frame();
   const before = new Set([...census(world.scene), ...drawnInWarmUp, ...world.geometries.values()]);
   // (what was made ahead is not new when it is put on the scene)
-  for (const p of world.particleSpare) seenRoots.add(p.mesh);
   for (const sprite of world.incidentView.scribbles.spare) seenRoots.add(sprite);
   // (a picture that is there and is drawn again goes to the graphics card again whole, with its smaller copies: a sign's numbers are panes,
   // scene/readout.mjs)
@@ -557,11 +556,14 @@ if (!WORKER) {
           );
     assert.ok((performance.now() - t0) / n < 1, "a monkey's walk is planned in under a millisecond");
   }
-  // 2) Particles are made once: a second burst, a splash and a firework take the faded ones' meshes, records and vectors.
+  // 2) Particles are made once: they are records from a fixed pool (scene/effects.mjs, 26 December 2026: painted sprites in two
+  // instanced meshes), so a second burst, a splash and a firework take the faded ones and add nothing to the scene.
   {
     const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, { headless: true });
     const everMade = new Set();
     const tally = () => world.particles.forEach((p) => everMade.add(p));
+    const pooled = world.particleSpare.length,
+      meshes = world.scene.children.length;
     world.burst(0, 0);
     world.splash(0, 0, 0, 9);
     world.bigSplash(0, 0, 1);
@@ -570,18 +572,25 @@ if (!WORKER) {
     assert.ok(first > 80, "a burst, a splash and a big splash: " + first + " particles");
     for (let i = 0; i < 400; i++) world.sync(still, i / 60, 1 / 60);
     assert.equal(world.particles.length, 0, "all faded");
-    assert.equal(world.particleSpare.length, first, "all kept for the next");
+    assert.equal(world.particleSpare.length, pooled, "all kept for the next");
+    const after = world.scene.children.length;
     world.burst(0, 0);
     world.splash(0, 0, 0, 9);
     tally();
-    assert.equal(everMade.size, first, "the next ones are the same ones, none made");
-    world.particles.forEach((p) => assert.ok(p.mesh.parent === world.scene && p.mesh.visible));
-    // and a particle that comes back is as new: unrotated, unscaled, with the shape and colour it is asked for
+    assert.equal(
+      world.particles.length + world.particleSpare.length,
+      pooled,
+      "the next ones are from the same pool, none made",
+    );
+    world.sync(still, 0, 1 / 60);
+    assert.equal(world.scene.children.length, after, "and nothing is put on the scene for them");
+    assert.ok(after >= meshes);
+    // and a particle that comes back is as new: the colour, the shape and the life it is asked for, nothing left of the last
     for (let i = 0; i < 400; i++) world.sync(still, i / 60, 1 / 60);
     world.burst(0, 0, false);
     const p = world.particles[0];
-    assert.deepEqual([p.mesh.rotation.x, p.mesh.rotation.y, p.mesh.scale.x], [0, 0, 1]);
-    assert.ok(p.mesh.castShadow === false && p.mesh.receiveShadow === true);
+    assert.deepEqual([p.delay, p.glow, p.stretch], [0, false, 0]);
+    assert.equal(p.life, p.max);
   }
   // 3) The snow monkeys: four made with the venue, dressed with the model, every clip bound, hidden; one that comes takes one, one that
   // goes back as it was (stopped, bones at rest, hidden); nothing is made when it comes, whichever number come.

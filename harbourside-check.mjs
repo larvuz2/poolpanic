@@ -21,6 +21,7 @@ const container = { clientWidth: 1440, clientHeight: 900 };
 const DIR = "dist/assets/club/";
 
 // ---- the files: there, and small enough --------------------------------------------------------------------------------------
+// (the tile sets are the surface library's since 26 December 2026: surface-check.mjs)
 const pictures = [
   ...HARBOUR_TILES.flatMap((t) => [t, t + "_n"]),
   "atlas_signs",
@@ -28,6 +29,7 @@ const pictures = [
   "floor_paint",
   "mural",
   "floor_ao",
+  "harbour",
 ];
 let pictureBytes = 0;
 for (const p of pictures) pictureBytes += statSync(DIR + p + ".webp").size;

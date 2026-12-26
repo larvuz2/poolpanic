@@ -26,6 +26,9 @@ import {
 import { CLIP, SETTLE, figurePose } from "./dist/scene/figure-pose.mjs";
 import { CARL_TUNING as T } from "./dist/incidents/carl.mjs";
 
+// Two files, byte for byte. (Never deepEqual: writing out what differs between two models takes all the memory there is.)
+const sameFile = (a, b) => readFileSync(a).equals(readFileSync(b));
+
 // ---- which swimmers -----------------------------------------------------------------------------------------------
 const store = (initial = {}) => ({
   data: { ...initial },
@@ -634,9 +637,13 @@ assert.ok(
   u.classic.every((part) => part.visible || part === u.carry || part === u.f),
   "the classic swimmer shows again",
 );
+// (the plain shadow is a soft dusk, not a flat disc, since 26 December 2026: actors.mjs contactMaterial. A headless world has no
+// picture pipeline, so it carries the feet alone and is the stronger of its two strengths.)
 assert.ok(
-  u.shadow.material.opacity < 0.2 && u.shadow.material.color.getHexString() === "2a5d62",
-  "and the plain shadow with it",
+  u.shadow.material.map === world.glowMap &&
+    u.shadow.material.color.getHexString() === "07161c" &&
+    u.shadow.material.opacity === (world.picture ? 0.34 : 0.6),
+  "and the plain soft shadow with it",
 );
 dropSwimmerModel(g); // dropping twice is harmless
 
@@ -670,9 +677,8 @@ assert.deepEqual(
   // Marco "the Missile" (the Aquatic Centre's star VIP): Anim Bench's own file, a swimmer's Swim and Panic, and the guest the
   // simulation names for him gets his model.
   const marco = FIGURES.find((f) => f.id === "marco");
-  assert.deepEqual(
-    readFileSync("dist/assets/" + marco.file),
-    readFileSync("tools/viewer/models/marco.glb"),
+  assert.ok(
+    sameFile("dist/assets/" + marco.file, "tools/viewer/models/marco.glb"),
     "the game's Marco is Anim Bench's",
   );
   assert.ok(marco.needs.includes("swim") && marco.needs.includes("panic"));
@@ -700,9 +706,8 @@ assert.deepEqual(
       assert.ok(glbClips(file).includes(clip), `${file} has ${clip}`);
   const valentina = FIGURES.find((f) => f.id === "valentina");
   assert.ok(["danceRight", "danceLeft", "danceBoth"].every((c) => valentina.needs.includes(c)));
-  assert.deepEqual(
-    readFileSync("dist/assets/" + valentina.file),
-    readFileSync("tools/viewer/models/valentina.glb"),
+  assert.ok(
+    sameFile("dist/assets/" + valentina.file, "tools/viewer/models/valentina.glb"),
     "the game's Valentina is Anim Bench's",
   );
 }

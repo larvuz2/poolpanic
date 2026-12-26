@@ -1,9 +1,10 @@
 // The wet spots and the mop on screen (incidents/wet.mjs). The mop's yellow bucket stands at `venue.fixtures.mop` in every pool,
-// with the mop in it while it is not in the coach's hands; a wet spot is a glossy blue patch on the deck with a rim of light that
-// breathes so it is seen, and it goes the moment it is mopped.
+// with the mop in it while it is not in the coach's hands; a wet spot is a thick cartoon puddle on the deck whose edge breathes
+// with light so it is seen, and it goes the moment it is mopped.
 import { THREE } from "./kit.mjs";
 import { carriedModel, propModel } from "./prop-models.mjs";
 import { stationHit } from "./props.mjs";
+import { puddleMesh } from "./effects.mjs";
 
 const BUCKET = 0xf2c230,
   HANDLE = 0xc98a3c,
@@ -26,34 +27,10 @@ function tripoMop(w) {
   });
 }
 
-// The spots' one shape and two materials.
-function wetKit(w) {
-  if (!w.wetMats) {
-    w.wetMats = {
-      pool: new THREE.MeshStandardMaterial({
-        color: 0x3f9fe8,
-        transparent: true,
-        opacity: 0.62,
-        roughness: 0.02,
-        metalness: 0.35,
-        depthWrite: false,
-      }),
-      rim: new THREE.MeshBasicMaterial({
-        color: 0xbfe9ff,
-        transparent: true,
-        opacity: 0.6,
-        depthWrite: false,
-      }),
-    };
-    w.wetGeo = { disc: new THREE.CircleGeometry(1, 30), rim: new THREE.RingGeometry(0.92, 1.06, 36) };
-  }
-}
-
 // One patch for the shift's warm-up (incident-view.mjs warmCast), so the first spot of a shift is nothing new.
 export function wetWarmCopy(w) {
-  wetKit(w);
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(w.wetGeo.disc, w.wetMats.pool), new THREE.Mesh(w.wetGeo.rim, w.wetMats.rim));
+  g.add(puddleMesh(w));
   return g;
 }
 
@@ -90,26 +67,18 @@ export function buildMopStation(w, venue) {
   });
 }
 
-// Every frame: a patch for each wet spot (made when it appears, gone when it is mopped), the mop in its bucket or not.
+// Every frame: a puddle for each wet spot (scene/effects.mjs: made when it appears, gone when it is mopped, a lather left where it
+// was), the mop in its bucket or not.
 export function syncWetSpots(w, sim, time) {
   if (w.mopRack) w.mopRack.visible = sim.mopState?.state !== "coach";
   const spots = sim.wetSpots || [],
     meshes = (w.wetMeshes ||= new Map()),
     alive = new Set();
-  wetKit(w);
-  const calm = w.reducedMotion?.matches;
-  w.wetMats.rim.opacity = calm ? 0.55 : 0.4 + 0.3 * Math.sin(time * 4);
   for (const s of spots) {
     alive.add(s.id);
     let m = meshes.get(s.id);
     if (!m) {
-      m = new THREE.Group();
-      const disc = new THREE.Mesh(w.wetGeo.disc, w.wetMats.pool),
-        rim = new THREE.Mesh(w.wetGeo.rim, w.wetMats.rim);
-      for (const part of [disc, rim]) part.rotation.x = -Math.PI / 2;
-      disc.receiveShadow = true;
-      rim.position.y = 0.002;
-      m.add(disc, rim);
+      m = puddleMesh(w);
       m.rotation.y = s.id * 1.7;
       w.scene.add(m);
       meshes.set(s.id, m);
@@ -121,6 +90,7 @@ export function syncWetSpots(w, sim, time) {
   }
   for (const [id, m] of meshes)
     if (!alive.has(id)) {
+      if (sim.status === "playing" && !w.noParticles) w.fx.soap(m.position.x, m.position.z, m.scale.x);
       m.removeFromParent();
       meshes.delete(id);
     }

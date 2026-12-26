@@ -25,6 +25,7 @@ import {
 import { kioskTreats } from "./resort.mjs";
 import { balloons, toys } from "./kids.mjs";
 import { dressedVenue, dressModel, ringsFromModel, dressedFinStation } from "./dressed.mjs";
+import { plantKids } from "./kids-planting.mjs";
 
 // A bright seaside morning: a warm high sun with crisp shadows, a clear blue bounce, a slow drift of cloud shade, the water clear.
 export const KIDS_LOOKS = {
@@ -94,6 +95,7 @@ function liveParts(w, venue, root, info) {
     F = venue.fixtures;
   // (the fin station: the model's own rack taken out, the shared one at the plan's place, 18 November 2026)
   dressedFinStation(w, root, venue);
+  plantKids(w, root);
   station(w, "chlorine", S.chlorine, 0, "", -Math.PI / 2, { body: false });
   station(w, "relief", S.relief, 0, "", -Math.PI / 2, { body: false });
   rescueStations(w, venue, { mounts: false });

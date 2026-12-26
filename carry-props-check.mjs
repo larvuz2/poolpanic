@@ -14,19 +14,19 @@ function glbJson(path) {
   const length = b.readUInt32LE(12);
   return JSON.parse(b.toString("utf8", 20, 20 + length));
 }
-for (const name of CARRY_PROPS) {
+for (const name of [...CARRY_PROPS, ...CARRY_PROPS.map((n) => n + "-hd")]) {
   assert.ok(PROP_FILES[name], name + ": in PROP_FILES");
   const path = new URL("./dist/assets/" + PROP_FILES[name], import.meta.url);
   const kb = statSync(path).size / 1024;
-  assert.ok(kb < 250, `${name}: light (${Math.round(kb)} KB, under 250)`);
+  assert.ok(kb < 600, `${name}: light (${Math.round(kb)} KB, under 600)`);
   const json = glbJson(path);
   const tris = json.meshes
     .flatMap((m) => m.primitives)
     .reduce((n, p) => n + (p.indices != null ? json.accessors[p.indices].count / 3 : 0), 0);
   assert.ok(tris > 500 && tris <= 4000, `${name}: about 3,000 triangles (${tris})`);
   assert.ok(
-    (json.images || []).every((i) => i.mimeType === "image/jpeg"),
-    name + ": its picture a JPEG (512, tools/carry_props.py)",
+    (json.images || []).length === 3 && json.images.every((i) => i.mimeType === "image/webp"),
+    name + ": colour, normal and roughness pictures, WebP (tools/art/things/retexture.py, 25 December 2026)",
   );
   assert.ok((json.extensionsUsed || []).includes("KHR_mesh_quantization"), name + ": quantized (gltfpack)");
 }
@@ -85,5 +85,5 @@ const tm = visibleBox(turned).getCenter(new THREE.Vector3());
 assert.ok(tm.distanceTo(new THREE.Vector3(0.1, 0.2, 0.3)) < 1e-6, "turned about its own middle");
 
 console.log(
-  `Carried-model checks passed: ${CARRY_PROPS.length} Meshy models, each under 250 KB and 4,000 triangles, quantized with a JPEG picture; each in the place and at the size of the code-built item it replaces, which stands in (and plays alone when nothing asked for the model).`,
+  `Carried-model checks passed: ${CARRY_PROPS.length} Meshy models, each under 600 KB and 4,000 triangles, quantized, its colour, normal and roughness pictures WebP; each in the place and at the size of the code-built item it replaces, which stands in (and plays alone when nothing asked for the model).`,
 );

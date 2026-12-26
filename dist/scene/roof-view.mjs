@@ -14,6 +14,7 @@ import { propModel } from "./prop-models.mjs";
 import { character } from "./actors.mjs";
 import { loadFigure, attachSwimmerModel } from "./swimmer-models.mjs";
 import { waitingInWater } from "../rescue.mjs";
+import { mergeGeos, paint, placed } from "./geom.mjs";
 
 const WATER = -0.08,
   FLOOR = -1.24,
@@ -332,41 +333,110 @@ export function roofPose(w, sim, p, g, time, dt) {
 
 // ---- the beds, the ripples, the DJ and the bartender ----------------------------------------------------------------------
 
+// The pillow and the folded towel of a made-up sunbed, in the bed's own frame (its head, the raised back, toward -x).
+function madeUp() {
+  const part = (w, h, d, x, y, colour, tilt = 0) =>
+    paint(placed(new THREE.BoxGeometry(w, h, d), { at: [x, y, 0], rot: [0, 0, tilt] }), colour);
+  return [
+    part(0.26, 0.09, 0.5, -0.7, 0.68, 0xf2e8d5, -0.62),
+    part(0.07, 0.095, 0.505, -0.7, 0.68, 0xd9774f, -0.62),
+    part(0.42, 0.05, 0.56, 0.16, 0.475, 0xf4efe2),
+    part(0.1, 0.052, 0.562, 0.08, 0.475, 0x3f9a9c),
+    part(0.05, 0.052, 0.562, 0.26, 0.475, 0x3f9a9c),
+  ];
+}
+
 // A rolled towel at the foot of every free bed; a towel spread under a guest; a crumpled towel and an empty glass on a messy one.
+// Instanced, one draw a kind, each bed's switched on and off by its own place (26 December 2026: as plain meshes they were baked into
+// the room's static batches at the build, so every sunbed showed all three, the crumpled lumps too, the whole shift).
 function towels(w, ctx) {
-  const roll = new THREE.MeshStandardMaterial({ color: 0xf8f6f0, roughness: 0.95 }),
-    stripe = new THREE.MeshStandardMaterial({ color: 0x2c6f73, roughness: 0.95 });
-  ctx.towels = ROOF_BEDS.map((b) => {
-    const g = new THREE.Group();
-    g.position.set(b.x, 0, b.z);
-    w.scene.add(g);
-    const rolled = new THREE.Group();
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.5, 12), roll);
-    r.rotation.x = Math.PI / 2;
-    rolled.add(r);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.06, 12), stripe);
-    band.rotation.x = Math.PI / 2;
-    rolled.add(band);
-    rolled.position.set(b.cabana ? 0.6 : 0.7, b.cabana ? 0.62 : 0.5, 0);
-    rolled.rotation.y = Math.PI / 2;
-    g.add(rolled);
-    const spread = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.02, 0.62), roll);
-    spread.position.set(0.1, b.cabana ? 0.58 : 0.47, 0);
-    g.add(spread);
-    const crumpled = new THREE.Group();
-    for (let i = 0; i < 4; i++) {
-      const lump = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), roll);
-      lump.scale.set(1.3, 0.35, 0.9);
-      lump.position.set(-0.4 + i * 0.28, 0.5 + (i % 2) * 0.04, (i % 3) * 0.08 - 0.08);
-      lump.rotation.y = i;
-      crumpled.add(lump);
-    }
+  const roll = () => new THREE.CylinderGeometry(0.11, 0.11, 0.5, 10).rotateX(Math.PI / 2),
+    band = () => new THREE.CylinderGeometry(0.113, 0.113, 0.06, 10).rotateX(Math.PI / 2),
+    lumps = Array.from({ length: 4 }, (_, i) =>
+      paint(
+        placed(new THREE.SphereGeometry(0.2, 8, 6), {
+          at: [-0.4 + i * 0.28, 0.5 + (i % 2) * 0.04, (i % 3) * 0.08 - 0.08],
+          rot: [0, i, 0],
+          scale: [1.3, 0.35, 0.9],
+        }),
+        0xf8f6f0,
+      ),
+    );
+  const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+  const kind = (name, geometry, place) => {
+    const mesh = new THREE.InstancedMesh(geometry, cloth, ROOF_BEDS.length),
+      at = new THREE.Matrix4(),
+      gone = new THREE.Matrix4().makeScale(0, 0, 0);
+    mesh.name = "towels:" + name;
+    mesh.castShadow = false;
+    mesh.frustumCulled = false;
+    w.scene.add(mesh);
+    return (b, i, shown) => {
+      let on = shown;
+      const set = (v) => {
+        on = v;
+        mesh.setMatrixAt(i, v ? at.makeTranslation(...place(b)) : gone);
+        mesh.instanceMatrix.needsUpdate = true;
+      };
+      set(shown);
+      return {
+        get visible() {
+          return on;
+        },
+        set visible(v) {
+          if (v !== on) set(v);
+        },
+      };
+    };
+  };
+  const rolled = kind("rolled", mergeGeos([paint(roll(), 0xf8f6f0), paint(band(), 0x9a9690)]), (b) => [
+      b.x + (b.cabana ? 0.6 : 0.7),
+      b.cabana ? 0.62 : 0.5,
+      b.z,
+    ]),
+    spread = kind("spread", paint(new THREE.BoxGeometry(1.7, 0.02, 0.62), 0xf8f6f0), (b) => [
+      b.x + 0.1,
+      b.cabana ? 0.58 : 0.47,
+      b.z,
+    ]),
+    crumpled = kind("crumpled", mergeGeos(lumps), (b) => [b.x, 0, b.z]),
+    // a free sunbed made up: a striped pillow on the raised back, a folded towel on the seat (the cabanas have their own pillows)
+    made = kind("made", mergeGeos(madeUp()), (b) => (b.cabana ? [b.x, -5, b.z] : [b.x, 0, b.z]));
+  // (every bed's rolled towel its own colour)
+  const tint = new THREE.Color(),
+    rolls = w.scene.getObjectByName("towels:rolled");
+  ROOF_BEDS.forEach((b, i) =>
+    rolls.setColorAt(i, tint.set([0xe2574c, 0x2f8fd0, 0xf2b53a, 0x3aa878, 0xc65a9a][i % 5])),
+  );
+  ctx.towels = ROOF_BEDS.map((b, i) => {
     const empty = propModel("margarita", { height: 0.16 });
-    empty.position.set(0.55, 0.02, b.cabana ? 1.0 : 0.6);
+    empty.position.set(b.x + 0.55, 0.02, b.z + (b.cabana ? 1.0 : 0.6));
     empty.rotation.z = 1.4;
-    crumpled.add(empty);
-    g.add(crumpled);
-    return { rolled, spread, crumpled };
+    empty.visible = false;
+    w.scene.add(empty);
+    w.liveProps.push(empty);
+    const lump = crumpled(b, i, false);
+    const roll1 = rolled(b, i, true),
+      pillow = made(b, i, true);
+    return {
+      rolled: {
+        get visible() {
+          return roll1.visible;
+        },
+        set visible(v) {
+          roll1.visible = pillow.visible = v;
+        },
+      },
+      spread: spread(b, i, false),
+      crumpled: {
+        get visible() {
+          return lump.visible;
+        },
+        set visible(v) {
+          lump.visible = empty.visible = v;
+        },
+      },
+    };
   });
 }
 

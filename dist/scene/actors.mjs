@@ -3,6 +3,7 @@
 import { THREE, COLORS } from "./kit.mjs";
 import { TYPES } from "../sim.mjs";
 import { finsObject, bucket, fishObject } from "./props.mjs";
+import { vipCrown } from "./crown.mjs";
 
 const SKINS = [0xe6aa80, 0xf0c29b, 0xa76d51, 0xc78e65, 0x784e3f];
 const VISITOR_LOOKS = {
@@ -19,6 +20,17 @@ const VISITOR_LOOKS = {
 // meshes fewer for each guest, which three.js would otherwise walk every frame (24 December 2026).
 const SINK = new THREE.Object3D(); // (what a part nobody sees is made into: nothing)
 const NOTHING = { ball: () => SINK, box: () => SINK, cyl: () => SINK, torus: () => SINK, rod: () => SINK };
+// Under somebody: no flat disc, a soft dusk that touches the floor (26 December 2026). Where the picture pipeline draws contact
+// shadows it is only a breath of it; without them (Low) it carries the feet alone.
+function contactMaterial(w) {
+  return new THREE.MeshBasicMaterial({
+    map: w.glowMap,
+    color: 0x07161c,
+    transparent: true,
+    opacity: w.picture ? 0.34 : 0.6,
+    depthWrite: false,
+  });
+}
 export function character(w, p, { bare = false } = {}) {
   const D = bare ? NOTHING : w;
   const g = new THREE.Group(),
@@ -93,15 +105,8 @@ export function character(w, p, { bare = false } = {}) {
     capeGroup = null;
   if (isVip) {
     // A golden crown: you cannot miss a VIP. (No sash since 4 November 2026, the creator's.)
-    crown = new THREE.Group();
+    crown = vipCrown(w, head.position.y + 0.27);
     root.add(crown);
-    const gold = w.mat(0xf6c445, { roughness: 0.3, metalness: 0.5 });
-    w.cyl(0.24, 0.26, 0.1, gold, 0, head.position.y + 0.33, 0, crown, 12);
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
-      w.cyl(0, 0.06, 0.17, gold, Math.cos(a) * 0.19, head.position.y + 0.46, Math.sin(a) * 0.19, crown, 6);
-    }
-    w.ball(0.05, 0xe0513f, 0, head.position.y + 0.42, 0.26, crown);
   }
   if (isDaredevil) {
     starGroup = new THREE.Group();
@@ -180,8 +185,8 @@ export function character(w, p, { bare = false } = {}) {
   g.add(hit);
   if (!isCoach) w.clickables.push(hit);
   const shadow = new THREE.Mesh(
-    w.geo("guest-disc", () => new THREE.CircleGeometry(0.4, 18)),
-    new THREE.MeshBasicMaterial({ color: 0x2a5d62, transparent: true, opacity: 0.16, depthWrite: false }),
+    w.geo("guest-disc", () => new THREE.CircleGeometry(0.5, 18)),
+    contactMaterial(w),
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.035;
@@ -308,8 +313,8 @@ export function dogObject(w, { bare = false } = {}) {
   mouth.position.set(0, 0.72, 0.9);
   root.add(mouth);
   const shadow = new THREE.Mesh(
-    w.geo("dog-disc", () => new THREE.CircleGeometry(0.45, 18)),
-    new THREE.MeshBasicMaterial({ color: 0x2a5d62, transparent: true, opacity: 0.16, depthWrite: false }),
+    w.geo("dog-disc", () => new THREE.CircleGeometry(0.56, 18)),
+    contactMaterial(w),
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.035;

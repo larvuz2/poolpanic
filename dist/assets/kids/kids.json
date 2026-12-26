@@ -1,6 +1,6 @@
 {
  "made": "tools/venues/common/export_three.py -- tools/venues/kids",
- "triangles": 168012,
+ "triangles": 187288,
  "lights": [],
  "atlases": {
   "atlas_signs": {
@@ -98,6 +98,7 @@
   "at": {
    "x": -8.2,
    "z": -11.0
-  }
+  },
+  "cleared": []
  }
 }

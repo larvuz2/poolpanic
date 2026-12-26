@@ -5,6 +5,8 @@ import { THREE, COLORS } from "./kit.mjs";
 import { woodTexture } from "./textures.mjs";
 import { dressFish } from "./fish-model.mjs";
 import { placeFinStation } from "./fin-station.mjs";
+import { mergeGeometries } from "../assets/BufferGeometryUtils.js";
+import { stationModel, fuseCabinet, hangingBoard, wallInset } from "./stations.mjs";
 
 export function woodMaterial(w, base = "#d7a064", seed = 9) {
   const key = "wood:" + base + seed;
@@ -109,8 +111,13 @@ export function lifeguardTower(w, x, z) {
 
 // Water care / first aid style station. Chlorine is rotated to face the long side. With `body: false` only its hit box and
 // label (the Harbourside's stations are models: scene/harbourside.mjs).
-export function station(w, item, point, color, title, angle = 0, { body = true } = {}) {
-  if (!body) return stationLabel(w, item, point, angle);
+export function station(w, item, point, color, title, angle = 0, { body = true, face = angle } = {}) {
+  // (the handcrafted station where its model is in: scene/stations.mjs)
+  if (
+    stationModel(w, item, point, angle, { title: title === "FIRST AID" ? "" : title, later: !body }) ||
+    !body
+  )
+    return stationLabel(w, item, point, angle);
   const g = w.group(point.x, 0, point.z, w.scene, angle);
   w.box(1.6, 1.12, 1.0, color, 0, 0.57, 0, 0.12, g);
   w.box(1.8, 0.16, 1.2, 0xffefd0, 0, 1.16, 0, 0.06, g);
@@ -296,7 +303,12 @@ export function rescueStations(w, venue, { mounts = true } = {}) {
   w.ringLights = [];
   const glowMap = w.glowMap;
   for (const [id, p] of venue.ringMounts.entries()) {
-    if (mounts) {
+    // (our board where its model is in: the ring then hangs at the plan's place, not where a venue's baked board held it)
+    const ours = hangingBoard(w, "ring", p, {
+      later: !mounts,
+      placed: (dx, dz) => ((w.ringOwn ||= [])[id] = { x: p.x + dx, z: p.z + dz }),
+    });
+    if (mounts && !ours) {
       const mount = w.group(p.x, 0, p.z, w.scene, p.angle);
       w.box(1.65, 2.5, 0.13, 0x277982, 0, 1.3, -0.18, 0.09, mount);
       w.rod([0, 2.3, -0.12], [0, 2.3, 0.13], 0.055, COLORS.navy, mount);
@@ -304,6 +316,7 @@ export function rescueStations(w, venue, { mounts = true } = {}) {
     }
     // (the ring the coach takes, throws and hauls back: its model, prop-models.mjs `carriedModel`)
     const model = carriedModel("carry-lifering", lifeRingObject(w));
+    model.traverse((o) => (o.castShadow = false)); // (flat on its board: nothing to shade)
     model.position.set(p.x, 1.65, p.z);
     model.rotation.y = p.angle;
     w.scene.add(model);
@@ -388,17 +401,19 @@ export function sanitationCorner(w, venue, { board = true, bin = true } = {}) {
   const r = venue.sanitation.rack,
     b = venue.sanitation.bin,
     wallX = venue.deck.minX - 0.45;
+  const ours = hangingBoard(w, "skimmer", { x: wallX + 0.2, z: r.z, angle: Math.PI / 2 }, { later: !board });
+  if (ours) board = false;
   if (board) w.box(0.16, 1.25, 3.9, 0x174752, wallX, 1.75, r.z, 0.07, g);
   for (const z of [r.z - 1, r.z + 1])
     w.rod([wallX + 0.15, 1.8, z], [wallX + 0.65, 1.8, z], 0.07, 0xe5ba57, g);
   w.skimmerRack = carriedModel("carry-skimmer", skimmerObject(w)); // (as the coach will hold it)
-  w.skimmerRack.position.set(wallX + 0.55, 1.85, r.z - 1.5);
+  w.skimmerRack.position.set(wallX + 0.55, ours ? 1.0 : 1.85, r.z - 1.5); // (on our board's hooks)
   g.add(w.skimmerRack);
   if (board) {
     const title = w.textPlane("POOL SKIMMER", 2.7, 0.4, "#f6daa1", "#245762", wallX - 0.1, 2.65, r.z, g, 42);
     title.rotation.y = -Math.PI / 2;
   }
-  if (bin) wasteBin(w, b, g);
+  if (!stationModel(w, "waste-bin", b, -Math.PI / 2, { later: !bin }) && bin) wasteBin(w, b, g);
   for (const [item, point] of [
     ["skimmer", r],
     ["waste-bin", b],
@@ -514,14 +529,21 @@ export function fishObject(w, scale = 1) {
 
 // (`board: false`: two brass hooks on the Harbourside's wall, no board.)
 export function fishNetHook(w, p, { board = true } = {}) {
+  const ours = hangingBoard(w, "net", p, { later: !board });
   const g = w.group(p.x, 0, p.z, w.scene, p.angle);
+  if (ours) board = false;
   if (board) w.box(1.4, 2.8, 0.13, 0x2c6f5c, 0, 1.45, -0.18, 0.09, g);
-  for (const y of [1.25, 2.35]) w.rod([0, y, -0.12], [0, y, 0.16], 0.05, 0xe5ba57, g);
+  if (!ours) for (const y of [1.25, 2.35]) w.rod([0, y, -0.12], [0, y, 0.16], 0.05, 0xe5ba57, g);
   if (board) w.textPlane("FISH NET", 1.4, 0.32, "#e9f7d6", "#245c4a", 0, 3.05, 0.04, g, 45);
   w.fishNetRack = carriedModel("carry-fishnet", fishNetObject(w)); // (as the coach will hold it)
   w.fishNetRack.position.set(p.x + Math.sin(p.angle) * 0.2, 0.55, p.z + Math.cos(p.angle) * 0.2);
   w.fishNetRack.rotation.set(-Math.PI / 2, 0, 0);
   w.fishNetRack.rotation.y = p.angle;
+  if (ours) {
+    const inset = wallInset(w, p);
+    w.fishNetRack.position.x += Math.sin(p.angle) * inset;
+    w.fishNetRack.position.z += Math.cos(p.angle) * inset;
+  }
   w.scene.add(w.fishNetRack);
   const point = { x: p.x + Math.sin(p.angle) * 0.9, z: p.z + Math.cos(p.angle) * 0.9 };
   stationHit(w, { kind: "fixture", item: "fishNet" }, point, 1.6, 2.6, p.angle);
@@ -546,7 +568,7 @@ export function bone(w, x, y, z, parent, s = 1) {
 
 // (`table: false`: the hit box and label for the Harbourside's model.)
 export function treatsTable(w, p, { table = true } = {}) {
-  if (!table) return treatsLabel(w, p);
+  if (stationModel(w, "treats", p, 0, { later: !table }) || !table) return treatsLabel(w, p);
   const g = w.group(p.x, 0, p.z);
   w.cyl(0.36, 0.36, 0.08, 0xf4f1e2, 0, 0.78, 0, g, 18);
   w.cyl(0.05, 0.08, 0.76, COLORS.navy, 0, 0.38, 0, g, 8);
@@ -611,9 +633,14 @@ export function flashlightHolder(w, p, { post = true, at = null } = {}) {
 
 export function fuseBox(w, p) {
   const g = w.group(p.x, 0, p.z, w.scene, p.angle);
-  w.box(1.2, 1.5, 0.3, 0x8fa3a8, 0, 1.55, -0.12, 0.05, g);
-  w.box(1.08, 1.36, 0.06, 0x6f848a, 0, 1.55, 0.05, 0.03, g);
-  w.textPlane("⚡ FUSES", 0.9, 0.24, "#f4c849", "#1d3a42", 0, 2.02, 0.09, g, 40);
+  const stand = w.group(0, 0, 0, g);
+  w.box(1.2, 1.5, 0.3, 0x8fa3a8, 0, 1.55, -0.12, 0.05, stand);
+  w.box(1.08, 1.36, 0.06, 0x6f848a, 0, 1.55, 0.05, 0.03, stand);
+  w.textPlane("⚡ FUSES", 0.9, 0.24, "#f4c849", "#1d3a42", 0, 2.02, 0.09, stand, 40);
+  // (on two legs: where the wall behind is only a railing it would hang in the air)
+  const legs = [-0.45, 0.45].map((x) => new THREE.BoxGeometry(0.09, 0.94, 0.09).translate(x, 0.47, -0.1));
+  w.mesh(mergeGeometries(legs), 0x4c5a62, 0, 0, 0, g).castShadow = false;
+  fuseCabinet(w, p, stand);
   w.fuseLever = new THREE.Group();
   w.fuseLever.position.set(0, 1.35, 0.1);
   g.add(w.fuseLever);
@@ -658,7 +685,8 @@ export function medkitObject(w) {
 
 // With `cabinet: false` the kit, its hit box and label only (Splash Park's cabinet is the model's: scene/splashpark.mjs).
 export function medkitCabinet(w, p, { cabinet = true } = {}) {
-  if (cabinet) {
+  const ours = stationModel(w, "medkit", { x: p.x - 0.5, z: p.z }, Math.PI / 2, { later: !cabinet });
+  if (cabinet && !ours) {
     const g = w.group(p.x - 0.5, 0, p.z, w.scene, Math.PI / 2);
     w.box(1.5, 2.1, 0.5, 0xfff6ea, 0, 1.05, 0, 0.08, g);
     w.box(0.52, 0.16, 0.04, 0xe0513f, 0, 1.75, 0.27, 0.01, g);
@@ -831,4 +859,148 @@ function trampolineHooks(w, t, g, H, sign = true) {
   w.clickables.push(hit);
   w.labels.push({ text: "🤸 TRAMPOLINE", x: t.x, y: H + 2.1, z: t.z });
   return g;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// The lane ropes' floats and the backstroke pennants (the art pass, 25 December 2026). One float is a moulded plastic drum:
+// rounded shoulders, a dished end with the rope's hole, five ribs round it, the grooves and ends a shade darker (vertex colours,
+// over the rope's own colour). Its axis lies along z, the rope's; 60 triangles, instanced by the basin (scene/pool.mjs).
+export function ropeFloatGeometry(length = 0.224, radius = 0.128) {
+  // (radius and place along the rope as shares, from one hole to the other; how dark the paint lies there)
+  const profile = [
+    [0.25, -0.5, 0.5],
+    [1.0, -0.3, 1],
+    [1.0, 0.3, 1],
+    [0.25, 0.5, 0.5],
+  ];
+  const sides = 10,
+    at = [],
+    colour = [],
+    index = [];
+  profile.forEach(([r, z, light], k) => {
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2,
+        groove = i % 2 && k > 0 && k < 3 ? 1 : 0,
+        rr = radius * r * (groove ? 0.9 : 1),
+        c = light * (groove ? 0.74 : 1);
+      at.push(Math.cos(a) * rr, Math.sin(a) * rr, z * length);
+      colour.push(c, c, c);
+    }
+  });
+  for (let k = 0; k + 1 < profile.length; k++)
+    for (let i = 0; i < sides; i++) {
+      const a = k * sides + i,
+        b = k * sides + ((i + 1) % sides);
+      index.push(a, b, a + sides, b, b + sides, a + sides);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setIndex(index);
+  g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(colour, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+// A backstroke pennant: cloth folded over the line along its top, its sides hemmed, billowing a little (not a flat cut-out).
+// Its top edge is at y = 0, 0.58 wide, 0.62 deep, facing z; the picture's u runs across it, v from the foot (0) to the top (1).
+const PENNANT = { width: 0.6, drop: 0.64 };
+export function pennantGeometry() {
+  const rows = 6,
+    cols = 4,
+    at = [],
+    uv = [],
+    index = [];
+  for (let j = 0; j <= rows; j++) {
+    const t = j / rows, // (0 at the line, 1 at the point)
+      half = (PENNANT.width / 2) * (1 - t * 0.96);
+    for (let i = 0; i <= cols; i++) {
+      const s = (i / cols) * 2 - 1,
+        x = s * half,
+        // (a soft belly and a ripple toward the point; a little roll where it goes over the line)
+        z = (1 - s * s) * 0.05 * Math.sin(t * Math.PI) + Math.sin(t * 7 + s * 1.5) * 0.018 * t;
+      at.push(x, -PENNANT.drop * t + (j === 0 ? 0.025 : 0), j === 0 ? 0 : z);
+      uv.push(0.5 + x / PENNANT.width, 1 - t);
+    }
+  }
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++) {
+      const a = j * (cols + 1) + i,
+        b = a + cols + 1;
+      index.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setIndex(index);
+  g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+// Every pennant of a pool as one instanced mesh, each in its colour, stirring in the air (held still with reduced motion), and
+// the lines they hang from as one. `cloth`: {x, y, z, color}.
+export function hangPennants(w, cloth, lines) {
+  w.bunting = true; // (only a pool with bunting has its poles: scene/furniture.mjs)
+  const sway = { value: 0 },
+    material = new THREE.MeshStandardMaterial({
+      map: clothTexture(w),
+      side: THREE.DoubleSide,
+      roughness: 0.9,
+    });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uSway = sway;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uSway;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        // (swung about the line along the top, each at its own moment)
+        float swing = uSway > 0.0 ? 0.07 * sin(uSway * 1.4 + instanceMatrix[3].x * 0.65 + instanceMatrix[3].z) : 0.0;
+        transformed.z += transformed.y * swing;`,
+      );
+  };
+  const flags = new THREE.InstancedMesh(w.geo("pennant", pennantGeometry), material, cloth.length),
+    dummy = new THREE.Object3D(),
+    tint = new THREE.Color();
+  cloth.forEach((f, i) => {
+    dummy.position.set(f.x, f.y, f.z);
+    dummy.rotation.y = Math.PI / 2 + 0.14;
+    dummy.updateMatrix();
+    flags.setMatrixAt(i, dummy.matrix);
+    flags.setColorAt(i, tint.set(f.color));
+  });
+  flags.name = "thing:pennants";
+  w.scene.add(flags);
+  w.updaters.push((time) => (sway.value = w.reducedMotion?.matches ? 0 : time + 1));
+  w.mesh(mergeGeometries(lines), 0x2c5560, 0, 0, 0).castShadow = false;
+}
+// The cloth, in greys the pennant's colour multiplies: weave, the hem along the line, stitching down both sides.
+function clothTexture(w) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d");
+  x.fillStyle = "#ececec";
+  x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 128; i += 3) {
+    x.fillStyle = i % 2 ? "rgba(0,0,0,0.055)" : "rgba(255,255,255,0.35)";
+    x.fillRect(i, 0, 1, 128);
+    x.fillRect(0, i, 128, 1);
+  }
+  x.fillStyle = "#cfcfcf";
+  x.fillRect(0, 0, 128, 15); // (folded over the line)
+  x.fillStyle = "rgba(0,0,0,0.25)";
+  x.fillRect(0, 15, 128, 3);
+  x.strokeStyle = "#ffffff";
+  x.lineWidth = 3;
+  x.setLineDash([7, 5]);
+  x.beginPath();
+  x.moveTo(3, 8);
+  x.lineTo(125, 8);
+  x.moveTo(11, 20);
+  x.lineTo(64, 122);
+  x.lineTo(117, 20);
+  x.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  w.textures.push(t);
+  return t;
 }

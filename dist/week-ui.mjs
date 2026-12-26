@@ -674,7 +674,9 @@ export function installWeek({
         e = SCRAP[id];
       return `<span class="scrap${have ? " have" : ""}" title="${have ? esc(e.name + ": " + e.text) : "Not found yet"}">${have ? e.icon : "?"}</span>`;
     }).join("");
-    if (!$("locker-dialog").open) $("locker-dialog").showModal();
+    if ($("locker-dialog").open) return;
+    $("locker-dialog").showModal();
+    $("locker-dialog").scrollTop = 0; // (its only button is at the end, and taking the focus it opened the locker at the bottom)
   }
   function wear(id) {
     if (!GEAR[id] || save.stars < GEAR[id].stars) return;

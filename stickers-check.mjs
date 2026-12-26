@@ -350,9 +350,13 @@ function sound(c, where) {
   );
   // the numbers still send a guest
   assert.match(app, /sim\.assign\(Number\(key\) - 1\);/);
-  // the glow: drawn after the water, soft, the place under the mouse brighter
-  assert.match(scene, /map: laneGlowTexture\(\),/);
-  assert.match(scene, /m\.renderOrder = 6;/);
+  // the light: added to the water, never laid over it, drawn after it, a golden edge round it, the place under the mouse brighter
+  // (scene/effects.mjs, 26 December 2026)
+  const effects = read("dist/scene/effects.mjs");
+  assert.match(scene, /const m = placeFill\(\s*this,\s*new THREE\.PlaneGeometry\(spot\.w, spot\.l\)/);
+  assert.match(scene, /const rim = placeRim\(this, \[points\]/);
+  assert.match(effects, /blending: THREE\.AdditiveBlending, side: THREE\.DoubleSide/);
+  assert.match(effects, /mesh\.renderOrder = 6; \/\/ \(after the water/);
   assert.match(scene, /this\.hoverLane = over\?\.kind === "lane" \? over\.lane : -1;/);
   assert.match(scene, /canvas\.addEventListener\("pointerleave", \(\) => \(this\.hoverLane = -1\)\);/);
   assert.match(read("dist/tutorial.mjs"), /Now click a lane in the pool: they glow\./);
@@ -386,6 +390,17 @@ function sound(c, where) {
     sim.select(null);
     world.sync(sim, 1, 1 / 60);
     const calm = world.laneHighlights.map((m) => m.material.opacity);
+    // hidden otherwise: nothing but the faint sign over unhappy swimmers, no edge, and what is at nothing is not drawn
+    assert.ok(
+      world.laneHighlights.every(
+        (m) => m.material.opacity <= 0.07 && m.visible === m.material.opacity > 0.001,
+      ),
+      venue + ": no place lit with nobody selected",
+    );
+    assert.ok(
+      world.laneRims.every((r) => !r.visible),
+      venue + ": no edge with nobody selected",
+    );
     sim.select(waiting.id);
     if (sim.selected !== waiting.id) continue; // (a guest the coach must catch or serve first)
     world.hoverLane = -1;
@@ -396,6 +411,15 @@ function sound(c, where) {
       venue + ": the places glow while a waiting guest is selected",
     );
     assert.ok(Math.max(...lit) <= 0.45, venue + ": softly (" + Math.max(...lit).toFixed(2) + ")");
+    // every place the guest can be sent to lights up, with its edge, and the number reaches the shader
+    world.laneHighlights.forEach((m, i) => {
+      if (lit[i] < 0.3) return;
+      assert.ok(
+        m.visible && m.material.uniforms.uAlpha.value === lit[i],
+        venue + ": place " + i + " is drawn",
+      );
+      assert.ok(!world.laneRims[i] || world.laneRims[i].visible, venue + ": place " + i + " has its edge");
+    });
     world.hoverLane =
       world.laneHighlights.length === 1 ? 0 : world.laneHighlights.findIndex((m, i) => lit[i] > calm[i]);
     world.sync(sim, 1, 1 / 60);

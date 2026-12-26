@@ -8,6 +8,7 @@
 // in world space), the traffic is scrolling dashes on ribbons, everything far is fogged into the haze. Presentation only.
 import { THREE, fetchPicture } from "./kit.mjs";
 import { rngOf } from "./geom.mjs";
+import { crownGeometry, isPark, layStreets, roofs, streetCanvas } from "./city-roofs.mjs";
 
 export const CITY = {
   ground: -185, // the street, m below the deck
@@ -103,72 +104,50 @@ function facadeMaterial(w, file, tile, tint) {
       .replace(
         "#include <map_fragment>",
         `vec4 facadeC = texture2D(map, vFacade);
-        diffuseColor.rgb *= mix(facadeC.rgb, vec3(0.16, 0.16, 0.2), vRoof);`,
+        diffuseColor.rgb *= mix(facadeC.rgb, vec3(0.0), vRoof);`,
       )
       .replace(
         "#include <emissivemap_fragment>",
         `float lit = smoothstep(0.42, 0.75, max(facadeC.r, facadeC.g) - facadeC.b * 0.35);
-        totalEmissiveRadiance = vec3(1.0, 0.78, 0.45) * lit * uGlow * (1.0 - vRoof);`,
+        totalEmissiveRadiance = mix(vec3(1.0, 0.78, 0.45) * lit * uGlow, vec3(0.105, 0.088, 0.185), vRoof);`,
       );
   };
-  material.customProgramCacheKey = () => "roof-facade";
+  material.customProgramCacheKey = () => "roof-facade-2";
   return material;
-}
-
-// A canvas: the streets seen from high up, a grid of avenues with lamps, a block's worth (it repeats).
-function streetTexture() {
-  const size = 256,
-    canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const g = canvas.getContext("2d");
-  g.fillStyle = "#3a3a44";
-  g.fillRect(0, 0, size, size);
-  // blocks: pavement and little courtyards
-  g.fillStyle = "#4a4852";
-  g.fillRect(22, 22, size - 44, size - 44);
-  g.fillStyle = "#3f5a44";
-  g.fillRect(60, 60, 40, 30);
-  g.fillRect(150, 140, 50, 40);
-  // the avenue's lamps
-  for (let i = 0; i < size; i += 16) {
-    for (const [x, y] of [
-      [i, 6],
-      [6, i],
-      [i, size - 8],
-      [size - 8, i],
-    ]) {
-      g.fillStyle = "rgba(255,214,140,0.95)";
-      g.fillRect(x, y, 3, 3);
-    }
-  }
-  const t = new THREE.CanvasTexture(canvas);
-  return t;
 }
 
 export function buildCity(w) {
   const group = new THREE.Group();
   group.name = "city";
   w.scene.add(group);
+  w.paintedSky = true; // (the skyline's picture has its own clouds: the sky dome's cartoon strip would lie over them)
   const rand = rngOf(4242),
     G = CITY.ground,
     updates = [];
   // ---- the ground: streets and blocks, and the bay ----
   if (typeof document !== "undefined") {
-    const streets = streetTexture();
-    streets.wrapS = streets.wrapT = THREE.RepeatWrapping;
-    streets.repeat.set(CITY.reach / 40, CITY.reach / 40);
+    const streets = new THREE.CanvasTexture(streetCanvas());
+    layStreets(streets, CITY.reach);
     streets.colorSpace = THREE.SRGBColorSpace;
+    streets.anisotropy = 8;
     w.textures.push(streets);
+    // (from the far side of the roof to the shore; its picture laid as on a square `reach` either way)
+    const shore = new THREE.PlaneGeometry(CITY.reach + CITY.bayX, CITY.reach * 2)
+        .rotateX(-Math.PI / 2)
+        .translate((CITY.bayX - CITY.reach) / 2, 0, 0),
+      at = shore.attributes.position,
+      uv = shore.attributes.uv;
+    for (let i = 0; i < at.count; i++)
+      uv.setXY(i, (at.getX(i) + CITY.reach) / (CITY.reach * 2), (CITY.reach - at.getZ(i)) / (CITY.reach * 2));
     const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(CITY.reach, 64),
+      shore,
       new THREE.MeshLambertMaterial({
         map: streets,
         emissive: 0xffffff,
         emissiveMap: streets,
-        emissiveIntensity: 0.35,
+        emissiveIntensity: 0.3,
       }),
     );
-    ground.rotation.x = -Math.PI / 2;
     ground.position.y = G;
     group.add(ground);
   }
@@ -183,6 +162,8 @@ export function buildCity(w) {
       fogFar: { value: 2 },
     },
     fog: true,
+    transparent: true,
+    depthWrite: false,
     vertexShader: `varying vec3 vW;
       #include <fog_pars_vertex>
       void main() {
@@ -199,14 +180,15 @@ export function buildCity(w) {
         vec3 c = mix(uNear, uFar, pow(d, 0.8));
         float road = exp(-pow(vW.z / (60.0 + d * 260.0), 2.0));
         float wave = sin(vW.x * 0.09 + uTime * 0.6 + sin(vW.z * 0.05)) * sin(vW.z * 0.13 - uTime * 0.4);
-        c += vec3(1.0, 0.72, 0.4) * road * smoothstep(0.55, 1.0, wave) * 1.4;
-        gl_FragColor = vec4(c, 1.0);
+        c += vec3(1.0, 0.72, 0.4) * road * smoothstep(0.55, 1.0, wave) * 0.5;
+        gl_FragColor = vec4(c, 1.0 - smoothstep(40.0, 330.0, vW.x - ${CITY.bayX.toFixed(1)}));
         #include <fog_fragment>
       }`,
   });
   const bay = new THREE.Mesh(new THREE.PlaneGeometry(CITY.reach * 2, CITY.reach * 2), bayMat);
   bay.rotation.x = -Math.PI / 2;
   bay.position.set(CITY.bayX + CITY.reach, G + 0.4, 0);
+  bay.renderOrder = -40; // (after the painted skyline it fades into)
   group.add(bay);
   updates.push((t) => (bayMat.uniforms.uTime.value = t));
 
@@ -233,7 +215,8 @@ export function buildCity(w) {
         const fall = Math.max(0, 1 - r / 1500),
           near = Math.min(1, Math.max(0, (r - 80) / 260)),
           tall = ahead ? 45 + rand() * 85 : 14 + rand() * (18 + 70 * fall * fall * near);
-        place(x, z, wdt, dep, Math.min(tall, 130), Math.floor(rand() * 3));
+        const kind = Math.floor(rand() * 3);
+        if (!(r < 520 && isPark(gx, gz))) place(x, z, wdt, dep, Math.min(tall, 130), kind);
       }
     }
   // The bay front's own row of glass towers.
@@ -260,6 +243,8 @@ export function buildCity(w) {
     group.add(mesh);
   });
 
+  group.add(roofs(lists.flat(), G));
+
   // ---- landmarks ----
   const glow = (color, intensity = 1) =>
     new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity) });
@@ -277,14 +262,11 @@ export function buildCity(w) {
     tower.position.set(x, G, z);
     tower.rotation.y = Math.PI / 8;
     group.add(tower);
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(9, 28, 8), glow(0xfff2cf, 0.95));
-    crown.position.set(x, G + h + 14, z);
+    const crown = new THREE.Mesh(crownGeometry(9), new THREE.MeshBasicMaterial({ vertexColors: true }));
+    crown.position.set(x, G + h, z);
     group.add(crown);
-    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 30, 6), glow(0xd0d4dc));
-    spire.position.set(x, G + h + 40, z);
-    group.add(spire);
     const light = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 6), glow(0xff2020));
-    light.position.set(x, G + h + 56, z);
+    light.position.set(x, G + h + 58, z);
     group.add(light);
     blinkers.push(light);
   }
@@ -376,17 +358,30 @@ export function buildCity(w) {
 
   // ---- the traffic: ribbons of headlights and tail lights scrolling along the avenues ----
   if (typeof document !== "undefined") {
+    // (a picture 60 m long and 7 m wide; soft round lights, drawn as ellipses so they are round on the road)
     const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 8;
-    const g = canvas.getContext("2d");
-    g.clearRect(0, 0, 256, 8);
-    for (let i = 0; i < 18; i++) {
-      const x = Math.floor(Math.random() * 250);
-      g.fillStyle = "rgba(255,240,210,1)";
-      g.fillRect(x, 1, 4, 2);
-      g.fillStyle = "rgba(255,60,40,1)";
-      g.fillRect((x + 120) % 252, 5, 4, 2);
+    canvas.width = 512;
+    canvas.height = 64;
+    const g = canvas.getContext("2d"),
+      rand = rngOf(311);
+    const light = (x, y, r, rgb) => {
+      g.save();
+      g.translate(x, y);
+      g.scale((r * 512) / 60, (r * 64) / 7);
+      const soft = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      soft.addColorStop(0, `rgba(${rgb},1)`);
+      soft.addColorStop(0.45, `rgba(${rgb},0.85)`);
+      soft.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = soft;
+      g.beginPath();
+      g.arc(0, 0, 1, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    };
+    for (let i = 0; i < 8; i++) {
+      const big = rand() < 0.4 ? 2.1 : 1.45;
+      light(20 + i * 62 + rand() * 24, 18, big, "255,236,196");
+      light((50 + i * 62 + rand() * 24) % 492, 46, rand() < 0.4 ? 2.1 : 1.45, "255,74,56");
     }
     const lights = new THREE.CanvasTexture(canvas);
     lights.wrapS = THREE.RepeatWrapping;
@@ -414,8 +409,9 @@ export function buildCity(w) {
       group.add(m);
       ribbons.push({ t, speed: 0.02 + Math.random() * 0.03 });
     };
-    for (let z = -1012; z <= 1012; z += 184) avenue(-1400, z + 23, CITY.bayX - 40, z + 23);
-    for (let x = -1380; x < CITY.bayX - 40; x += 184) avenue(x + 23, -1400, x + 23, 1400);
+    // (down the middle of every fourth road: a road's middle is at -1523 + 46 k)
+    for (let z = -1017; z <= 1017; z += 184) avenue(-1400, z, CITY.bayX - 40, z);
+    for (let x = -1385; x < CITY.bayX - 40; x += 184) avenue(x, -1400, x, 1400);
     updates.push((t, dt) => ribbons.forEach((r) => (r.t.offset.x -= dt * r.speed)));
   }
 
@@ -428,9 +424,11 @@ export function buildCity(w) {
     vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `uniform sampler2D map; varying vec2 vUv;
       void main() {
-        vec4 c = texture2D(map, vec2(vUv.x, mix(0.02, 0.62, vUv.y)));
-        float a = 1.0 - smoothstep(0.55, 1.0, vUv.y);
-        gl_FragColor = vec4(c.rgb, a);
+        vec4 c = texture2D(map, vec2(vUv.x, mix(0.02, 0.92, vUv.y)));
+        float a = 1.0 - smoothstep(0.82, 1.0, vUv.y);
+        // (read as linear light, written as the screen shows it: without this the painting came out half as bright; a touch calmer
+        // than painted, under the pool's brightness)
+        gl_FragColor = vec4(pow(c.rgb, vec3(1.0 / 2.2)) * 0.9, a);
       }`,
   });
   roofPicture(w, "skyline.jpg", (t, real) => {
@@ -438,8 +436,9 @@ export function buildCity(w) {
     pano.visible = real;
   });
   const P = CITY.panorama,
-    panorama = new THREE.Mesh(new THREE.CylinderGeometry(P, P, 1400, 64, 1, true), pano);
-  panorama.position.y = G + 380;
+    panorama = new THREE.Mesh(new THREE.CylinderGeometry(P, P, 2100, 64, 1, true), pano);
+  // (1400 m of it showed the picture's 2% to 62%, its foot at G - 320: the same scale, the foot where it was, more sky)
+  panorama.position.y = G + 730;
   panorama.renderOrder = -50;
   panorama.frustumCulled = false;
   group.add(panorama);

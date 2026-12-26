@@ -388,11 +388,6 @@ export function buildDiveCast(w, ctx) {
   });
   w.updaters.push((time, dt, world, sim) => syncDive(w, sim, time, dt, ctx));
 }
-const CLEAN = new THREE.Color(0x7fe3ee),
-  MURKY = new THREE.Color(0x8fb36a),
-  BROWN = new THREE.Color(0x7a5a2a),
-  YELLOW = new THREE.Color(0xe8d84a),
-  tmp = new THREE.Color();
 function syncDive(w, sim, time, dt, ctx) {
   const motion = w.reducedMotion?.matches ? 0 : 1;
   // The springboards bend under whoever is bouncing on them (and spring back).
@@ -426,12 +421,12 @@ function syncDive(w, sim, time, dt, ctx) {
   // The tub's water: clear turquoise, clouding with dirt, brown with a floater, yellow with a wee.
   const water = w.tubWater;
   if (water && sim) {
-    tmp.copy(CLEAN).lerp(MURKY, clamp((sim.contamination - 30) / 60, 0, 0.7));
-    if (sim.waterBrown) tmp.lerp(BROWN, clamp(sim.waterBrown * 1.5, 0, 0.85));
-    if (sim.waterYellow) tmp.lerp(YELLOW, clamp(sim.waterYellow * 1.2, 0, 0.8));
-    water.material.color.copy(tmp);
-    water.material.emissiveIntensity =
-      0.25 * (1 - clamp((sim.waterBrown || 0) + (sim.waterYellow || 0), 0, 1)) + 0.05;
+    const u = water.material.uniforms;
+    u.uTime.value = time;
+    u.uDirty.value = clamp((sim.contamination - 30) / 60, 0, 0.7);
+    u.uBrown.value = clamp((sim.waterBrown || 0) * 1.5, 0, 0.9);
+    u.uYellow.value = clamp((sim.waterYellow || 0) * 1.2, 0, 0.9);
+    u.uLight.value = w.water?.material.uniforms.uLight.value ?? 1;
     water.position.y = TUB_WATER + Math.sin(time * 2.1) * 0.008 * motion;
   }
   // The steam.

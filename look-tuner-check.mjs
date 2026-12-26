@@ -43,7 +43,7 @@ import { lookBefore } from "./dist/scene/look.mjs";
   assert.equal(knobValue("exposure", 9), KNOB.exposure.max, "a number kept in its range");
   assert.equal(knobValue("exposure", "x"), 1);
   assert.equal(knobValue("tone", "agx"), "agx");
-  assert.equal(knobValue("tone", "nope"), "aces", "only one of its choices");
+  assert.equal(knobValue("tone", "nope"), "film", "only one of its choices");
   assert.equal(knobValue("shadows", "yes"), true, "a switch is a switch");
 }
 

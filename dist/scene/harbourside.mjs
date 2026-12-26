@@ -17,8 +17,22 @@
 // drawn only into the sun's shadow), a warm bounce in the ambient, soft shafts through the windows (`beams`), dust sparkling
 // only inside them (`motes`), the lamps' glows (`glows`), caustics on everything under the water.
 import { THREE } from "./kit.mjs";
-import { CAUSTIC_GLSL, buildPool } from "./pool.mjs";
+import { buildPool } from "./pool.mjs";
+import { mergeGeos, paint, placed } from "./geom.mjs";
+import { addCaustics } from "./water.mjs";
 import { CAUSTIC_BOX_GLSL, causticBoxes } from "./dressed.mjs";
+import { cutBaked } from "./dressed.mjs";
+import { whenThings } from "./things.mjs";
+import { sharedStation } from "./fin-station.mjs";
+import {
+  DETAIL,
+  VENUE_SURFACES,
+  loadSurfaces,
+  surfaceKey,
+  surfaceShader,
+  bakeMarks,
+  surfaceUniforms,
+} from "./surface.mjs";
 import {
   station,
   finRack,
@@ -31,15 +45,9 @@ import {
 } from "./props.mjs";
 
 const BASE = new URL("../assets/club/", import.meta.url).href;
-export const HARBOUR_TILES = [
-  "deck_tile",
-  "pool_mosaic",
-  "wall_sea",
-  "wall_navy",
-  "wall_cream",
-  "plaster",
-  "timber",
-];
+// (the model's own tile pictures left the download on 26 December 2026: the surface library's sets stand in their place,
+// scene/surface-designs.mjs; without the library each tile is its `fallback` colour)
+export const HARBOUR_TILES = [];
 // (roughness of each tile set: glazed tiles shine, plaster and timber less)
 const TILE_ROUGH = {
   deck_tile: 0.62,
@@ -83,20 +91,25 @@ export function loadHarbourside(base = BASE) {
         t.anisotropy = 4;
         return [name, t];
       });
-    const [gltf, info, ...pictures] = await Promise.all([
+    const [gltf, info, surfaces, ...pictures] = await Promise.all([
       new GLTFLoader().loadAsync(base + "harbourside.glb"),
       fetch(base + "harbourside.json").then((r) => r.json()),
+      loadSurfaces(VENUE_SURFACES.club, loader).catch((error) => {
+        console.error("The Harbourside's surfaces did not load; its own pictures stay.", error);
+        return { textures: {} };
+      }),
       ...HARBOUR_TILES.flatMap((t) => [picture(t), picture(t + "_n", { srgb: false })]),
       picture("atlas_signs"),
       picture("atlas_cut"),
       picture("floor_paint", { flip: true }),
       picture("mural", { flip: true }),
+      picture("harbour", { flip: true }),
       picture("floor_ao", { srgb: false, flip: true }),
     ]);
-    const textures = Object.fromEntries(pictures);
+    const textures = { ...Object.fromEntries(pictures), ...surfaces.textures };
     for (const t of HARBOUR_TILES)
       for (const k of [t, t + "_n"]) textures[k].wrapS = textures[k].wrapT = THREE.RepeatWrapping;
-    ready = { scene: gltf.scene, info, textures };
+    ready = { scene: gltf.scene, info, textures, surfaceInfo: surfaces.info };
     return ready;
   })().catch((error) => {
     console.error("The Harbourside did not load; the classic Community Pool stays.", error);
@@ -118,13 +131,22 @@ function harbourBox(w) {
   const b = w.venue?.builtBasin || w.venue?.pool;
   return causticBoxes(b && [-b.halfX - 0.05, b.halfX + 0.05, -b.halfZ - 0.05, b.halfZ + 0.05]);
 }
-function venueShader(material, w, { deck = false } = {}) {
-  const u = w.poolUniforms,
-    T = harbourModel().textures,
-    P = harbourModel().info.paint;
+function venueShader(material, w, { deck = false, set = null, flat = null } = {}) {
+  const T = harbourModel().textures,
+    P = harbourModel().info.paint,
+    library = set && T[`surf_${set}_c`],
+    surface = {
+      set: library && {
+        c: T[`surf_${set}_c`],
+        n: T[`surf_${set}_n`],
+        r: T[`surf_${set}_r`],
+        info: harbourModel().surfaceInfo[set],
+      },
+      detail: flat && DETAIL[flat],
+      texture: T.surf_detail,
+      U: w.surfaceU,
+    };
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = u.uTime;
-    shader.uniforms.uCaustic = u.uCaustic;
     shader.uniforms.uCausticBox = { value: harbourBox(w) };
     if (deck) {
       shader.uniforms.uPaint = { value: T.floor_paint };
@@ -140,8 +162,7 @@ function venueShader(material, w, { deck = false } = {}) {
       );
     let fragment = shader.fragmentShader.replace(
       "#include <common>",
-      "#include <common>\nvarying vec3 vHarbour;\nuniform float uTime;\nuniform float uCaustic;\nuniform vec4 uCausticBox[4];\n" +
-        CAUSTIC_GLSL +
+      "#include <common>\nvarying vec3 vHarbour;\nuniform vec4 uCausticBox[4];\n" +
         CAUSTIC_BOX_GLSL +
         (deck
           ? "\nuniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;\nuniform vec4 uNarrow;"
@@ -163,7 +184,7 @@ function venueShader(material, w, { deck = false } = {}) {
           }
           vec2 paintUv = vec2((floorAt.x - uPaintRect.x) / uPaintRect.z, 1.0 - (floorAt.y - uPaintRect.y) / uPaintRect.z);
           vec4 paint = texture2D(uPaint, paintUv);
-          diffuseColor.rgb = mix(diffuseColor.rgb, paint.rgb, paint.a);`,
+          ${w.surfaceU ? "" : "diffuseColor.rgb = mix(diffuseColor.rgb, paint.rgb, paint.a);"}`,
         )
         .replace(
           "#include <aomap_fragment>",
@@ -181,15 +202,15 @@ function venueShader(material, w, { deck = false } = {}) {
           reflectedLight.indirectSpecular *= vColor.a;
         #endif`,
       );
-    shader.fragmentShader = fragment.replace(
-      "#include <emissivemap_fragment>",
-      `#include <emissivemap_fragment>
-      float under = 1.0 - smoothstep(${(WATER_Y - 0.12).toFixed(2)}, ${(WATER_Y + 0.06).toFixed(2)}, vHarbour.y);
-      under *= inCausticBox(uCausticBox, vHarbour.xz);
-      totalEmissiveRadiance += vec3(0.55, 0.95, 0.95) * caustic(vHarbour.xz, uTime) * uCaustic * under * 0.8;`,
-    );
+    shader.fragmentShader = fragment;
+    addCaustics(w, shader, {
+      position: "vHarbour",
+      under: `(1.0 - smoothstep(${(WATER_Y - 0.12).toFixed(2)}, ${(WATER_Y + 0.06).toFixed(2)}, vHarbour.y)) * inCausticBox(uCausticBox, vHarbour.xz)`,
+    });
+    const paint = deck && w.surfaceU ? "diffuseColor.rgb = mix(diffuseColor.rgb, paint.rgb, paint.a);" : "";
+    surfaceShader(shader, { ...surface, paint });
   };
-  material.customProgramCacheKey = () => "harbour" + (deck ? ":deck" : "");
+  material.customProgramCacheKey = () => "harbour" + (deck ? ":deck" : "") + surfaceKey(surface);
   return material;
 }
 
@@ -201,18 +222,25 @@ function makeMaterials(w) {
     const base = cls.replace(/_n$/, "");
     let m;
     if (base.startsWith("tile_")) {
-      const set = base.slice(5);
+      const set = base.slice(5),
+        // (the library's set in the model's place, mapped by the shader: scene/surface.mjs)
+        library = VENUE_SURFACES.club.sets[set],
+        tiled = library && T[`surf_${library}_c`];
       m = venueShader(
         new THREE.MeshStandardMaterial({
-          map: T[set],
-          normalMap: T[set + "_n"],
-          normalScale: new THREE.Vector2(0.7, -0.7),
-          roughness: TILE_ROUGH[set] ?? 0.5,
+          ...(tiled || !T[set]
+            ? { roughness: 0.5, color: tiled ? 0xffffff : VENUE_SURFACES.club.fallback[set] || 0xcccccc }
+            : {
+                map: T[set],
+                normalMap: T[set + "_n"],
+                normalScale: new THREE.Vector2(0.7, -0.7),
+                roughness: TILE_ROUGH[set] ?? 0.5,
+              }),
           vertexColors: true,
           envMapIntensity: 0.8,
         }),
         w,
-        { deck: set === "deck_tile" },
+        { deck: set === "deck_tile", set: tiled ? library : null },
       );
     } else if (base === "signs")
       m = venueShader(
@@ -229,6 +257,7 @@ function makeMaterials(w) {
           vertexColors: true,
         }),
         w,
+        { flat: "cut" },
       );
     else if (base === "glow") m = new THREE.MeshBasicMaterial({ vertexColors: true });
     else if (base === "glass")
@@ -252,6 +281,7 @@ function makeMaterials(w) {
           side: base === "leaf" ? THREE.DoubleSide : THREE.FrontSide,
         }),
         w,
+        { flat: DETAIL[base] ? base : "satin" },
       );
     }
     m.name = "harbourside:" + cls;
@@ -296,9 +326,20 @@ export function buildHarbourside(w, venue) {
   const root = H.scene.clone(true);
   root.name = "harbourside";
   moveFinRack(root, venue.stations.fins);
+  w.clearBaked = (area, how) => cutBaked(root, area, how); // (the shared things take the old ones out: scene/stations.mjs)
   if (narrow) warpBasin(root, built, venue.pool.halfX);
   w.scene.add(root);
   (w.liveProps ||= []).push(root); // (the model is batched already: never again by scene.mjs)
+  // the surfaces' design round this shift's basin (a narrowed one takes its wet deck and its bands with it), freed with the venue
+  w.surfaceU = surfaceUniforms(VENUE_SURFACES.club, H.textures, H.surfaceInfo, venue.pool, w.picture?.probe);
+  if (w.surfaceU?.wetMap) w.textures.push(w.surfaceU.wetMap); // (made for this basin: freed with the venue)
+  // (round a narrow pool the medallions beside it move in with the surround, as the floor's paint does: uNarrow)
+  if (w.surfaceU && narrow)
+    for (const m of w.surfaceU.decalAt)
+      if (Math.abs(m.x) <= FLOOR_OUT && Math.abs(m.y) <= FLOOR_ALONG)
+        m.x -= Math.sign(m.x) * (built.halfX - venue.pool.halfX);
+  if (w.surfaceU && narrow) bakeMarks(w.surfaceU); // (the medallions moved: which squares have them, again)
+  w.textures?.push(...Object.values(H.textures));
   const material = makeMaterials(w);
   const glass = [];
   root.traverse((o) => {
@@ -322,7 +363,11 @@ export function buildHarbourside(w, venue) {
   mural.receiveShadow = true;
   w.scene.add(mural);
   liveParts(w, venue, root, info);
-  w.hall = coachView(root);
+  const view = harbourView(w, H.textures.harbour),
+    shafts = windowShafts(w);
+  dressNearWall(root, H);
+  w.hall = coachView(root, [shafts]);
+  panes(glass);
   beams(w);
   motes(w);
   glows(w, info.lights);
@@ -402,9 +447,13 @@ function narrowBasin(H, venue) {
     mosaic = meshNamed(H.scene, "S_tile_pool_mosaic"),
     fit = mosaic && planarFit(mosaic, (a) => a.y < -1.5),
     k = fit?.perMetre || 1;
+  // (the library's pool tile where it has loaded, 2 m to a repeat; else the model's)
+  const library = T.surf_pool_aqua_c,
+    size = library ? H.surfaceInfo.pool_aqua.metres : null;
   const tiles = (rx, ry) => {
-    const t = T.pool_mosaic.clone();
-    t.repeat.set(rx, ry);
+    if (!library && !T.pool_mosaic) return null; // (buildPool's own mosaic then)
+    const t = (library || T.pool_mosaic).clone();
+    t.repeat.set(library ? rx / k / size[0] : rx, library ? ry / k / size[1] : ry);
     t.needsUpdate = true;
     return t;
   };
@@ -593,8 +642,17 @@ function liveParts(w, venue, root, info) {
     F = venue.fixtures;
   finRack(w, S.fins, { rack: false });
   w.finPairs = [1, 2, 3].map((i) => root.getObjectByName("Fins_" + i)).filter(Boolean);
+  // (the shared fin station takes the model's rack out once the shared things are in: scene/fin-station.mjs)
+  whenThings(w, () => {
+    cutBaked(
+      root,
+      { x: S.fins.x, z: S.fins.z, hx: 0.6, hz: 1.12 },
+      { names: ["Fins_1", "Fins_2", "Fins_3"] },
+    );
+    sharedStation(w, S.fins);
+  });
   station(w, "chlorine", S.chlorine, 0, "", -Math.PI / 2, { body: false });
-  station(w, "relief", S.relief, 0, "", 0, { body: false });
+  station(w, "relief", S.relief, 0, "", 0, { body: false, face: -Math.PI / 2 });
   rescueStations(w, venue, { mounts: false });
   // the rings hang where the model's boards hold them (the nearest of its rings to each mount)
   const rings = info.anchors?.LifeRing || [];
@@ -637,9 +695,158 @@ function liveParts(w, venue, root, info) {
   });
 }
 
+// The near wall (the art pass, 26 December 2026: three flat bands of colour, and it stands behind the coach's face in the intro):
+// its green wainscot in the other walls' glazed brick, its cream in their plaster, and on it, at head height, two framed pictures
+// of the harbour, a brass clock and a row of hooks with towels. All one mesh, so still one draw, and still hidden from overhead.
+// Kinds (`kind`): 0 flat colour, 1 glazed brick, 2 plaster, 3 the harbour's painting.
+function dressNearWall(root, H) {
+  const T = H.textures,
+    brick = T.surf_brick_green_c,
+    plaster = T.surf_plaster_c,
+    mesh = [];
+  root.getObjectByName("NearWall")?.traverse((o) => o.isMesh && mesh.push(o));
+  if (!mesh.length || !brick || !plaster) return;
+  const wall = mesh[0].geometry.index ? mesh[0].geometry.toNonIndexed() : mesh[0].geometry.clone(),
+    colour = wall.attributes.color,
+    count = wall.attributes.position.count,
+    base = new Float32Array(count * 3),
+    kind = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const r = colour.getX(i),
+      g = colour.getY(i),
+      b = colour.getZ(i);
+    base.set([r, g, b], i * 3);
+    // (the exporter drew its tiles as their average colour: the green wainscot, the cream plaster)
+    if (g > r * 2 && g > b) kind[i] = 1;
+    else if (r > 0.8 && g > 0.65) kind[i] = 2;
+  }
+  const flat = (geometry, value, hex, at, rot) => {
+    const g = placed(geometry, { at, rot }).toNonIndexed(),
+      n = g.attributes.position.count;
+    g.setAttribute("kind", new THREE.BufferAttribute(new Float32Array(n).fill(value), 1));
+    return paint(g, hex);
+  };
+  // (the model's numbers may be packed: unpacked here, and placed where the node stands, so ours can be joined to them)
+  for (const name of ["position", "normal"]) {
+    const a = wall.attributes[name],
+      plain = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) plain.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3);
+    wall.setAttribute(name, new THREE.BufferAttribute(plain, 3));
+  }
+  mesh[0].updateWorldMatrix(true, false);
+  wall.applyMatrix4(mesh[0].matrixWorld);
+  wall.setAttribute("color", new THREE.BufferAttribute(base, 3));
+  wall.setAttribute("kind", new THREE.BufferAttribute(kind, 1));
+  wall.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+  const X = -14.66, // (the wall's face)
+    parts = [wall],
+    box = (x, y, z, hex, at) => parts.push(flat(new THREE.BoxGeometry(x, y, z), 0, hex, at)),
+    face = [0, Math.PI / 2, 0],
+    turned = [0, 0, Math.PI / 2];
+  // the framed pictures: a timber frame, a cream mount, a piece of the harbour's own painting
+  for (const [z, y, w_, h_, u0, v0] of [
+    [-3.3, 2.45, 1.5, 1.05, 0.26, 0.14],
+    [3.8, 2.6, 1.7, 1.15, 0.53, 0.14],
+  ]) {
+    box(0.07, h_ + 0.26, w_ + 0.26, 0x7a4a28, [X + 0.035, y, z]);
+    box(0.02, h_ + 0.1, w_ + 0.1, 0xf3ead4, [X + 0.075, y, z]);
+    const picture = flat(new THREE.PlaneGeometry(w_, h_), 3, 0xffffff, [X + 0.09, y, z], face),
+      uv = picture.attributes.uv,
+      // (the picture is 4:1: as much of its width as keeps its shape)
+      dv = 0.5,
+      du = (dv * w_) / h_ / 4;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * du, v0 + uv.getY(i) * dv);
+    parts.push(picture);
+  }
+  // the brass clock: a rim, a white face, its two hands at five to nine (the doors open)
+  const clock = [X, 2.45, -6.7]; // (in the intro's close shots, past the life ring's board)
+  parts.push(
+    flat(
+      new THREE.CylinderGeometry(0.42, 0.42, 0.1, 28),
+      0,
+      0xc99a42,
+      [X + 0.05, clock[1], clock[2]],
+      turned,
+    ),
+  );
+  parts.push(
+    flat(
+      new THREE.CylinderGeometry(0.34, 0.34, 0.02, 28),
+      0,
+      0xfaf4e4,
+      [X + 0.11, clock[1], clock[2]],
+      turned,
+    ),
+  );
+  box(0.012, 0.035, 0.26, 0x1d2a44, [X + 0.125, clock[1], clock[2] - 0.11]);
+  box(0.012, 0.19, 0.045, 0x1d2a44, [X + 0.13, clock[1] + 0.07, clock[2] + 0.02]);
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    box(0.012, 0.035, 0.035, 0x1d2a44, [
+      X + 0.122,
+      clock[1] + Math.cos(a) * 0.28,
+      clock[2] + Math.sin(a) * 0.28,
+    ]);
+  }
+  // a timber rail of brass hooks, a towel hanging from each, every one its own stripe
+  box(0.06, 0.14, 2.2, 0x7a4a28, [X + 0.03, 2.1, -8.6]);
+  [0xef6a4c, 0x2f7fc4, 0xf2b53a, 0x3f9a9c].forEach((tint, i) => {
+    const z = -9.4 + i * 0.54,
+      drop = 0.82 - (i % 2) * 0.1;
+    box(0.09, 0.05, 0.05, 0xc99a42, [X + 0.1, 2.08, z]);
+    box(0.07, drop, 0.34, 0xf4efe2, [X + 0.1, 2.06 - drop / 2, z]);
+    for (const y of [drop - 0.14, drop - 0.26]) box(0.074, 0.07, 0.342, tint, [X + 0.1, 2.06 - y, z]);
+  });
+  const geometry = mergeGeos(parts, ["position", "normal", "color", "uv", "kind"]),
+    material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, envMapIntensity: 0.6 }),
+    metres = (name) => new THREE.Vector2(...H.surfaceInfo[name].metres),
+    uniforms = {
+      uBrick: { value: brick },
+      uPlaster: { value: plaster },
+      uPicture: { value: T.harbour },
+      uBrickM: { value: metres("brick_green") },
+      uPlasterM: { value: metres("plaster") },
+    };
+  for (const t of [brick, plaster]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nattribute float kind;\nvarying float vKind;\nvarying vec3 vWall;\nvarying vec2 vPictureUv;",
+      )
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\nvKind = kind;\nvPictureUv = uv;\nvWall = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        uniform sampler2D uBrick, uPlaster, uPicture;
+        uniform vec2 uBrickM, uPlasterM;
+        varying float vKind;
+        varying vec3 vWall;
+        varying vec2 vPictureUv;`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `vec3 brickC = texture2D(uBrick, vWall.zy / uBrickM).rgb,
+          plasterC = texture2D(uPlaster, vWall.zy / uPlasterM).rgb,
+          pictureC = texture2D(uPicture, vPictureUv).rgb;
+        diffuseColor.rgb = vKind > 2.5 ? pictureC : vKind > 1.5 ? plasterC : vKind > 0.5 ? brickC : diffuseColor.rgb * vColor.rgb;`,
+      );
+  };
+  material.customProgramCacheKey = () => "harbour-nearwall";
+  const first = mesh[0];
+  first.geometry = geometry.applyMatrix4(first.matrixWorld.clone().invert());
+  first.material = material;
+  first.castShadow = false;
+}
+
 // The Coach Cam sees the room from inside: the near wall it stands by (never drawn for the overview's camera, which looks
 // over it), and the roof (drawn only into the sun's shadow from above) as a plaster ceiling with its skylight.
-function coachView(root) {
+function coachView(root, seen = []) {
   const near = root.getObjectByName("NearWall"),
     roof = root.getObjectByName("ShadowOnly");
   const roofMeshes = [];
@@ -648,11 +855,119 @@ function coachView(root) {
     ceiling = new THREE.MeshStandardMaterial({ color: 0xf0e2c6, roughness: 0.9 });
   return {
     setCoach(on) {
+      for (const m of seen) m.visible = on;
       if (near) near.visible = on;
       for (const m of roofMeshes) m.material = on ? ceiling : hidden;
     },
     update() {},
   };
+}
+
+// The harbour outside the window wall (the art pass, 26 December 2026: the five tall windows looked out on a flat gradient): the
+// old town's roofs, the quay, moored masts, two cranes and the lighthouse at golden hour, one painting on half a cylinder well out
+// past the glass, so it slides behind the windows as the coach walks. The sun is on the right, where HARBOUR_SUN is. One draw,
+// drawn always (the intro's low cameras see the windows too); from overhead the walls hide it.
+const VIEW = { radius: 40, foot: -2.8 }; // (its height a quarter of its half circle, the picture's own shape)
+function harbourView(w, picture) {
+  const { radius: R, foot } = VIEW,
+    height = (Math.PI * R) / 4,
+    geo = new THREE.CylinderGeometry(R, R, height, 48, 1, true, 0, Math.PI),
+    uv = geo.attributes.uv;
+  // (seen from inside looking +x, +z is on the right: the picture's left edge at -z)
+  for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+  const material = new THREE.MeshBasicMaterial({
+    map: picture,
+    side: THREE.BackSide,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+  });
+  // (a touch under its painted brightness: the wall stays the lighter part, the pool the hero)
+  const BRIGHT = 0.85;
+  material.color.setScalar(BRIGHT);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.name = "harbour-view";
+  mesh.position.y = foot + height / 2;
+  mesh.renderOrder = -5; // (before the glass in front of it)
+  w.scene.add(mesh);
+  (w.liveProps ||= []).push(mesh);
+  w.dimmers.push((k) => material.color.setScalar(BRIGHT * (0.3 + 0.7 * Math.max(0, Math.min(1, k)))));
+  return mesh;
+}
+
+// Three broad, very soft shafts from the window wall's left-hand windows down to the water, for the Coach Cam alone (from overhead
+// they would lie across the pool): only light added, gone at both ends and at their edges, felt rather than seen.
+function windowShafts(w) {
+  const down = HARBOUR_SUN.clone().negate(),
+    turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), down),
+    top = WINDOWS.head - 0.4,
+    length = (top - WATER_Y) / HARBOUR_SUN.y;
+  const parts = WINDOWS.centres.slice(2, 5).map((z) =>
+    new THREE.CylinderGeometry(1.5, 0.8, length, 14, 1, true)
+      .translate(0, length / 2, 0)
+      .applyQuaternion(turn)
+      .translate(WINDOWS.x, top, z),
+  );
+  const uniforms = { uStrength: { value: 0.14 }, uColor: { value: new THREE.Color(0xffd7a0) } };
+  const mesh = new THREE.Mesh(
+    mergeGeos(parts, ["position", "normal", "uv"]),
+    new THREE.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `varying float vAlong; varying float vFacing;
+        void main() {
+          vAlong = uv.y;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vFacing = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz)));
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `uniform float uStrength; uniform vec3 uColor; varying float vAlong; varying float vFacing;
+        void main() {
+          float ends = smoothstep(0.0, 0.3, vAlong) * (1.0 - smoothstep(0.55, 1.0, vAlong));
+          gl_FragColor = vec4(uColor, uStrength * ends * pow(vFacing, 2.5));
+        }`,
+    }),
+  );
+  mesh.name = "harbour-shafts";
+  mesh.renderOrder = 3;
+  mesh.visible = false;
+  w.scene.add(mesh);
+  (w.liveProps ||= []).push(mesh);
+  w.dimmers.push((k) => (uniforms.uStrength.value = 0.14 * Math.max(0, Math.min(1, k))));
+  return mesh;
+}
+
+// The glass's own age, free in its shader: a little dirt gathered in the corners of each pane (four to a window's width).
+function panes(glass) {
+  const material = glass[0]?.material;
+  if (!material) return;
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vPane;")
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\nvPane = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vPane;")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        float nearest = 1e3;
+        ${WINDOWS.centres.map((c) => `if (abs(vPane.z - (${c.toFixed(2)})) < ${(WINDOWS.width / 2).toFixed(2)}) nearest = vPane.z - (${(c - WINDOWS.width / 2).toFixed(2)});`).join("\n        ")}
+        if (nearest < 1e2) {
+          vec2 cell = vec2(fract(nearest), fract((vPane.y - ${WINDOWS.sill.toFixed(2)}) / ${((WINDOWS.head - WINDOWS.sill) / 4).toFixed(3)}));
+          vec2 edge = min(cell, 1.0 - cell);
+          float dirt = (1.0 - smoothstep(0.0, 0.34, length(edge * vec2(1.0, 1.55)))) * (0.6 + 0.4 * sin(nearest * 23.0 + vPane.y * 17.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.55, 0.42), dirt);
+          diffuseColor.a += dirt * 0.3;
+        }`,
+      );
+  };
+  material.customProgramCacheKey = () => "harbour-panes";
 }
 
 // Soft shafts of sunlight through the window wall's panes, for every eye (the volumetric fog of the Godot venue, made cheap): a

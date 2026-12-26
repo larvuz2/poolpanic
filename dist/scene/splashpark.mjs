@@ -30,6 +30,7 @@ import {
   trampolineTower,
 } from "./props.mjs";
 import { kioskTreats } from "./resort.mjs";
+import { plantSplashPark } from "./splash-planting.mjs";
 import { dressedVenue, dressModel, ringsFromModel, dressedFinStation } from "./dressed.mjs";
 
 // Each hour's light at Splash Park, over the game's own (scene.mjs LIGHTING.day/sunset/night): a strong warm sun by day and soft
@@ -131,6 +132,7 @@ export function buildSplashPark(w, venue, lighting) {
     box = [-P.halfX - 0.05, P.halfX + 0.05, -P.halfZ - 0.05, P.halfZ + 0.05];
   const root = dressModel(w, S, { look, name: "splashpark", deckSet: "travertine", caustics: box });
   liveParts(w, venue, root, info);
+  plantSplashPark(w, root);
   // (no lawn: the model's ground under the trees runs out to the fog)
 }
 
