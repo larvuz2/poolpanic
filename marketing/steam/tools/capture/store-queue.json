@@ -320,9 +320,9 @@
    "force": "outage@40",
    "ranges": [
     {
-     "name": "t04300",
-     "from": 43.0,
-     "to": 43.1,
+     "name": "t04198",
+     "from": 41.98,
+     "to": 42.08,
      "still": true
     }
    ]

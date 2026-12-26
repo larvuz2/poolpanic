@@ -1,5 +1,5 @@
 {
- "note": "The picked frame of each store screenshot (26 December 2026, the new look): job id of store-queue.json, range (the moment, in hundredths of a second), frame. 01 and 09 were drawn on the agent's own machine with film.cjs (the same shift, software, quality ultra): the runners' fonts had left a mood face in outline. Change a pick and run pick-shots.py again.",
+ "note": "The picked frame of each store screenshot (26 December 2026, the new look): job id of store-queue.json, range (the moment, in hundredths of a second), frame. 01 and 09 were drawn on the agent's own machine with film.cjs (the same shift, software, quality ultra): the runners' fonts had left a mood face in outline. 06 and spare-gala-lights are frames of the clips' chunks (c-k-leak-swing at 48.0 s, c-k-arena-blackout at 41.98 s). Change a pick and run pick-shots.py again.",
  "picks": [
   {
    "out": "01-community-pool-the-line.jpg",
@@ -94,7 +94,7 @@
   {
    "out": "spare-gala-lights.jpg",
    "job": "c-f26-arena",
-   "range": "t04700",
+   "range": "t04198",
    "frame": 0
   }
  ]

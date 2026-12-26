@@ -2,7 +2,7 @@
 """clips.py [name …]: the store description's clips (1170x488, 30 fps, no sound, a clean loop) cut from the trailer's own 1080p chunks.
 Each clip is a list of segments (shot id of edit.json, seconds into the shot, seconds long, crop row: 0 top .. 280 bottom of the 1920x800 band cut from the 1080 frame, or
 (row, row, from second, to second) for a band that follows something down or up);
-the end fades into the start (LOOP seconds). MP4 (H.264 High, yuv420p, BT.709 tagged and converted, faststart), WEBM (VP9, BT.709 tagged), GIF (780x325, 12 fps).
+the end fades into the start (LOOP seconds). MP4 (H.264 High, yuv420p, BT.709 tagged and converted, faststart), WEBM (VP9, BT.709 tagged), GIF (780x325, 10 fps, the first 3 s).
 The shots are the ranges of ../capture/store-clips-queue.json (filmed on the runners), named in ../capture/clips-chunkmap.json.
 env: CHUNKS (default $WORK/chunks: every *.mkv of the fetched artifacts in one folder)  CHUNKMAP (../capture/clips-chunkmap.json)  OUT (marketing/steam/clips)  WORK"""
 import json, os, subprocess, sys, glob
@@ -13,9 +13,9 @@ CMAP = json.load(open(os.environ.get("CHUNKMAP", os.path.join(here, "../capture/
 OUT = os.environ.get("OUT", os.path.join(ROOT, "marketing/steam/clips")); TMP = os.path.join(WORK, "clips-tmp"); os.makedirs(TMP, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 W, H, LOOP = 1170, 488, 0.35
 CLIPS = {
- "clip-hero": [("shark", 0.1, 1.7, 180), ("carlcc", 0.15, 1.45, 90), ("jump", 0.3, 1.6, 150), ("runners", 0.2, 1.8, 140)],
- "clip-shift": [("club", 0.0, 6.6, 160)],
- "clip-incidents": [("dog", 0.2, 1.2, 140), ("club", 0.9, 1.2, 250), ("karen", 0.2, 1.2, 90), ("blackout", 0.1, 1.3, 90), ("hammer", 0.1, 1.1, 130), ("fixed", 0.1, 1.2, 140)],
+ "clip-hero": [("carlcc", 0.15, 1.45, 90), ("club", 0.8, 1.7, 250), ("jump", 0.3, 1.6, 150), ("shark", 0.1, 1.7, 180)],
+ "clip-shift": [("club", 0.0, 3.8, 200), ("dog", 0.0, 1.6, 180), ("club", 5.4, 1.35, 100)],
+ "clip-incidents": [("dog", 0.1, 1.3, 180), ("karen", 0.72, 0.88, 90), ("blackout", 0.0, 1.3, 100), ("hammer", 0.1, 1.4, 130), ("fixed", 0.0, 1.25, 140)],
  "clip-venues": [(f"pool-{p}", 0.1, 0.85, 140) for p in ["cruise", "roof", "onsen", "disco", "wave", "river", "senior", "arena"]],
  "clip-shark-leak": [("shark", 0.0, 2.6, 180), ("swing", 0.1, 1.5, 140), ("hammer", 0.0, 1.5, 140)],
  "clip-dive": [("dive", 0.4, 4.85, 140)],
@@ -64,5 +64,5 @@ for name, segs in list(CLIPS.items()) + [("clip-marina", None)]:
     mp4 = os.path.join(OUT, name + ".mp4")
     sh("ffmpeg", "-v", "error", "-y", "-i", loop, "-vf", conv, "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "20", "-maxrate", f"{kbps}k", "-bufsize", f"{kbps*2}k", *tags, "-movflags", "+faststart", "-an", mp4)
     sh("ffmpeg", "-v", "error", "-y", "-i", loop, "-vf", conv, "-c:v", "libvpx-vp9", "-b:v", f"{kbps}k", "-maxrate", f"{int(kbps*1.3)}k", "-crf", "34", "-row-mt", "1", *tags, "-an", os.path.join(OUT, name + ".webm"))
-    sh("ffmpeg", "-v", "error", "-y", "-t", str(GIF_SECONDS), "-i", loop, "-vf", "fps=12,hqdn3d=6:6:8:8,scale=780:325:flags=lanczos,split[a][b];[a]palettegen=max_colors=40:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle", os.path.join(OUT, name + ".gif"))
+    sh("ffmpeg", "-v", "error", "-y", "-t", str(GIF_SECONDS), "-i", loop, "-vf", "fps=10,hqdn3d=6:6:8:8,scale=780:325:flags=lanczos,split[a][b];[a]palettegen=max_colors=32:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle", os.path.join(OUT, name + ".gif"))
     print(name, round(d, 2), "s", {e: round(os.path.getsize(os.path.join(OUT, name + "." + e)) / 1e6, 2) for e in ("mp4", "webm", "gif")})

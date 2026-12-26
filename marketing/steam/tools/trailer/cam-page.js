@@ -5,6 +5,7 @@
 //            from the subject to the camera: 0 = the +z side, -90 = the -x side the game's own camera looks from; with rel:true it is added to
 //            the way the subject faces, so 0 = in front of its face), look = height of the point looked at, fov = vertical degrees, side = metres the
 //            camera slides to the right of its view.
+//   room     true or false: the near wall, the ceiling and the sky up or not (left out: up when the camera stands inside the room)
 // The camera is placed after the game's own sync and just before world.render (so the game's follow camera has already run), HUD hidden when hud is false.
 (() => {
   const P = window.__pool, w = P.world, THREE_CAM = w.camera;
@@ -65,6 +66,14 @@
     if (s.fish && s.fish.stage && s.fish.stage !== "prevented" && !mods.fm?.fishModelReady()) bad.push("fish");
     if (bad.length) { window.__standins.n++; if (window.__standins.first.length < 4) window.__standins.first.push(bad[0] + " @" + (window.__rig.ticks / 60).toFixed(1)); }
   }
+  let room = null; // (what roomUp last asked for: null, the game's own)
+  function roomUp(up) {
+    if (up === room) return;
+    room = up;
+    if (up === null) return void w.closeRoom?.();
+    w.hall?.setCoach(up);
+    w.sky?.setVisible(up && w.venue.id !== "onsen"); // (the springs have their own painted sky round them)
+  }
   w.__directed = false;
   const orig = w.render.bind(w);
   w.render = function () {
@@ -114,8 +123,16 @@
         cam.lookAt(f.x, (f.y || 0) + look, f.z);
         cam.updateProjectionMatrix();
         cam.updateMatrixWorld(true);
+        // The near wall, the ceiling and the sky, which the player's camera must not have in its way, are up for a camera that stands inside the
+        // room (as for the Coach Cam and the intro's low shots: PoolWorld.closeRoom), or the picture ends in a plain sky where a wall should be. A
+        // camera above the walls or outside the near one looks in as the player's does. seg.room: true or false says otherwise.
+        const deck = w.venue.deck,
+          inside = cam.position.y < 4.2 && px > deck.minX && px < deck.maxX && pz > deck.minZ && pz < deck.maxZ;
+        roomUp(seg.room ?? inside);
+        return orig();
       }
     }
+    roomUp(null);
     return orig();
   };
   window.__camReady = true;

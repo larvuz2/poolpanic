@@ -119,6 +119,9 @@ const log = (...a) => !quiet && console.error(...a);
     // classic stand-ins (balls, the old pool). (The polling is by interval: requestAnimationFrame is held later, not yet.)
     await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 300000, polling: 500 });
     await p.waitForTimeout(1500);
+    // every model before the pool is built, so no stand-in of balls and boxes is ever filmed (standins-page.js)
+    await p.evaluate(fs.readFileSync(path.join(ROOT, "marketing/steam/tools/capture/standins-page.js"), "utf8"));
+    log("preload:", JSON.stringify(await p.evaluate(() => window.__preload)));
     // Freeze the page's frame loop before the shift starts (the doors' watchdog starts the shift without frames), then start it with the record's seed.
     await p.evaluate(
       ([pool, level, seed]) => {
@@ -252,6 +255,7 @@ const log = (...a) => !quiet && console.error(...a);
       try {
         // (every callback held: the game's frame loop, and the page's own one-shot users of requestAnimationFrame)
         for (const cb of window.__held.splice(0)) cb(t);
+        if (render) window.__checkStandins();
         P.sim.coach.lookAngle = null;
         // The HUD's own animations (the stamps of a save, a runner caught) run on the shift's clock, not the wall's: a frame here takes from a
         // second to half a minute, and a stamp that lives 1.2 s of play would be gone before it was filmed, or flash for one frame of a clip.
@@ -350,6 +354,11 @@ const log = (...a) => !quiet && console.error(...a);
       );
     }
     if (drift) process.exitCode = 3;
+    const si = await p.evaluate(() => window.__standins);
+    if (si.n) {
+      console.error("STANDINS: " + si.n + " frames, e.g. " + si.first.join("; ") + ": do not use these frames");
+      process.exitCode = 4;
+    }
   } finally {
     await closeAll();
   }
