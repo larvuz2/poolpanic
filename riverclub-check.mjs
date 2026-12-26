@@ -251,6 +251,13 @@ const fangs = piecesOf(world.scene.getObjectByName("riverclub")).filter(
   (p) => /riverrock/.test(p.name) && p.triangles.length === 10 && p.box.max.y > 0,
 );
 assert.equal(fangs.length, 0, "the stalactites are gone");
+// (and only they went: three boulders of the arch had gone under the ground with them)
+const under = piecesOf(world.scene.getObjectByName("riverclub")).filter((p) => p.box.max.y < -10);
+assert.equal(under.length, 9, "nine thin stalactites under the ground: " + under.length);
+assert.ok(
+  under.every((p) => p.triangles.length === 10),
+  "and no boulder",
+);
 
 console.log(
   `Lazy River checks passed: the model (${(glbBytes / 1e6).toFixed(1)} MB, ${Math.round(triangles / 1000)}k triangles, ${classes.size} materials) and its photographic pictures (${(pictureBytes / 1e6).toFixed(2)} MB); the classic jungle till it is in; the same hit boxes and labels; nothing in the way at the queue, the ${venue.evacSpots.length} evacuation spots, ${banks.length} spots on the banks, the docks, the tube return, ${bridged} points of the bridge and ${walked} of the deck; open water at ${open} points of the river; the stones to land on; the anchors for the rings, the torch and ${A.Flame.length} flames; ${drawn(world)} draw calls against ${drawn(classic)}.`,

@@ -4249,7 +4249,15 @@ function placeTags(tagTop) {
     // (faded out, not removed: it comes back as the person in front walks on)
     const behind =
       !!cover &&
-      cover.covers(left - b._w / 2, top - b._h, left + b._w / 2, top, b._wx, b._wz, !b._p.ring?.hidden);
+      cover.covers(
+        left - b._w / 2,
+        top - b._h,
+        left + b._w / 2,
+        top,
+        b._wx,
+        b._wz,
+        !b._p.ring?.hidden || b._sy >= tagTop + b._h,
+      );
     if (b._behind !== behind) {
       b._behind = behind;
       b.classList.toggle("behind", behind);

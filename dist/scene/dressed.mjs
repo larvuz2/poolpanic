@@ -515,10 +515,11 @@ function cutPieces(g, m, { x, z, hx, hz, minY, maxY, reach }) {
 
 // Whole pieces of a dressed model moved: the pieces that lie wholly above `minY` with their middle in the box `area` (x, z, hx,
 // hz, as cutBaked's) are taken together and every corner of theirs handed to `move(point, round)`, in the model's frame (`round`:
-// the box round all of them, as they were). Once a shape, which a venue played again shares. Returns how many pieces went.
-export function movePieces(root, area, { minY, classes }, move) {
+// the box round all of them, as they were). `fits(box)`: only the pieces whose box it says yes to. Once a shape, which a venue
+// played again shares. Returns how many pieces went.
+export function movePieces(root, area, { minY, classes, fits = null }, move) {
   root.updateMatrixWorld(true);
-  const key = JSON.stringify([area.x, area.z, area.hx, area.hz, minY, classes]),
+  const key = JSON.stringify([area.x, area.z, area.hx, area.hz, minY, classes, String(fits)]),
     toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert(),
     round = new THREE.Box3(),
     found = [];
@@ -540,6 +541,7 @@ export function movePieces(root, area, { minY, classes }, move) {
       if (b.min.y <= minY) continue;
       if (Math.abs((b.min.x + b.max.x) / 2 - area.x) >= area.hx) continue;
       if (Math.abs((b.min.z + b.max.z) / 2 - area.z) >= area.hz) continue;
+      if (fits && !fits(b)) continue;
       go.add(k);
       round.union(b);
     }
