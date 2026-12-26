@@ -28,13 +28,13 @@ export const LEFTOVERS = {
     over(13.65, 8.1, 1, 1.6, 2.3, ["tile_thatch"]),
     over(14.17, 0.4, 1, 1.4, 2.3, ["tile_thatch"]),
   ],
-  // the posts and yellow knobs of the old skimmer board, a hand wider than ours
+  // the posts, yellow knobs and foot plates of the old skimmer board, a hand wider than ours
   kids: [
     [-14.52, -3.8],
     [-14.52, 0.02],
     [14.6, -3.0],
     [14.6, -2.2],
-  ].map(([x, z]) => over(x, z, 0.16, 0.16, 0.004, ["satin"], 3.4)), // (and the old fish net's two)
+  ].map(([x, z]) => over(x, z, 0.16, 0.16, -0.01, ["satin", "metal"], 3.4)), // (and the old fish net's two)
   // the coconuts of the crowns taken away, and the red bar over the old WATER CARE
   wave: [
     over(-13.3, -14.2, 1, 1, 4, ["satin"], 8),
@@ -52,6 +52,7 @@ export function furnish(w, venue) {
     for (const f of venue.furniture || []) {
       const kind = KINDS[f.kind];
       if (!kind || !Number.isFinite(f.x)) continue;
+      if (f.kind === "bench" && venue.id === "kids") continue; // (the playground keeps its own rainbow benches)
       // (a parasol only where the model's own stood over the place: its canopy, up high; the loungers round it prove nothing)
       if (
         f.kind === "umbrella" &&
