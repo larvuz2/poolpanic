@@ -1,0 +1,85 @@
+// The furniture every pool shares (the art pass, 26 December 2026): the benches, loungers, parasols, the lifeguard's chair and
+// the starting blocks, ours in place of the ones baked in a dressed venue's model, where the plan has them (spatial.mjs: the
+// footprint the simulation blocks). Only where the model really had one: a piece goes in when something of the model's own was
+// taken out of its footprint, so a venue that dresses a place its own way keeps it.
+import { whenThings, placeThing, placeSign } from "./things.mjs";
+
+const KINDS = {
+  bench: { name: "bench" },
+  lounger: { name: "lounger" },
+  umbrella: { name: "parasol", half: [0.4, 0.4], canopy: 1.52 }, // (its pole and foot, and what is spread over them)
+  chair: { name: "lifeguard-chair" },
+};
+const ENOUGH = 24; // (triangles of the model's own that say something stood there)
+
+export function furnish(w, venue) {
+  if (!w.clearBaked) return; // (a pool drawn by code keeps its own)
+  const clear = w.clearBaked;
+  whenThings(w, () => {
+    for (const f of venue.furniture || []) {
+      const kind = KINDS[f.kind];
+      if (!kind || !Number.isFinite(f.x)) continue;
+      // (a parasol only where the model's own stood over the place: its canopy, up high; the loungers round it prove nothing)
+      if (
+        f.kind === "umbrella" &&
+        clear({ x: f.x, z: f.z, hx: 0.35, hz: 0.35 }, { minY: 1.6, probe: true }) < 4
+      )
+        continue;
+      // (a bench's plan box lies along z already; `angle` is the plan's turn of it)
+      // (by the piece: a canopy wider than its place left its rim behind, and the drinks beside a pole stay)
+      let gone = clear(
+        {
+          x: f.x,
+          z: f.z,
+          hx: (kind.half?.[0] ?? f.hx) + 0.12,
+          hz: (kind.half?.[1] ?? f.hz) + 0.12,
+        },
+        { whole: 0.35, maxY: 3.6 },
+      );
+      if (kind.canopy)
+        gone += clear(
+          { x: f.x, z: f.z, hx: kind.canopy, hz: kind.canopy },
+          { whole: 0.35, minY: 1.5, maxY: 3.6 },
+        );
+      if (gone < ENOUGH) continue;
+      // (long things lie along their footprint and face the pool)
+      const turn =
+        f.hz > f.hx * 1.3 && f.kind !== "lounger"
+          ? f.x > 0
+            ? -Math.PI / 2
+            : Math.PI / 2
+          : f.kind === "lounger" && f.hx > f.hz
+            ? Math.PI / 2
+            : f.kind === "chair"
+              ? f.x > 0
+                ? -Math.PI / 2
+                : Math.PI / 2
+              : 0;
+      placeThing(w, kind.name, { x: f.x, z: f.z, turn });
+    }
+    // the bunting's poles, where the model had its own (scene/pool.mjs: a metre outside the pool, near both ends)
+    const post = (venue.pool?.halfX ?? 0) + 1;
+    for (const x of w.bunting && post > 1 ? [-post, post] : [])
+      for (const z of [-5.7, 5.7])
+        if (clear({ x, z, hx: 0.4, hz: 0.4 }) >= ENOUGH) placeThing(w, "bunting-pole", { x, z });
+    if (venue.blocks === false) return;
+    (venue.blockXs || venue.lanes || []).forEach((x, i) => {
+      if (clear({ x, z: -9.15, hx: 0.66, hz: 0.62 }) < ENOUGH) return;
+      placeThing(w, "start-block", { x, z: -9.15 });
+      placeSign(
+        w,
+        { x, z: -9.15 },
+        {
+          x: -0.56,
+          y: 0.55,
+          z: 0,
+          width: 0.4,
+          height: 0.4,
+          words: String(i + 1),
+          ink: "#174958",
+          face: -Math.PI / 2,
+        },
+      );
+    });
+  });
+}

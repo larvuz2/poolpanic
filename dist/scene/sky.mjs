@@ -4,8 +4,9 @@
 //
 // Presentation only. Everything is driven by `look.dome` from daylight.mjs, so the sky, fog and light always agree.
 // The overview camera never sees any of it (it looks steeply down), so the group is hidden there.
-import { THREE } from "./kit.mjs";
+import { THREE, fetchPicture } from "./kit.mjs";
 import { mergeGeos, paint, placed, rngOf } from "./geom.mjs";
+import { gulls } from "./gull.mjs";
 import { glowTexture } from "./textures.mjs";
 import { skyDirection } from "./daylight.mjs";
 
@@ -141,6 +142,12 @@ uniform float uMoon;
 uniform float uStars;
 uniform float uTime;
 uniform float uFlash;
+uniform sampler2D uPan;
+uniform float uPanOn;
+uniform float uDrift;
+uniform float uCover;
+uniform vec3 uCloudTop;
+uniform vec3 uCloudBottom;
 varying vec3 vDir;
 float hash13(vec3 p) {
   p = fract(p * 0.1031);
@@ -176,6 +183,23 @@ void main() {
   float star = step(0.9986, r) * smoothstep(0.36, 0.0, length(fract(sp) - 0.5));
   float tw = 0.6 + 0.4 * sin(uTime * (1.4 + r * 6.0) + r * 40.0);
   col += vec3(1.0, 0.96, 0.9) * star * tw * uStars * smoothstep(0.03, 0.3, h) * 1.6;
+  // The painted clouds (art pass): white shapes with their own light and shade, coloured by the hour, lit round the sun, hazed
+  // at the horizon, and thickened by a storm with a second layer of themselves.
+  float e = asin(clamp(h, -1.0, 1.0));
+  vec2 at = vec2(atan(d.z, d.x) / 3.14159265 + uDrift, (e + 0.03) / 0.6);
+  if (uPanOn > 0.5 && at.y > 0.0 && at.y < 1.0) {
+    vec4 c = texture2D(uPan, at);
+    if (uCover > 0.01) {
+      vec4 more = texture2D(uPan, vec2(at.x * 1.0 + 0.43, at.y * 0.85));
+      c = mix(c, vec4(min(c.r, more.r), c.gb, max(c.a, more.a)), uCover);
+    }
+    float shade = smoothstep(0.42, 0.93, c.r);
+    vec3 cloud = mix(uCloudBottom, uCloudTop, shade);
+    cloud += uSunColor * (exp(-ang * 2.2) * 0.35 + exp(-ang * 7.0) * 0.5) * uSunGlow * (0.35 + 0.65 * (1.0 - c.a * shade));
+    cloud += vec3(0.6, 0.66, 0.9) * uFlash * 0.6;
+    cloud = mix(cloud, uHorizon, 0.45 * smoothstep(0.13, 0.0, h));
+    col = mix(col, cloud, c.a * smoothstep(0.0, 0.05, h));
+  }
   col += vec3(0.7, 0.78, 1.0) * uFlash * smoothstep(-0.1, 0.6, h) * 0.55;
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -265,27 +289,34 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// Rain in long soft streaks: a thin ribbon for each drop, turned to the eye, bright at its head and gone at its tail.
 const RAIN_VERT = `
 uniform float uTime;
 uniform vec3 uCenter;
 uniform vec3 uBox;
-attribute float aEnd;
+attribute vec3 aSeed;
 varying float vAlpha;
+varying vec2 vUv;
 void main() {
-  vec3 s = position;
+  vec3 s = aSeed;
   float fall = fract(s.y - uTime * (0.85 + s.x * 0.35));
   vec3 p = uCenter + vec3((s.x - 0.5) * uBox.x, (fall - 0.5) * uBox.y + uBox.y * 0.5, (s.z - 0.5) * uBox.z);
-  p.y += aEnd * 0.85;
-  p.x += aEnd * 0.16;
-  vAlpha = (0.25 + 0.75 * (1.0 - aEnd)) * smoothstep(0.0, 0.08, fall) * smoothstep(1.0, 0.9, fall);
+  vec3 axis = vec3(0.24, 1.3 + 0.6 * s.z, 0.0);
+  vec3 side = normalize(cross(axis, cameraPosition - p));
+  p += axis * position.y + side * position.x * 0.07;
+  vUv = vec2(position.x + 0.5, position.y);
+  vAlpha = (0.55 + 0.45 * s.z) * smoothstep(0.0, 0.08, fall) * smoothstep(1.0, 0.9, fall);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const RAIN_FRAG = `
 uniform float uAmount;
 uniform vec3 uColor;
 varying float vAlpha;
+varying vec2 vUv;
 void main() {
-  gl_FragColor = vec4(uColor, vAlpha * uAmount * 0.55);
+  float across = 1.0 - abs(vUv.x - 0.5) * 2.0;
+  float along = smoothstep(0.0, 0.12, vUv.y) * pow(1.0 - vUv.y, 1.3);
+  gl_FragColor = vec4(uColor, vAlpha * uAmount * across * along * 1.5);
 }`;
 
 function lightenedColor(c, f) {
@@ -390,6 +421,84 @@ function palmGeometry() {
   return mergeGeos(parts);
 }
 
+// (the painted clouds, fetched once and kept from pool to pool)
+let clouds = null;
+// Put the painted strip on `uniforms.uPan` (a clear one until it is in) and switch `uPanOn` on; the textures are the pool's.
+function paintClouds(w, uniforms) {
+  if (typeof Image !== "function") return;
+  const clear = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+  clear.needsUpdate = true;
+  uniforms.uPan.value = clear;
+  w.textures.push(clear);
+  clouds ||= fetchPicture(new URL("../assets/sky/clouds.webp", import.meta.url).href).catch((error) => {
+    console.warn("The painted clouds did not load; the sky stays clear.", error);
+    clouds = null;
+    return null;
+  });
+  const scene = w.scene;
+  clouds.then((image) => {
+    if (!image || w.scene !== scene) return;
+    const t = new THREE.Texture(image);
+    t.wrapS = THREE.RepeatWrapping;
+    t.generateMipmaps = false; // (the strip wraps behind: mipmaps would leave a seam there)
+    t.minFilter = THREE.LinearFilter;
+    t.colorSpace = THREE.NoColorSpace;
+    t.needsUpdate = true;
+    w.textures.push(t);
+    uniforms.uPan.value = t;
+    uniforms.uPanOn.value = 1;
+  });
+}
+
+// A still sky behind a hall of glass (Senior Aqua Fit's conservatory): colours from the top to the horizon, the garden's green
+// below it, and the painted clouds. Centred on whatever camera draws it, behind everything. It writes display colours.
+export function backdrop(w, { top, horizon, below, cloud, shade }) {
+  const colour = (hex) => ({ value: new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace) }),
+    uniforms = {
+      uTop: colour(top),
+      uHorizon: colour(horizon),
+      uBelow: colour(below),
+      uCloud: colour(cloud),
+      uShade: colour(shade),
+      uPan: { value: null },
+      uPanOn: { value: 0 },
+    };
+  paintClouds(w, uniforms);
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(50, 32, 16),
+    new THREE.ShaderMaterial({
+      uniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      depthTest: false,
+      vertexShader: `varying vec3 vDir;
+void main() {
+  vDir = position;
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+}`,
+      fragmentShader: `uniform vec3 uTop, uHorizon, uBelow, uCloud, uShade;
+uniform sampler2D uPan;
+uniform float uPanOn;
+varying vec3 vDir;
+void main() {
+  vec3 d = normalize(vDir);
+  vec3 col = mix(uHorizon, uTop, smoothstep(0.0, 0.6, d.y));
+  vec2 at = vec2(atan(d.z, d.x) / 3.14159265, (asin(clamp(d.y, -1.0, 1.0)) + 0.03) / 0.6);
+  if (uPanOn > 0.5 && at.y > 0.0 && at.y < 1.0) {
+    vec4 c = texture2D(uPan, at);
+    col = mix(col, mix(uShade, uCloud, smoothstep(0.42, 0.93, c.r)), c.a * smoothstep(0.02, 0.12, d.y));
+  }
+  col = mix(uBelow, col, smoothstep(-0.03, 0.03, d.y));
+  gl_FragColor = vec4(col, 1.0);
+}`,
+    }),
+  );
+  mesh.name = "sky:backdrop";
+  mesh.renderOrder = -100;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
 export class Sky {
   constructor(w, scenery = {}) {
     this.w = w;
@@ -430,7 +539,14 @@ export class Sky {
       uStars: { value: 0 },
       uTime: { value: 0 },
       uFlash: { value: 0 },
+      uPan: { value: null },
+      uPanOn: { value: 0 },
+      uDrift: { value: this.conf.seed * 0.137 },
+      uCover: { value: 0 },
+      uCloudTop: { value: new THREE.Color(1, 1, 1) },
+      uCloudBottom: { value: new THREE.Color(0.6, 0.65, 0.75) },
     };
+    this.paint();
     this.dome = new THREE.Mesh(
       new THREE.SphereGeometry(DOME_RADIUS, 40, 24),
       new THREE.ShaderMaterial({
@@ -445,6 +561,15 @@ export class Sky {
     this.dome.renderOrder = -100;
     this.dome.frustumCulled = false;
     this.group.add(this.dome);
+  }
+
+  // Are the sky's clouds the painted strip (and not the old blobs)? Not where a venue paints its own (the beach, the cruise).
+  get painted() {
+    // (the hot springs' painted panorama hides the dome: its clouds stay the drifting ones; the rooftop's city needs none)
+    return !this.w.paintedSky && !["cruise", "onsen"].includes(this.w.venue?.id);
+  }
+  paint() {
+    if (this.painted) paintClouds(this.w, this.uniforms);
   }
 
   buildHills() {
@@ -467,7 +592,8 @@ export class Sky {
       return mesh;
     });
     // Palms standing on the nearest ridge.
-    const count = this.conf.palms;
+    // (not where the venue is planted for real, scene/plants.mjs: these flat far palms floated over its painted horizon)
+    const count = this.w.scene.userData.planted ? 0 : this.conf.palms;
     if (count) {
       const geo = palmGeometry();
       this.palmMaterial = new THREE.MeshBasicMaterial({ color: 0x214a3a });
@@ -514,7 +640,8 @@ export class Sky {
     );
     this.sea.position.set(c.shoreX - 4 - 350, SEA_LEVEL, 0);
     this.group.add(this.sea);
-    // A gentle ramp of sand from the lawn down into the water.
+    // A gentle ramp of sand from the lawn down into the water (its top a hair under the lawns, which are at -1.95: where a dressed
+    // venue's ground goes on over it, its edge showed as a pale line across the grass).
     this.beach = new THREE.Mesh(
       new THREE.BufferGeometry(),
       new THREE.MeshBasicMaterial({ color: 0xf1d9a5, side: THREE.DoubleSide }),
@@ -526,16 +653,16 @@ export class Sky {
       new THREE.Float32BufferAttribute(
         [
           x0,
-          -1.94,
+          -1.96,
           -400,
           x0,
-          -1.94,
+          -1.96,
           400,
           x1,
           SEA_LEVEL,
           400,
           x0,
-          -1.94,
+          -1.96,
           -400,
           x1,
           SEA_LEVEL,
@@ -693,56 +820,45 @@ export class Sky {
         this.group.add(mesh);
         this.clouds.push(mesh);
       };
+    if (this.w.paintedSky) return; // (the venue paints its own: beach-sea.mjs)
+    if (this.painted) return; // (the painted strip in the dome: paint)
     for (let i = 0; i < 15; i++) make(false);
     for (let i = 0; i < 9; i++) make(true);
   }
 
+  // (the gulls, scene/gull.mjs: `birds` are their places and habits, drawn together as one mesh)
   buildBirds() {
     this.birds = [];
     const rand = rngOf(this.conf.seed * 19);
-    // A gull's wing: a broad inner panel, then a swept tip past the elbow.
-    const wingGeo = new THREE.BufferGeometry().setFromPoints(
-      [
-        [0, 0, 0.3],
-        [0.72, 0.24, 0.14],
-        [0.7, 0.22, -0.24],
-        [0, 0, 0.3],
-        [0.7, 0.22, -0.24],
-        [0, 0, -0.32],
-        [0.72, 0.24, 0.14],
-        [1.65, -0.06, -0.12],
-        [0.7, 0.22, -0.24],
-      ].map((p) => new THREE.Vector3(...p)),
-    );
-    this.birdMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-    const bodyGeo = new THREE.SphereGeometry(0.28, 8, 6);
+    // (three flocks, each wheeling over its own patch out from the pool: circling the pool itself they were only ever seen from the
+    // side, a bar and a dot)
+    const flocks = [0, 1, 2].map((i) => ({
+      at: i * 2.1 + rand(),
+      out: 34 + rand() * 24,
+      alt: 12 + rand() * 14,
+    }));
     for (let i = 0; i < this.conf.birds; i++) {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(bodyGeo, this.birdMaterial);
-      body.scale.set(0.8, 0.7, 2.3);
-      g.add(body);
-      const wings = [1, -1].map((s) => {
-        const pivot = new THREE.Group();
-        const m = new THREE.Mesh(wingGeo, this.birdMaterial);
-        m.scale.x = s;
-        pivot.add(m);
-        g.add(pivot);
-        return pivot;
-      });
+      const g = new THREE.Object3D(),
+        home = flocks[i % 3];
       g.userData = {
-        wings,
-        radius: 22 + rand() * 46,
-        alt: 9 + rand() * 22,
+        cx: Math.cos(home.at) * home.out,
+        cz: Math.sin(home.at) * home.out,
+        radius: 6 + rand() * 15,
+        alt: home.alt + rand() * 6,
         angle: rand() * TAU,
-        speed: (0.09 + rand() * 0.07) * (rand() < 0.5 ? 1 : -1),
+        speed: (0.2 + rand() * 0.15) * (rand() < 0.5 ? 1 : -1),
         flap: 5 + rand() * 3,
         phase: rand() * TAU,
         flock: i % 3,
       };
-      g.scale.setScalar(1.3);
-      this.group.add(g);
+      g.scale.setScalar(1.15);
+      g.rotation.order = "YXZ";
       this.birds.push(g);
     }
+    if (!this.birds.length) return;
+    this.gulls = gulls(this.birds.length);
+    this.birdMaterial = this.gulls.material;
+    this.group.add(this.gulls);
   }
 
   buildBalloons() {
@@ -850,20 +966,16 @@ export class Sky {
   }
 
   buildRain() {
-    const n = 1100,
-      position = new Float32Array(n * 2 * 3),
-      end = new Float32Array(n * 2),
+    const n = 900,
+      seeds = new Float32Array(n * 3),
       rand = rngOf(77);
-    for (let i = 0; i < n; i++) {
-      const x = rand(),
-        y = rand(),
-        z = rand();
-      position.set([x, y, z, x, y, z], i * 6);
-      end[i * 2 + 1] = 1;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(position, 3));
-    geo.setAttribute("aEnd", new THREE.BufferAttribute(end, 1));
+    for (let i = 0; i < n * 3; i++) seeds[i] = rand();
+    const streak = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
+      geo = new THREE.InstancedBufferGeometry();
+    geo.index = streak.index;
+    geo.setAttribute("position", streak.attributes.position);
+    geo.setAttribute("aSeed", new THREE.InstancedBufferAttribute(seeds, 3));
+    geo.instanceCount = n;
     this.rainUniforms = {
       uTime: { value: 0 },
       uCenter: { value: new THREE.Vector3() },
@@ -871,7 +983,7 @@ export class Sky {
       uAmount: { value: 0 },
       uColor: { value: new THREE.Color(0xcfe0f0) },
     };
-    this.rain = new THREE.LineSegments(
+    this.rain = new THREE.Mesh(
       geo,
       new THREE.ShaderMaterial({
         uniforms: this.rainUniforms,
@@ -988,6 +1100,10 @@ export class Sky {
     u.uTime.value = time;
     u.uFlash.value = this.flash * 0.9;
     this.night = Math.max(0, Math.min(1, (look.glow - 0.3) / 0.7));
+    u.uCloudTop.value.copy(d.cloudTop);
+    u.uCloudBottom.value.copy(d.cloudBottom);
+    u.uCover.value = Math.min(1, storm * 1.2);
+    u.uDrift.value = this.conf.seed * 0.137 + (reduced ? 0 : time * 0.0016);
     // Clouds: colours, drift and the storm's extra weather.
     const cu = this.cloudUniforms;
     cu.uTop.value.copy(d.cloudTop);
@@ -1023,25 +1139,34 @@ export class Sky {
   }
 
   animateBirds(time, look, storm) {
+    if (!this.gulls) return;
     const dark = look.dome.sunGlow > 0.6 || look.glow > 0.3,
       night = this.night;
-    this.birdMaterial.color.set(dark ? 0x3a3f5c : 0xffffff);
-    const show = storm < 0.5 && night < 0.85 && !this.reduced;
-    for (const b of this.birds) {
+    this.birdMaterial.color.set(dark ? 0x77708c : 0xffffff);
+    const show = storm < 0.5 && night < 0.85 && !this.reduced,
+      beats = this.gulls.geometry.attributes.aBeat;
+    this.gulls.visible = show;
+    for (let i = 0; i < this.birds.length; i++) {
+      const b = this.birds[i];
       b.visible = show;
       if (!show) continue;
       const u = b.userData,
         a = u.angle + time * u.speed;
-      const x = Math.cos(a) * u.radius,
-        z = Math.sin(a) * u.radius,
-        y = u.alt + Math.sin(time * 0.7 + u.phase) * 1.6;
-      b.position.set(x, y, z);
-      b.rotation.y = -a + (u.speed > 0 ? 0 : Math.PI);
-      b.rotation.z = (u.speed > 0 ? -1 : 1) * 0.28;
-      const flap = Math.sin(time * u.flap + u.phase) * (0.45 + 0.15 * Math.sin(time * 0.4 + u.phase));
-      u.wings[0].rotation.z = flap;
-      u.wings[1].rotation.z = -flap;
+      b.position.set(
+        u.cx + Math.cos(a) * u.radius,
+        u.alt + Math.sin(time * 0.7 + u.phase) * 1.6,
+        u.cz + Math.sin(a) * u.radius,
+      );
+      b.rotation.set(0, -a + (u.speed > 0 ? 0 : Math.PI), (u.speed > 0 ? -1 : 1) * 0.22);
+      b.updateMatrix();
+      this.gulls.setMatrixAt(i, b.matrix);
+      // (a few beats, then a glide on open wings)
+      const effort = Math.max(0, Math.min(1, 0.5 + 1.4 * Math.sin(time * 0.5 + u.phase)));
+      beats.array[i] = Math.sin(time * u.flap + u.phase) * 0.75 * effort + 0.12;
     }
+    if (!show) return;
+    this.gulls.instanceMatrix.needsUpdate = true;
+    beats.needsUpdate = true;
   }
 
   animateBalloons(time, d) {

@@ -47,6 +47,7 @@ import {
   syncCruise,
 } from "./cruise.mjs";
 import { CRUISE } from "../cruise-plan.mjs";
+import { plantCruise } from "./deck-planting.mjs";
 
 // Its light (over LIGHTING.cruise, scene.mjs `withDome`): golden hour at sea. A low warm sun from ahead and to starboard (where the
 // painted sun sets), long shadows across the teak, a cool lilac fill from the open sky, the festoons and sconces just glowing.
@@ -126,6 +127,7 @@ export function buildCruiseClub(w, venue) {
   shipBell(ctx);
   loose(ctx);
   liveParts(w, venue, root, info);
+  plantCruise(w, root, venue);
   ctx.barSpot = { x: CRUISE.bar.x - 0.3, z: CRUISE.bar.z };
   ctx.barAngle = -Math.PI / 2;
   buildCast(w, ctx);

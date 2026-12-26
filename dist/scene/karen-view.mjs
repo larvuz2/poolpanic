@@ -8,6 +8,7 @@ import { character } from "./actors.mjs";
 import { GLTFLoader } from "../assets/GLTFLoader.js";
 import { clone as cloneSkinned } from "../assets/SkeletonUtils.js";
 import { KAREN_TUNING } from "../incidents/karen.mjs";
+import { dressSkin } from "./skin.mjs";
 
 export const KAREN_MODEL_URL = new URL("../assets/models/karen.glb", import.meta.url).href;
 export const KAREN_CLIPS = ["Idle", "Walk", "Complain", "Point", "Defeated"];
@@ -19,7 +20,7 @@ let loading = null,
 export function loadKaren() {
   loading ||= new GLTFLoader()
     .loadAsync(KAREN_MODEL_URL)
-    .then((gltf) => (loaded = gltf))
+    .then((gltf) => (dressSkin(gltf.scene), (loaded = gltf)))
     .catch((err) => {
       console.warn("Karen's model did not load; keeping the stand-in.", err?.message || err);
       return null;

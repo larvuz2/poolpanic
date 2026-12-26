@@ -10,7 +10,7 @@ and how to check and ship.
 US trademark). The name lives in `dist/name.mjs` (`node tools/set-name.mjs "New Name"` rewrites the files that cannot import it); the
 repository, the site's address (`poolpanic.netlify.app`), the save keys (`pool-panic.*`), the `POOLPANIC_*` environment variables and the Godot
 test keep the old name on purpose, and so do the notes below where they tell what happened then. Single player first, and online co-op for up to three over Steam (since 22
-October 2026, below). Great graphics and lighting are wanted, but at the end. Everything is
+October 2026, below). Great graphics and lighting are wanted (the art pass, below). Everything is
 weighed against: *does it make a player want one more shift?* The game has to be **addictive** and **spontaneous** (the same level never plays
 the same twice: see `docs/incidents.md`).
 
@@ -271,17 +271,14 @@ the water, hold E at the leaking tank, Karen's times), its own camera; `?leak` i
    do: controller and Steam Deck support, key rebinding (the Settings screen has the rest: volumes, brightness, graphics quality, full screen,
    motion), localisation, and the last pass before release (`desktop/steam/checklist.md`, section E: specs measured on a weak PC, a clean
    install from Steam, a long session, a rehearsed hotfix and rollback, the two-machine co-op test).
-3. **The look.** Lighting, textures, the art pass. **Last, on purpose.** Do not polish it unless asked: it must not change how the game plays.
-   (Asked so far: Senior Aqua Fit's photographs and models, the Community Pool as the Harbourside, 28 October 2026, where
-   "performance is key": a venue's look is a few merged meshes, baked light and no new lights, measured against the old one; and
-   Splash Park, the Kids Pool, the Sunset Lagoon, the Aqua Disco and the Aquatic Centre, 31 October 2026, and the Mountain Hot
-   Springs, the Wave Pool, Senior Aqua Fit, the Lazy River, the Cruise Ship, the Rooftop Pool and the Jumping Pool, 1 November 2026, and the Grand Gala Arena, 2 November 2026, the same way, the next venue on the ladder each time with the shared kit
-   (`tools/venues/common/`, `dist/scene/dressed.mjs`). Venues are dressed in three.js only from now on, never in the Godot test,
-   the creator's. A dressed venue's model keeps its positions as floats, never quantized (since 2 November 2026: the Kids Pool's
-   floor flickered, its inlays a few mm over the deck rounded onto it; `venue-precision-check.mjs`).) **The art pass's tool** (3 November
-   2026): in dev mode F9 opens the Look tuner (`dist/look-tuner.mjs`, `dist/scene/look.mjs`, README "The Look tuner"), 32 live knobs
-   of light, shadows, materials, textures, water, fog, colour grade, resolution and antialiasing, kept per venue; the creator will
-   send its *Copy settings* text to make a venue's values its own default look.
+3. **The look: the art pass, done 25–26 December 2026** (the creator: "Think Overcooked for references… I need to see this game and
+   think, wow, this is great quality stuff. Like AAA indie"): one picture pipeline, water, surface library, plant library, batch of
+   props and set of effects for every venue, people repainted, the coaches' own first-person arms (README "The new look"; its rules
+   and a target picture per pool: `docs/art/LOOK.md`). It must not change how the game plays. Venues are dressed in three.js only,
+   never in the Godot test, the creator's; performance is key (theirs, 28 October 2026). A dressed venue's model keeps its positions
+   as floats, never quantized (`venue-precision-check.mjs`). In dev mode F9 opens the Look tuner (`dist/look-tuner.mjs`,
+   `dist/scene/look.mjs`), 36 live knobs kept per venue; the creator will send its *Copy settings* text to make a venue's values its
+   own default look.
 4. **Launch.** Store page, trailer, wishlists, a demo, review, release. **The creator's date (19 November 2026) was the February 2027
    Steam Next Fest; Valve cancelled it.** The next is **14 to 21 June 2027** (registration closes 25 April 2027; a game joins once, and only
    while unreleased). The creator has **not yet chosen** between waiting for it and releasing earlier (`marketing/steam/SUBMIT.md`, part F).
@@ -366,7 +363,7 @@ the app and depot ids, the store page, the price, written proof that the AI tool
   November, from his own hands: `dist/scene/carry-places.mjs`, written by `tools/carry-places.mjs` from the bench's saves): every coach's file has CarryUp (`tools/blender/carry_up_clip.py`), laid over
   the arms of whatever clip plays (`lift`, `liftCarry` in `dist/scene/coach-model.mjs`); a new coach gets it too. Not in the
   water, at a job or sliding on ice (README "Coach Waters — the coach's model"). **What a coach carries is a Meshy model**, light (about 3,000
-  triangles, a 512 texture: `tools/carry_props.sh`, `dist/assets/props/carry-*.glb`), in the place of the code-built item, which
+  triangles, a 512 picture on its rack and a 1024 one for the Coach Cam: `tools/carry_props.sh`, `dist/assets/props/carry-*.glb`), in the place of the code-built item, which
   stands in (`carriedModel` in `dist/scene/prop-models.mjs`, 29 November 2026, the creator's: "generated from Meshy… Very well
   optimized"); a new carried item gets one too, the same on its rack as in the hands. In the hands it **glows**
   (`dist/scene/item-glow.mjs`, `GLOW`: the creator picks the look in the Coach Carry Bench, which runs the same file), and the
@@ -429,6 +426,16 @@ the app and depot ids, the store page, the price, written proof that the AI tool
   `dist/incident-cards.mjs` (`WORDS`: a title of a word or three and one short line; `STING_LINES` for its sting):
   `stickers-check.mjs` fails without them, and for a line that names a key. No new banner, steps, status line or button row:
   a choice that is a place in the pool is made by clicking that place, which glows (`laneHighlights`).
+- **One look, shared** (26 December 2026): every venue, a new one too, uses the one picture pipeline, water, surface library, plant
+  library and props batch, never a shader, sky or station of its own in their place; a new venue needs its grade (`grades.mjs`),
+  water row (`WATER_LOOKS`), surface design (`VENUE_SURFACES`), planting and paint (README "Adding a pool in the new look").
+- **Whatever is placed, moved or taken out of a pool is looked at from both sides at eye height** (26 December 2026: the player's camera and
+  one Coach Cam view had hidden halves of old props, boards sunk in walls and a lawn that was never drawn): `tools/art/shoot.cjs --views
+  stations`; then the floors' shade is laid again (`tools/art/things/floor.cjs`, `floor_shade.py`; README "Props and stations").
+- **The first-person arms are each coach's own cartoon arms, never realistic** (the creator: "It's supposed to be just like the
+  character… very relatable to each coach").
+- **The quality levels (`dist/gfx.mjs`) are measured on a real card before they change** (`tools/perf/gpu-cost.mjs`, `perf.yml`):
+  software drawing says nothing about speed. Nothing in the look may move the simulation.
 - Fonts are bundled (`dist/assets/fonts/`). The game must not need the network once its files have loaded.
 - Generated art (Meshy, fal, image models) is committed under `dist/assets/`, never linked: the CDN links expire.
 
@@ -455,6 +462,7 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 | The Steam store page: texts, capsules and icons, gameplay screenshots, clips, trailer, the cast posters (and Marina's poster-only model), brand book, launch plan (and the tools that film and stage them) | `marketing/steam/` (`store/`, `store-assets/`, `shots/gameplay/`, `clips/`, `trailer/`, `tools/capture`, `tools/trailer`, `.github/workflows/film.yml`) |
 | The game's name and logo | `dist/name.mjs`, `marketing/steam/tools/logo/` |
 | The investor deck (ten pages as a PDF: the mechanic, the loop, comparable games, the cast, the incidents, the venues, the work in numbers, the team, the release plan) | `marketing/deck/` (`node marketing/deck/build.cjs`) |
+| The look: rules, target pictures, what each artist left; the camera and the makers | `docs/art/`, README "The new look", `tools/art/` (`shoot.cjs`) |
 | The character pipeline (Blender rigs, clips, grounding) | `tools/blender/README.md`, `tools/viewer/` (Anim Bench) |
 | The Godot test (one venue in Godot, a feel and look test) | `godot/README.md`, `godot/docs/` |
 | A crash on a device | the README's "Crash log", `dist/crashlog.mjs`, `dist/trace.mjs` (the shift's diary), `?bisect`, `docs/crash-watch.md` |

@@ -1,9 +1,20 @@
 // Shared low-poly building blocks. Geometries and materials are cached per world build so static batching
 // stays effective and a venue switch can dispose everything it created.
+import { markerRing } from "./effects.mjs";
 import * as THREE from "../assets/three.module.js";
 import { RoundedBoxGeometry } from "../assets/RoundedBoxGeometry.js";
 
 export { THREE };
+// three.js r170 asks a BatchedMesh for `colorTexture` when it checks whether a material's shader still fits it, but keeps it in
+// `_colorsTexture`: the answer was never "the same", so every batch without colours of its own looked its shader up again at every
+// draw (26 December 2026: two batches a pool, an object and a long string made and thrown away each time).
+if (!("colorTexture" in THREE.BatchedMesh.prototype))
+  Object.defineProperty(THREE.BatchedMesh.prototype, "colorTexture", {
+    configurable: true,
+    get() {
+      return this._colorsTexture;
+    },
+  });
 export const UP = new THREE.Vector3(0, 1, 0);
 export const COLORS = {
   teal: 0x118c94,
@@ -137,19 +148,9 @@ export class SceneKit {
     parent.add(m);
     return m;
   }
-  ring(r, color) {
-    const m = new THREE.Mesh(
-      new THREE.RingGeometry(r, r + 0.055, 40),
-      new THREE.MeshBasicMaterial({
-        color,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.9,
-        depthWrite: false,
-      }),
-    );
-    m.rotation.x = -Math.PI / 2;
-    return m;
+  // A marker on the floor: a painted ring with a soft glow (scene/effects.mjs, 26 December 2026).
+  ring(r, color, look) {
+    return markerRing(this, r, color, look);
   }
   // Soft, unlit decal used for glows, blob shadows and light shafts.
   decal(texture, w, h, color, opacity, additive = false) {
@@ -173,11 +174,22 @@ export class SceneKit {
 // A picture fetched once, for the caches that keep them from pool to pool. Its handlers are let go of when it is in, and they are made here, where
 // there is nothing else to see: one made in a builder kept everything that builder's function could see, the old pool's whole scene too
 // (24 December 2026).
+// (how many pictures and files have come in: the room's light is taken again when some came after it, scene.mjs)
+export const arrivals = { n: 0 };
+{
+  const manager = THREE.DefaultLoadingManager,
+    end = manager.itemEnd;
+  manager.itemEnd = (url) => {
+    arrivals.n++;
+    end(url);
+  };
+}
 export const fetchPicture = (url) =>
   new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => {
       image.onload = image.onerror = null;
+      arrivals.n++;
       resolve(image);
     };
     image.onerror = (error) => {
@@ -191,7 +203,7 @@ export const fetchPicture = (url) =>
 export function disposeScene(scene) {
   const seen = new Set();
   scene.traverse((o) => {
-    if (o.isInstancedMesh) o.dispose(); // its instance buffers (spectators, marquee bulbs, palms) are not the geometry's
+    if (o.isInstancedMesh || o.isBatchedMesh) o.dispose(); // its instance buffers (spectators, marquee bulbs, palms) are not the geometry's
     // A light that casts shadows has a map of its own on the card, a picture and its depth: 32 MB for the sun's 2048, 128 MB at High and Ultra. Every
     // pool has its own sun, and none was let go of: an hour of play filled the card (24 December 2026).
     if (o.isLight) o.dispose?.();
@@ -209,7 +221,9 @@ export function disposeScene(scene) {
       // when the venue was taken down, about 65 MB a venue visited (3 November 2026). A picture freed here is sent again if it
       // is drawn again; a render target's own is left to its target.
       const free = (t) => {
-        if (t?.isTexture && !t.isRenderTargetTexture && !seen.has(t)) {
+        // (nor a depth picture: the water's uniforms hold the picture pipeline's copy of the depth, which is the pipeline's to
+        // free; disposed here it was gone from the card and the next pool's water saw no floor, 25 December 2026)
+        if (t?.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture && !seen.has(t)) {
           seen.add(t);
           t.dispose();
         }

@@ -17,6 +17,8 @@
 // light and beams and the riser's lit edge, the tower's glass walls below and the city (scene/city.mjs), the towels, the DJ and
 // the bartender (scene/roof-view.mjs). It loads behind the menu after the Cruise Ship (`loadRoofClub`, app.mjs); until it has,
 // and with ?nomodels, the roof is the classic one.
+import { THREE } from "./kit.mjs";
+import { whenThings } from "./things.mjs";
 import {
   station,
   rescueStations,
@@ -41,6 +43,8 @@ import {
   djStage,
 } from "./rooftop.mjs";
 import { ROOF } from "../roof-plan.mjs";
+import { plantRoof } from "./deck-planting.mjs";
+import { mergeGeos } from "./geom.mjs";
 
 // Its light (over LIGHTING.roof, scene.mjs `withDome`): the classic's golden hour going to dusk, the festoons, lanterns and the
 // back bar's shelves just glowing, a little cloud shade.
@@ -68,7 +72,8 @@ export function buildRoofClub(w, venue) {
   const ctx = roofContext(w, venue);
   const O = roofClubModel(),
     info = O.info;
-  dressModel(w, O, { look: w.look, name: "roofclub", deckSet: "teak", caustics: POOL_BOX });
+  const root = dressModel(w, O, { look: w.look, name: "roofclub", deckSet: "teak", caustics: POOL_BOX });
+  plantRoof(w, root, venue);
   slabAndTower(ctx, { slab: false });
   water(ctx);
   infinityEdge(ctx, { stone: false });
@@ -77,6 +82,7 @@ export function buildRoofClub(w, venue) {
   bar(ctx, { counter: false });
   djStage(ctx, { stage: false });
   liveParts(w, venue, info);
+  patchDeck(w, root);
   const city = buildCity(w);
   buildRoofCast(w, venue, ctx);
   syncRooftop(w, ctx, city);
@@ -96,5 +102,31 @@ function liveParts(w, venue, info) {
   const torch = info.anchors?.Flashlight?.[0];
   flashlightHolder(w, F.flashlight, { post: false, at: torch && { x: torch[0], y: torch[1], z: torch[2] } });
   fuseBox(w, F.fuseBox);
+  // (the model's own DANGER panel goes: the shared cabinet stands there, scene/stations.mjs)
+  whenThings(w, () => w.clearBaked?.({ x: F.fuseBox.x, z: F.fuseBox.z, hx: 0.6, hz: 1.0 }));
   treatsTable(w, F.treats, { table: false });
+}
+
+// The deck's two holes (26 December 2026): the model's travertine stops 1.7 m short at each near corner of the pool (tools/venues/
+// roof/shell.py, put right there for the next time it is made), and the concrete 1.7 m below showed as a pale strip. Patched in the
+// model's own travertine: the model cannot be made again without its painted sources.
+function patchDeck(w, root) {
+  const x0 = -5.45,
+    x1 = -ROOF.halfX - 0.32,
+    z0 = ROOF.halfZ + 0.32,
+    z1 = ROOF.halfZ + 0.65;
+  const slabs = [-1, 1].map((s) =>
+    new THREE.BoxGeometry(x1 - x0, 0.12, z1 - z0).translate((x0 + x1) / 2, -0.06, (s * (z0 + z1)) / 2),
+  );
+  const geo = mergeGeos(slabs, ["position", "normal", "uv"]),
+    at = geo.attributes.position,
+    uv = geo.attributes.uv;
+  // (the pavers laid by where they are, as the exporter lays them: 4.8 m a repeat)
+  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / 4.8, at.getZ(i) / 4.8);
+  geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(at.count * 4).fill(1), 4));
+  const slab = new THREE.Mesh(geo, root.userData.material("tile_travertine"));
+  slab.name = "deck-patch";
+  slab.receiveShadow = true;
+  w.scene.add(slab);
+  (w.liveProps ||= []).push(slab);
 }

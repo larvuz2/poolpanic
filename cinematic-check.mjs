@@ -196,6 +196,50 @@ for (const [id, shots] of Object.entries(VENUE_SHOTS))
   assert.equal(sim.time, 0, "the simulation never moved");
 }
 
+// 3b) The room's reflections are taken during the first shot (the shift's warm-up): the near walls, the ceiling and the sky the shot needs are up
+// again after it (26 December 2026: every shift opened on an empty sky behind the coach). Down again when it ends; never up for a crane.
+for (const [id, during] of [
+  ["club", true],
+  ["dive", true],
+]) {
+  const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, { headless: true });
+  const sim = new PoolSimulation(3, 1, { config: { ...SHIFTS[2], venue: id } });
+  world.setVenue(sim.venue);
+  world.resize();
+  sim.start({ countdown: true });
+  const up = { hall: null, sky: null, taken: 0 };
+  world.hall = { setCoach: (on) => (up.hall = on) };
+  world.sky = { setVisible: (on) => (up.sky = on), dome: { position: { copy() {} } }, update() {} };
+  world.picture = {
+    settings: () => ({ probe: 64 }),
+    prepare() {},
+    capture() {
+      assert.ok(up.hall && up.sky, id + ": the room is whole while it is taken");
+      up.taken++;
+      return { texture: {}, dispose() {} };
+    },
+    good: () => true,
+  };
+  world.startCinematic(sim);
+  assert.equal(up.hall, during, id + ": walls and ceiling for the coach's close-up");
+  world.probedVersion = -1;
+  world.captureRoom();
+  assert.equal(up.taken, 1);
+  assert.ok(up.hall && up.sky, id + ": and still after the room was taken");
+  let crane = null;
+  for (let f = 0; f < 600 && world.cinematic; f++) {
+    world.updateCinematic(1 / 60);
+    if (world.cinematic?.kind === "crane") crane = up.hall;
+  }
+  if (id === "dive") assert.equal(crane, false, "the crane looks down: nothing in its way");
+  assert.ok(!up.hall && !up.sky, id + ": gone for the overview");
+  world.probedVersion = -1;
+  world.captureRoom();
+  assert.ok(!up.hall && !up.sky, id + ": and after a later taking");
+  world.setViewMode("coach");
+  assert.ok(up.hall && up.sky, id + ": up for the Coach Cam");
+}
+
 // 4) The game around it: the shift waits, a key or a click skips, Settings has the switch, never in co-op, the Coach Cam or a replay.
 {
   const app = readFileSync("dist/app.mjs", "utf8"),

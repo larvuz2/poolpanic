@@ -168,6 +168,14 @@ import { bumpLean } from "./dist/deck-physics.mjs";
       height: 4,
     }),
   };
+  // (the characters' pictures are WebP since the art pass: the loader first asks whether this machine reads them)
+  globalThis.Image = class {
+    width = 1;
+    height = 1;
+    set src(v) {
+      setTimeout(() => this.onload?.(), 0);
+    }
+  };
   const v = new THREE.Vector3();
   for (const look of SWIMMERS) {
     const buf = readFileSync(new URL("./dist/assets/" + look.file, import.meta.url));
@@ -175,6 +183,8 @@ import { bumpLean } from "./dist/deck-physics.mjs";
       new GLTFLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), "", ok, no),
     );
     const scene = gltf.scene;
+    await import("./dist/scene.mjs"); // (it says how a body's sphere is worked out)
+    scene.traverse((o) => o.isMesh && (o.frustumCulled = false)); // (as the game's loader has them: swimmer-models.mjs fetchTemplate)
     bounded(scene);
     const meshes = [];
     scene.traverse((o) => o.isSkinnedMesh && meshes.push(o));
@@ -182,6 +192,18 @@ import { bumpLean } from "./dist/deck-physics.mjs";
     for (const m of meshes) {
       assert.equal(m.frustumCulled, true, look.id + " is left out of the picture when it is outside it");
       assert.ok(m.boundingSphere && m.boundingSphere.radius > 0);
+      // In the room: round the whole body, not a dot at the feet (26 December 2026: a guest near the coach vanished in the Coach Cam).
+      const round = m.boundingSphere.clone().applyMatrix4(m.matrixWorld),
+        body = new THREE.Box3().setFromObject(scene, true);
+      assert.ok(
+        round.radius > 0.7 && round.radius < 3,
+        `${look.id}: a sphere of ${round.radius.toFixed(2)} m`,
+      );
+      for (const y of [body.min.y, body.max.y])
+        assert.ok(
+          round.containsPoint(v.set(round.center.x, y, round.center.z)),
+          look.id + ", head and feet in it",
+        );
     }
     const mixer = new THREE.AnimationMixer(scene);
     let worst = 0;

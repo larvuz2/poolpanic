@@ -13,3 +13,8 @@ blender -b -P "$HERE/splash_textures.py"
 for s in shell garden props_doors props_stations props_lounge; do blender -b -P "$HERE/$s.py"; done
 blender -b -P "$COMMON/export_three.py" -- "$HERE"
 SPLASH_WORK="${SPLASH_WORK:-/tmp/splash-work}" VENUE_WORK="${SPLASH_WORK:-/tmp/splash-work}" "$COMMON/pack.sh" splash
+
+# (these tile sets are the surface library's since 26 December 2026, dist/assets/surfaces/: their pictures leave the download)
+for t in travertine glass_mosaic mosaic_band stucco teak cobble hedge groundcover; do
+  rm -f "$(cd "$(dirname "$0")/../../.." && pwd)/dist/assets/splash/$t.webp" "$(cd "$(dirname "$0")/../../.." && pwd)/dist/assets/splash/${t}_n.webp"
+done

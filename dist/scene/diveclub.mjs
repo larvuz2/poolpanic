@@ -30,6 +30,9 @@ import { dressedVenue, dressModel, ringsFromModel } from "./dressed.mjs";
 import { buildDiveCast } from "./dive-view.mjs";
 import { diveContext, diveWater, stations, hotTub, clubhouse, gates, pickVolumes } from "./dive.mjs";
 import { DIVE } from "../dive-plan.mjs";
+import { plantDiveClub } from "./dive-planting.mjs";
+import { plantsReady } from "./plants.mjs";
+import { whenThings } from "./things.mjs";
 
 // Its light (over LIGHTING.dive, scene.mjs `withDome`): the classic's bright summer day, a little cloud shade drifting over.
 export const DIVE_LOOKS = {
@@ -53,9 +56,15 @@ const POOL_BOX = [-DIVE.halfX - 0.05, DIVE.halfX + 0.05, -DIVE.halfZ - 0.05, DIV
 // The Jumping Pool, the model and what the game moves round it. `w` is the PoolWorld being built.
 export function buildDiveClub(w, venue) {
   const ctx = diveContext(w, venue);
+  if (plantsReady()) ctx.spots = [];
   const O = diveClubModel(),
     info = O.info;
-  dressModel(w, O, { look: w.look, name: "diveclub", deckSet: "travertine", caustics: POOL_BOX });
+  const root = dressModel(w, O, {
+    look: w.look,
+    name: "diveclub",
+    deckSet: "travertine",
+    caustics: POOL_BOX,
+  });
   diveWater(ctx);
   stations(ctx, { built: false });
   hotTub(ctx, { cabinet: false });
@@ -64,6 +73,7 @@ export function buildDiveClub(w, venue) {
   liveParts(w, venue, info);
   pickVolumes(ctx);
   buildDiveCast(w, ctx);
+  plantDiveClub(w, root, ctx.spots);
 }
 
 // What the game moves or asks for: the stations' hit boxes and labels, the rings on their boards, the skimmer on its pegs, the
@@ -75,6 +85,8 @@ function liveParts(w, venue, info) {
   const facing = (at) => (at.x < 0 ? Math.PI / 2 : -Math.PI / 2);
   station(w, "chlorine", S.chlorine, 0, "", facing(S.chlorine), { body: false });
   station(w, "relief", S.relief, 0, "", facing(S.relief), { body: false });
+  // (a stand of yellow ponchos stood where the far life ring's board does, which cut it in half: all of it goes)
+  whenThings(w, () => w.clearBaked?.({ x: 13.05, z: 3.65, hx: 0.55, hz: 0.5, maxY: 2.4 }, { whole: 0.1 }));
   sanitationCorner(w, venue, { board: false, bin: false });
   rescueStations(w, venue, { mounts: false });
   w.ringAt = ringsFromModel(venue, info);

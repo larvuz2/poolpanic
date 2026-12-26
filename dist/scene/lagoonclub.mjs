@@ -28,6 +28,7 @@ import {
 } from "./props.mjs";
 import { kioskTreats } from "./resort.mjs";
 import { dressedVenue, dressModel, ringsFromModel, dressedFinStation } from "./dressed.mjs";
+import { plantLagoon } from "./lagoon-planting.mjs";
 
 // The model (dist/assets/lagoon/) and its horizon: a painted tropical coast (palm groves on the dunes, jungle hills with
 // bungalows on stilts, volcanic peaks in the haze; tools/venues/lagoon/horizon.sh) on an arc 60 m out round the land sides, its
@@ -75,6 +76,7 @@ export function buildLagoonClub(w, venue) {
   });
   faceUp(root.getObjectByName("S_tile_sand"));
   liveParts(w, venue, root, info);
+  plantLagoon(w, root);
 }
 
 // The beach was built facing down (5 November 2026: the creator saw "plain white" past the rail, the sky's own colour through a

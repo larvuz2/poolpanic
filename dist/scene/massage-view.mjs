@@ -3,6 +3,7 @@
 // they have no model (the classic figure's arms working the back in turn). The coach's model plays its Massage clip
 // (coach-model.mjs); a coach too short for the table stands on a little wooden step (crew.mjs `massageStep`), drawn in scene.mjs.
 import { THREE } from "./kit.mjs";
+import { whenThings, placeThing } from "./things.mjs";
 import { TABLE, tablesOf, sessionOf } from "../incidents/massage.mjs";
 
 const LEATHER = 0x2f7f7a,
@@ -29,32 +30,41 @@ function buildTable(w, t, k) {
     half = TABLE.half,
     width = TABLE.width * 2;
   w.box(width + 0.9, 0.012, half * 2 + 0.9, RUG, 0, 0.006, 0, 0.004, g);
-  // The legs, tapered, and the stretchers between them.
-  for (const x of [-0.22, 0.22])
-    for (const z of [-0.78, 0.78]) {
-      w.cyl(0.035, 0.026, top - 0.08, WOOD, x, (top - 0.08) / 2, z, g, 8);
-      w.cyl(0.04, 0.04, 0.04, 0x8a6a42, x, 0.02, z, g, 8);
+  // (the table is one of the shared things where they are in, the boxes until then and without them: scene/things.mjs)
+  const stand = w.group(0, 0, 0, g),
+    ours = () => {
+      placeThing(w, "massage-table", { x: t.x, z: t.z, turn: t.angle || 0 });
+      stand.visible = false;
+    };
+  (w.liveProps ||= []).push(stand);
+  if (!whenThings(w, ours)) {
+    // The legs, tapered, and the stretchers between them.
+    for (const x of [-0.22, 0.22])
+      for (const z of [-0.78, 0.78]) {
+        w.cyl(0.035, 0.026, top - 0.08, WOOD, x, (top - 0.08) / 2, z, stand, 8);
+        w.cyl(0.04, 0.04, 0.04, 0x8a6a42, x, 0.02, z, stand, 8);
+      }
+    for (const x of [-0.22, 0.22]) w.box(0.04, 0.04, 1.56, WOOD, x, 0.16, 0, 0.01, stand);
+    for (const z of [-0.78, 0.78]) w.box(0.44, 0.035, 0.035, WOOD, 0, 0.16, z, 0.01, stand);
+    // The frame under the cushion, and the cushion.
+    w.box(width - 0.04, 0.05, half * 2 - 0.06, WOOD, 0, top - 0.11, 0, 0.015, stand);
+    w.box(width, 0.1, half * 2, LEATHER, 0, top - 0.05, 0, 0.045, stand);
+    w.box(width + 0.004, 0.012, half * 2 + 0.004, SEAM, 0, top - 0.085, 0, 0.004, stand);
+    // The towel over the middle, hanging over both long sides, with its stripe.
+    w.box(width + 0.04, 0.012, 0.9, TOWEL, 0, top + 0.006, -0.1, 0.004, stand);
+    for (const s of [-1, 1]) {
+      w.box(0.012, 0.16, 0.9, TOWEL, s * (width / 2 + 0.02), top - 0.07, -0.1, 0.004, stand);
+      w.box(0.014, 0.03, 0.9, STRIPE, s * (width / 2 + 0.022), top - 0.12, -0.1, 0.004, stand);
     }
-  for (const x of [-0.22, 0.22]) w.box(0.04, 0.04, 1.56, WOOD, x, 0.16, 0, 0.01, g);
-  for (const z of [-0.78, 0.78]) w.box(0.44, 0.035, 0.035, WOOD, 0, 0.16, z, 0.01, g);
-  // The frame under the cushion, and the cushion.
-  w.box(width - 0.04, 0.05, half * 2 - 0.06, WOOD, 0, top - 0.11, 0, 0.015, g);
-  w.box(width, 0.1, half * 2, LEATHER, 0, top - 0.05, 0, 0.045, g);
-  w.box(width + 0.004, 0.012, half * 2 + 0.004, SEAM, 0, top - 0.085, 0, 0.004, g);
-  // The towel over the middle, hanging over both long sides, with its stripe.
-  w.box(width + 0.04, 0.012, 0.9, TOWEL, 0, top + 0.006, -0.1, 0.004, g);
-  for (const s of [-1, 1]) {
-    w.box(0.012, 0.16, 0.9, TOWEL, s * (width / 2 + 0.02), top - 0.07, -0.1, 0.004, g);
-    w.box(0.014, 0.03, 0.9, STRIPE, s * (width / 2 + 0.022), top - 0.12, -0.1, 0.004, g);
+    // A rolled towel at the foot, under the ankles.
+    const roll = w.cyl(0.07, 0.07, width - 0.08, TOWEL, 0, top + 0.06, -half + 0.22, stand, 14);
+    roll.rotation.z = Math.PI / 2;
+    // The face cradle at the head end: a padded horseshoe on two arms.
+    const cradle = w.torus(0.12, 0.045, LEATHER, stand, Math.PI * 1.5, 8, 20);
+    cradle.rotation.set(-Math.PI / 2, 0, Math.PI * 0.25 + Math.PI / 2);
+    cradle.position.set(0, top - 0.03, half + 0.13);
+    for (const x of [-0.1, 0.1]) w.box(0.03, 0.03, 0.2, 0x9aa3a6, x, top - 0.09, half + 0.04, 0.01, stand);
   }
-  // A rolled towel at the foot, under the ankles.
-  const roll = w.cyl(0.07, 0.07, width - 0.08, TOWEL, 0, top + 0.06, -half + 0.22, g, 14);
-  roll.rotation.z = Math.PI / 2;
-  // The face cradle at the head end: a padded horseshoe on two arms.
-  const cradle = w.torus(0.12, 0.045, LEATHER, g, Math.PI * 1.5, 8, 20);
-  cradle.rotation.set(-Math.PI / 2, 0, Math.PI * 0.25 + Math.PI / 2);
-  cradle.position.set(0, top - 0.03, half + 0.13);
-  for (const x of [-0.1, 0.1]) w.box(0.03, 0.03, 0.2, 0x9aa3a6, x, top - 0.09, half + 0.04, 0.01, g);
   // A bottle of oil on the rug by the foot.
   w.cyl(0.035, 0.04, 0.16, 0xd38a2c, width / 2 + 0.22, 0.09, -half + 0.1, g, 10);
   w.cyl(0.015, 0.015, 0.05, 0x3c3c3c, width / 2 + 0.22, 0.195, -half + 0.1, g, 8);

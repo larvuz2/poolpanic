@@ -4,7 +4,14 @@
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import * as THREE from "./dist/assets/three.module.js";
-import { CARRY_ITEMS, CARRY_PROPS, PROP_FILES, carriedModel, useProp } from "./dist/scene/prop-models.mjs";
+import {
+  CARRY_ITEMS,
+  CARRY_PROPS,
+  PROP_FILES,
+  carriedModel,
+  expectProps,
+  useProp,
+} from "./dist/scene/prop-models.mjs";
 
 // ---- the files: a model for each item, light ---------------------------------------------------------------------------------
 assert.equal(CARRY_ITEMS.length, 14, "fourteen things a coach carries (the plant room's hammer the last)");
@@ -14,19 +21,19 @@ function glbJson(path) {
   const length = b.readUInt32LE(12);
   return JSON.parse(b.toString("utf8", 20, 20 + length));
 }
-for (const name of CARRY_PROPS) {
+for (const name of [...CARRY_PROPS, ...CARRY_PROPS.map((n) => n + "-hd")]) {
   assert.ok(PROP_FILES[name], name + ": in PROP_FILES");
   const path = new URL("./dist/assets/" + PROP_FILES[name], import.meta.url);
   const kb = statSync(path).size / 1024;
-  assert.ok(kb < 250, `${name}: light (${Math.round(kb)} KB, under 250)`);
+  assert.ok(kb < 600, `${name}: light (${Math.round(kb)} KB, under 600)`);
   const json = glbJson(path);
   const tris = json.meshes
     .flatMap((m) => m.primitives)
     .reduce((n, p) => n + (p.indices != null ? json.accessors[p.indices].count / 3 : 0), 0);
   assert.ok(tris > 500 && tris <= 4000, `${name}: about 3,000 triangles (${tris})`);
   assert.ok(
-    (json.images || []).every((i) => i.mimeType === "image/jpeg"),
-    name + ": its picture a JPEG (512, tools/carry_props.py)",
+    (json.images || []).length === 3 && json.images.every((i) => i.mimeType === "image/webp"),
+    name + ": colour, normal and roughness pictures, WebP (tools/art/things/retexture.py, 25 December 2026)",
   );
   assert.ok((json.extensionsUsed || []).includes("KHR_mesh_quantization"), name + ": quantized (gltfpack)");
 }
@@ -79,11 +86,30 @@ assert.ok(
   "its middle where the item's was (the glow not counted)",
 );
 assert.ok(Math.abs(Math.max(size.x, size.y, size.z) - 0.6) < 1e-6, "its longest side as long as the item's");
+// Promised before it is fetched (the launch's first pool, built behind the menu): the code-built item stands in, and the model
+// takes its place when it comes, the same shift.
+{
+  expectProps(["carry-mop"]);
+  const early = carriedModel("carry-mop", codeBuilt());
+  assert.equal(early.getObjectByName("stand-in").visible, true, "the stand-in shows until it is in");
+  assert.ok(!early.getObjectByName("prop-model"), "and nothing else");
+  const mop = new THREE.Group();
+  mop.add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 0.5), new THREE.MeshBasicMaterial()));
+  useProp("carry-mop", mop);
+  assert.ok(early.getObjectByName("prop-model"), "the model once it is in");
+  assert.equal(early.getObjectByName("stand-in").visible, false, "in the stand-in's place");
+  const app = readFileSync(new URL("./dist/app.mjs", import.meta.url), "utf8");
+  assert.ok(
+    app.includes("expectProps(CARRY_PROPS)"),
+    "the game promises them before its first pool is built",
+  );
+}
+
 // Turned (the Coach Cam's net): about the same middle.
 const turned = carriedModel("carry-fins", codeBuilt(), [], Math.PI / 2);
 const tm = visibleBox(turned).getCenter(new THREE.Vector3());
 assert.ok(tm.distanceTo(new THREE.Vector3(0.1, 0.2, 0.3)) < 1e-6, "turned about its own middle");
 
 console.log(
-  `Carried-model checks passed: ${CARRY_PROPS.length} Meshy models, each under 250 KB and 4,000 triangles, quantized with a JPEG picture; each in the place and at the size of the code-built item it replaces, which stands in (and plays alone when nothing asked for the model).`,
+  `Carried-model checks passed: ${CARRY_PROPS.length} Meshy models, each under 600 KB and 4,000 triangles, quantized, its colour, normal and roughness pictures WebP; each in the place and at the size of the code-built item it replaces, which stands in (and plays alone when nothing asked for the model).`,
 );

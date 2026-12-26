@@ -115,6 +115,17 @@ function rider({ idle, incidents }) {
         }
       );
     };
+    // (and it puts fins it does not want down by hand; in the game that is E, an `interact`)
+    const down = sim.dropCarriedFins.bind(sim);
+    sim.dropCarriedFins = () => {
+      if (rec.depth === 0) rec.guard(() => rec.log("dropCarriedFins", []));
+      rec.depth++;
+      try {
+        return down();
+      } finally {
+        rec.depth--;
+      }
+    };
     // (and it lets go of the guest it has selected by hand: only an input may)
     let holder = sim;
     while (holder && !Object.getOwnPropertyDescriptor(holder, "selected"))

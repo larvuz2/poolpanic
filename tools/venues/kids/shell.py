@@ -39,6 +39,31 @@ INLAY = ["#7fd0f5", "#ffd23f", "#9fe3c4", "#c4a8ff", "#ff9fbf", "#ffb27a"]
 parts = []
 
 
+def swag(pts, r, m, sides=5):
+    """A thick rope along game points, one ring of `sides` at each and open ended: a light tube (there are some 170 of them)."""
+    P = [g(*p) for p in pts]
+    verts, faces = [], []
+    a = None
+    for i, p in enumerate(P):
+        d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+        a = d.orthogonal().normalized() if a is None else (a - d * a.dot(d)).normalized()
+        b = d.cross(a)
+        verts += [p + (a * math.cos(k * math.tau / sides) + b * math.sin(k * math.tau / sides)) * r for k in range(sides)]
+    for i in range(len(P) - 1):
+        for k in range(sides):
+            n = (k + 1) % sides
+            faces.append([i * sides + k, i * sides + n, (i + 1) * sides + n, (i + 1) * sides + k])
+    me = bpy.data.meshes.new("Rope")
+    me.from_pydata(verts, [], faces)
+    me.update()
+    for poly in me.polygons:
+        poly.use_smooth = True
+    o = bpy.data.objects.new("Rope", me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(m)
+    return o
+
+
 def rubber(hex_):
     return tmat_tile("rubber", hex_, 0.9, tint=hex_)
 
@@ -91,30 +116,6 @@ for side in (-1, 1):
         z = -11.5 + k * 2.6
         x = side * (HX + 2.6 + math.sin(k * 0.9) * 0.9)
         inlays.append(disc("Stone", x, z, 0.36 + (k % 3) * 0.06, rubber(INLAY[(k + (side > 0) * 3) % len(INLAY)]), 0.008))
-# a wave along the back, in front of the gate's walk (between the pool and the back fence, left and right of the path)
-for side in (-1, 1):
-    pts = []
-    for k in range(25):
-        t = k / 24
-        x = side * (2.2 + t * 10.0)
-        pts.append((x, -13.6 + math.sin(t * math.tau * 2) * 0.35))
-    for (x0, z0), (x1, z1) in zip(pts[:-1], pts[1:]):
-        dx, dz = x1 - x0, z1 - z0
-        L = math.hypot(dx, dz)
-        nx, nz = -dz / L * 0.22, dx / L * 0.22
-        quad = [(x0 + nx, z0 + nz), (x1 + nx, z1 + nz), (x1 - nx, z1 - nz), (x0 - nx, z0 - nz)]
-        bm = bmesh.new()
-        vs = [bm.verts.new(g(qx, 0.006, qz)) for qx, qz in quad]
-        f = bm.faces.new(vs)
-        if f.normal.z < 0:
-            f.normal_flip()
-        me = bpy.data.meshes.new("Wave")
-        bm.to_mesh(me)
-        bm.free()
-        o = bpy.data.objects.new("Wave", me)
-        bpy.context.scene.collection.objects.link(o)
-        set_mat(o, rubber("#7fd0f5"))
-        inlays.append(o)
 # hopscotch by the toy corner's side of the open end (x -9.5 .. -6.5, z 10.0 .. 12.2): squares in the palette, numbers painted
 HOP = [(0, 0), (0, 1), (-0.5, 2), (0.5, 2), (0, 3), (-0.5, 4), (0.5, 4), (0, 5)]
 hop_numbers = []
@@ -206,51 +207,60 @@ parts.append(ladder(HX, -4.1))
 FX0, FX1, FZ0, FZ1 = FENCE["x0"], FENCE["x1"], FENCE["z0"], FENCE["z1"]
 GH = GATE["half"]
 CAPS = ["#ff7eb3", "#ffd23f", "#4fc3f7", "#7bd8b0", "#ff8a5c", "#b49cff"]
-pickets, posts, rails = [], [], []
-PICKET = [(-0.045, 0), (0.045, 0), (0.045, 0.86), (0, 0.95), (-0.045, 0.86)]
+# a chunky timber fence: fat round posts with a candy cap each, two thick ropes swagged from post to post
+timber = tmat_tile("boards", "#b07a48", 0.6, tint="#c08a55")
+timber_end = tmat_tile("boards", "#d8a870", 0.6, tint="#e6bb85")
+rope = sm("fence_rope", "#f1e3bf", 0.9)
+posts, ropes = [], []
+post_n = [0]
 
 
-def picket_run(x0, z0, x1, z1, skip=None):
+def fence_run(x0, z0, x1, z1):
     L = math.hypot(x1 - x0, z1 - z0)
-    n = int(L / 0.17)
-    rz = math.atan2(z1 - z0, x1 - x0)  # (the run's direction in game x-z)
-    for i in range(n + 1):
-        t = i / n
-        x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
-        if skip and skip(x, z):
-            continue
-        p = extrude_shape("Picket", PICKET, 0.022, (0, 0, 0), M["picket"], rot=(PI / 2, 0, 0))
-        p.location = g(x, 0.02, z)
-        p.rotation_euler = (PI / 2, 0, -rz)
-        pickets.append(p)
-    # posts every ~2.4 m with a ball cap
-    m = max(1, int(L / 2.4))
+    m = max(1, round(L / 1.35))
+    at = []
     for i in range(m + 1):
         t = i / m
         x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
-        if skip and skip(x, z):
-            continue
-        posts.append(gbx("Post", x - 0.06, x + 0.06, 0, 1.05, z - 0.06, z + 0.06, M["picket"], 0.015))
-        posts.append(sphere("PostCap", 0.085, g(x, 1.12, z), sm("cap_" + CAPS[i % len(CAPS)], CAPS[i % len(CAPS)], 0.3), 12, 8))
-    for y in (0.28, 0.7):
-        if skip:
-            for s in (-1, 1):
-                a, b = (x0, -GH - 0.18) if s < 0 else (GH + 0.18, x1)
-                rails.append(gbx("Rail", a, b, y - 0.03, y + 0.03, z0 + 0.03, z0 + 0.07, M["picket"], 0.006))
+        at.append((x, z))
+        posts.append(cyl("Post", 0.105, 0.9, g(x, 0.0, z), timber, 8, r2=0.095))
+        posts.append(cyl("PostCollar", 0.118, 0.07, g(x, 0.86, z), timber_end, 8, r2=0.1))
+        c = CAPS[post_n[0] % len(CAPS)]
+        posts.append(sphere("PostCap", 0.095, g(x, 0.99, z), sm("cap_" + c, c, 0.3), 8, 5))
+        post_n[0] += 1
+    for (ax, az), (bx, bz) in zip(at[:-1], at[1:]):
+        for y, sag in ((0.76, 0.14), (0.42, 0.1)):
+            pts = [(ax + (bx - ax) * k / 6, y - sag * math.sin(k / 6 * PI), az + (bz - az) * k / 6) for k in range(7)]
+            ropes.append(swag(pts, 0.04, rope))
+
+
+fence_run(FX0, FZ0, -GH - 0.34, FZ0)
+fence_run(GH + 0.34, FZ0, FX1, FZ0)
+fence_run(FX0, FZ0, FX0, FZ1)
+fence_run(FX1, FZ0, FX1, FZ1)
+fence_run(FX0, FZ1, FX1, FZ1)
+parts.append(join(posts, "FencePosts"))
+parts.append(join(ropes, "FenceRopes"))
+# a plank walk just inside the fence, behind the deck (flat: nothing stands on it that the play knows)
+planks = []
+
+
+def plank_run(x0, x1, z0, z1, along_x):
+    a0, a1 = (x0, x1) if along_x else (z0, z1)
+    n = round((a1 - a0) / 0.3)
+    for k in range(n):
+        a, b = a0 + (a1 - a0) * k / n, a0 + (a1 - a0) * (k + 1) / n - 0.025
+        m = timber if (k * 7) % 3 else timber_end
+        if along_x:
+            planks.append(gbx("Plank", a, b, -0.02, 0.012 + (k % 2) * 0.002, z0, z1, m, 0))
         else:
-            if abs(x1 - x0) > abs(z1 - z0):
-                rails.append(gbx("Rail", x0, x1, y - 0.03, y + 0.03, z0 + 0.03 * (1 if z0 < 0 else -1), z0 + 0.07 * (1 if z0 < 0 else -1), M["picket"], 0.006))
-            else:
-                sx = 1 if x0 < 0 else -1
-                rails.append(gbx("Rail", x0 + 0.03 * sx, x0 + 0.07 * sx, y - 0.03, y + 0.03, z0, z1, M["picket"], 0.006))
+            planks.append(gbx("Plank", x0, x1, -0.02, 0.012 + (k % 2) * 0.002, a, b, m, 0))
 
 
-picket_run(FX0, FZ0, FX1, FZ0, skip=lambda x, z: abs(x) < GH + 0.1)
-picket_run(FX0, FZ0, FX0, FZ1)
-picket_run(FX1, FZ0, FX1, FZ1)
-picket_run(FX0, FZ1, FX1, FZ1)
-parts.append(join(pickets, "Pickets"))
-parts.append(join(posts + rails, "FencePosts"))
+plank_run(FX0 + 0.14, FX1 - 0.14, FZ0 + 0.16, DECK["z0"] - 0.05, True)
+plank_run(FX0 + 0.14, DECK["x0"] - 0.02, DECK["z0"] - 0.05, FZ1 - 0.15, False)
+plank_run(DECK["x1"] + 0.02, FX1 - 0.14, DECK["z0"] - 0.05, FZ1 - 0.15, False)
+parts.append(join(planks, "PlankWalk"))
 # the hedge outside the fence, with flowers (hydrangea and hibiscus cards on its face)
 hedge = []
 for name, x0, x1, z0, z1 in [
@@ -305,6 +315,51 @@ for side, name in ((-1, "Door_A"), (1, "Door_B")):
     parts.append(o)
     print(name, "hinge", tuple(round(v, 3) for v in (o.location.x, o.location.z, -o.location.y)))
 
+def shingles(out, x, eave, z_back, z_front, half, mats, rows=6):
+    """Rows of round-ended shingles up both slopes of a hut's roof, each row lying on the one below."""
+    rise = 0.86
+    me_count = 0
+    for sx in (-1, 1):
+        across = [(-sx * half / rows, rise / rows)]
+        dx, dy = across[0]
+        L = math.hypot(dx, dy)
+        nx, ny = sx * dy / L * 1.0, abs(dx) / L  # (out of the slope)
+        n = max(1, round((z_front - z_back) / 0.3))
+        w = (z_front - z_back) / n
+        for row in range(rows):
+            bm = bmesh.new()
+            shift = (row % 2) * w / 2
+            for k in range(n + (row % 2)):
+                za = max(z_back, z_back + k * w - shift)
+                zb = min(z_front, z_back + (k + 1) * w - shift)
+                if zb - za < 0.05:
+                    continue
+
+                def on(t, lift):  # (t: how far up this row's slope from its foot, in rows)
+                    return (x + sx * half + dx * (row + t) + nx * lift, eave - 0.02 + dy * (row + t) + ny * lift)
+
+                zm, r = (za + zb) / 2, (zb - za) / 2 - 0.012
+                pts = [(1.15, zm - r, 0.03)]
+                pts += [(0.34 - 0.34 * math.sin(a), zm - r * math.cos(a), 0.075) for a in (0, PI / 4, PI / 2, 3 * PI / 4, PI)]
+                pts += [(1.15, zm + r, 0.03)]
+                vs = []
+                for t, zz, lift in pts:
+                    px, py = on(t, lift + 0.02)
+                    vs.append(bm.verts.new(g(px, py, zz)))
+                face = bm.faces.new(vs)
+                face.normal_update()
+                if face.normal.z < 0:
+                    face.normal_flip()
+                face.material_index = 0
+            me = bpy.data.meshes.new("Shingles")
+            bm.to_mesh(me)
+            bm.free()
+            o = bpy.data.objects.new("Shingles", me)
+            bpy.context.scene.collection.objects.link(o)
+            o.data.materials.append(mats[row % 2])
+            out.append(o)
+
+
 # ---- the beach huts outside the back fence, a boardwalk from the gate between them ---------------------------------------------------
 HUT_COLS = ["#ff8fb8", "#7fd0f5", "#ffd23f", "#9fe3c4", "#ffb27a", "#c4a8ff"]
 huts = []
@@ -315,12 +370,45 @@ for i, x in enumerate([-12.6, -10.15, -7.7, -5.25, -2.8, 2.8, 5.25, 7.7, 10.15, 
     body = tmat_tile("boards", c, 0.6, tint=c)
     huts.append(gbx("HutBody", x - W / 2, x + W / 2, 0.25, H, hz0 - D, hz0, body, 0.02))
     huts.append(gbx("HutSkirt", x - W / 2 - 0.03, x + W / 2 + 0.03, 0, 0.27, hz0 - D - 0.03, hz0 + 0.03, M["hut_trim"], 0.01))
-    # the gable roof: a white prism over the hut (a little overhang all round), its front gable cream
-    deep = "#%02x%02x%02x" % tuple(int(int(c[k : k + 2], 16) * 0.8) for k in (1, 3, 5))  # (the roof a deeper shade of the hut)
-    roof = extrude_shape("HutRoof", [(-W / 2 - 0.16, -0.04), (W / 2 + 0.16, -0.04), (0, 0.82)], D + 0.4, g(x, H, hz0 - D - 0.2), sm("roof_" + deep, deep, 0.5), rot=(PI / 2, 0, 0))
+    # battens down the front and the sides, so the walls read as boards
+    for k in range(10):
+        u = x - W / 2 + 0.06 + k * (W - 0.12) / 9
+        if abs(u - x) > 0.5:
+            huts.append(gbx("Batten", u - 0.028, u + 0.028, 0.27, H, hz0, hz0 + 0.028, body, 0))
+    for k in range(9):
+        w = hz0 - 0.1 - k * (D - 0.2) / 8
+        for sx in (-1, 1):
+            huts.append(gbx("Batten", x + sx * W / 2 - 0.028, x + sx * W / 2 + 0.028, 0.27, H, w - 0.028, w + 0.028, body, 0))
+    for sx in (-1, 1):
+        huts.append(gbx("Corner", x + sx * W / 2 - 0.07, x + sx * W / 2 + 0.07, 0.25, H, hz0 - 0.06, hz0 + 0.05, M["hut_trim"], 0))
+    # the roof: a dark prism under rows of scalloped shingles in two soft shades, a ridge cap and a finial
+    soft = "#%02x%02x%02x" % tuple(int(int(c[k : k + 2], 16) * 0.88) for k in (1, 3, 5))
+    pale = "#%02x%02x%02x" % tuple(min(255, int(int(c[k : k + 2], 16) * 0.75 + 255 * 0.25)) for k in (1, 3, 5))
+    roof = extrude_shape("HutRoof", [(-W / 2 - 0.16, -0.04), (W / 2 + 0.16, -0.04), (0, 0.82)], D + 0.4, g(x, H, hz0 - D - 0.2), sm("roof_" + soft, soft, 0.6), rot=(PI / 2, 0, 0))
     huts.append(roof)
+    shingles(huts, x, H, hz0 - D - 0.2, hz0 + 0.24, W / 2 + 0.2, (sm("shingle_" + soft, soft, 0.55), sm("shingle_" + pale, pale, 0.55)))
+    huts.append(swag([(x, H + 0.87, hz0 - D - 0.2), (x, H + 0.87, hz0 + 0.27)], 0.07, M["hut_trim"], 6))
+    huts.append(sphere("Finial", 0.11, g(x, H + 1.0, hz0 + 0.24), sm("sun"), 10, 8))
     gable = extrude_shape("HutGable", [(-W / 2, 0), (W / 2, 0), (0, 0.66)], 0.03, g(x, H, hz0 + 0.21), M["hut_trim"], rot=(PI / 2, 0, 0))
     huts.append(gable)
+    # fretwork: bargeboards down both edges of the gable with a fringe of little drops and holes
+    for sx in (-1, 1):
+        top, low = (x, H + 0.86), (x + sx * (W / 2 + 0.2), H - 0.04)
+        huts.append(swag([(top[0], top[1], hz0 + 0.27), (low[0], low[1], hz0 + 0.27)], 0.055, M["door_white"]))
+        for k in range(1, 8):
+            t = k / 8
+            px, py = top[0] + (low[0] - top[0]) * t, top[1] + (low[1] - top[1]) * t
+            huts.append(cyl("Drop", 0.065, 0.03, g(px, py - 0.085, hz0 + 0.25), M["door_white"], 6, rot=(PI / 2, 0, 0)))
+    huts.append(torus("GableRose", 0.12, 0.028, g(x, H + 0.3, hz0 + 0.235), sm("hutdoor_" + c, c, 0.45), 12, 4, rot=(PI / 2, 0, 0)))
+    # by the door: a bucket and a spade, on the other side for every other hut
+    bx = x + (0.74 if i % 2 else -0.74)
+    bc = HUT_COLS[(i + 2) % len(HUT_COLS)]
+    pail = sm("pail_" + bc, bc, 0.35)
+    huts.append(cyl("Pail", 0.13, 0.25, g(bx, 0.0, hz0 + 0.28), pail, 12, r2=0.17))
+    huts.append(torus("PailRim", 0.17, 0.018, g(bx, 0.25, hz0 + 0.28), pail, 14, 4))
+    huts.append(cyl("PailSand", 0.15, 0.02, g(bx, 0.21, hz0 + 0.28), sm("sand", "#f2dfb5", 0.95), 12))
+    huts.append(swag([(bx + 0.24, 0.1, hz0 + 0.3), (bx + 0.18, 0.62, hz0 + 0.06)], 0.022, sm("sun"), 4))
+    huts.append(gbx("SpadeBlade", bx + 0.17, bx + 0.33, 0.0, 0.17, hz0 + 0.3, hz0 + 0.34, sm("coral"), 0.02))
     # the door: stripes of white and the hut's colour, a little round window, the number
     for k in range(6):
         sx0 = x - 0.42 + k * 0.14
@@ -362,6 +450,43 @@ def ground():
 parts.append(ground())
 # a sand strip in front of the huts and round the boardwalk (the huts stand on it)
 parts.append(gbx("HutSand", ROOM["x0"] - 0.9, ROOM["x1"] + 0.9, -0.03, 0.0, -20.2, ROOM["z0"] - 0.05, sm("sand", "#f2dfb5", 0.95), 0.0))
+
+# ---- a little wooden train and a sandpit on the plank walk (behind the deck, where nobody walks) --------------------------------------
+toys = []
+tz = (FENCE["z0"] + 0.16 + DECK["z0"]) / 2 - 0.05
+for k, c in enumerate(["#ff6b6b", "#ffd23f", "#4fc3f7", "#7bd8b0"]):
+    x = 7.0 + k * 1.02
+    body = sm("train_" + c, c, 0.35)
+    toys.append(gbx("Chassis", x - 0.44, x + 0.44, 0.16, 0.26, tz - 0.24, tz + 0.24, sm("navy"), 0.02))
+    if k == 0:  # the engine: a boiler, a cab, a funnel
+        toys.append(cyl("Boiler", 0.2, 0.55, g(x - 0.14, 0.46, tz), body, 14, rot=(0, PI / 2, 0)))
+        toys.append(gbx("Cab", x + 0.1, x + 0.42, 0.26, 0.82, tz - 0.23, tz + 0.23, body, 0.05))
+        toys.append(gbx("CabRoof", x + 0.05, x + 0.47, 0.82, 0.9, tz - 0.27, tz + 0.27, sm("sun"), 0.025))
+        toys.append(cyl("Funnel", 0.07, 0.24, g(x - 0.3, 0.6, tz), sm("navy"), 10, r2=0.11))
+    else:  # a wagon with blocks in it
+        toys.append(gbx("Wagon", x - 0.4, x + 0.4, 0.26, 0.5, tz - 0.23, tz + 0.23, body, 0.04))
+        for j in range(3):
+            bc = HUT_COLS[(k + j) % len(HUT_COLS)]
+            toys.append(gbx("Block", x - 0.32 + j * 0.24, x - 0.12 + j * 0.24, 0.5, 0.68 + (j % 2) * 0.08, tz - 0.12, tz + 0.1, sm("block_" + bc, bc, 0.4), 0.025))
+    for dx in (-0.28, 0.28):
+        for s in (-1, 1):
+            toys.append(cyl("Wheel", 0.14, 0.07, g(x + dx, 0.14, tz + s * 0.27), sm("sun") if k % 2 else sm("coral"), 12, rot=(PI / 2, 0, 0)))
+for s in (-1, 1):
+    toys.append(gbx("Track", 6.4, 11.0, 0.0, 0.035, tz + s * 0.27 - 0.03, tz + s * 0.27 + 0.03, sm("timber_dark"), 0))
+# the sandpit: a timber frame, heaped sand, a bucket castle and a pinwheel
+PX0, PX1 = -12.4, -9.6
+z0_, z1_ = tz - 0.48, tz + 0.48
+for x0, x1, a, b in ((PX0, PX1, z0_, z0_ + 0.12), (PX0, PX1, z1_ - 0.12, z1_), (PX0, PX0 + 0.12, z0_, z1_), (PX1 - 0.12, PX1, z0_, z1_)):
+    toys.append(gbx("Frame", x0, x1, 0.0, 0.22, a, b, timber_end, 0.03))
+sand = sm("sand", "#f2dfb5", 0.95)
+toys.append(gbx("Pit", PX0 + 0.1, PX1 - 0.1, 0.0, 0.14, z0_ + 0.1, z1_ - 0.1, sand, 0.0))
+for k, (x, r, h) in enumerate(((-11.6, 0.24, 0.3), (-11.1, 0.17, 0.22), (-12.0, 0.14, 0.18))):
+    toys.append(cyl("Castle", r, h, g(x, 0.14, tz), sand, 10, r2=r * 0.72))
+    toys.append(swag([(x, 0.14 + h, tz), (x, 0.34 + h, tz)], 0.012, sm("timber_dark"), 4))
+    toys.append(extrude_shape("Flag", [(0, 0), (0.16, -0.05), (0, -0.1)], 0.01, g(x, 0.34 + h, tz), sm("coral"), rot=(PI / 2, 0, 0)))
+for x, c in ((-10.4, "#4fc3f7"), (-10.0, "#ff7eb3")):
+    toys.append(cyl("Toy", 0.13, 0.22, g(x, 0.14, tz + 0.15), sm("pail_" + c, c, 0.35), 10, r2=0.16))
+parts.append(join(toys, "Toys"))
 
 # ---- painted on the deck (baked into the floor's picture) -----------------------------------------------------------------------------
 floor = []

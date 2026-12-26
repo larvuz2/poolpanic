@@ -84,9 +84,16 @@ async function measure() {
       const dir = join(work, tree);
       // each run in its own process, from its own tree's rig (a tree's `dist` is what the page serves)
       const prefix = join(out, `${c.cid}.${rep + 1}-${tree}-${step.seed}`);
-      const args = ["tools/perf/run.mjs", "--out", prefix, "--quiet"];
+      // (`tool: "gpu"`: what a frame costs the card and which part of it, gpu-cost.mjs; "start": how long the game takes to open, start.mjs; else
+      // the shift is played, run.mjs)
+      const args = [
+        "tools/perf/" + ({ gpu: "gpu-cost", start: "start" }[c.tool] || "run") + ".mjs",
+        "--out",
+        prefix,
+        "--quiet",
+      ];
       for (const [n, v] of Object.entries({ ...c, seed: step.seed }))
-        if (!["id", "cid", "note", "cases", "runs", "repeats", "patchRef"].includes(n))
+        if (!["id", "cid", "note", "cases", "runs", "repeats", "patchRef", "tool"].includes(n))
           args.push("--" + n, ...(v === true ? [] : [String(v)]));
       console.error(`[perf] ${c.cid} run ${rep + 1} on ${tree} (seed ${step.seed})`);
       try {
@@ -117,6 +124,7 @@ async function measure() {
 }
 // what the table needs of a summary (the rest stays in the run's own files)
 export function slim(S) {
+  if (S.kind === "gpu" || S.kind === "start") return S;
   if (S.kind === "real") return { ...S, series: undefined, loafs: S.loafs.slice(0, 5) };
   return {
     script: S.script,

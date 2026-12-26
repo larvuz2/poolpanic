@@ -1,0 +1,79 @@
+{
+ "_style": "Hand-painted chunky toy game prop, Overcooked style: clean saturated colours, soft colour variation, worn lighter edges, darker creases, no text, no letters, no logos.",
+ "carry-lifering": {
+  "file": "dist/assets/props/carry-lifering.glb",
+  "paint": "A lifebuoy ring: glossy warm orange-red vinyl with four wide cream-white bands, a braided cream rope looped around the outside, subtle scuffs."
+ },
+ "carry-medkit": {
+  "file": "dist/assets/props/carry-medkit.glb",
+  "paint": "A first aid case: glossy bright red enamel with a bold white cross on the front, brushed steel latches and hinges, a dark rubber handle."
+ },
+ "carry-chlorine": {
+  "file": "dist/assets/props/carry-chlorine.glb",
+  "paint": "A pool chlorine bucket: sunny yellow plastic tub with a teal lid, a white label panel with a blue water-drop icon, a metal handle."
+ },
+ "carry-relief": {
+  "file": "dist/assets/props/carry-relief.glb",
+  "paint": "An eye-rinse bottle set: white and soft mint glossy plastic, teal cap, a simple white label panel with a blue drop icon."
+ },
+ "carry-goggles": {
+  "file": "dist/assets/props/carry-goggles.glb",
+  "paint": "Swimming goggles: navy blue rubber seals and strap, glossy turquoise mirrored lenses with a bright highlight."
+ },
+ "carry-treats": {
+  "file": "dist/assets/props/carry-treats.glb",
+  "paint": "A dog treats bag: warm kraft paper with a red and cream striped band and a cream label with a bone icon, biscuits in golden brown."
+ },
+ "carry-mop": {
+  "file": "dist/assets/props/carry-mop.glb",
+  "paint": "A mop: warm honey wooden handle, teal plastic clamp, thick cream cotton strings with soft grey dirt at the tips."
+ },
+ "carry-fishnet": {
+  "file": "dist/assets/props/carry-fishnet.glb",
+  "paint": "A pool fish net: varnished honey wooden handle with a teal grip, a forest green metal hoop, white knotted netting."
+ },
+ "carry-skimmer": {
+  "file": "dist/assets/props/carry-skimmer.glb",
+  "paint": "A pool skimmer: brushed aluminium pole, royal blue plastic frame and grip, white fine mesh."
+ },
+ "carry-flashlight": {
+  "file": "dist/assets/props/carry-flashlight.glb",
+  "paint": "A chunky torch: sunny yellow rubber body with black grip rings, steel bezel, glass lens."
+ },
+ "carry-fins": {
+  "file": "dist/assets/props/carry-fins.glb",
+  "paint": "A pair of swim fins: glossy royal blue rubber blades with yellow stripes, dark navy foot pockets and straps."
+ },
+ "carry-tube": {
+  "file": "dist/assets/props/carry-tube.glb",
+  "paint": "An inflatable river tube: glossy candy pink vinyl with white stripes, a soft highlight, a small valve."
+ },
+ "carry-tray": {
+  "file": "dist/assets/props/carry-tray.glb",
+  "paint": "A bar tray with margaritas: brushed round steel tray, glasses of pale lime-green drink with salted rims and lime wedges."
+ },
+ "carry-hammer": {
+  "file": "dist/assets/props/carry-hammer.glb",
+  "paint": "A claw hammer: the whole head including the claw is dark grey forged steel with a bright polished striking face; the straight handle is hickory wood with a red rubber grip at the bottom."
+ },
+ "mop": {
+  "file": "dist/assets/props/mop.glb",
+  "paint": "A mop: warm honey wooden handle, teal plastic clamp, thick cream cotton strings, soft grey at the tips."
+ },
+ "mop-bucket": {
+  "file": "dist/assets/props/mop-bucket.glb",
+  "paint": "A janitor mop bucket on wheels: glossy sunny yellow plastic with a grey wringer, black wheels, grey-blue dirty water inside, a warm wooden handle."
+ },
+ "duck": {
+  "file": "dist/assets/props/duck.glb",
+  "paint": "A rubber duck: glossy bright yellow, orange beak, black eyes with a white highlight."
+ },
+ "swim-ring": {
+  "file": "dist/assets/props/swim-ring.glb",
+  "paint": "An inflatable swim ring: glossy candy pink vinyl with white sprinkles and stripes, a small valve."
+ },
+ "cruise-lounger": {
+  "file": "dist/assets/props/cruise-lounger.glb",
+  "paint": "A cruise ship deck lounger: the cushion and backrest in bold navy blue and white stripes running along its length, a gleaming white painted frame, small brass fittings."
+ }
+}

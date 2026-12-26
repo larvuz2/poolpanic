@@ -438,6 +438,32 @@ export function stage(ctx, x, z, { body = true } = {}) {
 }
 
 // ---- deck furniture ------------------------------------------------------------------------------------------
+// A loudspeaker's face, looking along +y: a brushed ring, the rubber roll inside it, the paper cone going in, the cap in its middle.
+function speakerCone(r) {
+  const at = [
+      [1.06, -0.06, 0x8d86a8],
+      [1.06, 0.03, 0xb9b3d2],
+      [0.94, 0.06, 0xb9b3d2],
+      [0.9, 0.035, 0x1a1428],
+      [0.84, 0.055, 0x2b2340],
+      [0.76, 0.03, 0x1a1428],
+      [0.74, 0.02, 0x5a4d86],
+      [0.34, -0.055, 0x3b3160],
+      [0.32, -0.05, 0x8f7fd0],
+      [0.2, 0.0, 0xa99be6],
+      [0.0, 0.02, 0xc4b8f5],
+    ],
+    g = new THREE.LatheGeometry(
+      at.map(([k, y]) => new THREE.Vector2(k * r, y)),
+      24,
+    ),
+    colour = new THREE.Color(),
+    c = new Float32Array(g.attributes.position.count * 3);
+  // (a lathe's points run up the profile, one turn after the next)
+  for (let i = 0; i < g.attributes.position.count; i++) colour.set(at[i % at.length][2]).toArray(c, i * 3);
+  g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+  return g;
+}
 // A speaker stack: two cones that pump on the beat, and a moving head on top.
 // (`body`: the cabinet and its LED strip; the dressed disco's model has its own cabinets, turned to face the pool's middle)
 export function speaker(ctx, x, z, { body = true } = {}) {
@@ -450,8 +476,8 @@ export function speaker(ctx, x, z, { body = true } = {}) {
     [0.6, 0.4],
   ]) {
     const cone = new THREE.Mesh(
-      new THREE.CylinderGeometry(r, r * 0.6, 0.12, 20),
-      new THREE.MeshStandardMaterial({ color: 0x2a2440, roughness: 0.5, metalness: 0.3 }),
+      w.geo(`speaker:${r}`, () => speakerCone(r)),
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.2 }),
     );
     cone.rotation.x = Math.PI / 2;
     const holder = new THREE.Group();
@@ -471,7 +497,7 @@ export function speaker(ctx, x, z, { body = true } = {}) {
     w.liveProps.push(strip);
   }
   ctx.beats.push((t, d, p, lit) => {
-    for (const c of cones) c.scale.set(1 + 0.12 * p, 1, 1 + 0.12 * p);
+    for (const c of cones) c.scale.set(1 + 0.03 * p, 1 + 1.4 * p, 1 + 0.03 * p); // (the cone jumps out, its ring stays)
     led.color.setHSL((0.5 + 0.3 * Math.sin(t * 0.7 + x)) % 1, 1, 0.5).multiplyScalar(lit * (0.5 + 0.5 * p));
   });
 }
@@ -598,31 +624,41 @@ export function spotlights(ctx) {
       // Left and right across the pool, a whole sweep every two bars, the two rows in opposite directions.
       const swing = Math.sin((d.beats / 8) * Math.PI + s.phase) * (s.row < 0 ? 1 : -1);
       s.decal.position.set(s.lane + swing * 5.5, 0.06, s.row + Math.cos(d.beats * 0.4 + s.phase) * 2.5);
-      s.decal.material.opacity = (0.22 + 0.22 * p) * lit;
+      // (over the water it would lie on the surface as a fog: the pool has its own lights on the bottom, scene/water.mjs)
+      const wet =
+        !!w.venue.pool &&
+        Math.abs(s.decal.position.x) < w.venue.pool.halfX + 1.5 &&
+        Math.abs(s.decal.position.z) < w.venue.pool.halfZ + 1.5;
+      s.decal.material.opacity = wet ? 0 : (0.22 + 0.22 * p) * lit;
     }
   });
 }
-// The mirror ball's sparkles: little points of light circling slowly over the water and the deck.
+// The mirror ball's sparkles: small bright dots, faintly coloured, drifting over the water and the deck.
 export function sparkles(ctx) {
   const { w, rand } = ctx,
-    n = 140,
-    glow = glowTexture(32, 2);
+    n = 110,
+    glow = glowTexture(32, 2),
+    pool = w.venue.pool,
+    tints = [0xffd8f4, 0xd8fbff, 0xe6d8ff, 0xffffff, 0xfff4d0];
   w.textures.push(glow);
   const mat = new THREE.MeshBasicMaterial({
     map: glow,
     color: 0xffffff,
     transparent: true,
-    opacity: 0.8,
+    opacity: 0.7,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     fog: false,
   });
-  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.42, 0.42).rotateX(-Math.PI / 2), mat, n);
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.34, 0.34).rotateX(-Math.PI / 2), mat, n);
   const dots = Array.from({ length: n }, () => ({
     r: 2 + rand() * 13,
     a: rand() * Math.PI * 2,
     y: 0.05 + rand() * 0.04,
+    size: 0.6 + rand() * 0.8,
   }));
+  const tint = new THREE.Color();
+  for (let i = 0; i < n; i++) mesh.setColorAt(i, tint.set(tints[i % tints.length]));
   const m = new THREE.Matrix4();
   mesh.frustumCulled = false;
   mesh.renderOrder = 4;
@@ -630,13 +666,47 @@ export function sparkles(ctx) {
   w.liveProps.push(mesh);
   ctx.beats.push((t, d, p, lit) => {
     const spin = t * 0.18;
-    dots.forEach((s, i) => {
-      m.makeTranslation(Math.cos(s.a + spin) * s.r, s.y, Math.sin(s.a + spin) * s.r * 0.8);
+    for (let i = 0; i < dots.length; i++) {
+      const s = dots[i],
+        x = Math.cos(s.a + spin) * s.r,
+        z = Math.sin(s.a + spin) * s.r * 0.8,
+        wet = !!pool && Math.abs(x) < pool.halfX && Math.abs(z) < pool.halfZ,
+        // (on the water the light stretches and shivers with it)
+        shiver = wet ? 1 + 0.25 * Math.sin(t * 3.1 + i) : 1;
+      m.makeScale(s.size * shiver, 1, s.size / shiver);
+      m.setPosition(x, wet ? -0.22 : s.y, z);
       mesh.setMatrixAt(i, m);
-    });
+    }
     mesh.instanceMatrix.needsUpdate = true;
-    mat.opacity = (0.45 + 0.35 * p) * lit;
+    mat.opacity = (0.5 + 0.3 * p) * lit;
   });
+}
+// A beam as the haze of the room shows it: a bright thread in a wide faint sleeve, both fading toward the far end (one shape:
+// the colour of each vertex is how much light it adds).
+function hazedBeam() {
+  const position = [],
+    color = [],
+    index = [];
+  for (const [r0, r1, light] of [
+    [0.02, 0.025, 1],
+    [0.06, 0.17, 0.045],
+  ]) {
+    const part = new THREE.CylinderGeometry(r1, r0, 30, 10, 3, true).translate(0, 15, 0),
+      at = part.attributes.position,
+      base = position.length / 3;
+    for (let i = 0; i < at.count; i++) {
+      const fade = light * (1 - 0.7 * (at.getY(i) / 30));
+      position.push(at.getX(i), at.getY(i), at.getZ(i));
+      color.push(fade, fade, fade);
+    }
+    for (const i of part.index.array) index.push(base + i);
+    part.dispose();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
+  g.setIndex(index);
+  return g;
 }
 // Lasers from the back wall, fanning out over the pool and back on the beat.
 export function lasers(ctx) {
@@ -659,9 +729,11 @@ export function lasers(ctx) {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       fog: false,
+      vertexColors: true,
+      side: THREE.DoubleSide,
     });
     for (let k = 0; k < 3; k++) {
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 30, 6).translate(0, 15, 0), mat);
+      const beam = new THREE.Mesh(w.geo("laser", hazedBeam), mat);
       beam.rotation.x = Math.PI / 2 - 0.12;
       const fan = new THREE.Group();
       fan.add(beam);

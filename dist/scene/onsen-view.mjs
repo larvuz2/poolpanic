@@ -8,6 +8,7 @@
 // comes out of the forest, stops to look about, hops in and sits in the water with only its face above it, very chill, until it is
 // shooed out and scampers off. Until the model is here (or if it does not load) a simple monkey of balls stands in. Only the picture
 // moves here.
+import { dressSkin } from "./skin.mjs";
 import { THREE } from "./kit.mjs";
 import { SPRINGS, BOULDERS, ONSEN, springLocal, onsenRoute, springSteps } from "../onsen-plan.mjs";
 import { MONKEY } from "../onsen.mjs";
@@ -105,6 +106,7 @@ export function loadMonkey(base = new URL("../assets/", import.meta.url).href) {
       o.castShadow = true;
       o.frustumCulled = false;
     });
+    dressSkin(gltf.scene); // (its fur's soft sheen and the light on its face: skin.mjs)
     const clips = {};
     for (const c of gltf.animations) clips[c.name] = c;
     template = { scene: gltf.scene, clips, clone };

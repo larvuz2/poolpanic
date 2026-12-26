@@ -201,10 +201,11 @@ function balustrades(w, venue) {
   }
 }
 
-// (`top`: the counter's height, when it is not the kiosk's 1.24 m: the Aquatic Centre's officials' table)
-export function kioskTreats(w, p, { top = 1.24 } = {}) {
+// (`top`: the counter's height, when it is not the kiosk's 1.24 m: the Aquatic Centre's officials' table, the beach's shack; `out`:
+// how far toward the pool its top lies from the plan's place)
+export function kioskTreats(w, p, { top = 1.24, out = 0.55 } = {}) {
   const jar = treatsObject(w);
-  jar.position.set(p.x + 0.55, top + 0.21, p.z);
+  jar.position.set(p.x + out, top + 0.21, p.z);
   jar.rotation.y = -Math.PI / 2;
   w.scene.add(jar);
   stationHit(w, { kind: "fixture", item: "treats" }, p, 1.4, 1.8);

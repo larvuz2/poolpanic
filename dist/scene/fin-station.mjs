@@ -7,6 +7,7 @@
 // by the pool's lower-left corner as the camera sees it), and a dressed venue lends it its own materials, so it takes the venue's
 // light. It loads behind the menu; until it has (and with ?nomodels) the classic table of boxes stands in (props.mjs finRack).
 import { THREE } from "./kit.mjs";
+import { thingsReady, placeThing } from "./things.mjs";
 
 export const FIN_STATION_FILE = "models/fin-station.glb";
 // (the model faces +z; turned a quarter it lies along the lanes' ends, its front to the deck behind it and its fins toward the
@@ -54,6 +55,7 @@ function plainMaterial(w, cls) {
 // The station in the world `w` at `point` (the plan's stations.fins), its pairs the world's `finPairs` (hidden as they are taken).
 // `material(cls)`: a dressed venue's own material for a class (dressModel's); plain ones otherwise. False when there is no model.
 export function placeFinStation(w, point, { material = null } = {}) {
+  if (thingsReady()) return (sharedStation(w, point), true);
   if (!template) return false;
   const root = template.clone(true);
   root.name = "FinStation";
@@ -70,4 +72,35 @@ export function placeFinStation(w, point, { material = null } = {}) {
   (w.liveProps ||= []).push(root); // (its own few meshes: never batched with the classic props)
   w.finPairs = [1, 2, 3].map((i) => root.getObjectByName("Fins_" + i)).filter(Boolean);
   return root;
+}
+
+// The station as one of the shared things (scene/things.mjs): the table and a pair in each bay, blue, yellow and coral. A pair
+// taken is hidden: `finPairs` answer to `visible` as the model's own nodes did.
+export function sharedStation(w, point) {
+  const turn = FIN_STATION_ANGLE;
+  placeThing(w, "fin-station", { x: point.x, z: point.z, turn });
+  placeThing(w, "goggles-box", {
+    x: point.x + Math.cos(turn) * 0.78,
+    y: 0.69,
+    z: point.z - Math.sin(turn) * 0.78,
+    turn,
+  });
+  w.finPairs = [0x3f8fe8, 0xffcf3a, 0xf2685a].map((color, i) => {
+    const along = (i - 1) * 0.52 - 0.22, // (along the table's own x, the goggles' box at its end)
+      { batch, id } = placeThing(w, "fin-pair", {
+        x: point.x + Math.cos(turn) * along,
+        y: 0.68,
+        z: point.z - Math.sin(turn) * along,
+        turn,
+        color,
+      });
+    return {
+      get visible() {
+        return batch.getVisibleAt(id);
+      },
+      set visible(on) {
+        batch.setVisibleAt(id, on);
+      },
+    };
+  });
 }

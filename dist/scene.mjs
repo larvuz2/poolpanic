@@ -9,8 +9,24 @@ import {
   classicMassagePose,
   stepObject,
 } from "./scene/massage-view.mjs";
-import { THREE, SceneKit, COLORS, disposeScene } from "./scene/kit.mjs";
+import { THREE, SceneKit, COLORS, disposeScene, arrivals } from "./scene/kit.mjs";
+import {
+  Picture,
+  pictureSupported,
+  DEFAULT_POST,
+  skyDome,
+  sunPatches,
+  floorGlows,
+  tidyShadows,
+  cheapShadows,
+} from "./scene/picture.mjs";
+import { gradeFor } from "./scene/grades.mjs";
+import { cheapOf } from "./gfx.mjs";
+import { liteSurface } from "./scene/surface.mjs";
+import { strip, setStrip } from "./scene/trial.mjs";
 import { lookBefore } from "./scene/look.mjs";
+import { splashWater } from "./scene/water.mjs";
+import { Effects, observeShift, riseColumn, placeFill, placeRim } from "./scene/effects.mjs";
 import { glowTexture, gradientTexture } from "./scene/textures.mjs";
 import { buildClub } from "./scene/club.mjs";
 import { harbourReady } from "./scene/harbourside.mjs";
@@ -46,12 +62,13 @@ import { buildDive } from "./scene/dive.mjs";
 import { divePose } from "./scene/dive-view.mjs";
 import { onsenPose } from "./scene/onsen-view.mjs";
 import { SOAK } from "./onsen.mjs";
-import { carriedModel, propModel } from "./scene/prop-models.mjs";
+import { carriedModel, propModel, propReady, loadProp, propAsked, CARRY_HD } from "./scene/prop-models.mjs";
+import { furnish } from "./scene/furniture.mjs";
 import { itemGlow, GLOW } from "./scene/item-glow.mjs";
 import { roofPose, roofFloorAt } from "./scene/roof-view.mjs";
 import { surfaceAt } from "./waves.mjs";
 import { seatState, seated, syncWheelchairs, clearWheelchairs, stockChairs } from "./scene/senior-view.mjs";
-import { Sky, SCENERY } from "./scene/sky.mjs";
+import { Sky, SCENERY, backdrop } from "./scene/sky.mjs";
 import { windUniforms } from "./scene/geom.mjs";
 import { dayLook, moodLook, DAY_TIMES } from "./scene/daylight.mjs";
 import { character, fillClassic } from "./scene/actors.mjs";
@@ -617,27 +634,34 @@ const SHARP_SLOTS = ["map", "normalMap", "roughnessMap", "emissiveMap", "aoMap"]
 // shadows are drawn by the very same shaders as before.
 const SKINNED_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }),
   INSTANCED_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }),
-  COLOURED_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); // (a crowd with a colour each: another shader)
+  COLOURED_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), // (a crowd with a colour each: another shader)
+  // (and the pool's things, drawn as one batch: another kind again, three lookups a frame without this; 26 December 2026)
+  BATCHED_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }),
+  BATCHED_COLOURED_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 SKINNED_DEPTH.name = "shadow:skinned";
 INSTANCED_DEPTH.name = "shadow:instanced";
 COLOURED_DEPTH.name = "shadow:coloured";
+BATCHED_DEPTH.name = "shadow:batched";
+BATCHED_COLOURED_DEPTH.name = "shadow:batched-coloured";
 // (a material three.js would give a depth material of its own anyway: cut out by its picture, pushed out, clipped)
 const ownDepth = (m) => !!m && (m.alphaTest > 0 || !!m.displacementMap || m.clipShadows === true);
 function shadowKind(o) {
   if (!o.castShadow) return;
   const skinned = o.isSkinnedMesh === true,
-    instanced = o.isInstancedMesh === true;
-  if (skinned === instanced) return; // (neither, or both: three.js's own)
+    instanced = o.isInstancedMesh === true,
+    batched = o.isBatchedMesh === true;
+  if (!batched && skinned === instanced) return; // (neither, or both: three.js's own)
   const m = o.material,
     g = o.geometry;
   if (Array.isArray(m) ? m.some(ownDepth) : ownDepth(m)) return;
   if (g?.morphAttributes?.position) return;
+  if (batched) return o.colorTexture ? BATCHED_COLOURED_DEPTH : BATCHED_DEPTH;
   return skinned ? SKINNED_DEPTH : o.instanceColor ? COLOURED_DEPTH : INSTANCED_DEPTH;
 }
 // It is given at the thing's first shadow, whoever made it (24 December 2026). Until then it was handed out by the look over the scene every
 // two seconds (`tendScene`), so for up to two seconds a guest who had just come in was drawn with three.js's own: a shader made in the
 // middle of play the first time (nothing in the warm-up is drawn so), and the working out again, twice a frame, that this is here to stop.
-for (const kind of [THREE.SkinnedMesh, THREE.InstancedMesh])
+for (const kind of [THREE.SkinnedMesh, THREE.InstancedMesh, THREE.BatchedMesh])
   Object.defineProperty(kind.prototype, "customDepthMaterial", {
     configurable: true,
     get() {
@@ -694,12 +718,52 @@ function holdInHand(u, rig) {
   u.carry.scale.setScalar(1.15);
 }
 
+const SENIOR_SKY = Object.freeze({
+  top: "#8db9d8",
+  horizon: "#f6e7c4",
+  below: "#6f8b6c",
+  cloud: "#fffaec",
+  shade: "#d8c9b6",
+});
+const AQUATIC_SUN = [
+  [-7.5, -11.6, 3.2, 5.4, 0.55],
+  [-2.2, -12, 3.2, 5.4, 0.55],
+  [3.4, -11.8, 3, 5, 0.55],
+  [-12.2, -4.6, 3, 4.6, 0.55],
+];
+const ARENA_SPOTS = [
+  [-11, -9, 4.2],
+  [-11, 9, 4.2],
+  [0, -12.5, 4.2],
+  [0, 12.5, 4.2],
+  [11.5, -9, 4.2],
+  [11.5, 9, 4.2],
+];
+const inside = (o, groups) => {
+  for (; o; o = o.parent) if (groups?.includes(o)) return true;
+  return false;
+};
+const NO_SHARE = Object.freeze({ sun: 1, hemi: 1, env: 1, fill: 1, fillColor: null });
+
+// The picture pipeline's settings of the moment (gfx.mjs `post`), less what a trial's switches take out (tuning.mjs).
+function trialPost(tuning) {
+  const plan = () => globalThis.__poolGfx?.plan?.post || DEFAULT_POST;
+  const off = {};
+  if (tuning.has("noao")) off.ao = 0;
+  if (tuning.has("noglow")) off.glow = 0;
+  if (tuning.has("nocopy")) off.copy = false;
+  return Object.keys(off).length ? () => ({ ...plan(), ...off }) : plan;
+}
+
 export class PoolWorld extends SceneKit {
   constructor(container, onPick, { headless = false, venue = CLUB, lighting } = {}) {
     super();
     this.container = container;
     this.onPick = onPick;
     this.headless = headless;
+    this.keptDraw = () => this.draw();
+    this.picture = null; // (scene/picture.mjs; null draws straight to the canvas)
+    this.cheap = {}; // (the level's cheaper ways: gfx.mjs cheapOf)
     this.brightness = 1; // Settings' brightness (setBrightness)
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 180);
     this.raycaster = new THREE.Raycaster();
@@ -717,8 +781,10 @@ export class PoolWorld extends SceneKit {
     const tuning = (this.tune = globalThis.__poolTuning || readTuning(globalThis.location?.search || ""));
     this.noParticles = tuning.has("noparticles");
     if (!headless) {
+      // (with the picture pipeline the antialiasing is the scene target's own, not the canvas's: scene/picture.mjs)
+      const pipeline = !tuning.has("nopost");
       this.renderer = new THREE.WebGLRenderer({
-        antialias: !tuning.has("noaa"),
+        antialias: !pipeline && !tuning.has("noaa"),
         alpha: false,
         powerPreference: "high-performance",
       });
@@ -728,6 +794,23 @@ export class PoolWorld extends SceneKit {
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       container.appendChild(this.renderer.domElement);
+      // (the level's cheaper ways, which an address can say otherwise: gfx.mjs cheapOf)
+      const cheap = (this.cheap = cheapOf(
+        globalThis.__poolGfx?.plan?.post || DEFAULT_POST,
+        (name) => tuning.text?.(name) || "",
+        (name) => tuning.has(name),
+      ));
+      setStrip((name) => tuning.has(name));
+      if (cheap.pcf5 || cheap.pcf1) cheapShadows(cheap.pcf1);
+      liteSurface(cheap.surfLite);
+      if (pipeline && pictureSupported(this.renderer))
+        this.picture = new Picture(this.renderer, {
+          cheap,
+          post: trialPost(tuning),
+          noaa: tuning.has("noaa") && !globalThis.__poolGfx?.plan?.flags.includes("noaa"),
+        });
+      this.renderer.picture = this.picture; // (the menu's stage draws with this renderer too: scene/menu-stage.mjs)
+      this.renderer.domElement.addEventListener("webglcontextrestored", () => (this.cardBlank = true)); // (fillCard)
     }
     this.build(venue, lighting);
     if (!headless) {
@@ -742,10 +825,11 @@ export class PoolWorld extends SceneKit {
   // spares, and what the last warm-up made for itself.
   disposeUnseen() {
     for (const shape of this.geometries.values()) shape.dispose();
-    for (const p of this.particleSpare || []) p.mesh?.geometry?.dispose();
     for (const chair of this.chairSpare || []) chair.traverse?.((o) => o.geometry?.dispose());
     for (const shape of this.castShapes || []) shape.dispose();
     this.castShapes = null;
+    for (const rings of this.waterTargets || []) rings.dispose(); // (the water's ripple targets, scene/water.mjs)
+    this.waterTargets = [];
   }
   // Whatever the world still points at in the pool taken down is let go of (24 December 2026). What only some venues have, the ropes, the
   // trampoline's bed, the medkit on its rack, the parrots, the hot tub's light, stayed until the next venue that has one, and through `parent`
@@ -771,6 +855,8 @@ export class PoolWorld extends SceneKit {
       if (this.coachCam) disposeScene(this.coachCam.scene);
       for (const t of this.textures) t.dispose();
       this.envTarget?.dispose();
+      this.picture?.dropRoom();
+      this.picture?.shadows.drop();
       this.disposeUnseen();
     }
     this.venue = venue;
@@ -787,6 +873,8 @@ export class PoolWorld extends SceneKit {
     this.dimmers = [];
     this.liveProps = [];
     this.updaters = [];
+    this.waterTargets = [];
+    this.floaters = [];
     this.cineSpots = {}; // (the venue's subjects for its own intro shots: scene/intro-cinematic.mjs)
     this.cheer = 0;
     // What only some venues have: never carry the last venue's hall, glass or lamps into this one.
@@ -805,6 +893,13 @@ export class PoolWorld extends SceneKit {
     this.lookKey = null;
     this.staticBackground = null;
     this.resetKit();
+    this.clearBaked = null; // (a dressed pool sets it: scene/dressed.mjs)
+    this.thingLamps = null;
+    this.bunting = false;
+    this.things = null; // (the shared things of this pool, one batch: scene/things.mjs)
+    this.signBoard = null;
+    this.anchors = null;
+    this.ringOwn = null; // (rings that hang on the shared boards: scene/stations.mjs)
     this.scene = new THREE.Scene();
     this.clickables = [];
     this.people = new Map();
@@ -813,10 +908,11 @@ export class PoolWorld extends SceneKit {
     this.dropHitShape();
     this.chairSpare = []; // (wheelchairs made ahead: scene/senior-view.mjs stockChairs)
     this.shadowTurn = 0; // (frames drawn, for Medium's every-second-frame shadows: render)
-    this.particleSpare = []; // (faded particles, kept for the next splash: spawnParticle)
+    this.particleSpare = []; // (faded particles, kept for the next splash: scene/effects.mjs)
     this.aheadRest = 0; // (frames left in which nothing is made ahead: newcomer)
     this.flags = [];
     this.lockerDoors = [];
+    this.paintedSky = false; // (a venue that paints its own clouds: scene/beach-sea.mjs)
     this.wheelchairs = null;
     this.labels = [];
     this.handoffs = [];
@@ -835,14 +931,21 @@ export class PoolWorld extends SceneKit {
     // (loose things to knock about, on screen only: a builder may hand in its own, then the venue's kit, scene/loose.mjs)
     this.loose = new LooseProps(this, venue);
     (BUILDERS[venue.id] || buildClub)(this, venue, lighting);
+    furnish(this, venue); // (benches, loungers, blocks: scene/furniture.mjs)
     this.loose.populate();
     buildMopStation(this, venue); // (every pool has the mop: incidents/wet.mjs)
     buildMassageTable(this, venue); // (only where the venue has one: incidents/massage.mjs)
     buildLeakRoom(this, venue); // (the PLANT ROOM door and the plant room: the Aquatic Centre's, incidents/leak.mjs)
     this.sky = venue.scenery ? new Sky(this, SCENERY[venue.scenery]) : null;
-    this.sky?.setVisible(this.viewMode === "coach");
-    this.hall?.setCoach(this.viewMode === "coach");
+    this.closeRoom();
     this.batchStatic();
+    // (a garden sky behind the conservatory's glass, where there was one flat colour)
+    this.backdrop = venue.id === "senior" ? backdrop(this, SENIOR_SKY) : null;
+    if (this.backdrop) this.scene.add(this.backdrop);
+    this.fx = new Effects(this); // (after the batching: its two meshes are its own, scene/effects.mjs)
+    // (the Aquatic Centre's windows throw their light across its deck, with the pipeline)
+    if (this.picture && venue.id === "aquatic") this.layLight(sunPatches(AQUATIC_SUN));
+    if (this.picture) this.lampPools(venue);
     this.coach = this.makeCoach();
     this.scene.add(this.coach);
     // (a co-op crew's coaches, one group each: the first is this one until the crew is known, syncCoach)
@@ -852,7 +955,11 @@ export class PoolWorld extends SceneKit {
     this.actionHalo = this.ring(0.66, 0xffe484);
     this.scene.add(this.actionHalo);
     this.actionHalo.visible = false;
-    this.selection = this.ring(0.62, 0xffda4f);
+    this.selection = this.ring(0.6, 0xffd22e, { width: 0.11, fill: 0.34, opacity: 1 });
+    const rise = riseColumn(this, 0.64, 0xffe36a, 0.55);
+    rise.rotation.x = Math.PI / 2; // (the ring lies flat: its own z is up)
+    rise.scale.set(1, 1.5, 1);
+    this.selection.add(rise);
     this.scene.add(this.selection);
     this.selection.visible = false;
     // (The Lazy River's one "lane" is the river itself: its builder made the highlight in the river's shape.)
@@ -861,23 +968,14 @@ export class PoolWorld extends SceneKit {
       : this.riverHighlight
         ? [this.riverHighlight]
         : this.laneSpots().map((spot) => {
-            // A soft glow lying on the water of each lane, the place to click while a waiting guest is selected (13 November
-            // 2026, the creator: "a very, very subtle glow on the lanes on top of the pool. It's very visual that I have to
-            // click on top of the lanes"; there is no row of lane buttons any more). Drawn after the water (which is drawn
-            // late and would paint over it: the glow there was before had never shown), its edges fading out.
-            const m = new THREE.Mesh(
-              new THREE.PlaneGeometry(spot.w, spot.l),
-              new THREE.MeshBasicMaterial({
-                color: 0xffe58b,
-                map: laneGlowTexture(),
-                transparent: true,
-                opacity: 0,
-                depthWrite: false,
-              }),
+            // Light lying on the water of each lane, the place to click while a waiting guest is selected (13 November 2026, the
+            // creator: "a very, very subtle glow on the lanes"; the art pass: light, never a veil). scene/effects.mjs.
+            const m = placeFill(
+              this,
+              new THREE.PlaneGeometry(spot.w, spot.l).rotateX(-Math.PI / 2),
+              -spot.l / 2,
             );
-            m.rotation.x = -Math.PI / 2;
-            m.position.set(spot.x, -0.17, 0);
-            m.renderOrder = 6;
+            m.position.set(spot.x, -0.12, 0);
             this.scene.add(m);
             return m;
           });
@@ -938,9 +1036,15 @@ export class PoolWorld extends SceneKit {
     if (look.sky) this.textures.push(this.scene.background);
     this.scene.fog = new THREE.Fog(look.fog[0], look.fog[1], look.fog[2]);
     if (this.renderer) this.renderer.toneMappingExposure = look.exposure * this.brightness;
+    // (the pipeline's share of each light, the pool's own in scene/grades.mjs: less ambient, so that the sun shapes things)
+    const share = (this.share = this.picture ? gradeFor(this.venue.id).light : NO_SHARE);
     this.hemi = new THREE.HemisphereLight(...look.hemi);
+    this.hemi.intensity *= share.hemi;
+    if (share.skyColor != null) this.hemi.color.set(share.skyColor);
+    if (share.groundColor != null) this.hemi.groundColor.set(share.groundColor);
     this.scene.add(this.hemi);
     const sun = new THREE.DirectionalLight(look.sun[0], look.sun[1]);
+    sun.intensity *= share.sun;
     sun.position.set(...look.sun[2]);
     sun.castShadow = true;
     const shadowSize = globalThis.__poolGfx?.plan?.shadow || 2048; // the chosen quality's (gfx.mjs QUALITY)
@@ -957,11 +1061,18 @@ export class PoolWorld extends SceneKit {
     this.sun = sun;
     this.fill = new THREE.DirectionalLight(look.fill[0], look.fill[1]);
     this.fill.position.set(...look.fill[2]);
+    this.fill.intensity *= share.fill;
+    if (share.fillColor != null) this.fill.color.set(share.fillColor);
     this.scene.add(this.fill);
     // Emergency glow used during blackouts (off otherwise).
     this.emergency = new THREE.HemisphereLight(0xff6a4d, 0x1a2230, 0);
     this.scene.add(this.emergency);
-    this.baseLight = { hemi: look.hemi[2], sun: look.sun[1], fill: look.fill[1], env: look.env };
+    this.baseLight = {
+      hemi: this.hemi.intensity,
+      sun: sun.intensity,
+      fill: this.fill.intensity,
+      env: look.env * share.env,
+    };
     this.buildEnvironment();
   }
   // Soft image-based lighting from a tiny gradient room, so glazed tiles and water catch highlights.
@@ -997,7 +1108,7 @@ export class PoolWorld extends SceneKit {
     geo.dispose();
     panel.geometry.dispose();
     this.scene.environment = this.envTarget.texture;
-    this.scene.environmentIntensity = this.look.env;
+    this.scene.environmentIntensity = this.look.env * (this.share || NO_SHARE).env;
   }
 
   batchStatic() {
@@ -1006,7 +1117,7 @@ export class PoolWorld extends SceneKit {
     const live = new Set(
       [
         ...this.flags,
-        ...this.finPairs,
+        ...this.finPairs.filter((p) => p.isObject3D),
         ...this.lockerDoors.map((d) => d.hinge),
         this.sanitationGroup,
         ...this.ringModels,
@@ -1082,6 +1193,7 @@ export class PoolWorld extends SceneKit {
       const merged = new THREE.Mesh(geo, meshes[0].material);
       merged.castShadow = meshes[0].castShadow;
       merged.receiveShadow = meshes[0].receiveShadow;
+      merged.userData.static = true; // (never moves: its shadow is drawn once, scene/picture.mjs StillShadows)
       ownerOf(meshes[0]).add(merged);
       for (const m of meshes) m.removeFromParent();
     }
@@ -1089,20 +1201,11 @@ export class PoolWorld extends SceneKit {
 
   buildGuidance() {
     this.guideAura = new THREE.Group();
-    const shell = new THREE.Mesh(
-      new THREE.SphereGeometry(0.57, 16, 12),
-      new THREE.MeshBasicMaterial({
-        color: 0xffdf52,
-        transparent: true,
-        opacity: 0.3,
-        side: THREE.BackSide,
-        depthWrite: false,
-      }),
-    );
-    shell.position.y = 0.94;
-    shell.scale.set(1, 1.8, 1);
+    // (a soft light that climbs round them, not a shell: the art pass)
+    const shell = riseColumn(this, 0.6, 0xffdf52, 0.3);
+    shell.position.y = 0.04;
     this.guideAura.add(shell);
-    const halo = this.ring(0.76, 0xffdf52);
+    const halo = this.ring(0.72, 0xffd52e, { width: 0.1, fill: 0.22 });
     halo.position.y = 0.07;
     this.guideAura.add(halo);
     this.guideAura.userData = { shell, halo };
@@ -1112,24 +1215,15 @@ export class PoolWorld extends SceneKit {
       : this.riverRim
         ? [this.riverRim]
         : this.laneSpots().map((spot) => {
-            const a = spot.w / 2 - 0.07,
-              b = spot.l / 2 - 0.1,
+            const a = spot.w / 2 - 0.05,
+              b = spot.l / 2 - 0.05,
               points = [
                 [-a, -b],
                 [a, -b],
                 [a, b],
                 [-a, b],
-              ].map(([x, z]) => new THREE.Vector3(spot.x + x, -0.13, z));
-            const rim = new THREE.LineLoop(
-              new THREE.BufferGeometry().setFromPoints(points),
-              new THREE.LineBasicMaterial({
-                color: 0xffdf52,
-                transparent: true,
-                opacity: 1,
-                depthWrite: false,
-              }),
-            );
-            rim.renderOrder = 7; // (after the water, like the glow it goes round)
+              ].map(([x, z]) => new THREE.Vector3(spot.x + x, -0.1, z));
+            const rim = placeRim(this, [points], 0.34, -b);
             this.scene.add(rim);
             return rim;
           });
@@ -1399,9 +1493,9 @@ export class PoolWorld extends SceneKit {
     this.guideAura.visible = !!focus;
     if (focus) {
       this.guideAura.position.set(focus.x, 0, focus.z);
-      this.guideAura.userData.shell.material.opacity = 0.16 + pulse * 0.24;
+      this.guideAura.userData.shell.material.opacity = 0.45 + pulse * 0.4;
       this.guideAura.userData.halo.scale.setScalar(1 + pulse * 0.22);
-      this.guideAura.userData.shell.scale.set(1 + pulse * 0.12, 1.8 + pulse * 0.12, 1 + pulse * 0.12);
+      this.guideAura.userData.shell.scale.set(1 + pulse * 0.1, 2.1 + pulse * 0.15, 1 + pulse * 0.1);
     }
     // The places a guest can be sent glow while one is selected: softly, a slow breath; the one under the mouse brighter, with
     // its rim, so it is plain that a click there sends them (`hoverLane`, bindInput).
@@ -1424,19 +1518,13 @@ export class PoolWorld extends SceneKit {
           open &&
           !danger &&
           (i === this.hoverLane || (this.laneHighlights.length === 1 && this.hoverLane >= 0)),
-        // (a glow with soft edges, the lanes', can be stronger than one that tints a whole spring or the river)
-        soft = !!m.material.map,
         unhappy = !danger && !open && unhappyIn[i];
       m.material.opacity = danger
         ? 0.1 + pulse * 0.16
         : hot
-          ? soft
-            ? 0.78
-            : 0.4
+          ? 0.8
           : open
-            ? soft
-              ? 0.3 + pulse * 0.12
-              : 0.15 + pulse * 0.1
+            ? 0.32 + pulse * 0.12
             : unhappy
               ? 0.07
               : 0;
@@ -1454,27 +1542,16 @@ export class PoolWorld extends SceneKit {
         rim.material.opacity = hot ? 1 : 0.22 + pulse * 0.2;
       }
     }
+    this.fx.begin();
     this.syncClutter(sim);
     this.updateEnvironment(sim, time, dt);
     this.loose?.update(sim, dt);
     if (this.cinematic) this.updateCinematic(this.realDt ?? dt);
     this.incidentView.sync(sim, time, dt);
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const p = this.particles[i];
-      p.life -= dt;
-      p.mesh.position.addScaledVector(p.velocity, dt);
-      p.velocity.y -= (p.gravity ?? 5.6) * dt;
-      p.mesh.scale.setScalar(Math.max(0, p.life * (p.grow ?? 1.8)));
-      if (p.spin) {
-        p.mesh.rotation.x += p.spin * dt;
-        p.mesh.rotation.y += p.spin * 0.7 * dt;
-      }
-      if (p.life <= 0) {
-        this.scene.remove(p.mesh);
-        this.particles.splice(i, 1);
-        this.particleSpare.push(p);
-      }
-    }
+    observeShift(this.fx, sim, time, dt);
+    this.fx.light(this.incidentView.light);
+    this.fx.update(dt, time);
+    this.fx.end();
     this.makeAhead(realDt, began);
   }
   // What the shift will want is made ahead, a little a frame and never in a frame that is already long (24 December 2026): the
@@ -1533,16 +1610,17 @@ export class PoolWorld extends SceneKit {
   applyLook(look, dynamic) {
     this.look = look;
     this.dynamicLook = dynamic;
-    this.hemi.color.set(look.hemi[0]);
-    this.hemi.groundColor.set(look.hemi[1]);
+    const share = this.share || NO_SHARE;
+    this.hemi.color.set(share.skyColor ?? look.hemi[0]);
+    this.hemi.groundColor.set(share.groundColor ?? look.hemi[1]);
     this.sun.color.set(look.sun[0]);
     this.sun.position.set(...look.sun[2]);
-    this.fill.color.set(look.fill[0]);
+    this.fill.color.set(share.fillColor ?? look.fill[0]);
     this.fill.position.set(...look.fill[2]);
-    this.baseLight.hemi = look.hemi[2];
-    this.baseLight.sun = look.sun[1];
-    this.baseLight.fill = look.fill[1];
-    this.baseLight.env = look.env;
+    this.baseLight.hemi = look.hemi[2] * share.hemi;
+    this.baseLight.sun = look.sun[1] * share.sun;
+    this.baseLight.fill = look.fill[1] * share.fill;
+    this.baseLight.env = look.env * share.env;
     this.scene.fog.color.set(look.fog[0]);
     this.scene.fog.near = look.fog[1];
     this.scene.fog.far = look.fog[2];
@@ -1920,9 +1998,11 @@ export class PoolWorld extends SceneKit {
 
   // A fresh model of a carried item (the third-person coach and the Coach Cam hands each hold their own): its Meshy model
   // (29 November 2026, prop-models.mjs `carriedModel`) in the place and at the size of the code-built item, which stands in.
-  carryObject(kind) {
+  // `close`: seen in the Coach Cam's hands, so the finer pictures where they are in.
+  carryObject(kind, close = false) {
     const item = this.incidentView.carryModel(kind);
     if (item) return item;
+    const nameOf = (name) => (close && propReady(name + "-hd") ? name + "-hd" : name);
     const old = (build) => {
       const g = new THREE.Group();
       build(g);
@@ -1931,36 +2011,36 @@ export class PoolWorld extends SceneKit {
     if (kind === "fins" && (this.venue.river || this.venue.waves)) {
       // A tube, held on edge.
       const g = new THREE.Group();
-      const tube = carriedModel("carry-tube", tubeObject(this, 0, 0.72));
+      const tube = carriedModel(nameOf("carry-tube"), tubeObject(this, 0, 0.72));
       tube.rotation.set(0, 0, Math.PI / 2);
       g.add(tube);
       return g;
     }
-    if (kind === "fins") return carriedModel("carry-fins", finsObject(this));
-    if (kind === "lifering") return carriedModel("carry-lifering", lifeRingObject(this));
+    if (kind === "fins") return carriedModel(nameOf("carry-fins"), finsObject(this));
+    if (kind === "lifering") return carriedModel(nameOf("carry-lifering"), lifeRingObject(this));
     if (kind === "skimmer") {
       const skimmer = skimmerObject(this);
-      return carriedModel("carry-skimmer", skimmer, [skimmer.getObjectByName("caught-waste")]);
+      return carriedModel(nameOf("carry-skimmer"), skimmer, [skimmer.getObjectByName("caught-waste")]);
     }
     if (kind === "chlorine")
       return carriedModel(
-        "carry-chlorine",
+        nameOf("carry-chlorine"),
         old((g) => bucket(this, 0, 0, 0, g)),
       );
     if (kind === "relief")
       return carriedModel(
-        "carry-relief",
+        nameOf("carry-relief"),
         old((g) => {
           this.cyl(0.12, 0.12, 0.36, 0x78c7ce, 0, 0, 0, g);
           this.cyl(0.08, 0.11, 0.1, 0xf9f2cf, 0, 0.24, 0, g);
         }),
       );
-    if (kind === "goggles") return carriedModel("carry-goggles", gogglesObject(this));
+    if (kind === "goggles") return carriedModel(nameOf("carry-goggles"), gogglesObject(this));
     if (kind === "tray") {
       // The bar's tray (29 November 2026: held up over his head it is seen): round and silver, a margarita on it for each one
       // still to serve (`c.tray`, syncOneCoach).
       const g = carriedModel(
-        "carry-tray",
+        nameOf("carry-tray"),
         old((t) => this.cyl(0.25, 0.23, 0.03, 0xc9d3d8, 0, 0, 0, t, 20)),
       );
       for (let i = 0; i < 3; i++) {
@@ -2002,6 +2082,7 @@ export class PoolWorld extends SceneKit {
       cu = cg.userData;
     const firstPerson = local && this.viewMode === "coach";
     if (local) {
+      this.coachCam.want(c.look || "waters"); // (their own arms for the Coach Cam, asked for in good time)
       if (firstPerson) this.coachCam.update(sim, time, dt);
       else if (c.below || this.debugCam) this.followBelow(c, this.realDt ?? dt);
       else if (this.viewDirection && sim.status !== "ready") {
@@ -2245,7 +2326,7 @@ export class PoolWorld extends SceneKit {
       const needed = !!sim.rescue && sim.rescue.stage === "stranded";
       if (r.state === "wall") {
         // (where the venue's board holds it, when its builder says: scene/harbourside.mjs; else on the classic mount)
-        const at = this.ringAt?.[r.id];
+        const at = this.ringOwn?.[r.id] || this.ringAt?.[r.id];
         g.position.set(at?.x ?? r.mount.x, at?.y ?? 1.65, at?.z ?? r.mount.z);
         g.rotation.y = r.mount.angle;
         if (needed) g.scale.setScalar(1.04 + pulse * 0.08);
@@ -2363,54 +2444,15 @@ export class PoolWorld extends SceneKit {
     }
   }
 
-  // Particles come from a pool of spares (24 December 2026, the creator: "the lag where we spawn some of the incidents"): every
-  // splash, sparkle, firework and burst of confetti used to make a mesh, a record and a vector for each particle, up to a hundred
-  // in the frame it began (the Jumping Pool's every dive). A particle that has faded goes back to the pool, as new as one made.
   // (the click target of what lies on the deck, one shape for all; made with the venue so the first fin dropped makes nothing)
   dropHitShape() {
     return this.geo("drop-hit", () => new THREE.SphereGeometry(0.52, 6, 5));
   }
-  newParticle() {
-    const p = {
-      mesh: new THREE.Mesh(),
-      velocity: new THREE.Vector3(),
-      life: 0,
-      grow: 1.8,
-      gravity: 5.6,
-      spin: 0,
-    };
-    p.mesh.receiveShadow = true;
-    return p;
-  }
-  spawnParticle(geo, mat, x, y, z, life, vx, vy, vz, grow = 1.8, gravity = 5.6, spin = 0, cast = false) {
-    const p = this.particleSpare.pop() || this.newParticle();
-    const m = p.mesh;
-    m.geometry = geo;
-    m.material = mat;
-    m.castShadow = cast;
-    m.position.set(x, y, z);
-    m.rotation.set(0, 0, 0);
-    m.scale.set(1, 1, 1);
-    p.velocity.set(vx, vy, vz);
-    p.life = life;
-    p.grow = grow;
-    p.gravity = gravity;
-    p.spin = spin;
-    this.scene.add(m);
-    this.particles.push(p);
-    return p;
-  }
-  ballShape(r) {
-    return this.geo("sphere:" + r, () => new THREE.SphereGeometry(r, 12, 8));
-  }
-  flakeShape(w, h, d, r) {
-    return this.boxShape(w, h, d, r);
-  }
-  // One of each kind of particle, for the shift's warm-up (every shape and material they are drawn with is sent to the graphics
-  // card then, not in the frame the first splash falls): their meshes in a group the warm-up shows and takes away.
+  // The effects are painted sprites in two instanced meshes with fixed buffers (scene/effects.mjs; 26 December 2026), particles
+  // from a fixed pool: nothing is made when a splash falls. These are the names the game calls.
+  // One of each for the shift's warm-up: written into the buffers, so the first frame sends them and the atlas to the card.
   warmParticles() {
-    const group = new THREE.Group(),
-      before = this.particles.length,
+    const before = this.particles.length,
       cheer = this.cheer; // (a burst makes the crowd cheer: not at the start of a shift)
     this.splash(0, 0, 0, 1, true);
     this.splash(0, 0, 0, 1, false);
@@ -2420,148 +2462,51 @@ export class PoolWorld extends SceneKit {
     this.confetti();
     this.burst(0, 0, false);
     this.cheer = cheer;
-    for (const p of this.particles.splice(before)) {
-      p.mesh.position.set(0, 0, 0);
-      p.mesh.scale.setScalar(1);
-      group.add(p.mesh);
-      this.particleSpare.push(p);
-    }
-    // (and enough spares for the most that are ever up at once, `particles.length > 300`)
-    while (this.particleSpare.length + this.particles.length < 300)
-      this.particleSpare.push(this.newParticle());
-    return group;
+    this.fx.begin();
+    this.fx.update(0);
+    this.fx.end();
+    for (const p of this.particles.splice(before)) this.particleSpare.push(p);
+    return new THREE.Group();
   }
   splash(x, y, z, n = 9, quiet = false, color = 0xc4f7e8) {
-    if (this.noParticles) return;
-    const geo = this.ballShape(quiet ? 0.055 : 0.09),
-      mat = this.mat(color, { roughness: 0.2 });
-    for (let i = 0; i < n; i++) {
-      if (this.particles.length > 220) break;
-      this.spawnParticle(
-        geo,
-        mat,
-        x,
-        y,
-        z,
-        0.35 + Math.random() * 0.4,
-        (Math.random() - 0.5) * 1.6,
-        1 + Math.random() * 2,
-        (Math.random() - 0.5) * 1.6,
-      );
-    }
+    if (y < 0.1) splashWater(this, x, z, quiet ? 0.4 : 1);
+    if (!this.noParticles) this.fx.splash(x, y, z, n, quiet, color);
   }
   // Big radial splash for cannonballs, fish drops and trampoline landings.
   bigSplash(x, z, size = 1) {
-    if (this.noParticles) return;
-    const geo = this.ballShape(0.12),
-      mat = this.mat(0xd8fbf2, { roughness: 0.2 });
-    for (let i = 0; i < 38 * size; i++) {
-      if (this.particles.length > 260) break;
-      const a = Math.random() * Math.PI * 2,
-        s = (1.2 + Math.random() * 2.6) * size;
-      this.spawnParticle(
-        geo,
-        mat,
-        x,
-        0,
-        z,
-        0.6 + Math.random() * 0.6,
-        Math.cos(a) * s,
-        3 + Math.random() * 4.5 * size,
-        Math.sin(a) * s,
-        1.2,
-        9,
-      );
-    }
+    splashWater(this, x, z, size * 1.4);
+    if (!this.noParticles) this.fx.bigSplash(x, z, size);
   }
   // Rising sparkles for first aid.
   sparkle(x, z, n = 16) {
-    if (this.noParticles) return;
-    const geo = this.ballShape(0.06),
-      mats = [
-        this.mat(0xffffff, { roughness: 0.3, emissive: 0x665a20 }),
-        this.mat(0xfff3a8, { roughness: 0.3, emissive: 0x665a20 }),
-      ];
-    for (let i = 0; i < n; i++) {
-      if (this.particles.length > 260) break;
-      this.spawnParticle(
-        geo,
-        mats[i % 2],
-        x + (Math.random() - 0.5) * 0.7,
-        0.5 + Math.random() * 0.5,
-        z + (Math.random() - 0.5) * 0.7,
-        0.7 + Math.random() * 0.5,
-        (Math.random() - 0.5) * 0.8,
-        0.8 + Math.random(),
-        (Math.random() - 0.5) * 0.8,
-        1.2,
-        -1.4,
-      );
-    }
+    if (!this.noParticles) this.fx.sparkle(x, z, n);
   }
   // Fireworks (Phase 3: the big moment's headline drop and its wins): a few bursts of bright sparks high over the pool.
   fireworks(x = 0, z = 0, bursts = 4) {
-    if (this.noParticles) return;
-    const colors = [0xffd23f, 0xff6b9a, 0x6bf0ff, 0xa0ff6b, 0xffffff],
-      geo = this.ballShape(0.09);
-    for (let b = 0; b < bursts; b++) {
-      const cx = x + (Math.random() - 0.5) * 14,
-        cz = z + (Math.random() - 0.5) * 10,
-        cy = 7 + Math.random() * 3,
-        color = colors[b % colors.length],
-        mat = this.mat(color, { roughness: 0.2, emissive: color });
-      for (let i = 0; i < 26; i++) {
-        if (this.particles.length > 300) return;
-        const a = Math.random() * Math.PI * 2,
-          e = (Math.random() - 0.5) * Math.PI,
-          s = 3 + Math.random() * 2;
-        this.spawnParticle(
-          geo,
-          mat,
-          cx,
-          cy,
-          cz,
-          0.9 + Math.random() * 0.6,
-          Math.cos(a) * Math.cos(e) * s,
-          Math.sin(e) * s,
-          Math.sin(a) * Math.cos(e) * s,
-          0.6,
-          3,
-        );
-      }
-    }
+    if (!this.noParticles) this.fx.fireworks(x, z, bursts);
   }
   confetti() {
-    if (this.noParticles) return;
-    const geo = this.flakeShape(0.12, 0.12, 0.04, 0.005),
-      mats = [COLORS.coral, COLORS.yellow, COLORS.teal, 0xffffff].map((c) => this.mat(c));
-    for (let i = 0; i < 70; i++)
-      this.spawnParticle(
-        geo,
-        mats[i % 4],
-        (Math.random() - 0.5) * 12,
-        6 + Math.random() * 5,
-        (Math.random() - 0.5) * 12,
-        2 + Math.random(),
-        (Math.random() - 0.5) * 4,
-        2 + Math.random() * 3,
-        (Math.random() - 0.5) * 4,
-        1.8,
-        5.6,
-        0,
-        true,
-      );
+    if (!this.noParticles) this.fx.confetti();
   }
 
+  // What the overview must not have in its way, the near walls, the ceiling and the sky, as the view of the moment wants them: up for the
+  // Coach Cam and for the intro's low shots. (Whatever takes them for a moment gives them back through here: the room's reflections, taken
+  // during the intro's first shot, left the coach before an empty sky: 26 December 2026.)
+  closeRoom() {
+    const k = this.cinematic,
+      coach = this.viewMode === "coach";
+    this.hall?.setCoach(k ? k.kind !== "crane" : coach);
+    this.sky?.setVisible(k ? this.venue.id !== "onsen" : coach); // (the springs have their own painted sky round them)
+  }
   // Switch between the overview camera and the first-person Coach Cam (hands, head bob, mouse look).
   setViewMode(mode, sim = null) {
     const next = mode === "coach" ? "coach" : "overview";
     if (next === this.viewMode && !sim) return;
+    if (next === "coach" && propAsked("carry-fins")) for (const name of CARRY_HD) loadProp(name);
     this.viewMode = next;
     // The sky, the horizon and the hall's upper structure are only for the Coach Cam: the overview looks down on
     // the room like a dollhouse and would find them in its way.
-    this.sky?.setVisible(next === "coach");
-    this.hall?.setCoach(next === "coach");
+    this.closeRoom();
     if (this.coachCam?.inline) this.coachCam.inline.visible = next === "coach"; // ?handsinline: not in the overview
     if (next === "coach" && sim) this.coachCam.reset(sim);
     if (next !== "coach" && typeof document !== "undefined" && document.pointerLockElement)
@@ -2688,6 +2633,8 @@ export class PoolWorld extends SceneKit {
     if (this.renderer) {
       const ratio = this.pixelRatio(w, h);
       if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio);
+      // (drawn with fewer pixels than the screen has: the last pass sharpens them up, scene/picture.mjs)
+      if (this.picture) this.picture.sharpen = ratio < (globalThis.devicePixelRatio || 1) * 0.92 ? 0.3 : 0;
     }
     this.renderer?.setSize(w, h);
     if (this.viewMode === "coach") {
@@ -2763,6 +2710,7 @@ export class PoolWorld extends SceneKit {
   endCinematic() {
     if (!this.cinematic) return;
     this.cinematic = null;
+    this.closeRoom();
     this.resize(); // (the overview's own lens, framing and near plane back)
     this.onCinematic?.(-1, null);
   }
@@ -2785,6 +2733,8 @@ export class PoolWorld extends SceneKit {
       k.kind = at.kind;
       // (in or out of the picture from this frame: syncCoach, which drew him already, has the last shot's kind)
       if (this.coach) this.coach.visible = COACH_SHOTS.has(at.kind);
+      // (a low shot looks where the overview never does: the room's near walls and roof are up for it, as for the Coach Cam)
+      this.closeRoom();
       this.onCinematic?.(at.index, at.kind);
     }
     const { w, h } = this.viewSize(),
@@ -2812,31 +2762,24 @@ export class PoolWorld extends SceneKit {
     if (this.viewMode === "coach" || this.reducedMotion.matches || !Number.isFinite(x + z)) return;
     this.moment = { x, z, left: seconds };
   }
+  // What the shift says happened that shows on somebody (app.mjs hands on every event): hearts for a happy goodbye, the clap of a
+  // high ten, the whistle's rings, the streaks of a slip. View only.
+  feel(e, sim) {
+    const fx = this.fx;
+    if (this.noParticles || !fx) return;
+    if (e.type === "served" && e.happy) {
+      const g = this.people.get(e.id);
+      if (g?.visible) fx.hearts(g.position.x, g.position.y + 1.9, g.position.z);
+    } else if (e.type === "high-ten") fx.clap(e.x, 2.3, e.z);
+    else if (e.type === "whistle") fx.whistle(sim.coach.x, (sim.coach.y || 0) + 1.5, sim.coach.z);
+    else if (e.type === "slip") fx.skid(e.x, e.z, this.people.get(e.id)?.rotation.y || 0);
+    else if (e.type === "coach-slip" && !e.below) fx.skid(e.x, e.z, sim.coach.angle || 0);
+  }
   // Save payoff: a fountain of confetti from the spot.
   burst(x, z, big = true) {
     if (this.noParticles) return;
     this.cheer = Math.min(1, this.cheer + (big ? 0.7 : 0.3));
-    const geo = this.flakeShape(0.13, 0.13, 0.03, 0.005),
-      mats = [COLORS.coral, COLORS.yellow, COLORS.teal, 0xffffff].map((c) => this.mat(c));
-    for (let i = 0; i < (big ? 44 : 22); i++) {
-      if (this.particles.length > 300) break;
-      const a = Math.random() * Math.PI * 2,
-        s = (big ? 2.4 : 1.6) * (0.35 + Math.random());
-      this.spawnParticle(
-        geo,
-        mats[i % 4],
-        x,
-        0.7,
-        z,
-        0.9 + Math.random() * 0.6,
-        Math.cos(a) * s,
-        3.8 + Math.random() * 3,
-        Math.sin(a) * s,
-        1,
-        7.5,
-        5 + Math.random() * 9,
-      );
-    }
+    this.fx.burst(x, z, big);
   }
   cameraBounds() {
     const { w, h } = this.viewSize(),
@@ -3165,6 +3108,149 @@ export class PoolWorld extends SceneKit {
       { passive: false },
     );
   }
+  // A light that is not a number (from anywhere) would turn every lit thing black: the venue's own are put back. And the
+  // room's light is taken once more, early in the shift, if pictures came in after it was taken.
+  guardLights() {
+    const env = this.scene.environmentIntensity,
+      sum = this.hemi.intensity + this.sun.intensity + this.fill.intensity + env;
+    if (!Number.isFinite(sum)) {
+      const base = this.baseLight;
+      this.hemi.intensity = base.hemi || 1;
+      this.sun.intensity = base.sun || 2;
+      this.fill.intensity = base.fill || 0.5;
+      this.scene.environmentIntensity = base.env || 0.5;
+      if (this.incidentView) this.incidentView.light = 1;
+      this.onLight?.("a light was not a number: the venue's own put back (" + this.venue.id + ")");
+    }
+    const lit = this.lit;
+    if (!lit || lit.version !== this.version) return;
+    const since = performance.now() - lit.at;
+    if (since > 8000) this.lit = null;
+    else if (since > 1200 && arrivals.n !== lit.arrivals) {
+      this.probedVersion = 0;
+      try {
+        this.captureRoom();
+      } catch (error) {
+        console.error(error);
+      }
+      this.lit = null; // (once)
+      this.onLight?.("the room's light taken again after late pictures (" + this.venue.id + ")");
+    }
+  }
+  // Warm light on the floor beside the lamps: the venue's lanterns, and the arena's spots between darker marble (art pass).
+  lampPools(venue) {
+    // (the model's own low lamps: their places are in the lamps' uniforms, scene/dressed.mjs)
+    const lit = this.scene.children.find((o) => o.userData.lamps)?.userData.lamps,
+      low = [];
+    for (let i = 0; i < (lit?.lampCount.value || 0); i++) {
+      const at = lit.lamps.value[i];
+      if (at.y < 3.4) low.push([at.x, at.z, 2.3]);
+    }
+    const pools = {
+      onsen: [low, "#ff9038", 0.5],
+      roof: [low, "#ffb468", 0.3],
+      arena: [ARENA_SPOTS, "#ffcf7a", 0.3],
+    }[venue.id];
+    if (pools?.[0].length) this.layLight(floorGlows(...pools));
+  }
+  // Light laid on a floor as a picture of light: it goes out with the power.
+  layLight(group) {
+    const { strength, full } = group.userData.glow;
+    this.scene.add(group);
+    this.dimmers.push((k) => (strength.value = full * Math.max(0, Math.min(1, k))));
+  }
+  // The card's own time for one frame drawn by `draw`, ms (Auto, gfx.mjs): a few frames, then one pixel read back to wait
+  // for them all.
+  measureFrame(draw, frames = 12) {
+    const r = this.renderer,
+      gl = r.getContext(),
+      pixel = new Uint8Array(4),
+      wait = () => {
+        r.setRenderTarget(null);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      };
+    draw();
+    wait();
+    const from = performance.now();
+    for (let i = 0; i < frames; i++) draw();
+    wait();
+    return (performance.now() - from) / frames;
+  }
+  // The room's own light and reflections (the art pass): once a venue is built and its models are in, it is captured from the
+  // pool's middle, without its people, with the ceiling as the Coach Cam sees it, and takes the gradient ball's place.
+  captureRoom() {
+    const size = this.picture?.settings().probe;
+    if (!size || this.probedVersion === this.version) return;
+    this.probedVersion = this.version;
+    const hidden = [],
+      hide = (o) => {
+        if (o?.visible) {
+          hidden.push(o);
+          o.visible = false;
+        }
+      };
+    this.scene.traverse((o) => (o.isSkinnedMesh || o.isPoints || o.isSprite) && hide(o));
+    for (const o of [this.water, ...this.coachGroups, this.coachHalo, this.actionHalo, this.selection])
+      hide(o);
+    this.hall?.setCoach(true);
+    this.sky?.setVisible(true);
+    const colour = (hex) => "#" + new THREE.Color(hex).getHexString(),
+      stops = this.look.sky || [
+        [0, colour(this.look.background)],
+        [1, colour(this.look.fog[0])],
+      ],
+      // (an open-air venue has its own sky, moved to the probe for the capture; a hall gets the look's colours behind it)
+      dome = this.sky || this.backdrop ? null : skyDome(stops),
+      background = this.scene.background;
+    this.scene.background = null;
+    if (dome) this.scene.add(dome);
+    const pool = this.venue.pool,
+      wall = this.venue.room || this.venue.deck || { minX: -20, maxX: 20, minZ: -20, maxZ: 20 },
+      open = this.venue.indoor ? 0 : 30;
+    const position = new THREE.Vector3(
+      pool ? (pool.minX + pool.maxX) / 2 || 0 : 0,
+      1.6,
+      pool ? (pool.minZ + pool.maxZ) / 2 || 0 : 0,
+    );
+    try {
+      this.picture.prepare(this.camera, this.venue.id);
+      this.sky?.dome.position.copy(position);
+      const light = this.picture.capture(this.scene, {
+        position,
+        box: new THREE.Box3(
+          new THREE.Vector3(wall.minX - open, -1, wall.minZ - open),
+          new THREE.Vector3(wall.maxX + open, this.venue.indoor ? 9 : 40, wall.maxZ + open),
+        ),
+        size,
+        colors: this.look.envColors,
+      });
+      // (never a light that is not a number or black: the plain gradient ball stays, and the log says so)
+      if (this.picture.good(light.texture)) {
+        this.envTarget?.dispose();
+        this.envTarget = light;
+        this.scene.environment = light.texture;
+      } else {
+        light.dispose();
+        this.picture.dropRoom();
+        if (!this.picture.good(this.envTarget?.texture)) {
+          this.envTarget?.dispose();
+          this.buildEnvironment();
+        }
+        this.onLight?.("the room's captured light was bad: the plain one stands in (" + this.venue.id + ")");
+      }
+      this.lit = { at: performance.now(), arrivals: arrivals.n, version: this.version };
+    } finally {
+      for (const o of hidden) o.visible = true;
+      this.scene.background = background;
+      if (dome) {
+        dome.removeFromParent();
+        dome.geometry.dispose();
+        dome.material.dispose();
+      }
+      this.sky?.dome.position.copy(this.camera.position);
+      this.closeRoom();
+    }
+  }
   // The shift's warm-up (4 November 2026, the creator: "every time the dog enters… the game lags for a second"). The first time
   // a material is drawn, the graphics card compiles its shader, which stops the page for a moment: up to a second for the dog,
   // the blackout, Karen and Carl's splash target, measured. So the first frame of a shift draws everything at once, unseen:
@@ -3174,6 +3260,12 @@ export class PoolWorld extends SceneKit {
   warmShaders() {
     const t0 = performance.now(),
       before = this.renderer.info.programs?.length ?? 0;
+    try {
+      this.captureRoom();
+    } catch (error) {
+      console.error("The room's reflections could not be taken; the plain ones stay.", error);
+    }
+    this.leakRoom?.art.capture(this); // (the plant room's flood mirrors its own room: scene/leak-art.mjs)
     // (what the warm-up's guests put in the lists the world keeps is taken out again: their click targets would stay, invisible, in the
     // middle of the view, taking the clicks of the lanes behind them)
     const clickable = new Set(this.clickables);
@@ -3203,6 +3295,20 @@ export class PoolWorld extends SceneKit {
         cast.push(plane);
       }
     }
+    // (what is too small or flat to leave a shadow stops casting; what never moves is remembered, to be cast once)
+    if (this.picture) {
+      tidyShadows(this.scene, (o) => inside(o, this.coachGroups));
+      this.picture.shadows.watch(this.scene, this.sun);
+    }
+    // (trials, one page only: scene/trial.mjs)
+    if (strip.normal || strip.alpha)
+      this.scene.traverse((o) => {
+        for (const m of [].concat(o.material || [])) {
+          if (strip.normal && m.normalMap) m.normalMap = null;
+          if (strip.alpha && m.alphaTest) m.alphaTest = 0;
+          m.needsUpdate = true;
+        }
+      });
     // (the cast's pictures, and any that came since the last look, take their sharpness before they are first sent)
     this.sharpenTextures(true);
     const shown = [],
@@ -3225,12 +3331,17 @@ export class PoolWorld extends SceneKit {
       // threads never compiled two side by side: on a cold machine that was most of the wait before a shift. `compile` links them
       // all without asking; the draw below then finds each ready (and still asks for its log, so a broken shader reaches the
       // console as before). The shadow passes' own materials (three.js makes them as it draws) are not in this.
+      // (drawn as the shift draws: a program made for the canvas is not the one used in the pipeline's target, and the Coach
+      // Cam's hands are made now too, so that looking through them compiles nothing)
       try {
-        this.renderer.compile?.(this.scene, this.camera);
+        if (this.picture) {
+          this.picture.compile(this.scene, this.camera, this.venue?.id);
+          this.picture.compile(this.coachCam.scene, this.coachCam.camera, this.venue?.id);
+        } else this.renderer.compile?.(this.scene, this.camera);
       } catch (error) {
         console.error(error);
       }
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
       // And again as the shift really is (24 December 2026): with every hidden thing shown there were more lights than there are in play,
       // and a program's lights are part of what it is: the shadows' depth programs of the characters were made for that crowd of lights
       // and made again, mid-shift, for the real ones when the first guest walked in. The cast stays for this second drawing, the hidden
@@ -3241,8 +3352,9 @@ export class PoolWorld extends SceneKit {
       // frame before; the second of these is the first that has the shift's own)
       for (let pass = 0; pass < 2; pass++) {
         shadows.needsUpdate = true;
-        this.renderer.render(this.scene, this.camera);
+        this.draw();
       }
+      this.coachCam?.warm(this.renderer); // (the arms' shaders and pictures, though the overview is on)
     } finally {
       for (const o of shown) o.visible = false;
       for (const o of culled) o.frustumCulled = true;
@@ -3261,6 +3373,11 @@ export class PoolWorld extends SceneKit {
       for (const shape of this.castShapes || []) if (!shapes.has(shape) && !kit.has(shape)) shape.dispose();
       this.castShapes = shapes;
       this.clickables = this.clickables.filter((c) => clickable.has(c));
+      // (its splashes, paper and fireworks out of the effects' buffers: the frame drawn next is the one the page shows)
+      this.fx.begin();
+      this.fx.update(0);
+      this.fx.end();
+      this.water?.userData.ripples?.still(this.renderer); // (and their rings out of the water)
       shadows.needsUpdate = true;
     }
     this.warmed = {
@@ -3270,6 +3387,29 @@ export class PoolWorld extends SceneKit {
     };
     (this.warmLog ||= []).push(this.warmed);
     if (this.warmLog.length > 6) this.warmLog.shift();
+  }
+  // At the launch: every shader of the pool as it stands, and of the menu's stage, asked for at once, then waited for without
+  // holding the page, where the driver compiles them side by side (KHR_parallel_shader_compile; where it cannot, asking ahead
+  // would save nothing and make a few programs the first frames do not need). `limit` ms at the most; nothing with no card.
+  compileAhead(stage, limit) {
+    const r = this.renderer;
+    if (!r?.compile || this.headless || !r.extensions?.has("KHR_parallel_shader_compile"))
+      return Promise.resolve();
+    if (this.picture) this.picture.compile(this.scene, this.camera, this.venue?.id);
+    else r.compile(this.scene, this.camera);
+    if (stage?.ready) {
+      if (this.picture) this.picture.compile(stage.scene, stage.camera, "menu");
+      else r.compile(stage.scene, stage.camera);
+    }
+    const until = performance.now() + limit;
+    return new Promise((done) => {
+      const poll = () => {
+        const ready = (r.info.programs || []).every((p) => p.isReady?.() !== false);
+        if (ready || performance.now() > until) done();
+        else setTimeout(poll, 20);
+      };
+      poll();
+    });
   }
   // Make a late model ready without stopping the shift (24 December 2026): its shaders are compiled in the background
   // (`compileAsync`, which the browser does on another thread where it can) and its pictures are sent to the graphics card one a
@@ -3286,7 +3426,12 @@ export class PoolWorld extends SceneKit {
         for (const key of SHARP_SLOTS) if (m[key]?.isTexture) pictures.add(m[key]);
     });
     this.sharpenTextures(true);
-    const compiled = r.compileAsync ? r.compileAsync(object, this.camera, this.scene) : Promise.resolve();
+    const start = () => r.compileAsync(object, this.camera, this.scene);
+    const compiled = !r.compileAsync
+      ? Promise.resolve()
+      : this.picture
+        ? this.picture.compile(this.scene, this.camera, this.venue?.id, start)
+        : start();
     return compiled
       .catch((error) => console.error(error))
       .then(async () => {
@@ -3354,7 +3499,60 @@ export class PoolWorld extends SceneKit {
       (this.staged ||= []).push({ object, frames: 2 });
     });
   }
+  // One frame as it is shown: through the picture pipeline, or straight to the canvas.
+  draw() {
+    const hands = this.viewMode === "coach" && !this.tune.has("nohands");
+    if (this.picture)
+      this.picture.render(this.scene, this.camera, {
+        // (down in the plant room, its own grade)
+        venue: this.belowCam ? "plant" : this.venue?.id,
+        hands: hands && !this.coachCam.inline ? this.handsLayer() : null,
+      });
+    else {
+      this.renderer.render(this.scene, this.camera);
+      if (hands) this.coachCam.render(this.renderer);
+    }
+  }
+  // The Coach Cam's hands as the pipeline draws them: kept, not made each frame.
+  handsLayer() {
+    const layer = (this.hands3d ||= { draw: (r) => this.coachCam.render(r) });
+    layer.camera = this.coachCam.camera;
+    return layer;
+  }
+  // (the frame, with the still things' shadows kept: not while the hour slides the sun)
+  drawKept() {
+    // (the light leans with the ship, and so must the top of its picture: else the kept shadows, drawn at another lean, lie turned on the deck;
+    // 26 December 2026. Level everywhere else.)
+    const lean = this.scene.rotation.x;
+    this.sun?.shadow?.camera.up.set(0, Math.cos(lean), Math.sin(lean));
+    const kept = this.picture?.shadows;
+    if (kept) kept.frame(this.keptDraw, this.dynamicLook);
+    else this.draw();
+  }
+  // A graphics context lost and given back (a driver that started again, a laptop that slept) comes back blank. three.js sends the models and the
+  // pictures again; what the card itself drew once and keeps is drawn again here: the room's light and reflections, the plant room's, the
+  // water's rings (26 December 2026: the pool stayed dark, its water flat, for the rest of the shift).
+  fillCard() {
+    this.cardBlank = false;
+    const rings = this.water?.userData.ripples;
+    if (rings) rings.fresh = true;
+    try {
+      this.buildEnvironment();
+      this.probedVersion = 0;
+      this.captureRoom();
+      this.leakRoom?.art.capture(this, true);
+    } catch (error) {
+      console.error("The room's light could not be taken again; the plain one stays.", error);
+    }
+  }
   render() {
+    if (this.cardBlank) this.fillCard();
+    if (strip.env) this.scene.environment = null; // (a trial)
+    // (the whole frame is counted, all its passes: tools and the perf log read it)
+    if (this.renderer.info) {
+      this.renderer.info.autoReset = false;
+      this.renderer.info.reset();
+    }
     this.sharpenTextures();
     if (this.staged?.length)
       for (let i = this.staged.length - 1; i >= 0; i--)
@@ -3374,16 +3572,19 @@ export class PoolWorld extends SceneKit {
     }
     // (the Look tuner's values, dev mode only: look-tuner.mjs, scene/look.mjs; what it leans on for this frame is put back after)
     const undo = lookBefore(this, this.lookSource?.(this.venue?.id));
-    // Medium's shadows are drawn every second frame (gfx.mjs `shadowEvery`): the map of the frame before stands in between, and a
+    // Medium's and Standard's shadows are drawn every second frame (gfx.mjs `shadowEvery`): the map of the frame before stands in between, and a
     // new map (a venue's first frame) is always drawn.
     const every = globalThis.__poolGfx?.plan?.shadowEvery || 1,
       shadowMap = this.renderer.shadowMap;
-    if (every > 1 && shadowMap.enabled) {
+    // (down in the plant room nothing on the deck is seen, and the room has its own painted shadows: no shadow map is drawn)
+    if (this.belowCam) shadowMap.autoUpdate = false;
+    else if (every <= 1) shadowMap.autoUpdate = true;
+    else if (shadowMap.enabled) {
       shadowMap.autoUpdate = false;
       if (++this.shadowTurn % every === 1 || !this.sun?.shadow?.map) shadowMap.needsUpdate = true;
     }
-    this.renderer.render(this.scene, this.camera);
-    if (this.viewMode === "coach" && !this.tune.has("nohands")) this.coachCam.render(this.renderer);
+    if (this.picture) this.guardLights();
+    this.drawKept();
     undo?.();
   }
 }

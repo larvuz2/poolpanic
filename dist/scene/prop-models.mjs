@@ -33,6 +33,8 @@ export const CARRY_ITEMS = [
   "hammer", // (the plant room's, incidents/leak.mjs)
 ];
 export const CARRY_PROPS = CARRY_ITEMS.map((item) => "carry-" + item);
+// (the same with their pictures at twice the size, for the Coach Cam's hands: loaded when it is switched on, scene.mjs)
+export const CARRY_HD = CARRY_PROPS.map((name) => name + "-hd");
 
 export const PROP_FILES = {
   mop: "props/mop.glb",
@@ -93,8 +95,15 @@ export const PROP_FILES = {
       (n) => ["leak-" + n, "leak/" + n + ".glb"],
     ),
   ),
+  // Sharkfin Beach (scene/beach-things.mjs; tools/art/things/, beach-concepts.json)
+  ...Object.fromEntries(
+    ["hut", "castle", "boulders", "lighthouse", "picnic", "driftwood", "crab", "shack"].map((n) => [
+      "beach-" + n,
+      "props/beach-" + n + ".glb",
+    ]),
+  ),
   // What the coaches carry (above)
-  ...Object.fromEntries(CARRY_PROPS.map((name) => [name, "props/" + name + ".glb"])),
+  ...Object.fromEntries([...CARRY_PROPS, ...CARRY_HD].map((name) => [name, "props/" + name + ".glb"])),
 };
 const templates = new Map(),
   loading = new Map(),
@@ -103,8 +112,13 @@ const templates = new Map(),
 export const propReady = (name) => templates.has(name);
 // A loaded model's template ({scene, box}), or null: for instancing many copies of one (the plant room's scenery, leak-view.mjs).
 export const propTemplate = (name) => templates.get(name) || null;
-// (asked for: loaded or on its way)
-export const propAsked = (name) => templates.has(name) || loading.has(name);
+// These will be asked for later: a pool built before that waits for them. (26 December 2026: the Community Pool is built behind the
+// menu before the carried items are fetched, so a launch's first shift there, every new player's, kept the code-built life ring,
+// skimmer, net and torch to its end, on their boards and in the coach's hands.)
+const expected = new Set();
+export const expectProps = (names) => names.forEach((name) => expected.add(name));
+// (asked for: loaded, on its way, or promised)
+export const propAsked = (name) => templates.has(name) || loading.has(name) || expected.has(name);
 export function loadProp(name, base = new URL("../assets/", import.meta.url).href) {
   if (templates.has(name)) return Promise.resolve(templates.get(name));
   if (!PROP_FILES[name]) return Promise.resolve(null);

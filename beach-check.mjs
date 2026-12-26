@@ -8,6 +8,8 @@ import { freePlayShift, FREE_LEVELS, LADDER, VENUE_INCIDENTS } from "./dist/week
 import { incidentCards } from "./dist/incident-cards.mjs";
 import { SONGS } from "./dist/music.mjs";
 import { WAVE } from "./dist/waves.mjs";
+import { THREE } from "./dist/scene/kit.mjs";
+import { useSharkTemplate } from "./dist/scene/shark-model.mjs";
 
 const dt = 1 / 60;
 const music = (shark) => Array.from({ length: 128 }, (_, i) => SONGS.beach.score(i, false, { shark })).flat();
@@ -156,5 +158,17 @@ const { PoolWorld } = await import("./dist/scene.mjs");
   w.setVenue(VENUES.wave);
   assert.equal(w.scene.getObjectByName("Reef shark"), undefined);
   assert.ok(!w.water.material.defines.OPEN_SEA);
+  // With its model in (a stand-in here), the shark is one swimming mesh and its wake, its shadow bending with it.
+  useSharkTemplate(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 3), new THREE.MeshStandardMaterial()));
+  w.setVenue(BEACH);
+  const modelled = w.scene.getObjectByName("Reef shark"),
+    body = modelled.getObjectByName("shark-model");
+  assert.ok(body?.customDepthMaterial);
+  let parts = 0;
+  modelled.traverse((m) => m.isMesh && parts++);
+  assert.equal(parts, 1, "one mesh: no beads");
+  // Its wake is the water's: a helper at the surface is listed with the things that float.
+  assert.ok(w.floaters.some((f) => f.name === "shark-wake" && f.userData.wake > 1));
+  useSharkTemplate(null);
 }
 console.log("Sharkfin Beach passed all difficulties, bell, life-ring rescue, wave and rendering checks.");

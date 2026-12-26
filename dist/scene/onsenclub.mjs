@@ -37,6 +37,8 @@ import {
   pickVolumes,
 } from "./onsen.mjs";
 import { buildOnsenCast, loadMonkey } from "./onsen-view.mjs";
+import { dressRocks } from "./onsen-rocks.mjs";
+import { plantOnsen } from "./onsen-planting.mjs";
 
 // Its light (over LIGHTING.onsen, scene.mjs `withDome`): the game's blue hour; every lamp in the model lit (the lanterns' paper, the
 // red chōchin, the bathhouse's windows and doorway), their light warm on the snow.
@@ -71,7 +73,9 @@ export function buildOnsenClub(w, venue) {
     s.z - s.rz * 1.2,
     s.z + s.rz * 1.2,
   ]);
-  dressModel(w, O, { look: w.look, name: "onsenclub", deckSet: "flagstone", caustics: boxes });
+  const root = dressModel(w, O, { look: w.look, name: "onsenclub", deckSet: "flagstone", caustics: boxes });
+  plantOnsen(w, root, venue);
+  dressRocks(w, root, O.textures); // (good rocks where the model had lumps: scene/onsen-rocks.mjs)
   water(ctx);
   mountains(ctx);
   noren(ctx);

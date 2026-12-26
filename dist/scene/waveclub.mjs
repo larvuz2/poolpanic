@@ -43,9 +43,13 @@ import {
   flags,
   pennants,
   tubeStack,
+  deckChair,
   pickVolume,
   waveLife,
 } from "./wave.mjs";
+import { plantWave } from "./wave-planting.mjs";
+import { WAVE } from "../waves.mjs";
+import { THREE } from "./kit.mjs";
 
 // Its light (over LIGHTING.wave, scene.mjs `withDome`): the late afternoon, a low warm sun from behind the beach raking across the
 // deck and lighting the wave house's face gold, long shadows toward it, a cool sky in the shade, slow clouds drifting over.
@@ -143,6 +147,13 @@ export function buildWaveClub(w, venue) {
   });
   for (const [x, z] of NEAR_CROWNS) cutBaked(root, { x, z, r: 4.4 }, { minY: 2.5, classes: ["cut"] });
   for (const [x, z, r] of NEAR_TRUNKS) cutBaked(root, { x, z, r }, { minY: 0.3, classes: ["matte"] });
+  openBeach(root);
+  // (its own deck chairs' cloth has one side: from the pool they were bare frames; the beach's chairs in their places)
+  for (const f of venue.furniture.filter((q) => q.kind === "deck-chair")) {
+    cutBaked(root, { x: f.x, z: f.z, hx: 0.55, hz: 0.45, maxY: 1.2 }, { whole: 0.3 });
+    deckChair(ctx, f.x, f.z, f.angle || 0);
+  }
+  paintLamps(root);
   water(ctx);
   if (A.Surge) surges(ctx, A.Surge);
   if (A.LED)
@@ -153,7 +164,75 @@ export function buildWaveClub(w, venue) {
   pennants(ctx, 4.1);
   liveParts(w, venue, root, info);
   pickVolume(ctx);
+  plantWave(w, root, venue);
   waveLife(w);
+}
+
+// The model has a flat slab of sand under the top of the beach (tools/venues/wave/shell.py `BeachUnder`, 1 cm under the deck),
+// meant to close the gap under the boardwalk. It lies over the slope from the pool's edge up: it cut the water off in a ruled
+// line at x = -7.2 and buried the feet of whoever stood there. Its triangles are folded away as the pool is built (only its: the
+// corners of that box).
+export function openBeach(root) {
+  const near = (a, b) => Math.abs(a - b) < 0.012;
+  const v = new THREE.Vector3();
+  let gone = 0;
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    const g = o.isMesh && o.geometry;
+    if (!g?.index || !g.attributes.position) return;
+    const corner = (i) => {
+      v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(o.matrixWorld);
+      return (
+        (near(v.y, -0.01) || near(v.y, -0.2)) &&
+        (near(v.x, WAVE.sandTop - 1.8) || near(v.x, -WAVE.halfX)) &&
+        Math.abs(v.z) > WAVE.halfZ - 0.6
+      );
+    };
+    const index = g.index.array;
+    let changed = false;
+    for (let t = 0; t + 2 < index.length; t += 3)
+      if (corner(index[t]) && corner(index[t + 1]) && corner(index[t + 2]) && index[t] !== index[t + 1]) {
+        index[t + 1] = index[t + 2] = index[t];
+        changed = true;
+        gone++;
+      }
+    if (changed) g.index.needsUpdate = true;
+  });
+  return gone;
+}
+
+// The two stage lamps on the terrace are all black iron in the model and read as mops: their bodies and yokes are painted coral
+// (the vertex colours of the model's own shape, once; the tripods stay iron, the lenses their own glow).
+export function paintLamps(root) {
+  const v = new THREE.Vector3(),
+    red = new THREE.Color(0xd9473a);
+  let painted = 0;
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    const g = o.isMesh && o.geometry;
+    const colour = g?.attributes?.color;
+    if (!colour) return;
+    for (let i = 0; i < colour.count; i++) {
+      v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(o.matrixWorld);
+      // (the lens, hung 25 cm off the front of its own lamp in the model: brought onto it, once)
+      if (
+        o.material.name === "dressed:lamp" &&
+        Math.hypot(v.x - 8.0, v.y - 4.42, Math.abs(v.z) - 1.95) < 0.3
+      ) {
+        const p = g.attributes.position;
+        p.setXY(i, p.getX(i) + 0.225, p.getY(i) + 0.08);
+        p.needsUpdate = true;
+        continue;
+      }
+      // (the lamp's body and ring, over the tripod's head; only what is iron-dark)
+      if (v.y < 4.34 || Math.hypot(v.x - 8.48, v.y - 4.6, Math.abs(v.z) - 1.95) > 0.46) continue;
+      if (colour.getX(i) + colour.getY(i) + colour.getZ(i) > 0.45) continue;
+      colour.setXYZ(i, red.r, red.g, red.b);
+      painted++;
+    }
+    colour.needsUpdate = true;
+  });
+  return painted;
 }
 
 // What the game moves or asks for: the stations' hit boxes and labels, the rings on their boards, the skimmer on its hooks, the

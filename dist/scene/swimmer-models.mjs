@@ -18,6 +18,7 @@
 import { THREE } from "./kit.mjs";
 import { pruneRestTracks } from "./clip-prune.mjs";
 import { TYPES, swimmerLook } from "../sim.mjs";
+import { dressSkin, cloneSkin, overDeck, ownSkin, skinMaterials, setWet, wetness } from "./skin.mjs";
 
 export const SWIMMER_KEY = "pool-panic.swimmers.v1";
 export const CLIPS = {
@@ -347,9 +348,11 @@ export function bounded(scene) {
   scene.updateMatrixWorld(true);
   scene.traverse((o) => {
     if (!o.isSkinnedMesh) return;
+    // (set first: a body that is never left out takes its shape's own sphere (scene.mjs), in metres, and these bodies stand on a skeleton
+    // scaled by 0.01: until 26 December 2026 the sphere was 2 cm at the feet, and a guest went as soon as the feet were out of the picture)
+    o.frustumCulled = true;
     o.computeBoundingSphere();
     o.boundingSphere.radius *= BOUNDS_GROWTH;
-    o.frustumCulled = true;
   });
 }
 // For checks: stand-ins {id: {scene, clips, clone}} (a scene with the bones named as the real ones).
@@ -386,6 +389,7 @@ async function fetchTemplate(look, base, required) {
     o.castShadow = true;
     o.frustumCulled = false; // a skinned mesh's bounds are those of its bind pose
   });
+  dressSkin(gltf.scene); // (how people take the light: skin.mjs)
   const made = { scene: gltf.scene, clips, clone, look, ...measure(gltf.scene) };
   if (SWIMMERS.includes(look)) bounded(gltf.scene);
   return made;
@@ -464,6 +468,7 @@ export class SwimmerRig {
     this.toRun = speeds.toRun ?? WALK_TO_RUN; // faster than this on foot is a run, and slower than 0.83 of it a walk again
     this.toWalk = speeds.toRun ? speeds.toRun * 0.83 : RUN_TO_WALK;
     this.body = body;
+    this.wet = 0; // (0 to 1: just out of the water, skin.mjs)
     this.current = null;
     this.moving = false;
     this.running = false;
@@ -539,6 +544,11 @@ export class SwimmerRig {
   ) {
     let want;
     let rate = 1;
+    if (this.body?.skin) {
+      // (in the water, or wading: the feet are well under the deck; dry again in about twenty seconds)
+      this.wet = wetness(this.wet, dt, swim || overDeck(this.body.top) < -0.25);
+      setWet(this.body.skin, this.wet);
+    }
     if (swim) {
       want = this.actions.swim ? "swim" : "run";
       rate = stroke;
@@ -713,8 +723,10 @@ function dressChild(model, p) {
   }
   model.traverse((o) => {
     if (!o.isMesh || !o.material || o.name === "Bucket") return;
-    const m = o.material.clone();
-    m.onBeforeCompile = (shader) => {
+    const m = cloneSkin(o.material);
+    const lit = o.material.userData.skin ? m.onBeforeCompile : null;
+    m.onBeforeCompile = (shader, renderer) => {
+      lit?.(shader, renderer);
       shader.uniforms.uShorts = { value: look.shorts };
       shader.uniforms.uBands = { value: look.bands };
       shader.uniforms.uSkin = { value: new THREE.Vector3(...look.skin) };
@@ -744,7 +756,7 @@ function dressChild(model, p) {
           }`,
         );
     };
-    m.customProgramCacheKey = () => "pool-panic-child";
+    m.customProgramCacheKey = () => (lit ? "pool-panic-child-skin" : "pool-panic-child");
     o.material = m;
   });
 }
@@ -793,7 +805,7 @@ export function stockRigs(want = STOCK) {
     for (const [id, t] of group) {
       const target = group === templates ? want : id === "kid" ? 6 : 1; // (the Kids Pool's children all wear the kid's model)
       if ((t.spares ||= []).length >= target) continue;
-      const mixerModel = t.clone(t.scene);
+      const mixerModel = ownSkin(t.clone(t.scene)); // (its own materials, so it alone can be wet)
       const mixer = new THREE.AnimationMixer(mixerModel);
       t.spares.push({ model: mixerModel, mixer, actions: makeActions(mixer, t, t.look || { id }) });
       return true;
@@ -827,7 +839,7 @@ export function warmSides() {
     const copy = t.clone(t.scene);
     copy.traverse((o) => {
       if (!o.isMesh) return;
-      o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+      o.material = Array.isArray(o.material) ? o.material.map((m) => cloneSkin(m)) : cloneSkin(o.material);
       for (const m of [].concat(o.material)) m.side = side;
       o.castShadow = true;
     });
@@ -855,7 +867,7 @@ export function attachSwimmerModel(group, p, choice = activeSwimmerChoice()) {
   // (the model, its mixer and every clip's action are made ahead, a frame at a time: `stockRigs`; one is made now only when none is ready)
   const spare = t.spares?.pop() || null;
   if (spare) taken++;
-  const model = spare?.model || t.clone(t.scene);
+  const model = spare?.model || ownSkin(t.clone(t.scene));
   const trimmings = new Set([u.carry, u.f, u.crown, u.sash, u.star, u.cape, u.kidBucket]);
   u.classic = u.root.children.filter((child) => !trimmings.has(child));
   for (const part of u.classic) part.visible = false;
@@ -936,7 +948,9 @@ export function attachSwimmerModel(group, p, choice = activeSwimmerChoice()) {
   }));
   const mixer = spare?.mixer || new THREE.AnimationMixer(model);
   const actions = spare?.actions || makeActions(mixer, t, look);
-  u.rig = new SwimmerRig(mixer, actions, look, { top: model, bones, template: t });
+  const skin = skinMaterials(model);
+  setWet(skin, 0);
+  u.rig = new SwimmerRig(mixer, actions, look, { top: model, bones, template: t, skin });
   if (look.bucket && u.kidBucket) attachBucket(u, model, look);
   u.lastAt = null;
   return u.rig;
@@ -961,8 +975,6 @@ export function setQueasy(group, on) {
   const u = group.userData;
   if (!u.model || !!u.sick === on) return;
   u.sick = on;
-  const t = templateFor(u.look.id);
-  t.sick ||= new Map();
   u.model.traverse((o) => {
     if (!o.isMesh) return;
     o.userData.normalMaterial ||= o.material;
@@ -970,11 +982,14 @@ export function setQueasy(group, on) {
       o.material = o.userData.normalMaterial;
       return;
     }
-    let tinted = t.sick.get(o.userData.normalMaterial);
+    // (one tinted copy for each of this body's materials, sharing its wetness)
+    let tinted = o.userData.sickMaterial;
     if (!tinted) {
-      tinted = o.userData.normalMaterial.clone();
+      tinted = o.userData.sickMaterial = cloneSkin(
+        o.userData.normalMaterial,
+        o.userData.normalMaterial.userData.wet,
+      );
       tinted.color.multiply(SICK);
-      t.sick.set(o.userData.normalMaterial, tinted);
     }
     o.material = tinted;
   });

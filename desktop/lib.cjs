@@ -81,6 +81,7 @@ const PROGRESS_KEYS = [
 const MACHINE_KEYS = [
   "pool-panic.settings.v1", // volumes, brightness, graphics quality, full screen…: what this computer and this person's ears and eyes like
   "pool-panic.gfxadvice.v1", // which lighter-graphics offers were made and answered (gfx.mjs lighterAdvice)
+  "pool-panic.gfxauto.v1", // the level Auto measured for this computer's card and screen (gfx.mjs)
   "pool-panic.look.v1", // the Look tuner's values (look-tuner.mjs): an art pass
 ];
 // Every key the mirror keeps: a new key of the game goes in one of the two lists above (desktop-check.mjs fails on one that is in neither).

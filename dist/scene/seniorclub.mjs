@@ -53,6 +53,7 @@ import {
   roofShadows,
   sunlight,
 } from "./senior.mjs";
+import { plantSenior } from "./senior-planting.mjs";
 
 // Its light (over LIGHTING.senior, scene.mjs `withDome`): the game's golden late afternoon through the glass; the sconces, the
 // picture light, the reading lamp and the garden's lanterns lit softly, warm; a few slow clouds over the sun.
@@ -114,6 +115,7 @@ export function buildSeniorClub(w, venue) {
   }
   readingLamp(ctx, { body: false });
   liveParts(w, venue, root, info);
+  plantSenior(w, root, venue);
   roofShadows(ctx);
   sunlight(ctx);
   glowDimmer(ctx);

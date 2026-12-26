@@ -13,14 +13,24 @@
 //
 // It draws with the game's own renderer (PoolWorld's), in place of the venue while the menu is up, and owns nothing of the
 // game: no simulation, no state of a shift. Without the coach's model the stage plays without him.
+import { waterPictures } from "./water.mjs";
 import { THREE } from "./kit.mjs";
 import { CLIPS, WALK_SPEED, RUN_SPEED } from "./coach-model.mjs";
+import { CAMERA, IMG, PX, at, wx, wy, hallGeometry, hallMaterial, leafGeometry } from "./menu-hall.mjs";
+import {
+  deckMaterial,
+  poolsideGeometry,
+  sideHall,
+  beadGeometry,
+  clockHands,
+  cornerThings,
+  turnHands,
+  palms,
+  rimLight,
+} from "./menu-things.mjs";
 
-// The painting: 2048 × 1152, its floor line at y = 1080, 5.8 m tall in the world, centred on x = 0, standing on the deck.
-const IMG = { w: 2048, h: 1152, floor: 1080 };
-const PX = 5.8 / IMG.h;
-const wx = (x) => (x - IMG.w / 2) * PX;
-const wy = (y) => (IMG.floor - y) * PX;
+// The painting: 2048 × 1152, its floor line at y = 1080, 5.8 m tall in the world, centred on x = 0, standing on the deck
+// (menu-hall.mjs, which builds what stands out of it).
 const WALL = { w: IMG.w * PX, top: wy(0), bottom: wy(IMG.h) };
 // The doors' two leaves, measured on the painting, the glass in each (frosted, the guests' shadows on it) and the height of
 // their push bars.
@@ -36,7 +46,7 @@ const WINDOWS = [
   { x0: 1620, x1: 1860, y0: 365, y1: 845, k: 1 },
   { x0: 865, x1: 1135, y0: 85, y1: 390, k: 0.8 },
 ];
-const HALL = { half: 5.6, deck: 2.9, water: -0.2, poolHalf: 4.3, far: 18, ceiling: WALL.top };
+const HALL = { half: 5.6, deck: 2.9, water: -0.26, poolHalf: 4.3, far: 18, ceiling: WALL.top };
 // The coach's walk: along the deck, a step in front of the doors.
 const PACE = { z: 1.35, left: -2.7, right: 2.7, speed: 0.78 };
 const DOOR_SPOT = { x: 0, z: 0.85 };
@@ -123,91 +133,6 @@ function tiles(g, x, y, w, h, size, base, grout, spread = 10) {
       g.fillRect(tx + 2, ty + 2, size - 3, size - 3);
     }
 }
-// The deck: cream 30 cm tiles (the texture holds four by four).
-const deckTexture = () =>
-  canvasTexture(512, 512, (g, w, h) => tiles(g, 0, 0, w, h, 128, [214, 196, 166], "#9d8e78", 14));
-// The side walls, floor to ceiling (1.2 m of wall a repeat): teal tiles to 1.7 m, a cream band, then cream tiles.
-const sideTexture = () =>
-  canvasTexture(256, 1280, (g, w, h) => {
-    const m = h / HALL.ceiling; // pixels a metre
-    const band = h - 1.7 * m;
-    tiles(g, 0, 0, w, band, 42, [205, 196, 178], "#a39985", 8);
-    g.fillStyle = "#cbbf9f";
-    g.fillRect(0, band - 22, w, 22);
-    tiles(g, 0, band, w, h - band, 64, [30, 104, 104], "#164946", 12);
-  });
-
-// ---- the painted wall's shader ---------------------------------------------------------------------------------------
-// The painting as it is where it is bright (the windows, the doors' glow), shaded where it is not: darker up high and
-// towards the corners, warmer and brighter round the doors (more so as they open).
-const WALL_VERTEX = /* glsl */ `
-  varying vec2 vUv;
-  varying vec3 vWorld;
-  void main() {
-    vUv = uv;
-    vec4 w = modelMatrix * vec4(position, 1.0);
-    vWorld = w.xyz;
-    gl_Position = projectionMatrix * viewMatrix * w;
-  }
-`;
-const WALL_FRAGMENT = /* glsl */ `
-  uniform sampler2D map;
-  uniform float uOpen;
-  uniform float uDim;
-  uniform float uLeaf; // 0: the wall, with the doorway cut out; 1: a door leaf, its glass frosted
-  uniform sampler2D tMask; // the guests from the camera, black on white
-  uniform mat4 uMaskView; // the camera that drew it
-  uniform vec2 uMaskTexel;
-  uniform float uMasked; // 0 until there are guests to draw
-  varying vec2 vUv;
-  varying vec3 vWorld;
-  float box(vec2 p, vec4 r, float soft) {
-    vec2 a = smoothstep(r.xy, r.xy + soft, p) * (1.0 - smoothstep(r.zw - soft, r.zw, p));
-    return a.x * a.y;
-  }
-  void main() {
-    vec2 px = vec2(vUv.x * 2048.0, (1.0 - vUv.y) * 1152.0);
-    if (uLeaf < 0.5 && px.x > 786.0 && px.x < 1260.0 && px.y > 560.0 && px.y < 1080.0) discard;
-    vec3 tex = texture2D(map, vUv).rgb;
-    float lum = dot(tex, vec3(0.299, 0.587, 0.114));
-    float side = pow(clamp(abs(vWorld.x) / 5.2, 0.0, 1.0), 1.6);
-    float high = clamp((vWorld.y - 2.6) / 3.0, 0.0, 1.0);
-    float shade = 0.86 - 0.34 * side - 0.3 * high;
-    vec2 d = vec2(vWorld.x / 2.4, (vWorld.y - 1.2) / 2.2);
-    float halo = exp(-dot(d, d));
-    shade += halo * (0.14 + 0.4 * uOpen);
-    shade *= uDim;
-    vec3 warm = vec3(1.0, 0.86, 0.68);
-    vec3 lit = tex * shade * mix(vec3(1.0), warm, halo * (0.35 + 0.35 * uOpen));
-    vec3 color = mix(lit, tex * (0.92 + 0.18 * uOpen), smoothstep(0.62, 0.86, lum));
-    if (uLeaf > 0.5) {
-      // Frosted glass lit from behind by the morning: the mask read where this point of the glass is on the screen, blurred
-      // over a ring of taps, dark where a guest stands. Its colours are the painting's: a warm cream, more orange low down,
-      // and the shadows a deep brown.
-      float glass = max(box(px, vec4(805.0, 580.0, 1002.0, 1030.0), 3.0), box(px, vec4(1042.0, 580.0, 1238.0, 1030.0), 3.0));
-      if (glass > 0.0) {
-        vec4 clip = uMaskView * vec4(vWorld, 1.0);
-        vec2 suv = clip.xy / clip.w * 0.5 + 0.5;
-        float m = 0.0;
-        for (int i = 0; i < 12; i++) {
-          float a = float(i) * 2.399963;
-          float r = (0.35 + float(i) / 12.0) * 2.2;
-          m += texture2D(tMask, suv + vec2(cos(a), sin(a)) * r * uMaskTexel).r;
-        }
-        m = mix(1.0, m / 12.0, uMasked);
-        float h = clamp((px.y - 580.0) / 450.0, 0.0, 1.0);
-        vec3 light = mix(vec3(0.955, 0.855, 0.61), vec3(0.87, 0.61, 0.305), h);
-        vec3 shadow = light * vec3(0.27, 0.2, 0.17);
-        float grain = fract(sin(dot(floor(px * 1.5), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-        vec3 g = mix(shadow, light, smoothstep(0.18, 0.88, m)) * (1.0 + 0.05 * grain) * (1.0 + 0.1 * uOpen) * uDim;
-        color = mix(color, g, glass);
-      }
-    }
-    gl_FragColor = vec4(color, 1.0);
-    #include <colorspace_fragment>
-  }
-`;
-
 // ---- the water ----------------------------------------------------------------------------------------------------
 // A planar mirror (the hall drawn again from under the water, into a half-size target) seen through a layer of black: a
 // slow, small swell bends it, the Fresnel term lets it show most at a glance, and the doors' light lies on it when they open.
@@ -229,29 +154,43 @@ const WATER_FRAGMENT = /* glsl */ `
   uniform float uDim;
   uniform vec3 uDeep;
   uniform vec3 uSurface;
+  uniform vec2 uEdge; // the basin's walls: |x|, and the far end's z
+  uniform sampler2D tFloor;
   varying vec4 vMirror;
   varying vec3 vWorld;
+  uniform sampler2D tSurface;
+  // the game's own ripples (scene/water.mjs): three layers crossing, never a pattern
   vec2 swell(vec2 p, float t) {
-    vec2 n = vec2(0.0);
-    n += vec2(cos(p.x * 1.7 + t * 0.9), 0.0) * 0.5;
-    n += vec2(0.0, cos(p.y * 2.3 - t * 0.7)) * 0.6;
-    n += vec2(cos((p.x + p.y) * 3.1 + t * 1.3), cos((p.x - p.y) * 2.7 - t * 1.1)) * 0.28;
-    n += vec2(cos(p.x * 7.0 - p.y * 5.0 + t * 2.1), cos(p.y * 6.3 + p.x * 3.0 + t * 1.7)) * 0.1;
-    return n;
+    vec2 a = texture2D(tSurface, p / 4.1 + vec2(0.012, 0.009) * t).rg - 0.5;
+    vec2 b = texture2D(tSurface, mat2(0.6, 0.8, -0.8, 0.6) * p / 2.3 - vec2(0.02, -0.013) * t).rg - 0.5;
+    vec2 c = texture2D(tSurface, p / 9.0 + vec2(-0.006, 0.008) * t).rg - 0.5;
+    return a * 0.9 + b * 0.55 + c * 0.8;
   }
   void main() {
     vec2 n = swell(vWorld.xz, uTime);
     vec3 view = normalize(cameraPosition - vWorld);
+    // Still by the far wall, where the mirror is crisp, and softer and more broken towards us.
+    float near = smoothstep(uEdge.y + 0.3, uEdge.y + 5.5, vWorld.z);
     vec3 normal = normalize(vec3(n.x * 0.05, 1.0, n.y * 0.05));
-    float fresnel = 0.12 + 0.88 * pow(1.0 - max(dot(view, normal), 0.0), 4.0);
-    vec2 uv = vMirror.xy / vMirror.w + normal.xz * 0.35 / max(1.0, vMirror.w * 0.25);
-    vec3 mirror = texture2D(tMirror, uv).rgb;
-    // A layer of black over the pool: deep near the camera, the mirror taking over towards the far end.
-    float far = smoothstep(14.0, 3.0, vWorld.z);
-    vec3 color = uDeep + mirror * mix(0.32, 0.7, fresnel) * (0.55 + 0.45 * far);
-    // The faint sheen of the room on the swell, and a glint of the doors' light when they open.
-    float glint = pow(max(dot(reflect(-view, normal), normalize(vec3(0.0, 0.35, -1.0))), 0.0), 60.0);
-    color += uSurface * (0.03 + 0.04 * n.x) + vec3(1.0, 0.8, 0.55) * glint * (0.25 + 0.7 * uOpen);
+    float fresnel = pow(1.0 - max(dot(view, normal), 0.0), 3.0);
+    vec2 uv = vMirror.xy / vMirror.w + n * vec2(0.006 + 0.014 * near, 0.014 + 0.05 * near);
+    float spread = 0.001 + 0.011 * near;
+    vec3 mirror = texture2D(tMirror, uv).rgb * 0.4;
+    mirror += (texture2D(tMirror, uv + vec2(0.0, spread)).rgb + texture2D(tMirror, uv - vec2(0.0, spread)).rgb) * 0.2;
+    mirror += (texture2D(tMirror, uv + vec2(0.0, spread * 2.4)).rgb + texture2D(tMirror, uv - vec2(0.0, spread * 2.4)).rgb) * 0.1;
+    // Black water: what glows (the doors, the windows) comes back bright, the pale wall only dimly, so no haze lies on it.
+    float lum = dot(mirror, vec3(0.3, 0.6, 0.1));
+    mirror *= mix(0.16, 1.0, smoothstep(0.1, 0.75, lum));
+    vec3 floorTile = texture2D(tFloor, (vWorld.xz - view.xz / max(view.y, 0.15) * 0.9 + n * 0.1) * 0.62).rgb;
+    vec3 color = uDeep + floorTile * vec3(0.012, 0.04, 0.055) * (1.0 - fresnel);
+    color += mirror * mix(0.55, 0.95, fresnel) * (1.0 - 0.3 * near) * vec3(0.92, 0.97, 1.0);
+    // a few sparks of the doors' light on the crests
+    float glint = pow(max(dot(reflect(-view, normal), normalize(vec3(0.0, 0.36, -1.0))), 0.0), 400.0);
+    color += vec3(1.0, 0.76, 0.46) * glint * (0.04 + 0.2 * uOpen);
+    // the bright line where the water laps the walls
+    float edge = min(uEdge.x - abs(vWorld.x), vWorld.z - uEdge.y) + n.x * 0.008;
+    color += vec3(0.3, 0.42, 0.45) * (1.0 - smoothstep(0.0, 0.035, edge)) * 0.45;
+    color *= mix(0.62, 1.0, smoothstep(0.02, 0.4, edge) * 0.7 + 0.3);
     gl_FragColor = vec4(color * uDim, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -307,7 +246,7 @@ const DUST_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(uColor * a * vAlpha * uStrength, 1.0);
   }
 `;
-const DUST_LAYER = 2; // (not drawn into the water's mirror)
+const DUST_LAYER = 2; // (not drawn into the water's mirror: the dust, the shafts and the ropes)
 
 // A sheet of light from the edge of a window (y, from x0 to x1) along `dir`, `length` metres.
 function shaftSheet(x0, x1, y, dir, length) {
@@ -368,9 +307,27 @@ export class MenuStage {
         this.disposables.push(t);
         return t;
       });
-    const wall = await get("hall-wall.webp");
+    const surfaces = new URL("../assets/surfaces/", import.meta.url).href;
+    const tile = (name, srgb = false) =>
+      loader.loadAsync(surfaces + name + ".webp").then((t) => {
+        if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = 4;
+        this.disposables.push(t);
+        return t;
+      });
+    const names = ["travertine", "coping", "brick_navy", "brick_green", "brick_cream"];
+    const [wall, ...sets] = await Promise.all([
+      get("hall-wall.webp"),
+      ...names.map(async (n) => ({ map: await tile(n + "_c", true), normal: await tile(n + "_n") })),
+    ]);
+    this.surfaces = Object.fromEntries(names.map((n, i) => [n, sets[i]]));
     this.build(wall);
-    if (coachTemplate) this.addCoach(coachTemplate);
+    if (coachTemplate) {
+      this.addCoach(coachTemplate);
+      // (the palms are a model like the coach's: without models, neither)
+      await Promise.all([palms(this).catch(() => {}), cornerThings(this).catch(() => {})]);
+    }
     this.ready = true;
     return this;
   }
@@ -392,109 +349,42 @@ export class MenuStage {
       uMaskView: { value: this.maskView },
       uMaskTexel: { value: new THREE.Vector2(1 / 256, 1 / 256) },
       uMasked: { value: 0 },
+      uTime: { value: 0 },
     };
     this.shared = shared;
-    this.wallMaterial = this.own(
-      new THREE.ShaderMaterial({
-        uniforms: { ...shared, uLeaf: { value: 0 } },
-        vertexShader: WALL_VERTEX,
-        fragmentShader: WALL_FRAGMENT,
-      }),
-    );
-    this.leafMaterial = this.own(
-      new THREE.ShaderMaterial({
-        uniforms: { ...shared, uLeaf: { value: 1 } },
-        vertexShader: WALL_VERTEX,
-        fragmentShader: WALL_FRAGMENT,
-      }),
-    );
-    const wallGeo = this.own(new THREE.PlaneGeometry(WALL.w, WALL.top - WALL.bottom));
-    const wall = new THREE.Mesh(wallGeo, this.wallMaterial);
-    wall.position.set(0, (WALL.top + WALL.bottom) / 2, 0);
-    s.add(wall);
+    this.wallMaterial = this.own(hallMaterial(shared, false));
+    this.leafMaterial = this.own(hallMaterial(shared, true));
+    const hall = new THREE.Mesh(this.own(hallGeometry()), this.wallMaterial);
+    hall.frustumCulled = false;
+    s.add(hall);
+    this.hands = clockHands(this);
 
-    // The deck, the side decks and the pool's edge.
-    const deckMap = this.own(deckTexture());
-    const deckMat = this.own(
-      new THREE.MeshStandardMaterial({ map: deckMap, roughness: 0.32, metalness: 0, color: 0xe6dccb }),
-    );
-    const deckGeo = this.own(new THREE.PlaneGeometry(HALL.half * 2, HALL.deck));
-    deckMap.repeat.set((HALL.half * 2) / 1.2, HALL.deck / 1.2);
-    const deck = new THREE.Mesh(deckGeo, deckMat);
-    deck.rotation.x = -Math.PI / 2;
-    deck.position.set(0, 0, HALL.deck / 2);
-    deck.receiveShadow = true;
-    s.add(deck);
+    // The deck, the side decks, the pool's stone edge and its tiled walls, and the hall's sides.
+    const deckMat = this.own(deckMaterial(this.surfaces.travertine, wallTexture, shared));
     const sideW = HALL.half - HALL.poolHalf,
       sideL = HALL.far - HALL.deck;
-    for (const sign of [-1, 1]) {
-      const sideMap = this.own(deckTexture());
-      sideMap.repeat.set(sideW / 1.2, sideL / 1.2);
-      const side = new THREE.Mesh(
-        this.own(new THREE.PlaneGeometry(sideW, sideL)),
-        this.own(new THREE.MeshStandardMaterial({ map: sideMap, roughness: 0.4, color: 0xd8cdbb })),
-      );
-      side.rotation.x = -Math.PI / 2;
-      side.position.set(sign * (HALL.poolHalf + sideW / 2), 0, HALL.deck + sideL / 2);
-      side.receiveShadow = true;
-      s.add(side);
-    }
-    const stone = this.own(new THREE.MeshStandardMaterial({ color: 0xece3d2, roughness: 0.5 }));
-    const coping = new THREE.Mesh(
-      this.own(new THREE.BoxGeometry(HALL.poolHalf * 2 + 0.3, 0.08, 0.32)),
-      stone,
-    );
-    coping.position.set(0, 0.0, HALL.deck + 0.12);
-    coping.receiveShadow = true;
-    s.add(coping);
-    for (const sign of [-1, 1]) {
-      const rim = new THREE.Mesh(this.own(new THREE.BoxGeometry(0.3, 0.08, sideL)), stone);
-      rim.position.set(sign * (HALL.poolHalf + 0.0), 0.0, HALL.deck + sideL / 2);
-      s.add(rim);
-    }
-    // The tiled face of the pool's end wall, between the coping and the water.
-    const tileFace = new THREE.Mesh(
-      this.own(new THREE.PlaneGeometry(HALL.poolHalf * 2, -HALL.water + 0.05)),
-      this.own(new THREE.MeshStandardMaterial({ color: 0x2c7c80, roughness: 0.3 })),
-    );
-    tileFace.position.set(0, HALL.water / 2 - 0.02, HALL.deck + 0.28);
-    s.add(tileFace);
+    const floorPlane = (w, l, x, z) => {
+      const g = this.own(new THREE.PlaneGeometry(w, l));
+      g.rotateX(-Math.PI / 2);
+      g.translate(x, 0, z);
+      const p = g.attributes.position,
+        uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 1.25, -p.getZ(i) / 1.25);
+      const m = new THREE.Mesh(g, deckMat);
+      m.receiveShadow = true;
+      s.add(m);
+    };
+    floorPlane(HALL.half * 2, HALL.deck, 0, HALL.deck / 2);
+    for (const sign of [-1, 1])
+      floorPlane(sideW, sideL, sign * (HALL.poolHalf + sideW / 2), HALL.deck + sideL / 2);
+    poolsideGeometry(this, HALL);
+    sideHall(this, HALL);
 
-    // The side walls and the ceiling: tiles in the half-dark.
-    for (const sign of [-1, 1]) {
-      const map = this.own(sideTexture());
-      map.repeat.set(HALL.far / 1.2, 1);
-      const wallSide = new THREE.Mesh(
-        this.own(new THREE.PlaneGeometry(HALL.far, HALL.ceiling)),
-        this.own(new THREE.MeshStandardMaterial({ map, roughness: 0.55, color: 0x9aa2a0 })),
-      );
-      wallSide.rotation.y = -sign * (Math.PI / 2);
-      wallSide.position.set(sign * HALL.half, HALL.ceiling / 2, HALL.far / 2);
-      wallSide.receiveShadow = true;
-      s.add(wallSide);
-    }
-    const ceiling = new THREE.Mesh(
-      this.own(new THREE.PlaneGeometry(HALL.half * 2, HALL.far)),
-      this.own(new THREE.MeshStandardMaterial({ color: 0x1b2a2c, roughness: 0.9 })),
-    );
-    ceiling.rotation.x = Math.PI / 2;
-    ceiling.position.set(0, HALL.ceiling, HALL.far / 2);
-    s.add(ceiling);
-    // Where the painted wall meets the side walls and the ceiling: a pilaster and a beam hide the seams.
-    const trim = this.own(new THREE.MeshStandardMaterial({ color: 0x23484a, roughness: 0.6 }));
-    for (const sign of [-1, 1]) {
-      const pilaster = new THREE.Mesh(this.own(new THREE.BoxGeometry(0.5, HALL.ceiling, 0.4)), trim);
-      pilaster.position.set(sign * (HALL.half - 0.25), HALL.ceiling / 2, 0.2);
-      pilaster.castShadow = pilaster.receiveShadow = true;
-      s.add(pilaster);
-    }
-
-    // The lane ropes: three, floating, beads of blue and cream, red for the last five metres.
-    const bead = this.own(new THREE.SphereGeometry(0.075, 10, 6));
-    bead.scale(1, 0.75, 1.5);
-    const beadMat = this.own(new THREE.MeshStandardMaterial({ roughness: 0.35 }));
+    // The lane ropes: three, floating, fat floats of blue and cream, red for the last five metres.
+    const bead = this.own(beadGeometry());
+    const beadMat = this.own(new THREE.MeshStandardMaterial({ roughness: 0.22 }));
     const ropeX = [-HALL.poolHalf / 2, 0, HALL.poolHalf / 2];
-    const perRope = Math.floor((HALL.far - HALL.deck - 0.4) / 0.2);
+    const perRope = Math.floor((HALL.far - HALL.deck - 0.4) / 0.17);
     this.ropes = new THREE.InstancedMesh(bead, beadMat, ropeX.length * perRope);
     this.ropes.receiveShadow = true;
     this.ropeBeads = [];
@@ -503,15 +393,17 @@ export class MenuStage {
     let i = 0;
     for (const x of ropeX)
       for (let k = 0; k < perRope; k++) {
-        const z = HALL.deck + 0.45 + k * 0.2;
+        const z = HALL.deck + 0.42 + k * 0.17;
         this.ropeBeads.push({ x, z, k });
-        m.makeTranslation(x, HALL.water + 0.03, z);
+        m.makeTranslation(x, HALL.water + 0.035, z);
         this.ropes.setMatrixAt(i, m);
-        const red = z < HALL.deck + 5;
-        color.set(red ? (k % 2 ? 0xc8443a : 0xe9e2d2) : k % 2 ? 0x2c6fa8 : 0xe9e2d2);
+        const red = z < HALL.deck + 5,
+          odd = (k >> 1) % 2;
+        color.set(red ? (odd ? 0xb52f26 : 0xd8ccb4) : odd ? 0x1d6690 : 0xd8ccb4);
         this.ropes.setColorAt(i, color);
         i++;
       }
+    this.ropes.layers.set(DUST_LAYER);
     s.add(this.ropes);
 
     // The water: the mirror's target is sized on the first draw.
@@ -519,12 +411,15 @@ export class MenuStage {
       new THREE.ShaderMaterial({
         uniforms: {
           tMirror: { value: null },
+          tSurface: { value: waterPictures().surface },
+          tFloor: { value: this.surfaces.brick_navy.map },
           uMirror: { value: this.mirrorMatrix },
           uTime: { value: 0 },
           uOpen: { value: 0 },
           uDim: { value: 1 },
-          uDeep: { value: new THREE.Color(0x020708).convertSRGBToLinear() },
-          uSurface: { value: new THREE.Color(0x3a6c72).convertSRGBToLinear() },
+          uDeep: { value: new THREE.Color(0x031219) },
+          uSurface: { value: new THREE.Color(0x3a6c72) },
+          uEdge: { value: new THREE.Vector2(HALL.poolHalf - 0.14, HALL.deck + 0.29) },
         },
         vertexShader: WATER_VERTEX,
         fragmentShader: WATER_FRAGMENT,
@@ -541,47 +436,42 @@ export class MenuStage {
     // The doors: two leaves cut from the painting, on hinges at their outer edges, glass both sides, a brass push bar across
     // each; and the morning behind them, where the guests wait (`buildOutside`).
     const leafDepth = 0.05;
-    const gold = this.own(
-      new THREE.MeshStandardMaterial({ color: 0x9a7a3a, roughness: 0.4, metalness: 0.6 }),
-    );
     const brass = this.own(
-      new THREE.MeshStandardMaterial({ color: 0xc8a050, roughness: 0.3, metalness: 0.85 }),
+      new THREE.MeshStandardMaterial({
+        color: 0xc8a050,
+        roughness: 0.26,
+        metalness: 0.75,
+        emissive: 0x2a1c08,
+      }),
     );
     const leafHeight = wy(LEAVES.top);
     this.leaves = [];
-    for (const [from, to, hinge] of [
-      [LEAVES.left, LEAVES.split, LEAVES.left],
-      [LEAVES.split, LEAVES.right, LEAVES.right],
+    for (const [from, to, hinge, pane] of [
+      [LEAVES.left, LEAVES.split, LEAVES.left, GLASS[0]],
+      [LEAVES.split, LEAVES.right, LEAVES.right, GLASS[1]],
     ]) {
-      const width = (to - from) * PX;
-      const geo = this.own(new THREE.BoxGeometry(width, leafHeight, leafDepth));
-      const uv = geo.attributes.uv;
-      const u0 = from / IMG.w,
-        u1 = to / IMG.w,
-        v0 = 1 - LEAVES.bottom / IMG.h,
-        v1 = 1 - LEAVES.top / IMG.h;
-      for (let j = 16; j < 24; j++) uv.setXY(j, u0 + uv.getX(j) * (u1 - u0), v0 + uv.getY(j) * (v1 - v0));
-      uv.needsUpdate = true;
-      const leaf = new THREE.Mesh(geo, [gold, gold, gold, gold, this.leafMaterial, this.leafMaterial]);
+      const leaf = new THREE.Mesh(
+        this.own(leafGeometry(from, to, hinge, LEAVES.top, LEAVES.bottom, pane)),
+        this.leafMaterial,
+      );
       const pivot = new THREE.Group();
       const left = hinge === from;
       pivot.position.set(wx(hinge), 0, leafDepth / 2 + 0.012);
-      leaf.position.set(((left ? 1 : -1) * width) / 2, leafHeight / 2, 0);
       pivot.add(leaf);
       // The push bar, across the glass on both faces, on two little posts.
-      const [gx0, , gx1] = GLASS[left ? 0 : 1];
-      const barLength = (gx1 - gx0) * PX - 0.04,
-        barX = (wx((gx0 + gx1) / 2) - wx(hinge)) * 1,
+      const [gx0, , gx1] = pane;
+      const barLength = (gx1 - gx0) * PX - 0.02,
+        barX = wx((gx0 + gx1) / 2) - wx(hinge),
         barY = wy(BAR_Y);
       for (const side of [1, -1]) {
-        const bar = new THREE.Mesh(this.own(new THREE.CylinderGeometry(0.016, 0.016, barLength, 10)), brass);
+        const out = side > 0 ? 0.09 : -0.07;
+        const bar = new THREE.Mesh(this.own(new THREE.CylinderGeometry(0.022, 0.022, barLength, 12)), brass);
         bar.rotation.z = Math.PI / 2;
-        bar.position.set(barX, barY, side * (leafDepth / 2 + 0.05));
+        bar.position.set(barX, barY, out);
         pivot.add(bar);
         for (const end of [-1, 1]) {
-          const post = new THREE.Mesh(this.own(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 8)), brass);
-          post.rotation.x = Math.PI / 2;
-          post.position.set(barX + (end * barLength) / 2.3, barY, side * (leafDepth / 2 + 0.025));
+          const post = new THREE.Mesh(this.own(new THREE.SphereGeometry(0.034, 12, 8)), brass);
+          post.position.set(barX + (end * barLength) / 2, barY, out);
           pivot.add(post);
         }
       }
@@ -592,10 +482,10 @@ export class MenuStage {
     this.buildOutside(leafHeight);
 
     // Light: a cool, dim room; warm morning from behind the doors and through the windows.
-    this.ambient = new THREE.HemisphereLight(0x8fb4c0, 0x1c1814, 0.55);
+    this.ambient = new THREE.HemisphereLight(0xc6c2b8, 0x3a2614, 0.85);
     s.add(this.ambient);
-    this.fill = new THREE.DirectionalLight(0x9cc4e0, 0.55);
-    this.fill.position.set(-3, 5, 14);
+    this.fill = new THREE.DirectionalLight(0xffdcb2, 0.65);
+    this.fill.position.set(-6, 5, 9);
     s.add(this.fill);
     // The morning behind the doors: it lights the guests from behind (their shadows on the glass) and, through the doorway,
     // the deck. When the doors open a warm fill from the hall shows the guests' faces.
@@ -672,6 +562,7 @@ export class MenuStage {
         const reach = y / 0.42 + 1.2;
         const sheet = new THREE.Mesh(this.own(shaftSheet(x0, x1, y, dir, reach)), this.shaftMaterial);
         sheet.renderOrder = 2;
+        sheet.layers.set(DUST_LAYER);
         s.add(sheet);
       }
     }
@@ -822,6 +713,7 @@ export class MenuStage {
     root.rotation.y = g.angle;
     this.guestGroup.add(root);
     this.guests.push(g);
+    this.unwarmed = true;
     if (this.open?.started) this.guestEnters(g, this.guests.length);
     return g;
   }
@@ -948,6 +840,7 @@ export class MenuStage {
       }
     });
     root.add(model);
+    rimLight(this, model);
     this.scene.add(root);
     const mixer = new THREE.AnimationMixer(model);
     const actions = {};
@@ -1071,6 +964,7 @@ export class MenuStage {
     c.root.position.set(c.x, 0, c.z);
     c.root.rotation.y = c.angle;
     c.mixer.update(dt);
+    if (this.toLight) this.toLight.value.set(-c.x * 0.6 + (c.x > 0 ? 0.25 : -0.25), 0.45, -c.z).normalize();
   }
 
   // ---- the doors -----------------------------------------------------------------------------------------------
@@ -1138,7 +1032,7 @@ export class MenuStage {
     const open = ease(t / OPEN.swing);
     this.shared.uOpen.value = open;
     this.waterMaterial.uniforms.uOpen.value = open;
-    this.skyMaterial.color.setScalar(1 - open * 0.3); // (the morning outside, seen whole now: no longer a glare, nor in the pool)
+    this.skyMaterial.color.setRGB(1 - open * 0.22, 1 - open * 0.32, 1 - open * 0.45); // (the morning outside, seen whole now: no longer a glare, nor in the pool)
     this.doorSpot.intensity = 30 + open * 14;
     this.guestFill.intensity = open * 12;
     this.floorGlow.material.opacity = 0.32 + open * 0.22;
@@ -1199,7 +1093,7 @@ export class MenuStage {
     if (2 * distance * tanH < need)
       fov = THREE.MathUtils.radToDeg(2 * Math.atan(need / (2 * distance) / aspect));
     cam.fov = Math.min(fov, 75);
-    cam.position.set(0, 2.6, 12.4);
+    cam.position.set(CAMERA.x, CAMERA.y, CAMERA.z);
     cam.lookAt(0, 1.2, 0);
     if (this.slide > 0.001) cam.setViewOffset(width, height, -this.slide * width, 0, width, height);
     else cam.clearViewOffset();
@@ -1250,6 +1144,8 @@ export class MenuStage {
     this.updateCoach(dt);
     this.updateDoors(dt);
     for (const g of this.guests) this.updateGuest(g, dt);
+    this.shared.uTime.value = this.time;
+    turnHands(this.hands, this.time);
     this.waterMaterial.uniforms.uTime.value = this.time;
     this.shaftMaterial.uniforms.uTime.value = this.time;
     this.dustMaterial.uniforms.uTime.value = this.time;
@@ -1259,7 +1155,7 @@ export class MenuStage {
       const b = this.ropeBeads[i];
       const lift =
         Math.sin(b.z * 1.3 + this.time * 0.9 + b.x) * 0.012 + Math.cos(b.z * 2.3 - this.time * 0.7) * 0.008;
-      m.makeTranslation(b.x, HALL.water + 0.03 + lift, b.z);
+      m.makeTranslation(b.x, HALL.water + 0.035 + lift, b.z);
       this.ropes.setMatrixAt(i, m);
     }
     this.ropes.instanceMatrix.needsUpdate = true;
@@ -1273,9 +1169,20 @@ export class MenuStage {
     renderer.toneMappingExposure = this.exposure * this.brightness;
     const dim = 0.75 + 0.25 * this.brightness;
     this.shared.uDim.value = dim;
-    this.renderMask(renderer);
+    // (through the picture pipeline where there is one, scene/picture.mjs: readied first, so that the water's mirror, drawn into a
+    // linear target like the picture itself, is converted with this frame's exposure)
+    const picture = renderer.picture;
+    picture?.prepare(this.camera, "menu");
+    // (the shadows on the glass every other frame: they move slowly, and seven guests are many triangles)
+    this.frames = (this.frames || 0) + 1;
+    if (this.frames % 2 || this.open || !this.mask) this.renderMask(renderer);
     this.updateMirror(renderer);
-    renderer.render(this.scene, this.camera);
+    // Behind shut doors only their shadows show (the mask): they are drawn for real once each, as they arrive, so that nothing
+    // of theirs is compiled or sent to the graphics card as the doors open.
+    this.outside.visible = !!this.open || !!this.unwarmed;
+    this.unwarmed = false;
+    if (picture) picture.render(this.scene, this.camera, { venue: "menu" });
+    else renderer.render(this.scene, this.camera);
     renderer.toneMappingExposure = exposure;
   }
   dispose() {
@@ -1288,4 +1195,4 @@ export class MenuStage {
 }
 
 // For checks: the stage's numbers (where the doors are on the painting and in the world).
-export const STAGE = { IMG, PX, LEAVES, GLASS, BAR_Y, WINDOWS, HALL, PACE, DOOR_SPOT, OPEN, wx, wy };
+export const STAGE = { at, IMG, PX, LEAVES, GLASS, BAR_Y, WINDOWS, HALL, PACE, DOOR_SPOT, OPEN, wx, wy };

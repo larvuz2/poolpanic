@@ -1,8 +1,8 @@
 """The Jumping Pool's garden and clubhouse, in game coordinates (kit.PLAN):
 - the clipped box hedges round the deck (fal: a box hedge's leaves), a gap at each near corner for the gate: white posts with
   ball finials, a white arch heavy with red roses (the picket leaves that swing are the game's);
-- flower beds along the hedges' outer side (roses, lavender, white and pink blooms), broadleaf trees well back behind the near
-  hedge (the camera looks over it), cypresses along the far side, trees beyond the ends;
+- (the planting, the arches' roses, the flower beds, the oaks and cypresses, is the game's plant library since the art pass, 26
+  December 2026: dist/scene/dive-planting.mjs);
 - the clubhouse past the far hedge: lime-washed render (fal) under a terracotta hipped roof (fal), a deep white cornice, a
   colonnade with a porch roof, two floors of windows with green shutters, striped awnings (fal), SPLASHWORTH COUNTRY CLUB, a clock,
   the flagpole (the flag is the game's), Sir Reginald Splashworth's portrait under the colonnade and the club's posters (GPT Image
@@ -16,11 +16,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *  # noqa: F401,F403
-import trees  # noqa: E402
 
 reset()
 LOOK = "--look" in args()
-R = random.Random(1904)
 M = dict(
     hedge=tmat_tile("hedge", "#3f7a3a", 0.75),
     stucco=tmat_tile("stucco", "#f3ead8", 0.85),
@@ -46,15 +44,6 @@ M = dict(
     red=sm("red"),
     teak=tmat_tile("teak", "#b98d5c", 0.55),
 )
-trees.use({
-    "bark": sm("bark"),
-    "bark_light": sm("bark"),
-    "canopy": sm("canopy", "#4c8f3e", 0.85),
-    "conifer": sm("conifer", "#2b5a2e", 0.9),
-    "hedge": sm("shrub", "#3f7a3a", 0.85),
-    "pine": sm("pine", "#3d6b35", 0.85),
-    "pine_bark": sm("bark"),
-})
 parts = {}
 
 
@@ -87,45 +76,6 @@ for s in (-1, 1):
             sphere("GateBall", 0.13, g(GX + dx, 2.52, z), M["white"], 12, 8))
     arc = [Vector(g(GX + math.cos(a) * 0.95, 2.4 + math.sin(a) * 0.95, z)) for a in np.linspace(0, PI, 13)]
     add("gates", tube("RoseArch", arc, 0.06, M["white"], 2, 8))
-    rr = random.Random(5 + s)
-    for k in range(26):
-        a = rr.uniform(0.05, PI - 0.05)
-        add("gates", sphere("Rose" if k % 3 else "RoseLeaf", rr.uniform(0.08, 0.12), g(GX + math.cos(a) * 0.95, 2.4 + math.sin(a) * 0.95, z + rr.uniform(-0.12, 0.12)), M["rose"] if k % 3 else M["leaf"], 8, 5))
-    for dx in (-0.95, 0.95):
-        for k in range(6):
-            add("gates", sphere("RoseClimb", 0.09, g(GX + dx + rr.uniform(-0.12, 0.12), 0.4 + k * 0.33, z + rr.uniform(-0.14, 0.14)), M["rose"] if k % 2 else M["leaf"], 8, 5))
-# ================================================================================================================================
-# THE FLOWER BEDS OUTSIDE THE HEDGES, THE TREES
-# ================================================================================================================================
-blooms = [M["rose"], M["pink"], M["yellow"], M["white"], M["lilac"]]
-
-
-def bed(x0, x1, z0, z1, seed, n=10):
-    r = random.Random(seed)
-    out = [box("Bed", x0, x1, GROUND_Y, GROUND_Y + 0.12, z0, z1, M["soil"], 0.03)]
-    for _ in range(n):
-        x, z = r.uniform(x0 + 0.1, x1 - 0.1), r.uniform(z0 + 0.1, z1 - 0.1)
-        out.append(trees.blob("BedLeaf", g(x, GROUND_Y + 0.3, z), (0.24, 0.24, 0.22), M["leaf_dark"], r.randint(0, 9999), (6, 4), 0.2))
-        for k in range(2):
-            out.append(sphere("Bloom", r.uniform(0.07, 0.11), g(x + r.uniform(-0.14, 0.14), GROUND_Y + 0.48, z + r.uniform(-0.14, 0.14)), r.choice(blooms), 6, 4))
-    return out
-
-
-for z in np.arange(-14.0, 14.1, 4.0):
-    add("garden", *bed(R0["maxX"] + 0.15, R0["maxX"] + 0.95, z - 1.4, z + 1.4, int(z * 10) + 50))
-for s in (-1, 1):
-    for x in np.arange(-4.0, 13.0, 4.5):
-        add("garden", *bed(x - 1.6, x + 1.6, s * (R0["maxZ"] + 0.15), s * (R0["maxZ"] + 0.95), int(x * 10) + 90 * s))
-for k, z in enumerate(np.arange(R0["minZ"] - 3, R0["maxZ"] + 3.1, 5.2)):
-    add("trees", *trees.broadleaf(R0["minX"] - 8.5 - R.uniform(0, 3), z + R.uniform(0, 2), 5.5 + R.uniform(0, 1.5), 700 + k, y0=GROUND_Y))
-    if abs(z) > 4:
-        add("trees", *trees.cypress(R0["maxX"] + 2.0, z + 1.3, 5.2 + R.uniform(0, 1), 800 + k, y0=GROUND_Y))
-for s in (-1, 1):
-    for k, x in enumerate(np.arange(R0["minX"] - 2, R0["maxX"] + 2.1, 5.5)):
-        if abs(x - GX) < 3:
-            continue
-        add("trees", *trees.broadleaf(x + R.uniform(0, 2), s * (R0["maxZ"] + 5 + R.uniform(0, 4)), 6.0 + R.uniform(0, 1.5), 900 + k + 50 * s, y0=GROUND_Y, light=True))
-
 # ================================================================================================================================
 # THE CLUBHOUSE (its front to the pool, -x)
 # ================================================================================================================================

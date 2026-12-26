@@ -22,6 +22,13 @@ import {
   lighterAdvice,
   readAdvice,
   writeAdvice,
+  AUTO_KEY,
+  AUTO,
+  chooseAuto,
+  readAuto,
+  writeAuto,
+  forgetAuto,
+  cheapOf,
 } from "./dist/gfx.mjs";
 import { createRequire } from "node:module";
 
@@ -54,8 +61,10 @@ assert.ok(!isTouchWebKit(), "nothing known");
   assert.deepEqual(ipad.flags, [], "tier 0 turns nothing off");
   assert.equal(graphicsPlan({ touch: true, deviceRatio: 3 }).ratio(390, 844), 1.7);
   // A desktop is as it was: the screen's ratio, at most 1.7, no cap, no governor.
+  // (26 December 2026: a desktop's Standard draws at most about 2.6 million pixels, sharpened up to the screen.)
   const desk = graphicsPlan({ deviceRatio: 2 });
-  assert.equal(desk.ratio(1920, 1080), 1.7);
+  assert.equal(desk.ratio(1280, 720), 1.679);
+  assert.ok(desk.ratio(1920, 1080) ** 2 * 1920 * 1080 <= 2.6e6 + 1, "Standard's pixel budget");
   assert.equal(graphicsPlan({ deviceRatio: 1 }).ratio(1920, 1080), 1);
   assert.equal(desk.fpsCap, 0);
   assert.ok(!desk.govern);
@@ -83,7 +92,13 @@ assert.ok(!isTouchWebKit(), "nothing known");
     const plan = graphicsPlan({ deviceRatio: () => screen, zoom: () => zoom });
     assert.equal(plan.ratio(1280, 720), 1);
     screen = zoom = 2; // (full screen on a 4K screen)
-    assert.equal(plan.ratio(1920, 1080), 2, "sharp, not the small window's pixels stretched");
+    // (Standard's budget: a 4K screen is drawn at about 2.6 million pixels and sharpened up, 26 December 2026)
+    assert.equal(plan.ratio(1920, 1080), 1.119, "Standard stops at its pixel budget");
+    assert.equal(
+      graphicsPlan({ quality: "high", deviceRatio: () => screen, zoom: () => zoom }).ratio(1920, 1080),
+      2,
+      "High: the screen's own",
+    );
     assert.equal(graphicsPlan({ deviceRatio: () => undefined, zoom: () => undefined }).ratio(1280, 720), 1);
   }
   const fixed = graphicsPlan({ touch: true, deviceRatio: 2, dprCap: 1 });
@@ -215,7 +230,7 @@ assert.ok(!isTouchWebKit(), "nothing known");
   );
   assert.match(
     app,
-    /\.\.\.graphicsPlan\(\{ tier: gfxTier, quality: gfxQuality \}\)\.flags/,
+    /\.\.\.graphicsPlan\(\{ tier: gfxTier, quality: gfxQuality, auto: gfxAuto \}\)\.flags/,
     "the tier's and the quality's switches go into the tuning",
   );
   assert.match(
@@ -287,25 +302,25 @@ assert.ok(!isTouchWebKit(), "nothing known");
     assert.deepEqual(auto.flags, []);
   }
   const at = (quality, deviceRatio, w = 1920, h = 1080) => graphicsPlan({ quality, deviceRatio }).ratio(w, h);
-  assert.equal(at("standard", 2), 1.7);
+  assert.equal(at("standard", 2, 1280, 720), 1.679);
   assert.equal(at("high", 2), 2, "High: the screen's full sharpness");
   assert.equal(at("ultra", 1), 1.5, "Ultra supersamples a 1080p screen");
   assert.ok(at("ultra", 2) * at("ultra", 2) * 1920 * 1080 <= 8.3e6 + 1, "Ultra stops at a 4K frame");
   assert.equal(at("high", 1), 1, "High never draws past the screen");
-  assert.equal(graphicsPlan({ quality: "high" }).shadow, 4096);
+  assert.equal(graphicsPlan({ quality: "high" }).shadow, 3072);
   assert.ok(graphicsPlan({ quality: "ultra" }).anisotropy > graphicsPlan({ quality: "standard" }).anisotropy);
   const low = graphicsPlan({ quality: "low", deviceRatio: 2 });
   assert.ok(low.flags.includes("noaa") && low.flags.includes("noshadow") && low.shadow === 0);
   // Low draws at most 1.1 million pixels (24 December 2026): a 1366x768 laptop whole, a 1080p screen softer.
   assert.ok(low.ratio(1920, 1080) * low.ratio(1920, 1080) * 1920 * 1080 <= 1.1e6 + 1, "Low's pixel budget");
   assert.equal(low.ratio(1366, 768), 1, "a 1366x768 laptop is drawn whole at Low");
-  assert.equal(at("standard", 1), 1, "Standard has no budget");
+  assert.equal(at("standard", 1), 1, "a 1080p screen is drawn whole at Standard");
   assert.equal(
     graphicsPlan({ quality: "medium" }).shadowEvery,
     2,
-    "Medium draws its shadows every second frame",
+    "Medium (and Standard) draw their shadows every second frame",
   );
-  assert.equal(graphicsPlan({ quality: "standard" }).shadowEvery, 1);
+  assert.equal(graphicsPlan({ quality: "standard" }).shadowEvery, 2);
   assert.equal(graphicsPlan({ quality: "high" }).shadowEvery, 1);
   assert.ok(graphicsPlan({ quality: "medium", deviceRatio: 2 }).flags.includes("noaa"));
   const capped = graphicsPlan({ quality: "ultra", tier: 1, deviceRatio: 2 });
@@ -319,6 +334,92 @@ assert.ok(!isTouchWebKit(), "nothing known");
   assert.equal(readQuality(store(JSON.stringify({ quality: "max" }))), "auto");
   assert.equal(readQuality(store("{broken")), "auto");
   assert.equal(readQuality(null), "auto");
+}
+
+// Every level draws no more pixels than the one above it, on every screen (a 1366x768 laptop to a retina 4K).
+{
+  const screens = [
+    [1366, 768, 1],
+    [1920, 1080, 1],
+    [1920, 1080, 1.5],
+    [1920, 1080, 2],
+    [3840, 2160, 1],
+    [3840, 2160, 2],
+  ];
+  for (const [w, h, dpr] of screens) {
+    const drawn = ["low", "medium", "standard", "high", "ultra"].map(
+      (quality) => (w * h * graphicsPlan({ quality, deviceRatio: dpr }).ratio(w, h) ** 2) / 1e6,
+    );
+    for (let i = 1; i < drawn.length; i++)
+      assert.ok(drawn[i - 1] <= drawn[i] + 0.01, `${w}x${h} at ${dpr}: ${drawn.map((v) => v.toFixed(2))}`);
+  }
+}
+
+// 26 December 2026: Auto picks a level from the menu's frame time, keeps it on this computer and lets go of it when the screen
+// changes a lot; the cheaper ways of a level, which the address can say otherwise.
+{
+  // The measured card: a menu frame of 4.9 ms at 1.44 Mpx, and every pool within 12 ms at Standard.
+  const weak = { at: "standard", drawn: 1.44e6 };
+  assert.deepEqual(chooseAuto(4.9, { ...weak, full: 1.44e6 }), { level: "standard", pixels: 1.44e6 });
+  // The same card on a 4K screen: Standard still, at the pixels it can draw in time, not at all of them.
+  const wide = chooseAuto(4.9, { ...weak, full: 8.3e6 });
+  assert.equal(wide.level, "standard");
+  assert.ok(wide.pixels > 1.4e6 && wide.pixels < 1.7e6, "as sharp as it holds: " + wide.pixels);
+  // A strong one: the screen's own sharpness first, High only where that is held too.
+  assert.deepEqual(chooseAuto(1.2, { ...weak, full: 5.9e6 }), { level: "standard", pixels: 5.9e6 });
+  assert.equal(chooseAuto(1.2, { ...weak, full: 2.07e6 }).level, "high");
+  assert.equal(chooseAuto(0.4, { ...weak, full: 8.3e6 }).level, "high", "a big card on a 4K screen");
+  // A weaker one: Medium, then Low.
+  assert.equal(chooseAuto(7.5, { ...weak, full: 2.07e6 }).level, "medium");
+  assert.equal(chooseAuto(20, { ...weak, full: 2.07e6 }).level, "low");
+  assert.equal(chooseAuto(NaN).level, "standard");
+  // Never a pool's frame past the limit by its own reckoning, on any screen, for any card it does not send to Low.
+  for (const ms of [0.3, 0.8, 1.5, 3, 4.9, 6, 9])
+    for (const full of [1.05e6, 2.07e6, 3.7e6, 5.9e6, 8.3e6]) {
+      const c = chooseAuto(ms, { ...weak, full });
+      if (c.level === "low" || c.level === "medium") continue;
+      const frame = ((ms * AUTO.pool) / 1.44e6) * AUTO.cost[c.level] * (c.pixels ?? full);
+      assert.ok(
+        frame <= AUTO.frame * 1.001,
+        `${ms} ms, ${full}: ${c.level} at ${c.pixels} is ${frame.toFixed(1)} ms`,
+      );
+    }
+  // What it chose is what is drawn: Standard's own look at more pixels than Standard's budget.
+  const sharp = graphicsPlan({ quality: "auto", auto: { level: "standard", pixels: 5.9e6 }, deviceRatio: 2 });
+  assert.equal(sharp.level, "standard");
+  assert.ok(1512 * 982 * sharp.ratio(1512, 982) ** 2 > 5.8e6, "a retina screen at its own sharpness");
+  const plain = graphicsPlan({ quality: "standard", deviceRatio: 2 });
+  assert.ok(1512 * 982 * plain.ratio(1512, 982) ** 2 <= 2.6e6, "Standard chosen by hand keeps its budget");
+  const store = new Map();
+  const storage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  assert.equal(readAuto(storage, 2e6), null);
+  writeAuto(storage, { level: "low", ms: 30, screen: 2e6 });
+  assert.equal(readAuto(storage, 2e6).level, "low");
+  writeAuto(storage, { level: "medium", ms: 20, screen: 2e6 });
+  assert.equal(readAuto(storage, 2.2e6).level, "medium");
+  assert.equal(readAuto(storage, 8e6), null, "another screen: measured again");
+  forgetAuto(storage);
+  assert.equal(readAuto(storage, 2e6), null);
+  assert.equal(graphicsPlan({ quality: "auto", auto: "medium" }).level, "medium");
+  assert.equal(graphicsPlan({ quality: "high", auto: "medium" }).level, "high", "a chosen level is kept");
+  assert.equal(AUTO_KEY, "pool-panic.gfxauto.v1");
+  assert.ok(readFileSync("desktop/lib.cjs", "utf8").includes(AUTO_KEY), "this computer's, not the Cloud's");
+  const std = cheapOf(qualityOf("standard").post);
+  assert.ok(
+    std.r11 && std.aa === "fxaa" && std.split && std.glow4 && std.pcf5 && std.waterLite && std.surfLite,
+  );
+  const high = cheapOf(qualityOf("high").post);
+  assert.ok(high.r11 && high.split && !high.aa && !high.waterLite && !high.pcf5 && !high.lamps);
+  const said = cheapOf(
+    qualityOf("standard").post,
+    (n) => ({ aa: "4", rt: "rgba16", water: "full", split: "0" })[n] || "",
+    (n) => n === "split",
+  );
+  assert.ok(said.aa === "4" && !said.r11 && !said.waterLite && !said.split, "the address wins");
 }
 
 console.log(

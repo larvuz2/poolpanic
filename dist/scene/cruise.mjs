@@ -12,6 +12,8 @@
 // ship's white hull falling away with rows of balconies and orange lifeboats on their davits, and forward the superstructure: a
 // giant outdoor screen showing a cartoon, the ship's name, the bridge, a mast with signal flags and a red funnel with its smoke.
 // Steamer chairs and beach balls slide and roll about the deck too (on screen only).
+import { createWater, addCaustics, waterPictures } from "./water.mjs";
+import { FOAM_LACE_GLSL } from "./foam.mjs";
 import { THREE } from "./kit.mjs";
 import { CRUISE, LOUNGERS, loungerSpot } from "../cruise-plan.mjs";
 import { rngOf } from "./geom.mjs";
@@ -258,48 +260,53 @@ uniform vec3 uHaze;
 uniform float uLight;
 varying vec3 vWorld;
 varying vec2 vLocal;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
+uniform sampler2D tSurface;
+// the long swell: three rollers crossing (the small water is the shared surface picture, scene/water.mjs)
 float waves(vec2 p, float t) {
-  float h = 0.0;
-  h += sin(dot(p, vec2(0.021, 0.013)) + t * 0.9) * 0.9;
-  h += sin(dot(p, vec2(-0.017, 0.029)) + t * 1.1) * 0.6;
-  h += sin(dot(p, vec2(0.061, -0.043)) + t * 1.7) * 0.25;
-  h += (noise(p * 0.09 + t * 0.12) - 0.5) * 0.8;
-  h += (noise(p * 0.31 - t * 0.2) - 0.5) * 0.3;
-  return h;
+  return sin(dot(p, vec2(0.085, 0.052)) + t * 0.9) * 0.9 + sin(dot(p, vec2(-0.069, 0.117)) + t * 1.1) * 0.6
+    + sin(dot(p, vec2(0.21, -0.14)) + t * 1.7) * 0.22;
 }
 void main() {
-  // (The ship steams ahead along +x: the water slides past aft.)
+  // (The ship steams ahead along +x: the water slides past aft.) An evening ocean, deep and quiet: long swells metres long, a few
+  // thin crests, so that the eye stays on the deck.
   vec2 p = vLocal + vec2(uTime * 7.0, 0.0);
   float t = uTime;
-  float e = 0.6;
-  float h = waves(p, t);
-  vec3 N = normalize(vec3(-(waves(p + vec2(e, 0.0), t) - h) / e * 0.55, 1.0, -(waves(p + vec2(0.0, e), t) - h) / e * 0.55));
+  float e = 1.5;
+  vec2 q = p * 0.55;
+  float h = waves(q, t);
+  vec2 slope = vec2(waves(q + vec2(e, 0.0), t) - h, waves(q + vec2(0.0, e), t) - h) / e * 0.75;
+  vec3 a = texture2D(tSurface, p / 150.0 + vec2(t * 0.006, t * 0.004)).rgb;
+  vec3 b = texture2D(tSurface, mat2(0.6, 0.8, -0.8, 0.6) * p / 52.0 - vec2(t * 0.012, -t * 0.008)).rgb;
+  slope += (a.rg - 0.5) * 0.45 + (b.rg - 0.5) * 0.35;
+  vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 V = normalize(cameraPosition - vWorld);
   float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
-  vec3 color = mix(uDeep, uShallow, clamp(h * 0.25 + 0.35, 0.0, 1.0) * 0.5);
-  color = mix(color, uSky, clamp(fres * 1.2, 0.0, 0.9));
+  float crest = clamp(h * 0.3 + 0.45 + (a.r - 0.5) * 0.4, 0.0, 1.0);
+  vec3 color = mix(uDeep, uShallow, smoothstep(0.15, 0.95, crest));
+  color += uShallow * max(-slope.x + slope.y * 0.5, 0.0) * 0.5; // (the faces of the swells catch the sky)
+  color = mix(color, uSky, clamp(fres * 0.8, 0.0, 0.35));
+  // the sunset's path to starboard: orange and pink, broken into glitter
   vec3 H = normalize(normalize(uSun) + V);
-  float glint = pow(max(dot(N, H), 0.0), 220.0) * 2.4 + pow(max(dot(N, H), 0.0), 30.0) * 0.12;
-  color += vec3(1.0, 0.86, 0.62) * glint;
-  // White water: along the hull (both sides), the bow wave forward, and the wake streaming aft behind the stern.
+  float nh = max(dot(N, H), 0.0);
+  float starboard = smoothstep(-10.0, 40.0, vLocal.y);
+  float spark = smoothstep(0.1, 0.5, b.b);
+  color += mix(vec3(0.9, 0.22, 0.2), vec3(1.0, 0.5, 0.16), spark) * (pow(nh, 12.0) * 0.14 + pow(nh, 90.0) * (0.25 + 1.3 * spark)) * starboard;
+  // White water: along the hull (both sides), the bow wave forward, the wake streaming aft, and caps on the higher crests.
   float side = abs(vLocal.y);
   float along = smoothstep(-40.0, -10.0, vLocal.x) * (1.0 - smoothstep(50.0, 70.0, vLocal.x));
-  float hullFoam = (1.0 - smoothstep(${HULL.toFixed(1)}, ${(HULL + 6).toFixed(1)}, side)) * along;
+  float hullFoam = (1.0 - smoothstep(${HULL.toFixed(1)}, ${(HULL + 11).toFixed(1)}, side)) * along;
   float wakeW = 12.0 + max(0.0, -vLocal.x - 16.0) * 0.18;
   float wake = (1.0 - smoothstep(wakeW * 0.4, wakeW, side)) * smoothstep(-15.0, -22.0, vLocal.x) * (1.0 - smoothstep(-260.0, -420.0, vLocal.x));
-  float streak = smoothstep(0.45, 0.85, noise(vec2(p.x * 0.18, vLocal.y * 0.9)) * 0.7 + noise(p * 0.6) * 0.5);
-  float foam = clamp(hullFoam * (0.4 + streak) + wake * streak * 0.85, 0.0, 1.0);
-  color = mix(color, vec3(0.93, 0.97, 1.0), foam * 0.85);
+  float lace = texture2D(tSurface, vec2(p.x / 26.0, vLocal.y / 9.0)).b;
+  float caps = smoothstep(0.82, 1.0, crest) * smoothstep(0.55, 0.85, texture2D(tSurface, p / vec2(19.0, 9.0)).b) * 0.45;
+  float foam = clamp(hullFoam * (0.4 + lace) + wake * smoothstep(0.1, 0.7, lace + 0.15) * 0.9 + caps, 0.0, 1.0);
+  color = mix(color, vec3(0.5, 0.63, 0.75), foam * 0.6);
   // Into the haze toward the horizon.
   float far = smoothstep(500.0, 1700.0, length(vLocal));
-  color = mix(color, uHaze, far * 0.85);
+  color = mix(color, uHaze * 0.7, far * 0.7);
   gl_FragColor = vec4(color * mix(0.3, 1.0, uLight), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }`;
 // (`sky`: the painted panorama's file and folder, where its horizon lies from the top, how many times it goes round, its turn and
 // how tall it stands: the classic's ocean-sky.jpg, or the dressed ship's golden hour, scene/cruiseclub.mjs)
@@ -329,17 +336,19 @@ export function ocean(
     new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
-        uSun: { value: new THREE.Vector3(0.7, 0.32, 0.62) },
-        uDeep: { value: new THREE.Color(look.deep ?? 0x0b3a63) },
-        uShallow: { value: new THREE.Color(look.shallow ?? 0x1f6f9a) },
-        uSky: { value: new THREE.Color(look.sky ?? 0x9cc6e6) },
+        uSun: { value: new THREE.Vector3(0.7, 0.32, 0.62) }, // (the sunset lies to the right of the player's view)
+        uDeep: { value: new THREE.Color(0x08203d) }, // (darker than the pool and the deck, whatever the hour's sea)
+        uShallow: { value: new THREE.Color(0x1d4a74) },
+        uSky: { value: new THREE.Color(0x4d6596) },
         uHaze: { value: new THREE.Color(look.haze ?? 0xc3d7e4) },
         uLight: { value: 1 },
+        tSurface: { value: waterPictures().surface },
       },
       vertexShader: OCEAN_VERTEX,
       fragmentShader: OCEAN_FRAGMENT,
     }),
   );
+  sea.material.userData.sceneLinear = true;
   sea.position.y = SEA;
   sea.frustumCulled = false;
   sea.renderOrder = -40;
@@ -517,43 +526,30 @@ function deck(ctx) {
 
 // ---- the pool ----------------------------------------------------------------------------------------------------------------
 
-const CAUSTIC = `
-float causticLayer(vec2 p, float t) {
-  float a = sin(p.x * 2.1 + sin(p.y * 1.3 + t * 0.8) * 1.4 + t * 0.6);
-  float b = sin(p.y * 2.3 + sin(p.x * 1.7 - t * 0.7) * 1.3 - t * 0.5);
-  return pow(max(0.0, 1.0 - abs(a + b) * 0.85), 6.0);
-}
-float caustic(vec2 p, float t) {
-  return causticLayer(p * 1.25, t) * 0.75 + causticLayer(p * 2.2 + 3.1, t * 1.25) * 0.45;
-}`;
 function basin(ctx) {
   const { w } = ctx,
     s = w.scene,
     tile = ctx.tile,
-    u = w.poolUniforms,
     hz = P.halfZ,
     x0 = -P.halfX,
     xr = P.halfX,
     x1 = F.x1;
   tile.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = u.uTime;
-    shader.uniforms.uCaustic = u.uCaustic;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vTileW;")
       .replace(
         "#include <project_vertex>",
         "#include <project_vertex>\nvTileW = (modelMatrix * vec4(transformed, 1.0)).xyz;",
       );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nvarying vec3 vTileW;\nuniform float uTime;\nuniform float uCaustic;\n" + CAUSTIC,
-      )
-      .replace(
-        "#include <emissivemap_fragment>",
-        `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vec3(0.55, 0.95, 1.0) * caustic(vTileW.xz, uTime) * uCaustic * 0.3;`,
-      );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <common>",
+      "#include <common>\nvarying vec3 vTileW;",
+    );
+    addCaustics(w, shader, {
+      position: "vTileW",
+      under: "1.0 - smoothstep(-0.37, -0.19, vTileW.y)",
+      strength: 0.6,
+    });
   };
   tile.customProgramCacheKey = () => "cruise-tile";
   // The lane half: deep, with lane lines on the floor; the free half: shallower, a bench step along the far wall.
@@ -621,87 +617,33 @@ function basin(ctx) {
 // the roll and stands up at the low end (`uSlosh`, m at the +z end, from the ship's state).
 const MAX_RIPPLES = 16;
 const SLOSH_LOOK = 2.1; // the drawn rise at the end of the pool, per m of the ship's slosh
-const WATER_VERTEX = `
-uniform float uSlosh;
-uniform float uTime;
-varying vec3 vWorld;
-void main() {
-  vec3 p = position;
+// The shared water (scene/water.mjs); the ship's own: the slosh in its shape, and froth where it stands up against the low end.
+const SHAPE = `
+void waterShape(inout vec3 p, inout vec2 slope, inout vec4 ex) {
   float k = p.z / ${P.halfZ.toFixed(2)};
-  // The first mode of a sloshing tank (most of the rise at the ends), a ripple running along it, never higher than a lip of water
-  // over the coping (it spills there).
+  // the first mode of a sloshing tank (most of the rise at the ends), a ripple running along it, never higher than a lip of water
+  // over the coping (it spills there)
   float rise = uSlosh * (0.55 * k + 0.45 * sin(k * 1.5708)) + sin(k * 3.14159 * 1.5 + uTime * 2.2) * abs(uSlosh) * 0.14;
   p.y += min(rise, 0.24);
-  vec4 world = modelMatrix * vec4(p, 1.0);
-  vWorld = world.xyz;
-  gl_Position = projectionMatrix * viewMatrix * world;
+  slope.y += uSlosh / ${P.halfZ.toFixed(2)} * 1.1;
 }`;
-const WATER_FRAGMENT =
-  CAUSTIC +
-  `
-uniform float uTime;
-uniform float uDirty;
-uniform float uBrown;
-uniform float uYellow;
-uniform float uLight;
-uniform vec3 uSun;
-uniform vec3 uShallow;
-uniform vec3 uDeep;
-uniform vec3 uSky;
-uniform vec3 uGlint;
-uniform float uGlow;
-uniform float uClarity;
-uniform vec4 uRipples[${MAX_RIPPLES}];
-uniform float uSlosh;
-varying vec3 vWorld;
-float ripples(vec2 p, float t) {
-  float h = 0.0;
-  for (int i = 0; i < ${MAX_RIPPLES}; i++) {
-    vec4 r = uRipples[i];
-    if (r.z <= 0.0) continue;
-    float d = distance(p, r.xy);
-    h += sin(d * 9.0 - t * 3.2 + r.w) * exp(-d * 1.6) * r.z;
+const DRESS = `
+void waterDress(inout vec3 col, inout float foam, inout float alpha, float down, float edge) {
+  float t = uTime, up = vLocal.y * sign(uSlosh);
+  // where the water piles up against the low wall (26 December 2026): a metre and a half of lace, thickest at the wall, broken
+  // into patches that trail off and slide with the roll, the floor and the ropes seen through it; never a sheet
+  float heel = smoothstep(0.08, 0.5, abs(uSlosh)), side = sign(uSlosh);
+  float patch_ = texture2D(tSurface, vLocal * 0.23 + vec2(t * 0.04, side * t * 0.07)).b;
+  float d = ${P.halfZ.toFixed(2)} - up + (patch_ - 0.4) * 0.8;
+  if (heel > 0.0 && d < 2.0) {
+    vec2 at = vLocal * 1.3 + vec2(t * 0.09, side * t * 0.32);
+    float reach = 1.0 - smoothstep(0.35, 1.9, d);
+    float lip = 1.0 - smoothstep(0.1, 0.42, d);
+    foam += heel * lip * (0.42 + 0.55 * foamLace(at * 1.2, 0.85));
+    foam += heel * smoothstep(0.0, 0.45, reach) * smoothstep(0.02, 0.4, patch_) * foamLace(at * 0.75, 0.5 + 0.35 * reach);
   }
-  return h;
-}
-void main() {
-  vec2 p = vWorld.xz;
-  float t = uTime;
-  float e = 0.06;
-  float hc = ripples(p, t);
-  float rx = (ripples(p + vec2(e, 0.0), t) - hc) / e;
-  float rz = (ripples(p + vec2(0.0, e), t) - hc) / e;
-  float slope = uSlosh / ${P.halfZ.toFixed(2)};
-  float gx = cos(p.x * 1.9 + t * 0.7) * cos(p.y * 1.4 + t * 0.5) * 0.03 + cos(p.x * 4.3 + p.y * 1.9 - t * 1.4) * 0.014;
-  float gz = -sin(p.x * 1.9 + t * 0.7) * sin(p.y * 1.4 + t * 0.5) * 0.024 + cos(p.y * 3.9 - p.x * 1.2 + t * 1.2) * 0.012 + slope * 2.5;
-  vec3 N = normalize(vec3(-gx - rx * 0.04, 1.0, -gz - rz * 0.04));
-  vec3 V = normalize(cameraPosition - vWorld);
-  float fres = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
-  // Deeper over the lanes (x below the rope), lighter over the free half.
-  float lanes = 1.0 - smoothstep(${(P.halfX - 0.4).toFixed(2)}, ${(P.halfX + 0.4).toFixed(2)}, p.x);
-  vec3 color = mix(uShallow, uDeep, 0.35 + lanes * 0.4);
-  color = mix(color, vec3(0.40, 0.61, 0.24), uDirty);
-  color = mix(color, vec3(0.38, 0.20, 0.07), uBrown * 0.88);
-  color = mix(color, vec3(0.93, 0.82, 0.18), uYellow * 0.7);
-  float clean = 1.0 - uBrown * 0.8;
-  color += vec3(0.7, 1.0, 1.0) * caustic(p * 0.8, t * 0.7) * 0.08 * clean * uLight;
-  color = mix(color, uSky * uLight, clamp(fres * 0.9, 0.0, 0.7) * clean);
-  vec3 H = normalize(normalize(uSun) + V);
-  float glint = pow(max(dot(N, H), 0.0), 300.0) * 2.0 + pow(max(dot(N, H), 0.0), 40.0) * 0.15;
-  color += uGlint * glint * clean * uLight;
-  // White froth where the water stands up against the low end.
-  float up = p.y * sign(uSlosh);
-  float edge = smoothstep(${(P.halfZ - 3.4).toFixed(2)}, ${(P.halfZ - 0.2).toFixed(2)}, up) * smoothstep(0.08, 0.5, abs(uSlosh));
-  float streaks = 0.55 + 0.45 * sin(p.x * 5.0 + up * 2.0 - t * 3.0) * sin(p.x * 2.3 - t * 1.7);
-  color = mix(color, vec3(0.95, 1.0, 1.0) * uLight, clamp(edge * (0.5 + 0.45 * streaks), 0.0, 0.92));
-  // and the far end, where the water has drained away, a little darker (deeper shadow down the wall).
-  color *= 1.0 - smoothstep(${(P.halfZ - 2.0).toFixed(2)}, ${P.halfZ.toFixed(2)}, -up) * smoothstep(0.1, 0.6, abs(uSlosh)) * 0.3;
-  color += vec3(0.3, 0.9, 1.0) * uGlow * 0.1;
-  color *= mix(0.25, 1.0, uLight);
-  float clear = uClarity * (1.0 - max(max(uDirty, uBrown), uYellow));
-  float alpha = mix(0.82, 0.55, clear) + fres * 0.14 + uDirty * 0.2 + uBrown * 0.2;
-  alpha += edge * 0.3;
-  gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0));
+  // and the far end, where the water has drained away, a little darker
+  col *= 1.0 - smoothstep(${(P.halfZ - 2.0).toFixed(2)}, ${P.halfZ.toFixed(2)}, -up) * smoothstep(0.1, 0.6, abs(uSlosh)) * 0.3;
 }`;
 export function water(ctx) {
   const { w } = ctx,
@@ -711,34 +653,25 @@ export function water(ctx) {
     x1 = F.x1;
   const geo = new THREE.PlaneGeometry(x1 - x0, P.halfZ * 2, 4, 40);
   geo.rotateX(-Math.PI / 2);
-  w.water = new THREE.Mesh(
-    geo,
-    new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: {
-        uTime: { value: 0 },
-        uDirty: { value: 0 },
-        uBrown: { value: 0 },
-        uYellow: { value: 0 },
-        uLight: { value: 1 },
-        uSun: { value: new THREE.Vector3(0.7, 0.5, 0.6) },
-        uShallow: { value: new THREE.Vector3(...look.shallow) },
-        uDeep: { value: new THREE.Vector3(...look.deep) },
-        uSky: { value: new THREE.Vector3(...(look.sky || [0.8, 0.9, 1])) },
-        uGlint: { value: new THREE.Vector3(...(look.glint || [1, 0.9, 0.7])) },
-        uGlow: { value: look.glow || 0 },
-        uClarity: { value: look.clarity || 0 },
-        uRipples: { value: ripples },
-        uSlosh: { value: 0 },
-      },
-      vertexShader: WATER_VERTEX,
-      fragmentShader: WATER_FRAGMENT,
-    }),
-  );
+  w.water = createWater(w, geo, "cruise", {
+    shallow: look.shallow,
+    deep: look.deep,
+    sky: look.sky || [0.8, 0.9, 1],
+    glint: look.glint || [1, 0.9, 0.7],
+    glow: look.glow || 0,
+    clarity: look.clarity || 0,
+    half: [(x1 - x0) / 2, P.halfZ],
+    bed: LANE_FLOOR,
+    level: CRUISE_WATER,
+    vertexHead: "uniform float uSlosh;",
+    fragmentHead: "uniform float uSlosh;" + FOAM_LACE_GLSL,
+    shape: SHAPE,
+    dress: DRESS,
+    uniforms: { uRipples: { value: ripples }, uSlosh: { value: 0 } },
+    frustumCulled: false,
+  });
+  w.water.material.uniforms.uSun.value.set(0.7, 0.5, 0.6);
   w.water.position.set((x0 + x1) / 2, CRUISE_WATER, 0);
-  w.water.renderOrder = 2;
-  w.water.frustumCulled = false;
   w.scene.add(w.water);
   w.poolLamps = null;
   ctx.ripples = ripples;

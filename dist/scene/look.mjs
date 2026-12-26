@@ -7,6 +7,7 @@ import { THREE } from "./kit.mjs";
 import { LOOK_DEFAULTS, gradeFilter } from "../look-tuner.mjs";
 
 const TONE = {
+  film: THREE.ACESFilmicToneMapping, // (the direct path's nearest)
   aces: THREE.ACESFilmicToneMapping,
   agx: THREE.AgXToneMapping,
   neutral: THREE.NeutralToneMapping,
@@ -51,8 +52,10 @@ function lasting(w, L) {
     w.lookScale = L.scale === "auto" ? null : Number(L.scale);
     w.resize();
   }
-  // The colour grade and the vignette, on the drawing surface (CSS: the menu's stage is left alone, style.css).
-  const grade = gradeFilter(L);
+  // The picture pipeline takes the curve, the grade and its effects itself (scene/picture.mjs).
+  if (w.picture) w.picture.lean(L);
+  // The colour grade and the vignette otherwise on the drawing surface (CSS: the menu's stage is left alone, style.css).
+  const grade = w.picture ? "" : gradeFilter(L);
   if (grade !== w.lookGrade) {
     w.lookGrade = grade;
     r.domElement.style.filter = grade;

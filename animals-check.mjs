@@ -183,7 +183,7 @@ const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, 
     scene = readFileSync("dist/scene.mjs", "utf8"),
     view = readFileSync("dist/scene/incident-view.mjs", "utf8"),
     river = readFileSync("dist/scene/river.mjs", "utf8");
-  assert.match(app, /river: \["Lazy River", \(\) => Promise\.all\(\[loadRiverClub\(\), loadMacaws\(\)\]\)/);
+  assert.match(app, /river: \["Lazy River", \(\) => Promise\.all\(\[loadRiverClub\(\), loadMacaws\(\)/);
   assert.match(
     app,
     /if \(!tuning\.has\("nomodels"\)\) behind\(\(\) => loadDog\(\)\);/,

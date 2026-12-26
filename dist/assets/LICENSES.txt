@@ -62,3 +62,6 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+arms/ — the Coach Cam's arms: the characters' own hand (a generated model, tools/art/people) with a forearm and sleeve built
+by tools/art/arms/; Coach Storm's tattoo sheet is generated.

@@ -8,6 +8,8 @@
 // its columns and awnings beyond the far hedge. The divers, the springboard's bend and the tub's guests are scene/dive-view.mjs's.
 //
 // Nothing here moves the simulation.
+import { placeFill, placeRim } from "./effects.mjs";
+import { createWater } from "./water.mjs";
 import { THREE, COLORS } from "./kit.mjs";
 import { DIVE, HEIGHTS, BOARDS, LADDERS, TUB, MASSAGE_BEDS, tubSteps } from "../dive-plan.mjs";
 import { buildPool, buildDeck } from "./pool.mjs";
@@ -507,20 +509,17 @@ function tubWater(ctx, live, hx, hz) {
   const { w } = ctx,
     H = TUB_TOP;
   // The water: a glowing turquoise disc that clouds over with a mess (the view's), bubbling.
-  const waterMat = new THREE.MeshPhysicalMaterial({
-    color: 0x7fe3ee,
-    roughness: 0.08,
-    transmission: 0,
-    transparent: true,
-    opacity: 0.82,
-    emissive: 0x1aa6c4,
-    emissiveIntensity: 0.25,
-    clearcoat: 1,
+  const geo = new THREE.PlaneGeometry(2 * hx + 0.02, 2 * hz + 0.02, 8, 16);
+  geo.rotateX(-Math.PI / 2);
+  const water = createWater(w, geo, "tub", {
+    shallow: [0.45, 0.92, 0.95],
+    deep: [0.1, 0.72, 0.8],
+    half: [hx, hz],
+    bed: 0.05,
+    level: -0.25, // (one height for the caustics of the whole world: the diving pool's)
+    ripples: false,
   });
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(2 * hx + 0.02, 2 * hz + 0.02), waterMat);
-  water.rotation.x = -Math.PI / 2;
   water.position.set(TUB.x, TUB_WATER_Y, TUB.z);
-  water.renderOrder = 2;
   live.add(water);
   w.tubWater = water;
   // A soft glow in the water, and a little light over it.
@@ -584,13 +583,16 @@ function spaCorner(ctx) {
   );
   sign.rotation.y = -Math.PI / 2;
   sign.rotation.x = 0;
-  // A plant in a pot by the hedge, before the first bed.
-  const g = propModel("potted-plant", { height: 1.1 }, (q) => {
-    w.cyl(0.26, 0.2, 0.45, TERRACOTTA, 0, 0.22, 0, q);
-    w.ball(0.42, 0x4f8f3c, 0, 0.75, 0, q);
-  });
-  g.position.set(cx - 1.15, 0, z0 - 0.1);
-  w.scene.add(g);
+  // A plant in a pot by the hedge, before the first bed (`ctx.spots`: where the plant library stands its own instead).
+  if (ctx.spots) ctx.spots.push({ kind: "pot", x: cx - 1.15, z: z0 - 0.1 });
+  else {
+    const g = propModel("potted-plant", { height: 1.1 }, (q) => {
+      w.cyl(0.26, 0.2, 0.45, TERRACOTTA, 0, 0.22, 0, q);
+      w.ball(0.42, 0x4f8f3c, 0, 0.75, 0, q);
+    });
+    g.position.set(cx - 1.15, 0, z0 - 0.1);
+    w.scene.add(g);
+  }
 }
 
 // ---- the garden and the clubhouse ---------------------------------------------------------------------------------------
@@ -810,6 +812,7 @@ function dressing(ctx) {
       g.rotation.y = Math.PI / 2;
       w.scene.add(g);
     } else if (f.kind === "lifeguard") lifeguardChair(w, f.x, f.z, f.x < 0 ? Math.PI / 2 : -Math.PI / 2);
+    else if (f.kind === "planter" && ctx.spots) ctx.spots.push({ kind: "palm", x: f.x, z: f.z });
     else if (f.kind === "planter") {
       const g = propModel("palm-planter", { height: 2.0 }, (s) => {
         w.box(0.9, 0.6, 0.9, 0xf6efdf, 0, 0.3, 0, 0.06, s);
@@ -864,47 +867,20 @@ export function pickVolumes(ctx) {
       const y = H.y + 0.08,
         hx = width / 2 + 0.12,
         hz = len / 2 + 0.12;
-      for (const [a, c] of [
+      lines.push(
         [
           [-hx, -hz],
           [hx, -hz],
-        ],
-        [
-          [hx, -hz],
-          [hx, hz],
-        ],
-        [
           [hx, hz],
           [-hx, hz],
-        ],
-        [
-          [-hx, hz],
-          [-hx, -hz],
-        ],
-      ])
-        lines.push(
-          new THREE.Vector3(b.x + a[0], y, mid + a[1]),
-          new THREE.Vector3(b.x + c[0], y, mid + c[1]),
-        );
+        ].map(([a, c]) => ({ x: b.x + a, y, z: mid + c })),
+      );
     }
     const geo = mergePlanes(plates);
-    const glow = new THREE.Mesh(
-      geo,
-      new THREE.MeshBasicMaterial({
-        color: 0xffe58b,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-    );
-    glow.renderOrder = 3;
+    const glow = placeFill(w, geo);
     w.scene.add(glow);
     w.springHighlights.push(glow);
-    const rim = new THREE.LineSegments(
-      new THREE.BufferGeometry().setFromPoints(lines),
-      new THREE.LineBasicMaterial({ color: 0xffdf52, transparent: true, opacity: 1, depthWrite: false }),
-    );
+    const rim = placeRim(w, lines, 0.26);
     w.scene.add(rim);
     w.springRims.push(rim);
   }
@@ -916,12 +892,8 @@ export function pickVolumes(ctx) {
   pick.userData = { kind: "lane", lane: 3 };
   w.scene.add(pick);
   w.clickables.push(pick);
-  const glow = new THREE.Mesh(
-    disc,
-    new THREE.MeshBasicMaterial({ color: 0xffe58b, transparent: true, opacity: 0, depthWrite: false }),
-  );
-  glow.position.set(TUB.x, TUB_WATER_Y + 0.03, TUB.z);
-  glow.renderOrder = 3;
+  const glow = placeFill(w, disc);
+  glow.position.set(TUB.x, TUB_WATER_Y + 0.04, TUB.z);
   w.scene.add(glow);
   w.springHighlights.push(glow);
   const gx = TUB.hx + TUB.rim + TUB.deck + 0.05,
@@ -932,10 +904,7 @@ export function pickVolumes(ctx) {
       [gx, gz],
       [-gx, gz],
     ].map(([x, z]) => new THREE.Vector3(TUB.x + x, 0.08, TUB.z + z));
-  const rim = new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints(pts),
-    new THREE.LineBasicMaterial({ color: 0xffdf52, transparent: true, opacity: 1, depthWrite: false }),
-  );
+  const rim = placeRim(w, [pts], 0.3);
   w.scene.add(rim);
   w.springRims.push(rim);
 }

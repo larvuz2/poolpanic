@@ -1,5 +1,7 @@
 // Visuals for chaos incidents: visiting characters, loose animals, hazards, blackout lighting and stunts.
 // Every method is a pure view of simulation state; cosmetic motion never feeds back into gameplay.
+import { splashWater } from "./water.mjs";
+import { CELL, puddleMesh } from "./effects.mjs";
 import { syncWetSpots, mopObject, wetWarmCopy } from "./wet-view.mjs";
 import { THREE, COLORS } from "./kit.mjs";
 import { character, dogObject, fillClassic } from "./actors.mjs";
@@ -66,15 +68,6 @@ export class IncidentView {
     w.scene.add(this.fishShadow);
     this.lastDart = 0;
     this.puddles = new Map();
-    this.puddleGeo = new THREE.CircleGeometry(1, 28); // (made now, so the warm-up draws the real one)
-    this.puddleMat = new THREE.MeshStandardMaterial({
-      color: 0x8fd8e6,
-      transparent: true,
-      opacity: 0.55,
-      roughness: 0.04,
-      metalness: 0.2,
-      depthWrite: false,
-    });
     // Blackout rig: flashlight cone on the coach, flicker state and lightning.
     this.flashlight = new THREE.SpotLight(0xfff1c8, 0, 16, 0.55, 0.45, 1.2);
     this.flashlight.target = new THREE.Object3D();
@@ -106,9 +99,7 @@ export class IncidentView {
     this.waveRing.position.y = -0.2;
     w.scene.add(this.waveRing);
     this.wave = null;
-    this.dizzy = new Map();
-    this.dizzyGeo = new THREE.OctahedronGeometry(0.075, 0);
-    this.dizzyMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+    this.head = new THREE.Vector3(); // (where the dizzy stars circle, syncDizzy)
     if (w.venue.trampoline) this.buildSplashZone(w.venue.trampoline);
     // Karen: the red words that spit out of her head, and the circle on the floor where she annoys people.
     this.scribbles = new Scribbles(w.scene);
@@ -243,42 +234,37 @@ export class IncidentView {
     if (this.w.trampolineBed && j?.jumpStage !== "bouncing") this.w.trampolineBed.position.y = 0;
     z.cue.material.opacity = guidanceState(sim).trampoline ? 0.35 + pulse * 0.45 : 0;
   }
-  // Little stars circling the heads of swimmers hurt in a trampoline crash.
+  // Little stars circling the heads of swimmers hurt in a trampoline crash: painted ones, for this frame only.
   syncDizzy(sim, time) {
-    const alive = new Set(),
-      head = new THREE.Vector3(),
-      reduced = this.w.reducedMotion.matches;
+    const reduced = this.w.reducedMotion.matches,
+      head = this.head;
     for (const p of sim.people) {
       if (p.problem !== "injured" || !["swim", "injured", "exit"].includes(p.status)) continue;
       const g = this.w.people.get(p.id);
       if (!g) continue;
-      alive.add(p.id);
-      let stars = this.dizzy.get(p.id);
-      if (!stars) {
-        stars = new THREE.Group();
-        for (let i = 0; i < 3; i++) {
-          const m = new THREE.Mesh(this.dizzyGeo, this.dizzyMat);
-          const a = (i / 3) * Math.PI * 2;
-          m.position.set(Math.cos(a) * 0.36, 0, Math.sin(a) * 0.36);
-          stars.add(m);
-        }
-        this.w.scene.add(stars);
-        this.dizzy.set(p.id, stars);
-      }
       g.userData.head.getWorldPosition(head);
-      stars.position.set(head.x, head.y + 0.42, head.z);
-      stars.rotation.y = reduced ? 0 : time * 3.4;
-      stars.children.forEach((m, i) => (m.position.y = reduced ? 0 : Math.sin(time * 5 + i * 2) * 0.05));
-    }
-    for (const [id, stars] of this.dizzy)
-      if (!alive.has(id)) {
-        stars.removeFromParent();
-        this.dizzy.delete(id);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + (reduced ? 0 : time * 3.4),
+          bob = reduced ? 0 : Math.sin(time * 5 + i * 2) * 0.05,
+          near = 1 + Math.sin(a) * 0.12;
+        this.w.fx.sprite(
+          i % 2 ? CELL.twinkle : CELL.star,
+          head.x + Math.cos(a) * 0.4,
+          head.y + 0.42 + bob,
+          head.z + Math.sin(a) * 0.4,
+          (i % 2 ? 0.2 : 0.23) * near,
+          i % 2 ? 0xffffff : 0xffd93b,
+          1,
+          reduced ? 0 : time * 4 + i,
+        );
       }
+    }
   }
   // Big expanding ring on the water (cannonball).
+  // (25 December 2026: water with rings of its own, scene/water.mjs, makes the wave itself; the flat ring stays for Low)
   ripple(x, z) {
-    this.wave = { x, z, t: 0 };
+    if (this.w.water?.userData.ripples) splashWater(this.w, x, z, 2.4);
+    else this.wave = { x, z, t: 0 };
   }
   // Lightning during blackouts; returns true once per strike so the app can play thunder.
   consumeLightning() {
@@ -453,7 +439,7 @@ export class IncidentView {
     tryAdd(() => {
       const g = new THREE.Group();
       for (const s of scribbleWarmCast(this.scribbles)) g.add(s);
-      g.add(new THREE.Mesh(this.puddleGeo, this.puddleMat), new THREE.Mesh(this.dizzyGeo, this.dizzyMat));
+      g.add(puddleMesh(w));
       g.add(w.decal(w.glowMap, 0.9, 0.9, 0xfff1b0, 0.7, true));
       return g;
     });
@@ -838,22 +824,19 @@ export class IncidentView {
   syncPuddles(sim) {
     const w = this.w,
       alive = new Set();
-    this.puddleGeo ||= new THREE.CircleGeometry(1, 28);
     for (const h of sim.hazards || []) {
       if (h.kind !== "puddle") continue;
       alive.add(h.id);
       let m = this.puddles.get(h.id);
       if (!m) {
-        m = new THREE.Mesh(this.puddleGeo, this.puddleMat);
-        m.rotation.x = -Math.PI / 2;
-        m.rotation.z = h.id;
-        m.receiveShadow = true;
+        m = puddleMesh(w);
+        m.rotation.y = h.id;
         w.scene.add(m);
         this.puddles.set(h.id, m);
       }
       const k = Math.min(1, h.life / 3 + 0.4);
       m.position.set(h.x, 0.014, h.z);
-      m.scale.set(h.r * k, h.r * k * 0.78, 1);
+      m.scale.set(h.r * k, 1, h.r * k * 0.78);
     }
     for (const [id, m] of this.puddles)
       if (!alive.has(id)) {
@@ -891,6 +874,7 @@ export class IncidentView {
       glass.material.color.setScalar(stormy ? Math.min(1, 0.22 + this.flash) : 1);
     // Lamps follow the hour (dark glass by day, glowing after dusk) and die with the power.
     const hour = w.ambience?.glow ?? 0;
+    w.incidentLight = Math.max(0, Math.min(1, k)); // (for every venue: it was three halls' own, so the springs' steam stayed white in the dark)
     for (const dim of w.dimmers || []) dim(k, dark);
     if (w.poolLamps)
       w.poolLamps.material.color

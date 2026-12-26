@@ -14,6 +14,7 @@
 //
 // Props are Tripo models (assets/props, roof props by prop-models.mjs), each with a stand-in until it loads. Nothing here moves
 // the simulation.
+import { createWater, addCaustics } from "./water.mjs";
 import { THREE } from "./kit.mjs";
 import { ROOF, ROOF_BEDS } from "../roof-plan.mjs";
 import { rngOf } from "./geom.mjs";
@@ -259,27 +260,22 @@ function basin(ctx) {
     color: "#0f5a58",
   });
   ctx.tile = tile;
-  const u = w.poolUniforms;
   tile.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = u.uTime;
-    shader.uniforms.uCaustic = u.uCaustic;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vTileW;")
       .replace(
         "#include <project_vertex>",
         "#include <project_vertex>\nvTileW = (modelMatrix * vec4(transformed, 1.0)).xyz;",
       );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nvarying vec3 vTileW;\nuniform float uTime;\nuniform float uCaustic;\n" + CAUSTIC,
-      )
-      .replace(
-        "#include <emissivemap_fragment>",
-        `#include <emissivemap_fragment>
-        float under = smoothstep(${(ROOF_WATER - 0.05).toFixed(3)}, ${(ROOF_WATER - 0.3).toFixed(3)}, vTileW.y);
-        totalEmissiveRadiance += vec3(0.5, 0.95, 0.9) * caustic(vTileW.xz, uTime) * uCaustic * under * 0.32;`,
-      );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <common>",
+      "#include <common>\nvarying vec3 vTileW;",
+    );
+    addCaustics(w, shader, {
+      position: "vTileW",
+      under: `smoothstep(${(ROOF_WATER - 0.05).toFixed(3)}, ${(ROOF_WATER - 0.3).toFixed(3)}, vTileW.y)`,
+      strength: 0.5,
+    });
   };
   tile.customProgramCacheKey = () => "roof-tile";
   w.scene.add(flat(rect(-hx, -hz, hx, hz), tile, ROOF_FLOOR));
@@ -301,89 +297,20 @@ function basin(ctx) {
   for (const s of [-1, 1]) w.box(hx * 2 + 0.32, 0.05, 0.32, ctx.stone, -0.16, 0.02, s * (hz + 0.16), 0.01);
 }
 
-const CAUSTIC = `
-float causticLayer(vec2 p, float t) {
-  float a = sin(p.x * 2.1 + sin(p.y * 1.3 + t * 0.8) * 1.4 + t * 0.6);
-  float b = sin(p.y * 2.3 + sin(p.x * 1.7 - t * 0.7) * 1.3 - t * 0.5);
-  return pow(max(0.0, 1.0 - abs(a + b) * 0.85), 6.0);
-}
-float caustic(vec2 p, float t) {
-  return causticLayer(p * 1.25, t) * 0.75 + causticLayer(p * 2.2 + 3.1, t * 1.25) * 0.45;
-}`;
-
 // The water: dark and glassy, deep teal over the mosaic, mirroring the sunset sky at a glancing angle, the low sun's glitter on
 // it, rings spreading round everyone standing in it (`uRipples`, up to 16 guests: x, z, how much they stir, a phase), and brighter
 // along the far side where it slides over the knife edge. The scene's usual uniforms make it cloudy, brown or yellow.
 const MAX_RIPPLES = 16;
-const WATER_VERTEX = `
-varying vec3 vWorld;
-void main() {
-  vec4 world = modelMatrix * vec4(position, 1.0);
-  vWorld = world.xyz;
-  gl_Position = projectionMatrix * viewMatrix * world;
+// The shared water (scene/water.mjs); the roof's own: the DJ's drop shivers it (`uSplash`), and it brightens where it slides over the
+// knife edge.
+const SLOPE = `
+void waterSlope(inout vec2 slope) {
+  if (uSplash > 0.0) slope += vec2(sin(vWorld.x * 7.0 + uTime * 9.0) * cos(vWorld.z * 5.0 - uTime * 7.0), cos(vWorld.x * 5.0 - uTime * 8.0) * sin(vWorld.z * 6.5 + uTime * 6.0)) * uSplash * 0.07;
 }`;
-const WATER_FRAGMENT =
-  CAUSTIC +
-  `
-uniform float uTime;
-uniform float uDirty;
-uniform float uBrown;
-uniform float uYellow;
-uniform float uLight;
-uniform vec3 uSun;
-uniform vec3 uShallow;
-uniform vec3 uDeep;
-uniform vec3 uSky;
-uniform vec3 uGlint;
-uniform float uGlow;
-uniform float uClarity;
-uniform vec3 uZenith;
-uniform vec3 uHorizon;
-uniform vec4 uRipples[${MAX_RIPPLES}];
-uniform float uSplash;
-varying vec3 vWorld;
-float ripples(vec2 p, float t) {
-  float h = 0.0;
-  for (int i = 0; i < ${MAX_RIPPLES}; i++) {
-    vec4 r = uRipples[i];
-    if (r.z <= 0.0) continue;
-    float d = distance(p, r.xy);
-    h += sin(d * 9.0 - t * 3.2 + r.w) * exp(-d * 1.6) * r.z;
-  }
-  return h;
-}
-void main() {
-  vec2 p = vWorld.xz;
-  float t = uTime;
-  float e = 0.06;
-  float hc = ripples(p, t);
-  float rx = (ripples(p + vec2(e, 0.0), t) - hc) / e;
-  float rz = (ripples(p + vec2(0.0, e), t) - hc) / e;
-  float gx = cos(p.x * 1.7 + t * 0.6) * cos(p.y * 1.3 + t * 0.4) * 0.025 + cos(p.x * 4.1 + p.y * 1.7 - t * 1.3) * 0.012;
-  float gz = -sin(p.x * 1.7 + t * 0.6) * sin(p.y * 1.3 + t * 0.4) * 0.02 + cos(p.y * 3.7 - p.x * 1.3 + t * 1.1) * 0.01;
-  vec3 N = normalize(vec3(-gx - rx * (0.035 + uSplash * 0.05), 1.0, -gz - rz * (0.035 + uSplash * 0.05)));
-  vec3 V = normalize(cameraPosition - vWorld);
-  float fres = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
-  vec3 R = reflect(-V, N);
-  vec3 sky = mix(uHorizon, uZenith, smoothstep(0.0, 0.55, R.y));
-  vec3 color = mix(uShallow, uDeep, 0.72);
-  color = mix(color, vec3(0.40, 0.61, 0.24), uDirty);
-  color = mix(color, vec3(0.38, 0.20, 0.07), uBrown * 0.88);
-  color = mix(color, vec3(0.93, 0.82, 0.18), uYellow * 0.7);
-  float clean = 1.0 - uBrown * 0.8;
-  color += vec3(0.6, 1.0, 0.95) * caustic(p * 0.8, t * 0.7) * 0.06 * clean * uLight;
-  color = mix(color, sky * uLight, clamp(fres * 1.1, 0.0, 0.85) * clean);
-  vec3 H = normalize(normalize(uSun) + V);
-  float glint = pow(max(dot(N, H), 0.0), 320.0) * 2.2 + pow(max(dot(N, H), 0.0), 40.0) * 0.18;
-  color += uGlint * glint * clean * uLight;
-  // Along the knife edge the water thins and brightens as it slides over.
-  float lip = smoothstep(${(ROOF.halfX - 0.35).toFixed(2)}, ${ROOF.halfX.toFixed(2)}, p.x);
-  color = mix(color, uHorizon * 1.15 * uLight, lip * 0.45);
-  color += vec3(0.25, 0.9, 0.85) * uGlow * 0.12;
-  color *= mix(0.25, 1.0, uLight);
-  float clear = uClarity * (1.0 - max(max(uDirty, uBrown), uYellow));
-  float alpha = mix(0.86, 0.6, clear) + fres * 0.14 + uDirty * 0.2 + uBrown * 0.2;
-  gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0));
+const DRESS = `
+void waterDress(inout vec3 col, inout float foam, inout float alpha, float down, float edge) {
+  float lip = smoothstep(${(ROOF.halfX - 0.35).toFixed(2)}, ${ROOF.halfX.toFixed(2)}, vWorld.x);
+  col = mix(col, uHorizon * 1.15 * uLight, lip * 0.45);
 }`;
 
 export function water(ctx) {
@@ -391,38 +318,30 @@ export function water(ctx) {
     look = w.look.water,
     dome = w.look.roofSky || {};
   const ripples = Array.from({ length: MAX_RIPPLES }, () => new THREE.Vector4(0, 0, 0, 0));
-  const geo = new THREE.PlaneGeometry(ROOF.halfX * 2 + 0.02, ROOF.halfZ * 2, 1, 1);
+  const geo = new THREE.PlaneGeometry(ROOF.halfX * 2 + 0.02, ROOF.halfZ * 2, 24, 40);
   geo.rotateX(-Math.PI / 2);
-  w.water = new THREE.Mesh(
-    geo,
-    new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: {
-        uTime: { value: 0 },
-        uDirty: { value: 0 },
-        uBrown: { value: 0 },
-        uYellow: { value: 0 },
-        uLight: { value: 1 },
-        uSun: { value: new THREE.Vector3(0.9, 0.25, 0.3) },
-        uShallow: { value: new THREE.Vector3(...look.shallow) },
-        uDeep: { value: new THREE.Vector3(...look.deep) },
-        uSky: { value: new THREE.Vector3(...(look.sky || [1, 0.8, 0.6])) },
-        uGlint: { value: new THREE.Vector3(...(look.glint || [1, 0.85, 0.6])) },
-        uGlow: { value: look.glow || 0 },
-        uClarity: { value: look.clarity || 0 },
-        uZenith: { value: new THREE.Color(dome.zenith ?? 0x5b5fa8) },
-        uHorizon: { value: new THREE.Color(dome.horizon ?? 0xffa978) },
-        uRipples: { value: ripples },
-        uSplash: { value: 0 },
-      },
-      vertexShader: WATER_VERTEX,
-      fragmentShader: WATER_FRAGMENT,
-    }),
-  );
+  w.water = createWater(w, geo, "roof", {
+    shallow: look.shallow,
+    deep: look.deep,
+    sky: look.sky || [1, 0.8, 0.6],
+    glint: look.glint || [1, 0.85, 0.6],
+    glow: look.glow || 0,
+    clarity: look.clarity || 0,
+    half: [ROOF.halfX, ROOF.halfZ],
+    bed: ROOF_FLOOR,
+    level: ROOF_WATER,
+    fragmentHead: "uniform float uSplash;\nuniform vec3 uHorizon;",
+    slope: SLOPE,
+    dress: DRESS,
+    uniforms: {
+      uHorizon: { value: new THREE.Color(dome.horizon ?? 0xffa978) },
+      uRipples: { value: ripples },
+      uSplash: { value: 0 },
+    },
+    frustumCulled: false,
+  });
+  w.water.material.uniforms.uSun.value.set(0.9, 0.25, 0.3);
   w.water.position.set(0.01, ROOF_WATER, 0);
-  w.water.renderOrder = 2;
-  w.water.frustumCulled = false;
   w.scene.add(w.water);
   w.poolLamps = null;
   ctx.ripples = ripples;
@@ -867,6 +786,30 @@ function neon(ctx, back) {
   w.scene.add(bloom);
 }
 
+// A beam of the stage's lights: only light added to what is behind it, strongest at the lamp and along its middle, gone at its
+// edges and its far end.
+function beamMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0x8fd0ff) }, uStrength: { value: 0.3 } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    vertexShader: `varying float vAlong; varying float vFacing;
+      void main() {
+        vAlong = uv.y;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vFacing = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz)));
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uStrength; varying float vAlong; varying float vFacing;
+      void main() {
+        float a = uStrength * pow(1.0 - vAlong, 1.6) * pow(vFacing, 2.5) * smoothstep(0.0, 0.04, vAlong);
+        gl_FragColor = vec4(uColor, a);
+      }`,
+  });
+}
+
 // ---- the DJ ---------------------------------------------------------------------------------------------------------------------
 
 // The DJ's stage at the far right end: a lit riser, the booth (dj-booth: its front to the pool), a speaker either side, and behind
@@ -930,17 +873,7 @@ function ledWall(ctx, edge) {
   // Two beams sweeping up into the dusk from the stage, wilder on the drop.
   const beams = [];
   for (const dx of [-1.7, 1.7]) {
-    const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.05, 0.9, 14, 12, 1, true),
-      new THREE.MeshBasicMaterial({
-        color: 0x8fd0ff,
-        transparent: true,
-        opacity: 0.18,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-    );
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.05, 14, 16, 1, true), beamMaterial());
     beam.geometry.translate(0, 7, 0);
     beam.position.set(D.x + dx, 0.3, 15.1);
     w.scene.add(beam);
@@ -978,8 +911,8 @@ function ledWall(ctx, edge) {
       const sweep = hype > 0 ? 1.4 : 0.6;
       b.rotation.z = Math.sin(time * (hype > 0 ? 2.2 : 0.7) + k * Math.PI) * 0.5 * sweep;
       b.rotation.x = -0.35 + Math.cos(time * 0.9 + k) * 0.2;
-      b.material.opacity = (hype > 0 ? 0.32 : 0.14) * dark;
-      b.material.color.setHSL(hype > 0 ? (time * 0.4 + k * 0.5) % 1 : 0.58, 0.9, 0.65);
+      b.material.uniforms.uStrength.value = (hype > 0 ? 0.6 : 0.3) * dark;
+      b.material.uniforms.uColor.value.setHSL(hype > 0 ? (time * 0.4 + k * 0.5) % 1 : 0.58, 0.9, 0.65);
     });
   });
   ctx.djSpot = { x: D.x, z: 14.35 };

@@ -13,10 +13,12 @@
 // surf gate, palms, and outside the walls the tropics. Pictures and models generated for it are in assets/wave and assets/props.
 //
 // Nothing here moves the simulation.
+import { placeFill, placeRim } from "./effects.mjs";
 import { THREE, COLORS, fetchPicture } from "./kit.mjs";
-import { WAVE, depthAt, floorAt, waveBoard } from "../waves.mjs";
+import { WAVE, depthAt, floorAt, surfaceAt, waveBoard } from "../waves.mjs";
 import { grassTexture, plasterTexture } from "./textures.mjs";
 import { rngOf, garland, wind } from "./geom.mjs";
+import { createWater, addCaustics } from "./water.mjs";
 import { swayPalm, finishPalms } from "./lagoon.mjs";
 import {
   station,
@@ -32,6 +34,7 @@ import { kioskTreats } from "./resort.mjs";
 import { tubeObject } from "./river-view.mjs";
 import { propModel } from "./prop-models.mjs";
 import { syncLostTubes, starShape } from "./wave-view.mjs";
+import { FOAM_LACE_GLSL } from "./foam.mjs";
 import { waveClubReady, buildWaveClub } from "./waveclub.mjs";
 
 const TAU = Math.PI * 2;
@@ -264,11 +267,8 @@ function bed(ctx) {
     sand = { value: null };
   photo(w, "floor.jpg", "#bfe9e6", (t) => (material.map = t), { repeat: [1 / 1.9, 1 / 1.9] });
   photo(w, "sand.jpg", "#e2bf74", (t) => (sand.value = t));
-  const u = w.poolUniforms;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSand = sand;
-    shader.uniforms.uTime = u.uTime;
-    shader.uniforms.uCaustic = u.uCaustic;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vBed;")
       .replace(
@@ -276,11 +276,7 @@ function bed(ctx) {
         "#include <project_vertex>\nvBed = (modelMatrix * vec4(transformed, 1.0)).xyz;",
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nvarying vec3 vBed;\nuniform sampler2D uSand;\nuniform float uTime;\nuniform float uCaustic;\n" +
-          CAUSTIC,
-      )
+      .replace("#include <common>", "#include <common>\nvarying vec3 vBed;\nuniform sampler2D uSand;")
       .replace(
         "#include <map_fragment>",
         `vec4 tileC = texture2D(map, vMapUv);
@@ -291,29 +287,18 @@ function bed(ctx) {
         float wet = 1.0 - smoothstep(${(W - 0.02).toFixed(3)}, ${(W + 0.12).toFixed(3)}, vBed.y);
         bedC.rgb *= mix(1.0, 0.8, wet * (1.0 - k));
         diffuseColor *= bedC;`,
-      )
-      .replace(
-        "#include <emissivemap_fragment>",
-        `#include <emissivemap_fragment>
-        float under = smoothstep(${(W - 0.05).toFixed(3)}, ${(W - 0.4).toFixed(3)}, vBed.y);
-        totalEmissiveRadiance += vec3(0.55, 0.95, 0.95) * caustic(vBed.xz, uTime) * uCaustic * under * 0.55;`,
       );
+    addCaustics(w, shader, {
+      position: "vBed",
+      under: `smoothstep(${(W - 0.05).toFixed(3)}, ${(W - 0.4).toFixed(3)}, vBed.y) * mix(0.66, 1.0, smoothstep(-4.2, -1.2, vBed.x))`,
+      strength: 0.75,
+    });
   };
   material.customProgramCacheKey = () => "wave-bed";
   const m = new THREE.Mesh(geo, material);
   m.receiveShadow = true;
   w.scene.add(m);
 }
-
-const CAUSTIC = `
-float causticLayer(vec2 p, float t) {
-  float a = sin(p.x * 2.1 + sin(p.y * 1.3 + t * 0.8) * 1.4 + t * 0.6);
-  float b = sin(p.y * 2.3 + sin(p.x * 1.7 - t * 0.7) * 1.3 - t * 0.5);
-  return pow(max(0.0, 1.0 - abs(a + b) * 0.85), 6.0);
-}
-float caustic(vec2 p, float t) {
-  return causticLayer(p * 1.25, t) * 0.75 + causticLayer(p * 2.2 + 3.1, t * 1.25) * 0.45;
-}`;
 
 // The basin's walls: the two ends (following the floor down from the coping) and the far wall below the wave house, tiled, with
 // a teal-and-coral band at the waterline.
@@ -373,7 +358,8 @@ float floorAt(float x) {
 const GLSL_WAVES = `
 uniform vec4 uWaves[${MAX_WAVES}];
 uniform float uCount;
-uniform float uTime;
+uniform float uSwash;
+uniform float uWetReach;
 float profile(vec4 wv, float x) {
   float u = x - wv.x;
   float front = wv.z > 0.5 ? 0.32 : 0.55;
@@ -391,6 +377,13 @@ float surface(vec2 p) {
     // Long swells offshore, short washes of foam that rise and fall at the tide line.
     h += 0.21 * smoothstep(6.0, 12.0, p.x) * sin(p.x * 1.12 + uTime * 2.4 + sin(p.y * 0.36));
     h += (1.0 - smoothstep(-7.6, -5.1, p.x)) * (0.035 + 0.065 * sin(uTime * 1.55 + sin(p.y * 0.72)));
+  #else
+    // The swash (26 December 2026; drawing only): past the pool's edge the water stands a little higher than the sand, unevenly
+    // and never still, so its edge is a wandering line that runs up with each wave and slides back.
+    float beach = 1.0 - smoothstep(-7.35, -6.65, p.x);
+    h += beach * (0.022 + uSwash * (0.75 + 0.25 * sin(p.y * 0.8 + uTime * 0.6)) + 0.022 * sin(p.y * 0.55 + uTime * 0.9)
+      + 0.022 * sin(p.y * 1.7 - uTime * 1.35 + 1.0) + 0.012 * sin(p.y * 4.1 + uTime * 0.7)
+      + 0.016 * sin(uTime * 1.25 + sin(p.y * 0.35)));
   #endif
   for (int i = 0; i < ${MAX_WAVES}; i++) {
     if (float(i) >= uCount) break;
@@ -400,7 +393,8 @@ float surface(vec2 p) {
   }
   #ifdef OPEN_SEA
     // The piers shelter the sides. Breakers die down against their pilings.
-    h *= 1.0 - smoothstep(8.6, 9.4, abs(p.y)) * (1.0 - smoothstep(9.4, 11.0, p.x));
+    // (not up the sand: there the wash runs on under the jetties, or the edge steps like the corner of a box)
+    h *= 1.0 - smoothstep(8.6, 9.4, abs(p.y)) * (1.0 - smoothstep(9.4, 11.0, p.x)) * smoothstep(-8.0, -5.5, p.x);
   #endif
   return h;
 }
@@ -422,120 +416,124 @@ float foamAt(vec2 p) {
   }
   return f;
 }`;
-const WATER_VERTEX =
+// The water itself is the shared one (scene/water.mjs); what is the wave machine's is its shape, its foam and, for the beach, the
+// open sea's colour out past the swells.
+const SHAPE =
   GLSL_FLOOR +
   GLSL_WAVES +
   `
-varying vec3 vWorld;
-varying vec3 vNormalW;
-varying float vFoam;
-void main() {
-  vec4 base = modelMatrix * vec4(position, 1.0);
-  vec2 p = base.xz;
-  float h = surface(p);
-  float e = 0.09;
-  float dx = (surface(p + vec2(e, 0.0)) - surface(p - vec2(e, 0.0))) / (2.0 * e);
-  float dz = (surface(p + vec2(0.0, e)) - surface(p - vec2(0.0, e))) / (2.0 * e);
-  vNormalW = normalize(vec3(-dx, 1.0, -dz));
-  vFoam = foamAt(p);
-  vec4 world = base;
-  world.y += h;
-  vWorld = world.xyz;
-  gl_Position = projectionMatrix * viewMatrix * world;
-}`;
-const WATER_FRAGMENT =
-  GLSL_FLOOR +
-  CAUSTIC +
-  `
-uniform float uTime;
-uniform float uDirty;
-uniform float uBrown;
-uniform float uYellow;
-uniform float uLight;
-uniform vec3 uSun;
-uniform vec3 uShallow;
-uniform vec3 uDeep;
-uniform vec3 uSky;
-uniform vec3 uGlint;
-uniform float uGlow;
-uniform float uClarity;
-varying vec3 vWorld;
-varying vec3 vNormalW;
-varying float vFoam;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vnoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-void main() {
-  vec2 p = vWorld.xz;
-  float t = uTime;
-  float depth = vWorld.y - floorAt(p.x);
-  if (depth < -0.005) discard; // (under the sand: the shoreline is where the water meets it)
-  // Small ripples on top of the swell's own normal.
-  float gx = cos(p.x * 2.6 + t) * cos(p.y * 2.1 + t * 0.7) * 0.05 + cos(p.x * 5.1 + p.y * 1.7 - t * 1.9) * 0.018;
-  float gz = -sin(p.x * 2.6 + t) * sin(p.y * 2.1 + t * 0.7) * 0.04 + cos(p.y * 4.7 - p.x * 1.3 + t * 1.6) * 0.017;
-  vec3 N = normalize(vNormalW + vec3(-gx * 2.2, 0.0, -gz * 2.2));
-  vec3 V = normalize(cameraPosition - vWorld);
-  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-  float deep = smoothstep(0.05, 2.1, depth);
-  // Over the sand the shallows are greener and brighter; over the tiles the blue deepens.
-  float overSand = 1.0 - smoothstep(-3.4, -2.4, p.x);
-  vec3 shallow = mix(uShallow, uShallow * vec3(1.02, 1.04, 0.86) + vec3(0.05, 0.04, 0.0), overSand);
-  vec3 color = mix(shallow, uDeep, deep);
-  // A wave's face is darker and bluer where the light shines through it.
-  color = mix(color, color * vec3(0.7, 0.92, 1.05), clamp(-N.x * 1.8, 0.0, 0.5));
-  color = mix(color, vec3(0.40, 0.61, 0.24), uDirty);
-  color = mix(color, vec3(0.38, 0.20, 0.07), uBrown * 0.88);
-  color = mix(color, vec3(0.93, 0.82, 0.18), uYellow * 0.7);
-  vec3 H = normalize(normalize(uSun) + V);
-  float glint = pow(max(dot(N, H), 0.0), 240.0) * 1.7;
-  float sparkle = pow(max(0.0, sin(p.x * 3.3 + t * 1.1) * sin(p.y * 2.9 - t * 0.9)), 18.0) * 0.2;
-  float lines = caustic(p * 0.9, t * 0.8);
-  float clean = 1.0 - uBrown * 0.8;
-  color += vec3(0.8, 1.0, 0.98) * lines * 0.1 * clean * uLight * (1.0 - deep * 0.6);
-  color += uGlint * (glint + sparkle) * (1.0 - uBrown) * uLight;
-  color = mix(color, uSky * uLight, fres * 0.28);
-  // Foam: the crests' and the white water's, broken up by noise and drifting, and the lacy line on the sand.
-  #ifdef OPEN_SEA
-    // (the same scale both ways and a softer edge: the old noise, stretched along the crest's trail, cut the white water behind a
-    // far crest into upright blocks that read as letters, Sharkfin Beach, 24 December 2026)
-    float n1 = vnoise(p * 2.7 + vec2(t * 0.35, t * 0.12));
-    float n2 = vnoise(p * 6.4 - vec2(t * 0.6, 0.0));
-    float edge0 = 0.22, edge1 = 0.92, k0 = 0.85, k1 = 0.45;
-  #else
-    float n1 = vnoise(p * vec2(1.7, 2.6) + vec2(t * 0.35, t * 0.12));
-    float n2 = vnoise(p * vec2(4.3, 5.9) - vec2(t * 0.6, 0.0));
-    float edge0 = 0.32, edge1 = 0.78, k0 = 0.55, k1 = 0.75;
+void waterShape(inout vec3 p, inout vec2 slope, inout vec4 ex) {
+  vec2 at = (modelMatrix * vec4(p, 1.0)).xz;
+  float h = surface(at), e = 0.09;
+  slope += vec2(surface(at + vec2(e, 0.0)) - surface(at - vec2(e, 0.0)), surface(at + vec2(0.0, e)) - surface(at - vec2(0.0, e))) / (2.0 * e);
+  p.y += h;
+  #ifndef OPEN_SEA
+    // (on the beach the mesh lies on the sand where the water has left it, to draw the wet; its true depth goes on below)
+    if (at.x < -6.6) p.y = max(p.y, floorAt(at.x) - (${W.toFixed(3)}) + 0.022);
   #endif
-  float lace = 1.0 - smoothstep(0.0, 0.07 + 0.05 * n1, depth);
-  float foamMask = smoothstep(edge0, edge1, vFoam * (k0 + k1 * n1) + n2 * 0.18) + lace * smoothstep(0.35, 0.7, n2 + 0.25);
-  foamMask = clamp(foamMask, 0.0, 1.0);
-  color = mix(color, vec3(0.97, 1.0, 0.99), foamMask * 0.9 * clean);
-  color += vec3(0.3, 0.85, 1.0) * uGlow * 0.15 * deep;
+  float depth = ${W.toFixed(3)} + h - floorAt(at.x);
+  float side = min(${ENDZ.toFixed(3)} - abs(at.y), ${WAVE.halfX.toFixed(3)} - at.x);
+  #ifdef OPEN_SEA
+    side = 99.0; // (the sea has no walls: beyond the ropes it goes on, and a negative distance to them read as foam everywhere)
+  #endif
+  ex = vec4(smoothstep(0.04, 0.32, h) * 0.7, foamAt(at), side, abs(depth) < 0.0005 ? 0.0005 : depth);
+  #ifndef OPEN_SEA
+    // for the foam's own drawing: how far behind the nearest crest, how broken it is, how steep before breaking, its height
+    vWave = vec4(99.0, 0.0, 0.0, h);
+    float best = 0.0;
+    for (int i = 0; i < ${MAX_WAVES}; i++) {
+      if (float(i) >= uCount) break;
+      vec4 wv = uWaves[i];
+      float u = at.x + 0.07 * sin(at.y * 0.42 + wv.x * 0.6) - wv.x;
+      float near = exp(-abs(u) / 1.5) * (0.05 + wv.y);
+      if (near <= best) continue;
+      best = near;
+      float steep = clamp((wv.y / ${WAVE.show.toFixed(2)} / max(0.12, depthAt(wv.x)) - 0.36) * 9.0, 0.0, 1.0);
+      vWave.xyz = vec3(u, wv.z > 0.5 ? max(wv.w, 0.0) * step(0.02, wv.y) : 0.0, wv.z > 0.5 ? 0.0 : steep);
+    }
+  #endif
+}`;
+// (the wave's back keeps the sun off its rows: glints there stepped with the mesh like dashes)
+const SLOPE = `
+void waterSlope(inout vec2 slope) {
+  #ifndef OPEN_SEA
+    glintK = 1.0 - 0.92 * smoothstep(0.015, 0.08, vWave.w);
+  #endif
+}`;
+const DRESS = `
+void waterDress(inout vec3 col, inout float foam, inout float alpha, float down, float edge) {
+  float depth = vEx.w;
+  #ifndef OPEN_SEA
+    if (depth < -0.002 && vWorld.x < -6.6) {
+      // the sand the swash has left: darker, a little of the sky in it, drying from the top down
+      float ragged = 0.22 * sin(vWorld.z * 1.7) + 0.12 * sin(vWorld.z * 4.1 + 1.0)
+        + (texture2D(tSurface, vWorld.xz * 0.6).b - 0.4) * 0.45;
+      float wet = 1.0 - smoothstep(uWetReach - 0.25, uWetReach + 0.05, ${(-WAVE.halfX).toFixed(3)} - vWorld.x + ragged);
+      if (wet < 0.01) discard;
+      col = vec3(0.09, 0.055, 0.035) * mix(0.2, 1.0, uLight) + vec3(0.1, 0.16, 0.2) * 0.25 * uLight;
+      alpha = 0.52 * wet;
+      foam = 0.0;
+      return;
+    }
+  #endif
+  if (depth < -0.005) discard; // (under the sand: the shoreline is where the water meets it)
+  float t = uTime;
+  vec2 p = vWorld.xz;
+  float n1 = texture2D(tSurface, p * 0.23 + vec2(t * 0.035, t * 0.012)).b;
+  float n2 = texture2D(tSurface, p * 0.61 - vec2(t * 0.05, 0.0)).b;
+  #ifdef OPEN_SEA
+    // thick lacy foam: the crests' and the white water's, broken up and drifting, and the line where the water meets the sand
+    // (full of holes: the crest shows the turquoise water through its lace)
+    float broken = min(vEx.y, 1.0);
+    float n3 = texture2D(tSurface, p * 1.35 + vec2(t * 0.09, -t * 0.03)).b;
+    // a crisp, thin rolling lip, and behind it lace full of holes, so that the water shows clear before and after
+    foam += smoothstep(0.78, 0.98, broken + 0.12 * (n3 - 0.3)) * (0.65 + 0.35 * smoothstep(0.1, 0.6, n3));
+    foam += smoothstep(0.25, 0.9, broken) * smoothstep(0.42, 0.75, n3 * 0.7 + n2 * 0.55 + 0.1 * n1) * 0.5;
+    // a thin bright edge on the sand, lace just behind it
+    float lacy = smoothstep(0.08, 0.55, texture2D(tSurface, p * 1.1 + vec2(t * 0.02, t * 0.06)).b);
+    foam += 1.0 - smoothstep(0.012, 0.028 + 0.02 * n1, depth);
+    foam += (1.0 - smoothstep(0.02, 0.13 + 0.08 * n1, depth)) * lacy * 0.9;
+  #else
+    // The breaker's own foam (26 December 2026): a thin bright lip, a face of tumbling clumps with holes over glassy water,
+    // streaks down the back and a trail that comes apart in patches.
+    foam = max(0.0, foam - vEx.y);
+    float u = vWave.x, k = min(vWave.y * 1.25, 1.0);
+    float clump = texture2D(tSurface, vec2(p.x * 0.55 + t * 0.12, p.y * 0.5)).b;
+    float holes = texture2D(tSurface, vec2(p.x * 1.5 - t * 0.1, p.y * 1.35 + t * 0.07)).b;
+    float uu = u + (clump - 0.5) * 0.34;
+    if (k > 0.01 && u < 4.0) {
+      float streak = texture2D(tSurface, vec2(p.x * 0.14 + t * 0.06, p.y * 1.7)).b;
+      float lip = exp(-pow((uu + 0.13) / 0.065, 2.0));
+      float tumble = exp(-pow((uu - 0.05) / (uu < 0.05 ? 0.22 : 0.5), 2.0)) * smoothstep(0.34, 0.6, clump * 0.55 + holes * 0.55);
+      float back = smoothstep(0.1, 0.5, uu) * exp(-uu / 1.6) * smoothstep(0.5, 0.7, streak * 0.8 + holes * 0.4);
+      float patches = smoothstep(0.3, 0.62, texture2D(tSurface, p * 0.21 + vec2(t * 0.03, 0.0)).b);
+      // (the face under the lip is green glass; the foam's own shade between the clumps)
+      col *= 1.0 - 0.3 * k * exp(-pow((uu + 0.45) / 0.2, 2.0));
+      col = mix(col, vec3(0.3, 0.62, 0.66) * mix(0.2, 1.0, uLight), 0.5 * k * exp(-pow((uu - 0.1) / 0.35, 2.0)));
+      foam += k * (lip * 1.1 + tumble * 0.95 + back * 0.7 * mix(1.0, patches, smoothstep(0.4, 1.4, uu)));
+    }
+    foam += vWave.z * exp(-pow((uu - 0.03) / 0.09, 2.0)) * smoothstep(0.35, 0.6, holes);
+    // The edge on the sand: a thin ragged lip, lace with the sand seen through it, and the last swash's thread behind.
+    float d = depth + (texture2D(tSurface, p * 1.9 + vec2(0.0, t * 0.04)).b - 0.5) * 0.016;
+    float lace2 = foamLace(p * 1.45 + vec2(t * 0.05, -t * 0.03), 0.72);
+    foam += 1.0 - smoothstep(0.006, 0.018, d);
+    foam += (1.0 - smoothstep(0.015, 0.08, d)) * lace2 * 0.85;
+    foam += exp(-pow((d - 0.1 - 0.022 * sin(t * 1.1 + p.y * 0.9)) / 0.008, 2.0)) * lace2 * 0.5;
+  #endif
   #ifdef OPEN_SEA
     float offshore = smoothstep(6.0, 29.0, p.x);
-    color = mix(color, vec3(0.025, 0.32, 0.61), offshore * 0.75);
-    float streak = sin(p.x * 4.8 + t * 2.45 + 3.0 * n1 + 0.8 * sin(p.y * 2.6));
-    color += (0.12 + 0.15 * offshore) * smoothstep(0.87, 1.0, streak) * smoothstep(0.35, 0.8, n2) * clean;
-    // Curl the whitecap over the face of each swell with the same noise as the wash.
-    // (a swell's whitecap: broken by the fine noise along its edge, the coarse one only thinning it, never cutting it into blocks)
-    float cap = smoothstep(0.1, 0.55, vWorld.y + 0.25 + 0.3 * (n2 - 0.5));
-    color = mix(color, vec3(0.91, 1.0, 0.99), cap * mix(0.75, 1.0, smoothstep(0.1, 0.8, n1)) * clean);
-    float wash = 1.0 - smoothstep(0.015, 0.24, depth);
-    color = mix(color, vec3(0.94, 1.0, 0.98), 0.8 * wash * smoothstep(0.25, 0.66, n1 + n2 * 0.5));
-    color = mix(color, vec3(0.73, 0.88, 0.94), smoothstep(38.0, 112.0, length(p)));
-  #endif
-  color *= mix(0.22, 1.0, uLight);
-  float clear = uClarity * (1.0 - max(max(uDirty, uBrown), uYellow));
-  float alpha = mix(0.3, 0.9, smoothstep(0.02, 1.7, depth)) + fres * 0.12 + uDirty * 0.25 + uBrown * 0.2;
-  alpha = mix(alpha, 0.98, foamMask * 0.8);
-  alpha *= 1.0 - clear * 0.35 * (1.0 - foamMask);
-  #ifdef OPEN_SEA
+    col = mix(col, vec3(0.006, 0.23, 0.56) * mix(0.2, 1.0, uLight), offshore * 0.72);
+    // whitecaps as they are painted: few, large and soft, in loose rows rolling in
+    float row = sin(p.x * 0.62 + t * 0.7 + sin(p.y * 0.19) * 2.2);
+    float patch1 = texture2D(tSurface, vec2(p.x * 0.05 + t * 0.008, p.y * 0.085)).b;
+    foam += smoothstep(0.82, 1.0, row) * smoothstep(0.3, 0.75, patch1) * smoothstep(7.0, 11.0, p.x) * (0.45 + 0.3 * n1);
+    float wash = 1.0 - smoothstep(0.03, 0.26, depth);
+    foam += wash * wash * lacy * smoothstep(0.1, 0.6, n1 + n2 * 0.4) * 0.8;
+    col = mix(col, vec3(0.49, 0.75, 0.87) * mix(0.2, 1.0, uLight), smoothstep(38.0, 112.0, length(p)));
     alpha = mix(alpha, 1.0, smoothstep(6.0, 12.0, p.x));
   #endif
-  gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0) * smoothstep(-0.005, 0.02, depth));
+  // (the sea and the pool alike thin away to nothing at the sand's edge)
+  alpha *= smoothstep(-0.005, 0.022, depth);
 }`;
 
 export function water(ctx, geometry = null) {
@@ -553,35 +551,31 @@ export function water(ctx, geometry = null) {
     geo.translate((x0 + x1) / 2, 0, 0);
   }
   const waves = Array.from({ length: MAX_WAVES }, () => new THREE.Vector4(0, 0, 0, 0));
-  w.water = new THREE.Mesh(
-    geo,
-    new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: {
-        uTime: { value: 0 },
-        uWaves: { value: waves },
-        uCount: { value: 0 },
-        uDirty: { value: 0 },
-        uBrown: { value: 0 },
-        uYellow: { value: 0 },
-        uLight: { value: 1 },
-        uSun: { value: new THREE.Vector3(-0.35, 0.9, 0.3) },
-        uShallow: { value: new THREE.Vector3(...look.shallow) },
-        uDeep: { value: new THREE.Vector3(...look.deep) },
-        uSky: { value: new THREE.Vector3(...(look.sky || [0.7, 0.93, 0.95])) },
-        uGlint: { value: new THREE.Vector3(...(look.glint || [1, 0.96, 0.86])) },
-        uGlow: { value: look.glow || 0 },
-        uClarity: { value: look.clarity || 0 },
-      },
-      defines: ctx.venue.ocean ? { OPEN_SEA: 1 } : {},
-      vertexShader: WATER_VERTEX,
-      fragmentShader: WATER_FRAGMENT,
-    }),
-  );
+  // how high the last wave has run up the sand (metres of water above rest): quickly up, slowly back
+  const swash = (w.swash = { value: 0 }),
+    wetReach = { value: 0.4 },
+    NONE = [];
+  w.water = createWater(w, geo, ctx.venue.ocean ? "beach" : "wave", {
+    shallow: look.shallow,
+    deep: look.deep,
+    sky: look.sky,
+    glint: look.glint,
+    glow: look.glow || 0,
+    clarity: look.clarity || 0,
+    bed: W - WAVE.deep,
+    level: W,
+    // (at the beach the rings reach past the rope, where the reef shark comes from: scene/shark.mjs)
+    rect: [x0, -ENDZ, length + (ctx.venue.ocean ? 3.6 : 0), width],
+    defines: ctx.venue.ocean ? { OPEN_SEA: 1 } : {},
+    vertexHead: "varying vec4 vWave;",
+    fragmentHead: "varying vec4 vWave;\nuniform float uWetReach;" + FOAM_LACE_GLSL,
+    shape: SHAPE,
+    slope: SLOPE,
+    dress: DRESS,
+    uniforms: { uWaves: { value: waves }, uCount: { value: 0 }, uSwash: swash, uWetReach: wetReach },
+    frustumCulled: false,
+  });
   w.water.position.y = W;
-  w.water.renderOrder = 2;
-  w.water.frustumCulled = false;
   w.scene.add(w.water);
   w.poolLamps = null;
   // Every frame: the simulation's crests into the shader.
@@ -594,6 +588,11 @@ export function water(ctx, geometry = null) {
       waves[n++].set(wave.x, wave.a * WAVE.show, wave.broken ? 1 : 0, wave.foam || 0);
     }
     u.uCount.value = n;
+    const want = Math.min(0.11, Math.max(0, surfaceAt(sim?.waves?.list || NONE, -6.4)) * 0.6);
+    swash.value += (want - swash.value) * Math.min(1, dt * (want > swash.value ? 5 : 0.6));
+    // (how far up the sand is wet, in metres past the pool's edge: at once as far as the water runs, slowly back as it dries)
+    const run = Math.min(1.7, swash.value * 9 + 0.5);
+    wetReach.value = run > wetReach.value ? run : Math.max(run, wetReach.value - dt * 0.1);
   });
 }
 
@@ -1212,7 +1211,7 @@ function umbrella(ctx, x, z) {
   g.rotation.y = x + z;
   w.scene.add(g);
 }
-function deckChair(ctx, x, z, angle) {
+export function deckChair(ctx, x, z, angle) {
   const { w } = ctx;
   const g = propModel("deck-chair", { height: 0.95 }, (stand) => {
     w.box(0.6, 0.06, 1.0, TEAK, 0, 0.35, 0, 0.02, stand);
@@ -1365,27 +1364,23 @@ export function pickVolume(ctx) {
   pick.userData = { kind: "lane", lane: 0 };
   w.scene.add(pick);
   w.clickables.push(pick);
-  const glow = new THREE.Mesh(
-    new THREE.PlaneGeometry(sizeX - 0.2, sizeZ - 0.2),
-    new THREE.MeshBasicMaterial({ color: 0xffe58b, transparent: true, opacity: 0, depthWrite: false }),
-  );
-  glow.rotation.x = -Math.PI / 2;
-  glow.position.set(0, -0.17, 0);
-  glow.renderOrder = 3;
+  const glow = placeFill(w, new THREE.PlaneGeometry(sizeX - 0.2, sizeZ - 0.2).rotateX(-Math.PI / 2));
+  glow.position.set(0, -0.1, 0);
   w.scene.add(glow);
   w.riverHighlight = glow;
   const x = WAVE.halfX - 0.1,
     z = ENDZ - 0.1;
-  w.riverRim = new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints(
+  w.riverRim = placeRim(
+    w,
+    [
       [
         [-x, -z],
         [x, -z],
         [x, z],
         [-x, z],
-      ].map(([a, b]) => new THREE.Vector3(a, -0.13, b)),
-    ),
-    new THREE.LineBasicMaterial({ color: 0xffdf52, transparent: true, opacity: 1, depthWrite: false }),
+      ].map(([a, b]) => ({ x: a, y: -0.08, z: b })),
+    ],
+    0.4,
   );
   w.scene.add(w.riverRim);
 }
