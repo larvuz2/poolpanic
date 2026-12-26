@@ -42,7 +42,14 @@ export const DIVE_LOOKS = {
   },
 };
 
-const DIVE_CLUB = dressedVenue({ dir: "dive-club", file: "dive", label: "The Jumping Pool" });
+// The model and its horizon: the club's grounds all round, 60 m out (the golf course with its bunkers and flags, the lake and its
+// boathouse, the avenues, the cricket pavilion, the steeple, blue hills; tools/venues/dive/horizon.sh), its foot on the lawn.
+const DIVE_CLUB = dressedVenue({
+  dir: "dive-club",
+  file: "dive",
+  label: "The Jumping Pool",
+  horizon: { radius: 60, copies: 4, aspect: 444 / 4096, base: -0.85 },
+});
 export const diveClubReady = DIVE_CLUB.ready;
 export const diveClubModel = DIVE_CLUB.model;
 export const primeDiveClub = DIVE_CLUB.prime;
