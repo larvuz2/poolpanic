@@ -1,189 +1,115 @@
 {
-  "note": "trailer play-view stills 3",
+  "note": "The store clips' second pass (26 December 2026): the shift at work, the shark close, Carl again.",
   "defaults": {
-    "level": "hard",
-    "fps": 60,
-    "size": "960x540",
-    "quality": "ultra",
+    "level": "expert",
+    "fps": 30,
+    "size": "1920x1080",
     "warm": 6,
-    "runner": "ubuntu-latest"
+    "quality": "ultra"
   },
   "jobs": [
     {
-      "id": "t-gm",
-      "pool": "club",
-      "seed": 29,
-      "level": "normal",
-      "bot": "glow",
-      "env": {
-        "GLOW": "1",
-        "GLOW_FROM": "17",
-        "GLOW_HOLD": "66"
-      },
+      "id": "c-k-core0",
+      "pool": "lagoon",
+      "seed": 6,
+      "level": "expert",
       "zoom": 1.5,
-      "stills": [
+      "clear": 8,
+      "ranges": [
         {
-          "name": "gm-0",
-          "t": 28.68,
-          "cam": null
-        },
-        {
-          "name": "gm-1",
-          "t": 29.58,
-          "cam": null
-        },
-        {
-          "name": "gm-2",
-          "t": 30.03,
-          "cam": null
-        },
-        {
-          "name": "gm-3",
-          "t": 30.48,
-          "cam": null
+          "name": "core0",
+          "from": 80.6,
+          "to": 82.7
         }
-      ]
+      ],
+      "line": 14
     },
     {
-      "id": "t-gn",
-      "pool": "club",
-      "seed": 97,
-      "level": "easy",
-      "bot": "glow",
-      "env": {
-        "GLOW": "1",
-        "GLOW_FROM": "17",
-        "GLOW_HOLD": "66"
-      },
+      "id": "c-k-core1",
+      "pool": "lagoon",
+      "seed": 6,
+      "level": "expert",
       "zoom": 1.5,
-      "stills": [
+      "clear": 8,
+      "ranges": [
         {
-          "name": "gn-0",
-          "t": 29.02,
-          "cam": null
-        },
-        {
-          "name": "gn-1",
-          "t": 29.92,
-          "cam": null
-        },
-        {
-          "name": "gn-2",
-          "t": 30.37,
-          "cam": null
-        },
-        {
-          "name": "gn-3",
-          "t": 30.82,
-          "cam": null
+          "name": "core1",
+          "from": 82.7,
+          "to": 84.8
         }
-      ]
+      ],
+      "line": 14
     },
     {
-      "id": "t-go",
-      "pool": "club",
-      "seed": 116,
-      "level": "normal",
-      "bot": "glow",
-      "env": {
-        "GLOW": "1",
-        "GLOW_FROM": "17",
-        "GLOW_HOLD": "66"
-      },
+      "id": "c-k-core2",
+      "pool": "lagoon",
+      "seed": 6,
+      "level": "expert",
       "zoom": 1.5,
-      "stills": [
+      "clear": 8,
+      "ranges": [
         {
-          "name": "go-0",
-          "t": 29.45,
-          "cam": null
-        },
-        {
-          "name": "go-1",
-          "t": 30.35,
-          "cam": null
-        },
-        {
-          "name": "go-2",
-          "t": 30.8,
-          "cam": null
-        },
-        {
-          "name": "go-3",
-          "t": 31.25,
-          "cam": null
+          "name": "core2",
+          "from": 84.8,
+          "to": 86.9
         }
-      ]
+      ],
+      "line": 14
     },
     {
-      "id": "t-gp",
-      "pool": "club",
-      "seed": 86,
-      "level": "normal",
-      "bot": "glow",
-      "env": {
-        "GLOW": "1",
-        "GLOW_FROM": "26",
-        "GLOW_HOLD": "66"
-      },
-      "zoom": 1.5,
-      "stills": [
+      "id": "c-k-shk0",
+      "pool": "beach",
+      "seed": 2,
+      "level": "expert",
+      "zoom": 1,
+      "clear": 8,
+      "ranges": [
         {
-          "name": "gp-0",
-          "t": 31.27,
-          "cam": null
-        },
-        {
-          "name": "gp-1",
-          "t": 32.17,
-          "cam": null
-        },
-        {
-          "name": "gp-2",
-          "t": 32.62,
-          "cam": null
-        },
-        {
-          "name": "gp-3",
-          "t": 33.07,
-          "cam": null
+          "name": "shk0",
+          "from": 25.6,
+          "to": 26.9
         }
-      ]
+      ],
+      "force": "shark@20",
+      "stalk": 2.5,
+      "args": "--coachcam --aim shark --pitch -0.04"
     },
     {
-      "id": "t-gq",
-      "pool": "club",
-      "seed": 29,
-      "level": "normal",
-      "bot": "glow",
-      "env": {
-        "GLOW": "1",
-        "GLOW_FROM": "17",
-        "GLOW_HOLD": "66"
-      },
-      "zoom": 1.7,
-      "stills": [
+      "id": "c-k-shk1",
+      "pool": "beach",
+      "seed": 2,
+      "level": "expert",
+      "zoom": 1,
+      "clear": 8,
+      "ranges": [
         {
-          "name": "gq-0",
-          "t": 28.68,
-          "cam": null
-        },
-        {
-          "name": "gq-1",
-          "t": 29.58,
-          "cam": null
-        },
-        {
-          "name": "gq-2",
-          "t": 30.03,
-          "cam": null
-        },
-        {
-          "name": "gq-3",
-          "t": 30.48,
-          "cam": null
+          "name": "shk1",
+          "from": 26.9,
+          "to": 28.2
         }
-      ]
+      ],
+      "force": "shark@20",
+      "stalk": 2.5,
+      "args": "--coachcam --aim shark --pitch -0.04"
+    },
+    {
+      "id": "c-k-carlcc",
+      "pool": "lagoon",
+      "seed": 6,
+      "level": "expert",
+      "zoom": 1,
+      "clear": 8,
+      "ranges": [
+        {
+          "name": "carl",
+          "from": 66.4,
+          "to": 68
+        }
+      ],
+      "force": "carl@55",
+      "man": "carl",
+      "args": "--coachcam --aim v:carl"
     }
   ],
-  "requested": "2026-12-26T18:08:41.770Z"
+  "requested": "2026-12-26T18:20:23.418Z"
 }
