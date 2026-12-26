@@ -7,99 +7,74 @@
   },
   "jobs": [
     {
-      "id": "on4cc",
+      "id": "on4m0",
       "pool": "onsen",
       "seed": 4,
       "level": "expert",
       "clear": 8,
       "stills": [
         {
-          "name": "t03100",
-          "t": 31
-        },
-        {
-          "name": "t03700",
-          "t": 37
-        },
+          "name": "t04500",
+          "t": 45
+        }
+      ],
+      "args": "--coachcam --aim monkey --pitch -0.45",
+      "meet": "20-140:2.2",
+      "edits": [
+        "40:for(let i=0;i<4;i++)P.world.zoomBy(1.035)"
+      ]
+    },
+    {
+      "id": "on4m1",
+      "pool": "onsen",
+      "seed": 4,
+      "level": "expert",
+      "clear": 8,
+      "stills": [
         {
           "name": "t04500",
           "t": 45
-        },
-        {
-          "name": "t05500",
-          "t": 55
         }
       ],
-      "args": "--coachcam --aim monkey",
+      "args": "--coachcam --aim monkey --pitch -0.5",
+      "meet": "20-140:1.7",
+      "edits": [
+        "40:for(let i=0;i<4;i++)P.world.zoomBy(1.035)"
+      ]
+    },
+    {
+      "id": "on4m2",
+      "pool": "onsen",
+      "seed": 4,
+      "level": "expert",
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t04500",
+          "t": 45
+        }
+      ],
+      "args": "--coachcam --aim monkey --pitch -0.4",
       "meet": "20-140:2.2"
     },
     {
-      "id": "on4ccb",
+      "id": "on4m3",
       "pool": "onsen",
       "seed": 4,
       "level": "expert",
       "clear": 8,
       "stills": [
         {
-          "name": "t03700",
-          "t": 37
-        },
-        {
           "name": "t04500",
           "t": 45
         }
       ],
-      "args": "--coachcam --aim monkey --pitch -0.2",
-      "meet": "20-140:1.8"
-    },
-    {
-      "id": "on4p",
-      "pool": "onsen",
-      "seed": 4,
-      "level": "expert",
-      "zoom": 1.8,
-      "clear": 8,
-      "stills": [
-        {
-          "name": "t03700",
-          "t": 37
-        },
-        {
-          "name": "t04500",
-          "t": 45
-        }
-      ],
-      "meet": "20-140:2.2"
-    },
-    {
-      "id": "karen5",
-      "pool": "senior",
-      "seed": 5,
-      "level": "expert",
-      "zoom": 1.5,
-      "clear": 8,
-      "stills": [
-        {
-          "name": "t06960",
-          "t": 69.6
-        },
-        {
-          "name": "t07050",
-          "t": 70.5
-        },
-        {
-          "name": "t07200",
-          "t": 72
-        },
-        {
-          "name": "t07340",
-          "t": 73.4
-        }
-      ],
-      "force": "karen@65",
-      "args": "--coachcam --aim v:karen",
-      "engine": "app"
+      "args": "--coachcam --aim monkey --pitch -0.3",
+      "meet": "20-140:3.0",
+      "edits": [
+        "40:for(let i=0;i<4;i++)P.world.zoomBy(1.035)"
+      ]
     }
   ],
-  "requested": "2026-12-26T20:49:02.674Z"
+  "requested": "2026-12-26T21:00:24.866Z"
 }
