@@ -10,7 +10,7 @@ This README is the project brief and agent onboarding guide. It combines the cre
 
 You are the coach running a busy public lap pool. Welcome swimmers, place them in suitable lanes, fetch equipment, keep the water usable, and rescue the day when small problems collide. The fun comes from reading the room, choosing priorities, and physically getting to the right place in time.
 
-The intended experience is accessible arcade management with the spatial readability and busy, toy-like energy of an Overcooked-style game. It is a stylized, low-poly 3D browser game, not a realistic swimming simulator. Swimmers should feel like little characters with needs, personalities expressed through movement, and obvious emotional reactions. Mistakes create visible comedy and recoverable chaos.
+The intended experience is accessible arcade management with the spatial readability and busy, toy-like energy of an Overcooked-style game. It is a stylized 3D game of chunky, toy-like things ([The new look](#the-new-look-26-december-2026)), not a realistic swimming simulator. Swimmers should feel like little characters with needs, personalities expressed through movement, and obvious emotional reactions. Mistakes create visible comedy and recoverable chaos.
 
 The core promise is: **easy to understand, satisfying to move through, increasingly difficult to keep under control.** A short successful first shift should make the player want another. Later shifts combine familiar systems rather than burying the player in explanation.
 
@@ -33,12 +33,12 @@ The work goes in four stages, in this order, and the order is deliberate:
 | --- | --- | --- |
 | **1. The game** | Systems, mechanics, characters, incidents, and the loop that makes people play "one more shift". It has to work **perfectly** before anything is polished | **Now.** This is where the time goes |
 | **2. Steam readiness** | The desktop app, Steam calls, achievements, cloud saves, controller support, a settings screen, a build pipeline | Started: see [The desktop app and Steam](#the-desktop-app-and-steam) |
-| **3. The look** | Lighting, textures, the art pass ("pimping out") | **Last, on purpose.** It must not change how the game plays, so nothing here is worth doing while the game is still changing |
+| **3. The look** | Lighting, textures, the art pass ("pimping out") | Done on 25 and 26 December 2026 at the creator's request ([The new look](#the-new-look-26-december-2026)). It must not change how the game plays |
 | **4. Launch** | Store page, trailer, wishlists, demo, review, release | The store page can start long before stage 3 ends |
 
 What follows from that for anyone working on the game:
 
-- **Spend effort on stage 1 first.** Do not polish lighting, textures or models unless asked; do make systems, incidents and the loop right, and make sure nothing crashes.
+- **Spend effort on stage 1 first.** Do not rework lighting, textures or models unless asked; do make systems, incidents and the loop right, and make sure nothing crashes.
 - **The game must be spontaneous.** The same level played twice should not play the same: a level 1 may bring one small incident or none, and which one changes every time. Levels and maps still decide what *can* happen. How a shift picks incidents today, the full list, and the plan for a director that draws them are in [`docs/incidents.md`](docs/incidents.md); the creator ranks the incidents before that is built.
 - **Stay a browser game too.** The same `dist/` runs in a browser (the free demo, the itch.io page, a friend's iPad) and in the desktop app. Nothing in the simulation or the scenes may depend on Steam; the Steam calls live behind `dist/platform.mjs` and do nothing without it.
 - **Know what only the creator can do.** The Steamworks account, the app fee, the app and depot ids, the store page and prices, and rights to the generated art are all theirs (`desktop/steam/checklist.md` has the whole road).
@@ -293,7 +293,11 @@ scenes; `week-check.mjs`). The main screen has **one START** (CONTINUE when a we
   for 150 points. If the shark reaches its target, grab a life ring, walk to the water and swim out to the marked guest.
   For a quick test choose **DEV → Shark sighting** or run `node beach-check.mjs`. The patrol lives in `dist/incidents/shark.mjs`.
   The shore and shark are built in `dist/scene/beach.mjs` and `dist/scene/shark.mjs`. The water uses one grid with its finest
-  spacing in the swim zone. The shark, tail and wake each use one mesh.
+  spacing in the swim zone. The shark is a model (`dist/assets/models/shark.glb`, 9,000 triangles,
+  made by `tools/art/people/shark.py` from a Meshy mesh of a picture drawn like the coaches and the dog; `dist/scene/shark-model.mjs`),
+  one mesh that swims in its shader, loaded with the beach; the shark of balls stands in while it has not loaded and with `?nomodels`.
+  The model's wake is the water's own (a helper at the surface in `w.floaters` with `userData.wake`), with a few drops at the bow
+  and off the dorsal fin; only the classic shark has the white beads.
 
 - **The Rooftop Pool** 🌇 (17 October 2026; `ROOFTOP` in `dist/spatial.mjs`, `dist/roof-plan.mjs`, `dist/rooftop.mjs`,
   `dist/scene/rooftop.mjs`, `dist/scene/roof-view.mjs`, `dist/scene/city.mjs`; the creator: "it has to be epic… the Marina Bay
@@ -625,7 +629,8 @@ three, over Steam.
 
 The creator: a new 3D level behind the menu, "right before the coach opens the doors to the venue", a brand-new venue, a static camera,
 Coach Waters walking slowly right and left at the back, the pool "with a layer of black, a little bit, not too much", "pretty indie
-AAA", the calm before the storm; everything the menu had kept but sorted differently; Settings and Credits; music and sounds.
+AAA", the calm before the storm; everything the menu had kept but sorted differently; Settings and Credits; music and sounds. Since 26 December 2026 the wall's relief, deck, basin and palms are built round the
+painting and the stage goes through the picture pipeline ([The new look](#the-new-look-26-december-2026)).
 
 - **The stage** (`dist/scene/menu-stage.mjs`, drawn by the game's own renderer while the menu is up, in place of the venue): the
   Old Town Baths at five to seven. The far wall is a painting (`assets/menu/hall-wall.webp`, GPT Image 2 with a style reference:
@@ -1091,15 +1096,200 @@ The camera eases out on its own when a big moment has to share the screen with t
 
 The coach starts midway along the near deck. The starting blocks, queue, and arrival routes are at the left/locker-room end. Both locker bays are integrated into the wall, not isolated islands in the middle of the room. The office sits in the upper-right corner. The clubhouse end was extended to make room for arrivals and traffic.
 
-The club uses warm sand/terracotta tiles, muted teal walls, glowing high windows with light shafts, and a continuous tiled environment behind the HUD. Splash Park is open-air: sandstone pavers, a blue-and-white mosaic band around the basin, a plastered facade with terracotta roof tiles, cabanas, palms, loungers, a snack kiosk and the trampoline tower. Lighting presets (`indoor`, `day`, `golden`, `sunset`, `dusk`, `night` and the arena's `gala`) set the sky, sun, fill, fog, image-based environment and water tint; underwater lamps light the pool after dark. The open-air moods sit on one shared time-of-day scale (see [Environments](#environments-skies-weather-and-halls)). Textures are generated procedurally from seeded canvases, and the basin floor and walls carry animated caustics. The UI uses dark teal arcade scoreboard surfaces, yellow primary actions, swimmer passes, inventory slots, lane plaques, and emojis. Preserve the toy-like low-poly identity and readable game presentation.
+Each pool has its own materials, colours and light ([The new look](#the-new-look-26-december-2026); the venues' own sections under [Environments](#environments-skies-weather-and-halls)). Lighting presets (`indoor`, `day`, `golden`, `sunset`, `dusk`, `night` and the arena's `gala`) set the sky, sun, fill, fog, image-based environment and water tint; underwater lamps light the pool after dark, and the open-air moods sit on one shared time-of-day scale. The classic venues, the stand-ins until a model loads, draw their textures from seeded canvases. The UI uses dark teal arcade scoreboard surfaces, yellow primary actions, swimmer passes, inventory slots, lane plaques, and emojis. Preserve the toy-like identity and readable game presentation.
 
 Geometry, interaction hit volumes, collision proxies, camera framing, and routes must agree. The fin and chlorine fixtures were rotated 90 degrees for the horizontal presentation. Swimmers finishing at either end swim to the nearer end wall, climb out, and walk around the outside. Their water, climbing, and deck poses are distinct.
+
+## The new look (26 December 2026)
+
+The creator, 25 December 2026: "Let's do a complete pass on the 3D, the textures, the lighting, everything visually… Think
+Overcooked for references… I need to see this game and think, wow, this is great quality stuff. Like AAA indie." The engine stays
+three.js. The rules every piece is judged by are in [`docs/art/LOOK.md`](docs/art/LOOK.md), with a **target picture** painted over a
+real screenshot of each pool (`docs/art/targets/`), what each pool needs in [`docs/art/pools.md`](docs/art/pools.md), and each
+artist's note (what was left to do included) in `docs/art/notes/`. Water is the hero, everything touches the ground, things are
+thick and readable, every surface has a hand on it, the light is film light, and the walking floor stays clear. All of it is
+render-only: **nothing in the look moves the simulation**, a station, a wall or a path. Judged so far by software-drawn pictures and
+some frame times on a real card, not yet on the creator's machines.
+
+### The picture pipeline and the quality levels
+
+`dist/scene/picture.mjs` draws the scene into a half-float target with its depth, then adds soft contact shadows, a glow on true
+highlights and one last pass (exposure, film curve, the pool's grade, vignette, dithering); the Coach Cam's hands have a target of
+their own. `dist/scene/grades.mjs` has one entry a pool (and `menu`, `plant`): what the venue's lights are multiplied by, then the
+film. The room's own light and reflections are captured from the pool's middle once it is built (`captureRoom`), painted clouds are
+in the sky dome, and still things' shadows are kept in a map and only copied each frame (`StillShadows`; not while the sun slides).
+`?nopost`, a headless world or a device with no float targets draws straight to the canvas, as before. A new `ShaderMaterial`
+writes display colours (the pipeline converts them) unless it is marked `userData.sceneLinear`.
+
+The levels are `QUALITY` in `dist/gfx.mjs`:
+
+| | Low | Medium | Standard | High | Ultra |
+| --- | --- | --- | --- | --- | --- |
+| Pixel ratio at most | 1 | 1.25 | 1.7 | 2 | 2.5 (1.5 × the screen's) |
+| Pixels a frame at most | 1.1 M | 1.3 M | 2.6 M (Auto: more, below) | the screen's | 8.3 M |
+| Edges | none | FXAA | FXAA | 4 samples | 4 samples |
+| Sun's shadow map | none | 1024 | 2048 | 3072 | 4096 |
+| What moves in it is drawn | | every 2nd frame | every 2nd frame | every frame | every frame |
+| Contact shadows, glow | none | yes, one glow level less | yes | finer | finer |
+| Water sees through, room reflections | no | yes (128) | yes (256) | yes (256) | yes (256) |
+
+From Medium up the colour is kept in half-size pixels and the water reads a half-size copy; Medium and Standard also draw lighter
+water and floor shaders and at most eight lamps a pixel. A sun's shadow is nine weighted reads. Low looks as the old game did.
+
+**Auto**, the default: once the menu has stood a moment the card's own time for a few menu frames is measured (`scene.mjs`
+`measureFrame`) and `chooseAuto` works out the best picture a pool can have within 12 ms on that card: Standard at as many pixels as
+it can draw, up to the screen's own sharpness; High only where that holds at full sharpness too; Medium, then Low, on a weak one. It
+is kept in `pool-panic.gfxauto.v1` (this computer's, never in the Cloud), never measured during a shift, and measured again when the
+screen's size changes a lot or Auto is chosen anew. Until then Auto is Standard.
+
+**What it costs**, measured on GitHub's Mac (about a good laptop's built-in graphics; 1600 × 900, Standard, the whole frame): 9 to
+12 ms a pool, where the old game took 6 to 12. The first version took 19 to 28. What made the difference is worth knowing before
+adding anything to a floor's shader: **pictures are cheap, what is worked out per pixel is dear**. The wet deck (a distance to the
+pool's shapes with noise) took 2 to 4 ms until it became one picture made at load; the decals and bands 1.4 to 3.5 until a 20 × 20
+grid said which squares have any; the light web on solid things 1 to 2 until a branch let everything above the water leave before
+the first read; 4 samples 3 to 4; the sun's shadow pass 2 to 3 (half that, every second frame). High costs about 1.6 times Standard.
+The card holds 520 to 600 MB at Standard (270 to 350 before), and it does not grow (`tools/perf/memory.cjs`). **It opens a little
+slower** (89 shader programs and 140 pictures before the menu, where it was 50 and 60): on the same Mac the menu stands in 6 to 9 s
+against 4.5 to 7, 22 to 26 against 15 to 18 the first time ever, and a pool from START in 4 to 13 s against 4 to 8
+(`tools/perf/start.mjs`). A computer too slow for the loader's 30 s has a plain backdrop first, then the menu's stage as soon as it
+has drawn. The next real cut would be to load the Community Pool behind the menu instead of before it.
+
+**What pictures of a still pool did not show** (a review of real play, 26 December 2026; `picture-check.mjs` holds each): the ship's
+kept shadows must lean with her (`drawKept`: the light's own *up*); how high a body stands is measured on its deck, not in the world
+(`overDeck`, or a roll wets everybody on her low side); a graphics context lost and given back leaves blank whatever the card itself
+drew once (`fillCard`, `StillShadows.forget`); and light painted on a floor, steam and falling water ask `world.incidentLight` or
+`dimmers` how much light is left, or they stay bright in a power cut. What stands out of the
+water is never bent in it, and a wave's own slope hardly bends anything (`water.mjs`, `vRise`; or a bather by a wave grows a tail of their
+own dry leg: `water-check.mjs`). The busiest shader reads 15 pictures, and many cards allow 16:
+one more in a lit floor will not compile there.
+
+**Trials**: the address switches in `dist/tuning.mjs` say otherwise for one page: the ways (`aa=`, `rt=r11`, `split`, `glow=4`,
+`pcf=5`, `water=lite`, `surf=lite`, `lamps=8`), the pipeline's parts (`noao`, `noglow`, `nocopy`) and one thing out of the lit
+materials at a time (`noenv`, `nonormal`, `nosurf`, `nodecals`, `nowet`, `nolamps`, `noweb`, `noskin`, `noalpha`). **A level changes
+only after it has been measured on a real card.** Checks: `picture-check.mjs`, `gfx-check.mjs`.
+
+### Water
+
+One shader for every pool, `dist/scene/water.mjs`: a row of `WATER_LOOKS` a pool (colour taken by depth, haze, the web of light,
+glints, a painted deep end, ripples, swell, mirror, foam, wakes; also `tub`, `menu`, `leak`), and for a pool whose water has a shape
+of its own a few lines of GLSL (`waterShape`, `waterFlow`, `waterSlope`, `waterDress`: river, waves and beach, roof, cruise,
+springs). It refracts what is behind it through the pipeline's copy (Low blends over the basin instead), lays caustics along the
+sun on whatever is under it (`addCaustics`, never by x and z alone) and keeps a height field of rings and wakes (`splashWater`; none
+at Low). Whoever stands in it is seen clear. One surface draw a pool and one small ripple pass a frame. The cruise ship's ocean is
+its own shader. Its two pictures: `tools/art/water-textures.py`; a bench: `tools/art/water-bench/`; check: `water-check.mjs`.
+
+### Floors and walls (surfaces)
+
+`dist/assets/surfaces/` is a painted library (colour, normal, roughness; `manifest.json`), `dist/scene/surface.mjs` the shading, and
+`dist/scene/surface-designs.mjs` (`VENUE_SURFACES`, keyed by the venue's asset folder) each dressed venue's design: which tile set
+of the model takes which library set, mosaic `bands`, painted `strips`, floor `decals` from the venue's atlas, a dance floor's
+`lights`, and the **wet deck** (`wet`: darker and glossier round the water, never paler than the dry floor beside it). Every tile is
+a little its own, so none is seen to repeat; every dressed venue also gets brush grain and soft variation on its flat colours. No
+extra draw calls; 29 to 68 MB on the card a pool (`surface-check.mjs` holds it under 90). Sharkfin Beach uses the library without a
+design (`beach-kit.mjs`). New sources: `tools/art/surfaces/generate.mjs` (paid), then `build.py`.
+
+### Plants
+
+`dist/scene/plants.mjs` is every tree, palm, hedge, flower and pot, on one atlas of painted leaf clumps
+(`dist/assets/plants/leaves.webp`). Eleven pools are planted with it, each by its `dist/scene/<venue>-planting.mjs` (the Cruise
+Ship and the Rooftop Pool share `deck-planting.mjs`; `planting.mjs` is what they share): `uproot` takes the model's old planting
+out, `plants.place(w, species, places)` as often as it likes, then `plants.build(w, root)` once. The species and their settings are
+listed in `docs/art/notes/plants.md` (pictured in `plants-sheet.webp`). At most three draws a pool, each a shadow draw too; Low
+about half the leaf cards, Medium three quarters. The Community Pool, the Aquatic Centre, the Aqua Disco and the Gala keep their
+own pots. Check: `plants-check.mjs` (budgets, floats, nothing in the pool or on the walking floor).
+
+### Props and stations
+
+The shared things are one file, `dist/assets/things/atlas.glb`, drawn as **one BatchedMesh a pool** (`dist/scene/things.mjs`), the
+signs' lettering as one mesh: water care, eye care, bin, treats table, fuse cabinet, the life-ring, net and skimmer boards, medkit
+cabinet, the fin station with its goggles box, starting block, bench, lounger, parasol, lifeguard chair, bunting pole, massage
+table. Each pool paints them (`PALETTES`) and lights them with its lamps. `stations.mjs` places stations and boards and
+`furniture.mjs` the rest, on the plan's places, taking the model's baked one out (`w.clearBaked`), and only where it had one. Floats,
+pennants and loose props are one draw each. To make one: `tools/art/things/` (`concept.py`, `make.py`, `atlas.py`; an old model is
+repainted by `retexture.py`; thin things are built, never decimated). Still the venues' own: ladders, rails, the trampoline tower
+and the venue models' own furniture.
+
+### Effects
+
+`dist/scene/effects.mjs`: every splash, puff, star, heart and puddle is a painted sprite from one atlas (`dist/assets/fx/`), drawn
+by two instanced meshes from fixed buffers (900 particles, nothing made in play; fewer at Low and with Reduce motion). The floor
+ring, the chosen guest's shimmer and the places to click (added light with a golden edge, `placeFill`, `placeRim`) are there too.
+Use `w.splash`, `bigSplash`, `sparkle`, `confetti`, `burst` as before; `w.fx.sprite` for one frame. The shift's warm-up draws one of
+each unseen, then empties the buffers and stills the water, so none is left in the first picture shown. Check: `effects-check.mjs`.
+
+### People and skin
+
+People are the same characters, repainted and re-surfaced on the same skeletons, clips and file names, with separate chunky
+fingers; never human skin and no mouths on the coaches. `dist/scene/skin.mjs` is the one addition to their material (warm
+wrapped light on skin, a rim of sky colour, cloth sheen, **wet skin** after the water, a catchlight in a coach's eyes); a model
+asks for it with `userData.skin`, and its third picture's blue channel says what each part is. Pipeline:
+`tools/art/people/make.sh NAME` (it starts from the original file in git, never from our own output; `concept.py` is the paid
+step). The coaches (about 16,800 triangles with face, hands and whistle, a 2048 px colour picture), the swimmers, the fish kid,
+Karen, Carl, the leopard man, Marco, the four seniors, Valentina, the DJ, the bartender, the two officials (16,000, Karen
+18,000, 1024 px) and the snow monkey are done; the dog, the macaws, the fish and the crowd's bodies are as they were (the shark is a new model, above). A
+VIP's crown is `dist/scene/crown.mjs`: gold, five points, a velvet cap, in two draws.
+The locker's portraits (`dist/assets/coach-<name>.webp`) are of the new models.
+**A new or rebuilt character is looked at running, from the side, not only standing**: a straight limb reduced to its budget loses every
+ring and breaks into shards at the knee (Coach Waters did, in the old models too). `people.py` has the cures: `remesh`, `even` (the reducer
+keeps limbs evenly cut), `joints` (a knee and an elbow bend by one curve); `mend.py` closes small holes, `collar.py` builds a torn collar anew.
+
+### The first-person arms
+
+The creator, 26 December 2026, on a first try with human skin: "way too realistic… It's supposed to be just like the character…
+very relatable to each coach." The Coach Cam's arms are each coach's own: a smooth chunky cartoon arm and hand in their skin colour
+and build, their polo sleeve in the corner (`dist/assets/arms/arm-<coach>.glb`, `skin-<coach>.webp`; `dist/scene/arms.mjs`:
+`ARM_LOOKS`, finger `POSES`; `coach-cam.mjs`: where the hands are and how each item is held). Only the coach in play loads; capsule
+arms stand in while loading and with `?nomodels`. Made by `tools/art/arms/` (redo `measure.py` when a coach's model changes); the
+carried items have a 1024 px copy (`carry-<item>-hd.glb`) for the hands. Check: `arms-check.mjs`. Not yet judged in motion.
+
+### Sharkfin Beach
+
+No longer code shapes: `dist/scene/beach.mjs` is the build order, with `beach-kit.mjs` (boards, posts, rope; one mesh a material),
+`beach-jetty.mjs`, `beach-shore.mjs` (sand, tide line, towels; flat wherever anybody walks), `beach-things.mjs` (generated models,
+`dist/assets/props/beach-*.glb`, instanced), `beach-sea.mjs` (islands, boats, painted clouds) and `beach-planting.mjs`.
+
+### The plant room, the main menu, the venues' walls and views
+
+- **The leak's plant room** (`leak-art.mjs`, `leak-light.mjs`): tiled walls, pipes, caged lamps and the shared water as the flood,
+  lit by **its own painted light, no three.js light**. A new thing down there takes `kitMaterial` or `modelMaterial`, or it is lit
+  by the hall's sun. About 35 to 45 draw calls down there (it was about 280).
+- **The main menu**: the painted far wall is kept and everything on it that should stand out is real (`menu-hall.mjs`: the camera
+  never moves, so each front face wears its own pixels of the painting), with the wet deck, coping, basin, palms and clock hands
+  (`menu-things.mjs`). Its mirrored water is its own. Made again with `tools/art/menu/wall.py`.
+- **The Community Pool** has a painted harbour outside its windows (`assets/club/harbour.webp`, on half a cylinder 40 m out, so it
+  slides as the coach walks), and its near wall, which only the intro's close shots see, the tiles and plaster of the others with a
+  clock, pictures and towels (`harbourside.mjs`). **The Rooftop Pool's** city has furnished roofs, streets and a repainted skyline.
+- **The Gala, the Disco and the Kids Pool** got set pieces: the Gala's in a second model, `arena-club/finale.glb`
+  (`tools/venues/arena/finale.sh`; the hall itself is not rebuilt), the Disco's and the Kids Pool's in their `shell.py` (a rebuilt
+  venue needs `common/fin_shadow.py` run after packing).
+
+### Photographing and measuring the game
+
+- **Pictures**: `NODE_PATH=$(npm root -g) node tools/art/shoot.cjs --pools club,wave --views wide,eye --out PREFIX` takes the same
+  shift, guests and frame every time, so before and after lie side by side (`--quality`, `--look <coach>`, `--carry <item>`; views
+  `wide`, `eye`, `low`, `water`, `guest`, `coach` or your own). Drawn in software: true to the shaders, silent about speed. One paid
+  image or model job: `node tools/art/fal.mjs` (`FAL_KEY`; it logs what it cost). What is in a model: `tools/art/glb-info.mjs`.
+- **A real card**: `tools/perf/gpu-cost.mjs --pool club --real [--parts] [--queries "&noaa|&noglow"] [--menu]` says what a frame
+  costs the card in milliseconds and which part of the picture costs it. Without a card here, GitHub's Macs have one: a `mac` part
+  in `tools/perf/queue.json` (its `defaults` and `jobs`, base against patch like the rest; a case with `"tool": "gpu"` runs gpu-cost,
+  `"start"` runs `tools/perf/start.mjs`: how long the game takes to open, and each pool) runs in `perf.yml`, on a push to `claude/**`
+  that changes the queue or by hand.
+
+### Adding a pool in the new look
+
+1. A target picture (`docs/art/targets/`) and its row in `LOOK.md`'s table.
+2. A grade in `grades.mjs` and a water row in `WATER_LOOKS` (`createWater`, `addCaustics`; no water shader of its own).
+3. A design in `VENUE_SURFACES`: bands round the pool and a `wet` deck.
+4. A `<venue>-planting.mjs`, `loadPlants` in its `VENUE_LOADS` line, and the pool added to `plants-check.mjs`.
+5. A `PALETTES` row; stations and furniture on the plan's places (`stations.mjs`, `furniture.mjs`), not baked into its model.
+6. Nothing built or compiled mid-shift (`warmCast`), everything freed with the venue (`memory-check.mjs`).
+7. Shoot it beside its target, at Low too; check draw calls and triangles against `LOOK.md`'s budgets.
 
 ## Coach Cam — optional first-person view
 
 A switch on the welcome panel turns shifts into a physical first-person view, and **V** flips between it and the overview mid-shift. It is off at every launch (since 15 October 2026, the creator's word: a choice saved before is not brought back) and lasts for the session. The overview stays the default and the reference framing for the game.
 
-- **The camera is the coach's eyes.** It sits at eye height (1.52 m), just above the water while swimming, and travels through dives and climbs. The coach's own body is hidden. Two cartoon forearms (yellow track-jacket sleeves) and whatever the coach carries are drawn in a second pass with their own narrower field of view (56° vertical), so they read clearly and never clip into the world.
+- **The camera is the coach's eyes.** It sits at eye height (1.52 m), just above the water while swimming, and travels through dives and climbs. The coach's own body is hidden. The coach's own two arms ([The first-person arms](#the-first-person-arms)) and whatever the coach carries are drawn in a second pass with their own narrower field of view (56° vertical), so they read clearly and never clip into the world.
 - **Field of view.** 92° horizontal at 16:9, adjustable from 80° to 105° with the mouse wheel, + and − or the ⚙ menu's camera row; its Reset restores 92°. The vertical angle is kept between 50° and 78°, so phones in portrait are capped instead of fish-eyed. Pitch is limited to ±80°.
 - **Two motion systems.** The camera follows the coach directly and stays steady when the coach bumps into things. It only bobs 1–2 cm walking and about 3 cm dashing, dips about 3 cm on landing, kneels while bandaging, and tips back on a slip. The hands hang off springs that settle in roughly 100–200 ms:
   - they keep part of their place in the world on a fast turn and swing after the view;
@@ -1116,7 +1306,7 @@ A switch on the welcome panel turns shifts into a physical first-person view, an
 
 ## Coach Waters — the coach's model
 
-The coach is Coach Waters, a Meshy-generated character (about 10k triangles, 24 bones, one 1024 px texture) with ten clips made in Blender (`tools/blender/README.md`): **Run**, **Walk**, **IdleScan** (head scanning left and right), **IdleScratch** (the same, then a head scratch), **Swim** (a freestyle crawl), **SwimRing** (his own: swimming with the life ring) and **Panic** (jumping without a pause with the hands up, which only the swimmers play); and since 29 November 2026 **CarryUp** (the arms raised over the head to hold up what he carries, laid over the other clips' arms: below). They can be previewed in the Anim Bench artifact (`tools/viewer/README.md`).
+The coach is Coach Waters, a Meshy-generated character (24 bones; repainted by the art pass, [People and skin](#people-and-skin)) with ten clips made in Blender (`tools/blender/README.md`): **Run**, **Walk**, **IdleScan** (head scanning left and right), **IdleScratch** (the same, then a head scratch), **Swim** (a freestyle crawl), **SwimRing** (his own: swimming with the life ring) and **Panic** (jumping without a pause with the hands up, which only the swimmers play); and since 29 November 2026 **CarryUp** (the arms raised over the head to hold up what he carries, laid over the other clips' arms: below). They can be previewed in the Anim Bench artifact (`tools/viewer/README.md`).
 
 - **Run is every movement on foot** (walking, dashing), played faster or slower with his speed so the feet keep up with the floor. **Swim is the crawl**, played on his front in the water.
 - **SwimRing is swimming with the life ring, and only that.** From the dive into the pool until the ring is handed to the swimmer he plays SwimRing, whether he is moving or floating: both arms are held out ahead of him round the ring, **still** (no windmill), the body does not roll and the face keeps to the front, and **only the legs kick**, a little faster as he swims faster (a gentle 0.85 times the clip's pace floating up to 1.3 times at his full swim speed of 4.2). It is the coach's alone (no other character has the clip, and a guest never holds a ring), and it is chosen by `ring` (he carries the life ring) and `prone` (he is swimming or diving) in `CoachRig.update`, ahead of every other rule: the ring on the deck is still Run and the idle scan, the fish net in the water is still the crawl, and once the ring is handed over the old rules are back. A file without the clip carries the ring with the crawl, as before. The clip is made in `tools/blender/character_clips.py --character coach` (the arms held by the same two-bone solver as the crawl's, straight and a little apart; the legs a six-beat flutter) and copied into the file by `transplant_clips.py`; `rig-check.mjs` holds it to what the brief says (the hands high and within 3 cm of the shoulder all through, the feet kicking in turn, no roll, the face ahead, the hips still, the feet on the floor) and `coach-model-check.mjs` to when it plays.
@@ -1156,8 +1346,7 @@ The coach is Coach Waters, a Meshy-generated character (about 10k triangles, 24 
   yellow fins with teal foot pockets, the orange ring with white bands, the red kit with its white cross…) and made 3D by Meshy 7.1
   (image-to-3D, about 3,000 triangles, a base colour texture, no PBR). `tools/carry_props.sh RAW_DIR` turns each Meshy file into
   the pose of the item it replaces (`tools/carry_props.py`: a root node, the mesh untouched; the turns are in the script),
-  makes its texture a 512 JPEG and quantizes it (gltfpack), into `dist/assets/props/carry-<item>.glb`: 95 to 180 KB each, 1.7 MB
-  in all (the raw Meshy files, 2 MB each with 2,048 textures, are not kept). In the game (`dist/scene/prop-models.mjs`,
+  made its texture a 512 JPEG (repainted since, below) and quantized it (gltfpack), into `dist/assets/props/carry-<item>.glb`: 95 to 180 KB each then (the raw Meshy files, 2 MB each with 2,048 textures, are not kept). In the game (`dist/scene/prop-models.mjs`,
   `CARRY_PROPS`, `carriedModel`) each model takes the place and size of the code-built item, its box's middle where that one's was
   and its longest side as long, so every hold (the ring ahead in the water, the mop's head on the floor, the poles reaching
   forward, the torch's glow at its lens) and the overhead fit above work as they did; the code-built item stays as its stand-in
@@ -1167,11 +1356,11 @@ The coach is Coach Waters, a Meshy-generated character (about 10k triangles, 24 
   first pickup sends nothing to the graphics card. The same model is the item wherever it is handled: in the coach's hands and
   the Coach Cam's (the net turned to reach away), on its rack (the flashlight, the medkit, the fish net, the skimmer, the mop in
   its bucket), the life rings on their mounts, thrown and hauled, the fins and goggles a guest left on the deck, the fins
-  flying to a guest, and what the dog runs off with. Not changed: the fin station's own fins (its model), the guests' tubes at
+  flying to a guest, and what the dog runs off with. Since the art pass they are repainted, with normal and roughness maps (WebP, under 600 KB each), and have 1024 px copies for the Coach Cam's hands. Not changed: the fin station's own fins (its model), the guests' tubes at
   the river and the waves (their colours tell them apart), the treats on Senior Aqua Fit's and the resort's tables. The
   **Coach Carry Bench** artifact holds these models over each coach's head for the creator to place them coach by coach; what
-  is saved there becomes the game's numbers. Check: `carry-props-check.mjs` (each file there, under 250 KB and 4,000 triangles,
-  quantized, a JPEG picture; the fit's middle and longest side, the stand-in hidden, what is kept outside it, the code-built item
+  is saved there becomes the game's numbers. Check: `carry-props-check.mjs` (each file and its `-hd` copy, under 600 KB and 4,000 triangles,
+  quantized, three WebP pictures; the fit's middle and longest side, the stand-in hidden, what is kept outside it, the code-built item
   alone when nothing asked for the model). Seen in Chromium with software drawing (each model rendered from three sides, and
   every item over Coach Waters' head in a shift); not yet on the creator's machines.
 - **What he carries glows (29 November 2026,** the creator: "let's add like a glow or something so we can emphasize more that
@@ -1208,7 +1397,7 @@ The coach is Coach Waters, a Meshy-generated character (about 10k triangles, 24 
 
 ## The swimmers' models
 
-The guests are five Meshy characters, not balls and boxes: a boy (1.58 m), a tall man (1.84), a woman (1.70), a heavy-set man (1.56) and a tall woman (1.86), each about 10k triangles with one 1024 px texture and the goggles on their eyes (`dist/assets/swimmer-*.glb`, about 0.8–0.9 MB each, loaded in parallel with Coach Waters at the start). They are rigged on Coach Waters' own skeleton, so they play his four clips. Which of the five a guest is comes from the guest's `skin` number, so it stays the same for the whole shift.
+The guests are five Meshy characters, not balls and boxes: a boy (1.58 m), a tall man (1.84), a woman (1.70), a heavy-set man (1.56) and a tall woman (1.86), each with the goggles on their eyes (`dist/assets/swimmer-*.glb`, loaded in parallel with Coach Waters at the start; triangles and pictures: [People and skin](#people-and-skin)). They are rigged on Coach Waters' own skeleton, so they play his four clips. Which of the five a guest is comes from the guest's `skin` number, so it stays the same for the whole shift.
 
 - **Clips.** Standing in the queue is IdleScan with an occasional IdleScratch, each swimmer a different moment into it so the queue does not move in step. Walking is Walk up to a brisk pace and Run beyond it (a little hysteresis, so a swimmer on the edge does not flicker), played at the speed that keeps the feet on the floor (each model has its own ground speeds). Swimming is **Swim**, a freestyle crawl made standing (like every clip; the world sync lays the swimmer on its front) and played at a stroke rate that follows how fast they swim, from a lazy two seconds a stroke for a beginner to under a second for a pro: each arm goes round the shoulder, pulling deep under the chest with the elbow high and coming back over the water with the elbow leading, the shoulders roll toward the pulling arm, the feet flutter in a six-beat kick, and the face is in the water and turns out to the side to breathe once a stroke. A swimmer at a problem strokes slowly, one fleeing or being evacuated flails. A model without the clip swims with Run.
 - **Panic.** A swimmer who panics on the deck (the pool is closed for a fish, a dog or a cannonball, or there is a mess in the queue) plays **Panic**: a hop on the spot without a pause, both feet off the floor every half second, the hands and arms thrown up and flapping, the head tipped back and shaking, twisting one way and then the other on each hop. Each swimmer starts it at a different moment, so a crowd does not hop in step. It is the whole body, so the poses below are not laid over it, and the fins, which stay on the floor, are hidden while it plays. With reduced motion the swimmer stands with the hands up instead of hopping, and a model without the clip hops the way the classic swimmer does. A swimmer running away or in circles with the hands up is still Run with the arms posed.
@@ -1252,6 +1441,8 @@ The fish the kid lets go is a model too: `dist/assets/fish.glb`, a chubby olive-
 
 The overview shows the pool and its deck; the Coach Cam shows the world around them. Every venue is either open-air or a hall (`scenery` / `indoor` on the venue in `spatial.mjs`), and both are built to be looked at from eye height. All of it is presentation: the simulation never reads it, and every builder is headless-safe (the CPU checks build the world with a stub canvas).
 
+**Since [the new look](#the-new-look-26-december-2026)** (26 December 2026) the floors, walls, water, planting, stations, furniture and film of every venue below are the shared ones. The sections that follow tell each venue's model and layout; where one names its own tile picture, tree, station, water or light settings, or counts draw calls and triangles, it tells how that venue was built, before the art pass.
+
 **Open air: Splash Park and the Sunset Lagoon** (`dist/scene/sky.mjs`, colours from `dist/scene/daylight.mjs`). A sky dome, clouds, hills, the sea and a horizon surround the deck. They are drawn only in the Coach Cam, so the overview stays the clean tabletop it always was.
 
 - **One time-of-day scale.** 0 noon, 0.3 afternoon, 0.52 golden hour, 0.68 sunset, 0.83 dusk, 1 night. The classic `day`, `sunset` and `night` moods sit on it, and a shift can slide along it (`daylight: [from, to]` in `SHIFTS`), so the sun sets *during* the three Lagoon shifts: the dome, sun disc, clouds, fog, light, water and lamps all follow one clock.
@@ -1285,7 +1476,7 @@ banners, trophies, posters, plants, the compass rose and anchor on the deck. The
 - **The light** (`LIGHTING.harbour`): a low golden afternoon sun through the window wall and the skylight (the roof is drawn only
   into its shadow), its patches across the deck and the pool; a warm bounce in the ambient; soft shafts through every pane (a
   prism each, added, fading at the edges); dust sparkling only inside them; the lamps' glows as one cloud of points; caustics on
-  everything under the water; the clocks' hands turning. No extra lights, no post-processing. The Coach Cam sees the near wall
+  everything under the water; the clocks' hands turning. No extra lights (and, until the picture pipeline, no post-processing). The Coach Cam sees the near wall
   and the roof as a ceiling with its skylight.
 - **Loading**: behind the menu with the swimmers (START waits for both, 12 s at most); the classic pool stands in until it is in,
   and with `?nomodels`. The world builds it when the club's look is `harbour` (`defaultLighting`), so a shift already running keeps
@@ -2618,7 +2809,8 @@ Fit's along the far wall.
   Godot prop, `godot/assets/venue/props/fins_rack.glb`, read only), made small by `tools/venues/common/fin_station.py` (Blender:
   simplified to 6,000 triangles, one mesh per material class with the colours and the occlusion in the vertex colours, the pairs
   `Fins_1..3` their own nodes; 266 kB) and loaded behind the menu with the dog. A dressed venue lends it its own materials, so
-  it takes the venue's light. Until it has loaded, and with `?nomodels`, the classic table of boxes stands in, its three pairs
+  it takes the venue's light (since 26 December 2026 the station drawn is the shared things' own, `sharedStation`; this file
+  stands in until the things are in). Until it has loaded, and with `?nomodels`, the classic table of boxes stands in, its three pairs
   lying on its top too (props.mjs `finRack`).
 - **One place**: the camera looks across the pool from its −x side, so the screen's lower-left corner is the pool's −x, −z
   corner. Every pool that hands out fins has the station as far out from that corner as the Community Pool's has stood since 5
@@ -2953,8 +3145,7 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   the host's coach running and jumping about the plant room, every guest's shift the host's to the last tick. Seen in Chromium with
   software drawing (the pool going down, the door, the stairs, the room, the swing, the hammering, the water back; the reordered,
   bigger room again on 11 December 2026: the dry floor facing the pipe, the swing, the island, the hammer on the platforms, the
-  hammering); not yet on the creator's machines. The bigger room's cost, seen from the dry floor: 70 draw calls and 373k triangles
-  a frame against 68 and 344k before (the room's own meshes 108 and 231k against 87 and 176k).
+  hammering); not yet on the creator's machines. Its look and its cost since the art pass: [The new look](#the-new-look-26-december-2026).
 
 ### View fixes of 24 December 2026 (the look check of every venue)
 
@@ -2978,7 +3169,7 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   the screen. The boxes are measured in a ResizeObserver's callback (a size changes, the window changes), never in a frame. The
   stamp over a tag is not handled.
 
-- **The Coach Cam's arms are the coach's own** (`dist/scene/coach-cam.mjs` `ARM_LOOKS`, 24 December 2026): a bare forearm in his skin (sampled from the hands of his own texture), a towelling sweatband in his shirt's trim, a short sleeve of his shirt at the elbow's end, thicker or thinner by coach; the three materials are the camera's own, set by `dress` when the coach changes (`sim.coach.look`, so in co-op each player sees their own). Hands' poses untouched.
+- **The Coach Cam's arms are the coach's own** (made again for the art pass: [The first-person arms](#the-first-person-arms)).
 
 ## Incident moments: stings, the loud alert, and payoffs
 
@@ -3273,12 +3464,30 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/roof-plan.mjs`, `dist/rooftop.mjs` | The Rooftop Pool's plan (`ROOF`: the basin, the gutter and the rail, the lifts, the bar, the DJ; the fourteen beds, `ROOF_BEDS`; the furniture to walk round, `ROOF_BLOCKS`, and the shortest walk round it, `roofRoute`) and its guests (out of the lifts with a plan, the water in chat groups or a sunbed, the margaritas and the tray, tipsy, the messy beds and tidying them, the selfie at the edge, overboard into the gutter and hauled back, the DJ's drops on the music's bars, closing time, out by the lifts; the party as a system: alerts, hints, the panel, the diary; pure, its own random stream) |
 | `dist/river.mjs`, `dist/river-ride.mjs` | The Lazy River's geometry (a curve sampled every 10 cm: a place as `s` along and `d` across, where the water is, the banks, clamping into the channel; pure) and its ride (a rider's spawn, the walk to the boarding dock, sitting in, floating with the current, the loop out of sight, bumping tubes, getting off at the exit dock, the tube return; the coach's service and water points at the river) |
 | `dist/scene.mjs` | Three.js world: lighting presets, environment, batching, sync of characters, camera and picking |
-| `dist/scene/*.mjs` | Scene kit, procedural textures, basin and water shader, props, characters, the club, resort, lagoon, arena, Aquatic Centre and Aqua Disco builders, incident visuals |
+| `dist/scene/*.mjs` | Scene kit, procedural textures, basin, props, characters, the club, resort, lagoon, arena, Aquatic Centre and Aqua Disco builders, incident visuals |
 | `dist/scene/sky.mjs`, `daylight.mjs` | The Coach Cam's open-air world: sky dome, clouds, hills, sea, lighthouse, wildlife, rain and lightning, and the shared time-of-day scale that colours it all |
 | `dist/scene/hall*.mjs`, `crowd.mjs`, `geom.mjs` | The indoor halls (roof profiles, trusses, windows, skylights, flags, bunting, pendants), instanced spectators, and shared geometry helpers (GPU-flutter flags and garlands) |
 | `dist/scene/karen-view.mjs` | Karen on screen: the rigged GLB with its mixer (and a stand-in), the red scribbles, the annoyed pose everyone strikes near her and the coach's calming pose |
 | `dist/scene/dog-model.mjs`, `dist/scene/macaws.mjs` | The loose dog's model (`loadDog`, `attachDogModel` on the classic dog, `dogClip` for what he does, `playDog`) and the Lazy River's macaws (`loadMacaws`, `macawModel`, `flyMacaw` between the wingbeat and the glide) |
-| `dist/scene/coach-cam.mjs` | Coach Cam: first-person camera, look and field-of-view limits, spring-driven hands, held items, crosshair picking |
+| `dist/scene/coach-cam.mjs` | Coach Cam: first-person camera, look and field-of-view limits, spring-driven hands and where they hold each item, crosshair picking |
+| `dist/scene/arms.mjs`, `dist/assets/arms/`, `tools/art/arms/` | The coaches' own first-person arms: loading, posing, finger poses, and how they are made |
+| `dist/scene/skin.mjs`, `dist/scene/crown.mjs`, `tools/art/people/` | How people take the light (skin, cloth, wet), a VIP's crown, and the pipeline that repaints a character |
+| `dist/scene/picture.mjs`, `dist/scene/grades.mjs` | The picture pipeline and each pool's grade and light |
+| `dist/scene/water.mjs`, `dist/assets/water/` | The one water of every pool: surface, caustics, rings and wakes |
+| `dist/scene/surface.mjs`, `surface-designs.mjs`, `dist/assets/surfaces/`, `tools/art/surfaces/` | The painted floors and walls, the wet deck, and each venue's design |
+| `dist/scene/plants.mjs`, `planting.mjs`, `tools/art/plants/` | The plant library and what every planting shares |
+| `dist/scene/splash-planting.mjs`, `dive-`, `lagoon-`, `kids-`, `river-`, `wave-`, `senior-`, `onsen-`, `beach-`, `deck-planting.mjs` | Each planted pool's garden |
+| `dist/scene/things.mjs`, `stations.mjs`, `furniture.mjs`, `dist/assets/things/`, `tools/art/things/` | The shared props in one batch a pool, and their places |
+| `dist/scene/effects.mjs`, `dist/assets/fx/`, `tools/art/fx/` | Splashes, feelings, puddles and floor markers |
+| `dist/scene/foam.mjs`, `gull.mjs` | The one lace foam of whatever froths (the wave's edge and breaker, the ship's slosh) and the one gull of every open sky |
+| `dist/scene/onsen-rocks.mjs`, `city-roofs.mjs` | The Hot Springs' boulders and flat stones, on the model's own places; what stands on the roofs below the Rooftop Pool, and its streets |
+| `dist/scene/wires.mjs`, `trial.mjs` | Thread-thin wires drawn a little fatter at load, so that FXAA does not break them into dashes; the trial switches that take one thing out of the lit materials |
+| `dist/scene/beach-kit.mjs`, `beach-jetty.mjs`, `beach-shore.mjs`, `beach-things.mjs`, `beach-sea.mjs` | Sharkfin Beach's boards, jetties, sand, things and sea |
+| `dist/scene/leak-art.mjs`, `leak-light.mjs` | The plant room's things and its own painted light |
+| `dist/scene/menu-hall.mjs`, `menu-things.mjs`, `tools/art/menu/` | The main menu's built wall, deck, basin and palms |
+| `tools/art/shoot.cjs`, `fal.mjs`, `glb-info.mjs`, `clouds.py`, `water-textures.py`, `water-bench/` | The art pass's camera, paid generations with their cost log, what is in a model, the sky's clouds, the water's pictures |
+| `tools/perf/gpu-cost.mjs`, `tools/perf/start.mjs`, `.github/workflows/perf.yml` | What a frame costs a graphics card, how long the game takes to open, and the measurement on GitHub's machines |
+| `docs/art/` | The look book, each pool's needs and target picture, and the artists' notes |
 | `dist/scene/coach-model.mjs` | Coach Waters: loads the Meshy character (`dist/assets/coach-panic.glb`), picks his clip from what the coach is doing (Run for every movement, IdleScan and an occasional IdleScratch standing, Walk for the walk in), plans the walk in, and swaps him in for the classic coach |
 | `dist/scene/swimmer-models.mjs` | The five generic swimmers (`dist/assets/swimmer-*.glb`) Marco the Missile (`models/marco.glb`, the Aquatic Centre's star VIP) and Valentina (`models/valentina.glb`, the Aqua Disco's instructor), the two cannonball men (`carl.glb`, `leopard-man.glb`): which one a guest is, the clip they play (Walk and Run by foot speed, the swim, IdleScan and IdleScratch, Panic, the three dances, and the men's Cannonball), the classic poses copied onto the model's bones, what rides on the head and chest, and the swap for the classic swimmers |
 | `dist/scene/figure-pose.mjs` | The cannonball man's clip from the incident: the Cannonball clip's time through the wind-up, charge and flight, the swim from the splash until he is out, and how far he lies on the water (pure) |
@@ -3397,7 +3606,7 @@ Two scripted runs make a crash easy to hunt on the device itself. Both play leve
 
 **The browser's pixels back (16 October 2026).** The creator asked for the pixel cut on the browser to go: "we have to make it work for browser, find a way". The iPad had died at every surface size it was given (12 October, down to 12 MB, without antialiasing or shadows), so the pixels were never shown to be the cause. Now every device draws at its quality's own pixel ratio (Standard: 1.7 a point, the iPad's whole 2322×1516 surface), the governor is off (`govern: false`), and a page that died in a shift no longer makes the next launch lighter (the mark is still kept, and the next launch's `gfx` line says the last page died). Kept: the 60 fps cap on a touch WebKit device. Two changes aimed at what is left on the leads list, neither proven to be the cause: the tags over the swimmers now write to the page only when their text, place or look changes, and measure their size only when their text changes (they had set every tag's style and read its size every frame, which makes the browser lay the page out again each frame); and the crash log saves at most every 2 s instead of every half second (5 s with `?nolog`). **Not verified:** that the iPad no longer dies. If it does, `?bisect=play&playtest` is the hunt for it.
 
-**Graphics quality (11 October 2026).** Help opens with a **Graphics** row: **Auto** (the default: Standard, with the care for phones and tablets above), **Low** (no antialiasing, no shadows, one pixel a point), **Medium** (no antialiasing, 1.25 pixels a point, a 1024 shadow map), **Standard** (the game as it was: antialiasing, at most 1.7 pixels a point, a 2048 shadow map), and two above it: **High** (the screen's full sharpness up to 2 pixels a point, a 4096 shadow map, textures 8× sharper at an angle) and **Ultra** (supersampled: 1.5 times the screen's pixels, up to a 4K frame, a 4096 shadow map, 16× texture filtering, for strong graphics cards). The choice is kept in the settings (`pool-panic.settings.v1`, so the desktop app keeps it too) and takes a fresh start, at once on the menu or as soon as the shift is over (antialiasing is fixed when the drawing surface is made). A page that died in a shift still caps whatever is chosen (the tiers above), and the row says so with a **Back to full graphics** button. Checked: `gfx-check.mjs` (each level at least as sharp as the one before, Auto equal to Standard, a crash capping Ultra, the choice read safely), and in Chromium each choice picked from Help and read back from the renderer (Ultra drew a 960×600 page at 1440×900; High a 4096 shadow map and 8× filtering; Low no antialiasing or shadows). **Not verified:** how High and Ultra look and run on the creator's own graphics cards.
+**Graphics quality (11 October 2026).** Help's **Graphics** row, later Settings': **Auto**, **Low**, **Medium**, **Standard**, **High** and **Ultra** (what each draws now: [the quality levels](#the-picture-pipeline-and-the-quality-levels)). The choice is kept in the settings (`pool-panic.settings.v1`, so the desktop app keeps it too) and takes a fresh start, at once on the menu or as soon as the shift is over (antialiasing is fixed when the drawing surface is made). A page that died in a shift once capped whatever was chosen (the tiers, off since 16 October 2026). Checked by `gfx-check.mjs`. **Not verified:** how High and Ultra look and run on the creator's own graphics cards.
 
 **On-screen controls (13 October 2026).** Below the Graphics row, Help has **On-screen controls**: **Auto** (the default: the walk pad and the Dash, Jump and Interact buttons show during a shift on a touch screen, `pointer: coarse`), **On** (they show whatever the pointer, and the panels make room as on a touch screen: for an iPad playing the desktop app through Steam Link, which sends its touches as mouse clicks) and **Off** (never). The choice is kept in the settings (`settings.touchpad`, `pool-panic.settings.v1`, which the desktop app saves), and is a class on the page (`touchpad-on`, `touchpad-off`; `dist/style.css`). Checked in Chromium with a mouse: with On the pad shows in a shift and holding ▶ walks the coach; with Auto it does not show.
 
@@ -3753,13 +3962,13 @@ that only ranks: Low = 1.
 
 Every pool has one shadow-casting light (the sun, 54 m square), four to six point lights, one spot, two directional and two hemisphere
 lights per pixel. **The shadow pass is 42 to 49% of a Standard frame's triangles and about a third of its draw calls**; a guest is about 10,400
-triangles and is drawn in both passes. Every picture has mipmaps; nothing is kept twice. Low saves the whole shadow pass, the shadow lookups
+triangles and is drawn in both passes. Every picture has mipmaps; nothing is kept twice. (These numbers are from 24 December, before the art pass.) Low saves the whole shadow pass, the shadow lookups
 in every lit pixel and the multisampling; Medium keeps the shadows at 1024 and (new) draws them every second frame, so its average
 frame has half the shadow-pass work (measured: 237 draw calls, then 149, then 237…).
 
 **Low and Medium after this.** Low's budget is 1.1 million drawing pixels (before, a 1080p screen was drawn whole at Low, 2.07 million): a
 1366×768 laptop is drawn whole, 1080p at 73% of its pixels, softer. Medium's shadow map is updated every second frame (`shadowEvery`). The
-picture of Standard and above is as it was. A settled estimate for an Intel UHD 620 at 1366×768 (about 400 GFLOPS peak, shared memory), from
+picture of Standard and above was as it was (since the art pass Standard has a pixel budget too). A settled estimate for an Intel UHD 620 at 1366×768 (about 400 GFLOPS peak, shared memory), from
 pixels, passes and triangles, not from a test: **Low about 45 to 60 frames a second** (1.05 million pixels, one pass, about 250 to 380
 thousand triangles, 150 to 340 draw calls), **Medium about 35 to 45**, **Standard about 25 to 35** (four-times multisampling, a 2048 shadow
 map and its soft filter). Sureness: low to middling, a factor of 1.5 either way; the real card decides, and the store page's minimum
@@ -3773,9 +3982,7 @@ at about 34 pictures a second. Try lighter graphics?" with **Lighter graphics** 
 effect as any new quality does, back on the menu) and **Keep it as it is** (never asked again). Once per level whatever the answer.
 Only in the desktop app, never in co-op, in the lessons or in a hunt. The key `pool-panic.gfxadvice.v1` is mirrored with the saves.
 
-**What Auto is.** Auto is Standard, in the desktop app and in a browser: it never changes by itself, before or during a shift. What
-changes is what the player is told: Settings says "Auto: Standard graphics" or the name of the level in use, and a shift that ran slowly
-is followed by the one-line offer above. A player who accepts has chosen Medium (or Low, a second time) in Settings' own words.
+**What Auto is.** Since 26 December 2026 Auto measures the card on the menu and picks Medium, Standard or High ([the quality levels](#the-picture-pipeline-and-the-quality-levels)); it never changes during a shift, and a shift that ran slowly is still followed by the one-line offer above.
 
 ### Performance: the ordinary frame (24 December 2026)
 
@@ -3815,6 +4022,9 @@ What was done, each with its count:
    reach of any vertex in any of their 14 clips is 1.12 of the bind sphere (`ordinary-frame-check.mjs` sweeps every clip and fails if one
    gets within a quarter of the edge). The cannonball men dive under the floor (1.9) and stay uncullable; the warm-up draws all, culled
    or not, as it does for everything hidden. In the overview camera the picture holds nearly every guest, so this is for the wide pools.
+   **It was wrong until 26 December 2026**: worked out while the mesh was still marked never to be culled, the sphere was the shape's
+   own, in metres, on a skeleton scaled by 0.01: 2 cm at the feet, so a guest vanished as soon as their feet left the picture (anybody
+   close to the coach in the Coach Cam, and at the bottom edge of the overview). The check loads the bodies as the game does now.
 4. **Garbage a frame.** `sync-alloc.mjs` samples the heap every 512 bytes through 900 frames after 1500 warm ones (what a long shift's
    frame makes once the engine has made the hot functions fast), the simulation stepping beside it: `world.sync` alone made
    **34.1, 47.8 and 39.9 KB a frame** in the Community Pool, the Kids Pool and the Aquatic Centre; it makes **19.5, 29.4 and 25.2 KB**
@@ -3907,17 +4117,17 @@ For the art pass, the creator asked for "a developer sidebar… a lot of sliders
 lighting, even this toggle for the anti-aliasing on Retina screens… see the changes in real time… on each venue, we might have
 different default settings". In dev mode, **F9** (or Settings > Developer > *Look tuner*) opens a sidebar on the right
 (`dist/look-tuner.mjs`); the view makes room for it and the shift goes on beside it, or stands still with *Freeze the shift* (the
-simulation is not stepped; nothing is recorded). Its 32 knobs, in eight groups:
+simulation is not stepped; nothing is recorded). Its 36 knobs, in eight groups:
 
 - **Light**: exposure, sun, sky light (the ambient), fill light, reflections (the environment), sun warmth (cool to warm), sun
-  height, and the tone mapping (ACES filmic, the game's, AgX, Neutral, Reinhard, Cineon, Linear).
+  height, and the tone mapping (the game's film curve, ACES filmic, AgX, Neutral, Reinhard, Cineon, Linear).
 - **Shadows**: on or off, darkness, the edges (soft PCF, the game's; filtered PCF; blurred VSM; hard), the shadow map's size, blur.
 - **Materials**: texture brightness (only surfaces with a picture, never the game's flashes and markers), roughness, metalness,
   surface detail (the normal maps), contact shade (AO), glow (emissive).
 - **Textures**: sharpness at an angle (anisotropic filtering, 1× to 16×).
 - **Water**: brightness and caustics. **Air**: fog on or off and its distance.
-- **Colour grade**: saturation, contrast, brightness, warm tint, hue shift, vignette (a CSS filter and an overlay on the drawing
-  surface, never on the menu's stage).
+- **Colour grade**: saturation, contrast, brightness, warm tint, hue shift, vignette, the shadows' and highlights' tints, the soft contact shadows and the
+  highlight glow (taken by the picture pipeline's last pass; on the direct path, a CSS filter and an overlay).
 - **Resolution**: the pixel ratio (0.5 to 2.5; a Retina screen draws 1.7), and **antialiasing** on or off, which restarts the game
   (it is chosen when the drawing surface is made; `antialiasOff`, read at launch).
 
@@ -3994,7 +4204,7 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 
 ### Verify changes
 
-`npm install` once, then `npm test` (or `node run-checks.mjs [filter]`) runs every `*-check.mjs` and prints a PASS/FAIL line for each. Choose checks relevant to the change, with broader regression only for affected shared behavior:
+`npm install` once, then `npm test` (or `node run-checks.mjs [filter]`) runs every `*-check.mjs` (113 at the time of writing) and prints a PASS/FAIL line for each. Choose checks relevant to the change, with broader regression only for affected shared behavior:
 
 | Check | Coverage |
 | --- | --- |
@@ -4025,7 +4235,13 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node trace-check.mjs` | The shift's diary: a whole cramp rescue read as a story (cramp, ring, dive, swim, handoff, climb, bench) from the real simulation, an ordinary shift quiet, looking changing nothing, events saying what they carry, every incident's stages in order (the short and the verbose diary, a `describe` that throws costing one line), a stage that goes on being said to be waiting at 25 and 50 seconds (a pause is not waiting), the pool, lane, storm and gear, the plan and the pulse, and the scene's footprint counting shared geometry once |
 | `node playtest-check.mjs` | Playtest mode: the switch from the address and from the device, the live sender (gaps by reason, never two at once, back-off after failures, quiet when the service asks, stopped where there is no service, flush when the page goes) and the notes on levels played and incidents seen |
 | `node week-check.mjs` | The run: six shifts Monday to Saturday and a Sunday date, six different pools a week drawn at random from all of them (any pool in any week and on any day, never one twice in a week, the first Monday at the Community Pool), the same incident able to come two shifts running, the Aquatic Centre's competitive crowd and Marco in every shift there, star targets scaled per pool, a difficulty that rises every shift (a gentle first minute, random levels from a rising band, the shifts past level 20 growing), more VIPs as the run goes on; the director gentle at first, bringing in only met incidents and the next in the order, never two surprises in a row, no two weeks alike, signs keeping their incident away, twists only where the pool allows; cards; a Date Fund that only goes up and that tips never touch; the pass mark, a failed shift paying nothing while the week goes on, the safety net, Saturday's game over, levels opening for free play; wishes that fit; the save (an old one starting a new run); perks in the simulation (and none changing nothing); the coach bot through three weeks; replays of a week's shift; Marina's scenes with and without video; the wiring |
-| `node gfx-check.mjs` | The graphics plan: touch devices with WebKit told from the rest, the iPad at its full pixel ratio with a 60 fps cap and no governor, a desktop as it was, `?dpr` winning, the tiers (kept, unused but for the played hunt), the mark a page that died in a shift leaves (a hunt not counted, `?gfx=reset`, broken storage harmless), the governor going down only on slow frames and never on a hitch, and the game wired to it |
+| `node gfx-check.mjs` | The graphics plan: the quality levels, their pixel budgets and ratios, Auto (the level picked, kept, forgotten), the cheaper ways and the address's say, touch WebKit's 60 fps cap, `?dpr` winning, the unused tiers and governor, the offer after a slow shift, the game wired to it |
+| `node picture-check.mjs` | The picture pipeline without a card: the film curve and its inverse, the wrapping of display colours, each level's share in `gfx.mjs`, a grade for every pool |
+| `node water-check.mjs` | The shared water: every pool has its settings, the states other code writes exist, the old stripes are gone, no wall lit by x and z alone |
+| `node surface-check.mjs` | The surface library: the manifest matches the files, every set a design asks for is there, designs within their limits, the size on the card |
+| `node plants-check.mjs` | The plant library: every species within budget, the atlas, the planted pools' draws, triangles and memory, floats, nothing in the pool or on the walking floor |
+| `node effects-check.mjs` | The effects: the atlas, the fixed buffers, every name the game calls, nothing made in play, quality and Reduce motion, the floor's markers |
+| `node arms-check.mjs` | The coaches' arms: the files, joints, weight and size, a grip for every carried item, the poses, a posed wrist where it is told |
 | `node crash-triage-check.mjs` | The crash watch's reader: reports made by the real crash log read as facts (the level, how long the shift had been played when the last word came with the time hidden left out, the final seconds), a live copy that stopped mid-shift read as a crash, the known 45-second crash told from another, errors, flags and stuck incidents with tokens, tokens handed back so nothing is looked at twice, a hunt read as one run, a failing service said and never read as nothing new, the digest naming a device by two characters |
 | `node replay-check.mjs` | Recording a shift: levels of every kind, a booking, a drill, incidents and a cramp started by hand, played by a bot that gives every input and replayed to the very same state at every checkpoint; only outermost inputs recorded; a tampered record saying where it drifts; the record in the crash log and read back from a report; the command line; what the page itself writes on a shift, counted; the Coach Cam's turns the same in the shift and in its record |
 | `node music-check.mjs` | The disco song: on the dance's beat (a bar per clip), its parts in order (intro, groove, hook, breakdown, build) for a two-minute shift, four on the floor (none in the breakdown), claps on two and four, the build's roll speeding up, the bass on the bar's root, the hook in its bars, every note in A minor, the alarm when the pool is in trouble; the Kids Pool's song (132 BPM, C major, a boom on one and three and a chick on two and four, the oom-pah bass on the root and fifth, the tune and the runs, every voice heard, the player switching songs from the top); the player silent in the countdown, the first kick on the go and every kick on a beat, nothing twice after a pause and back on the clock, quiet in a power cut and back with the lights, and the usual music before and after |
@@ -4186,7 +4402,7 @@ Future design should deepen readable interactions and the one-more-shift feeling
 8. Verify the concrete risk with relevant existing checks; for visual changes, distinguish CPU evidence from an actual browser pass.
 9. Update this README when behavior or vision changes. Record what changed and any material verification limits.
 10. Be explicit about where changes were saved: Site source and GitHub are separate unless a synchronization workflow is deliberately established.
-11. Know the stage (see [The goal](#the-goal-a-paid-game-on-steam)): systems and the loop come first, the look comes last. Keep `dist/` free of anything that needs Steam or Electron; the desktop app and the Steam calls live in `desktop/` and behind `dist/platform.mjs`.
+11. Know the stage (see [The goal](#the-goal-a-paid-game-on-steam)): systems and the loop come first. The art pass is in ([The new look](#the-new-look-26-december-2026)): keep to its rules. Keep `dist/` free of anything that needs Steam or Electron; the desktop app and the Steam calls live in `desktop/` and behind `dist/platform.mjs`.
 12. Read `CLAUDE.md` for how the creator works with agents, and keep it true when the way of working changes.
 
 ### Prior implementation references
