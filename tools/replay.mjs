@@ -4,6 +4,9 @@
 // state hash at every checkpoint, and can print the shift's diary (the same lines the crash log would have written, every step of every
 // incident) so a stuck incident can be read, or stopped at a time and looked into.
 //
+// A report from the desktop app or a current Chrome wants the app's own engine, whose sines are not Node's to the last digit (after
+// `cd desktop && npm install`):  ELECTRON_RUN_AS_NODE=1 desktop/node_modules/.bin/electron tools/replay.mjs <report.md>
+//
 //   node tools/replay.mjs <report.md | record.json>             replay it all and say whether it kept in step
 //   node tools/replay.mjs <file> --diary                        and print the diary (add --pulse for the positions every 5 s)
 //   node tools/replay.mjs <file> --until 74                     stop at that second of the shift (--until-tick N for a tick)
@@ -116,7 +119,10 @@ async function main(argv) {
   );
   console.log(
     result.drift
-      ? `DRIFTED at tick ${result.drift.tick}: the recording says ${result.drift.want}, this replay has ${result.drift.got}. Before that the replay kept in step.`
+      ? `DRIFTED at tick ${result.drift.tick}: the recording says ${result.drift.want}, this replay has ${result.drift.got}. Before that the replay kept in step.` +
+          (process.versions.electron
+            ? ""
+            : " (Recorded by the app or a browser? Play it with the app's engine: see the top of this file.)")
       : `Every checkpoint matched (${(record.checks || []).filter(([t]) => t <= result.ticks).length}).`,
   );
 }
