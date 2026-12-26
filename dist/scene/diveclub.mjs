@@ -26,7 +26,7 @@ import {
   fuseBox,
   treatsTable,
 } from "./props.mjs";
-import { dressedVenue, dressModel, ringsFromModel } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, movePieces } from "./dressed.mjs";
 import { buildDiveCast } from "./dive-view.mjs";
 import { diveContext, diveWater, stations, hotTub, clubhouse, gates, pickVolumes } from "./dive.mjs";
 import { DIVE } from "../dive-plan.mjs";
@@ -74,6 +74,18 @@ export function buildDiveClub(w, venue) {
   pickVolumes(ctx);
   buildDiveCast(w, ctx);
   plantDiveClub(w, root, ctx.spots);
+  moveParasol(root);
+}
+
+// The model's parasol behind the far diving station stood where a palm grows through it (26 December 2026): 2.9 m along, between
+// that side's two loungers.
+export function moveParasol(root) {
+  return movePieces(
+    root,
+    { x: 6.9, z: -14.1, hx: 0.2, hz: 0.2 },
+    { minY: -0.05, classes: ["tile_awning", "satin", "tile_concrete", "metal"] },
+    (p) => (p.x += 2.9),
+  );
 }
 
 // What the game moves or asks for: the stations' hit boxes and labels, the rings on their boards, the skimmer on its pegs, the
