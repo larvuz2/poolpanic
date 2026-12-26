@@ -221,6 +221,21 @@ assert.ok(
   drawn(world) < drawn(classic),
   `${drawn(world)} draw calls against the classic Wave Pool's ${drawn(classic)}`,
 );
+// the sea's side ends at the shore: the model's sand, 70 m out, lay over the game's sea as a flat tan plain
+{
+  const v = new THREE.Vector3();
+  let west = 0;
+  world.scene.updateMatrixWorld(true);
+  world.scene.getObjectByName("waveclub").traverse((o) => {
+    const p = o.isMesh && o.geometry.attributes.position;
+    for (let i = 0; p && i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+      if (v.y < 0.01 && v.y > -0.05) west = Math.min(west, v.x);
+    }
+  });
+  assert.ok(west > -40, `the sand stops at the shore (x ${west.toFixed(1)})`);
+  assert.ok(world.sky.sea && !world.sky.hills.length && !world.sky.lighthouse, "the sea, and no hills");
+}
 assert.ok(classes.size <= 30, classes.size + " material classes");
 console.warn = quiet;
 

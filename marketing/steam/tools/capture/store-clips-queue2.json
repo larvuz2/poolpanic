@@ -1,0 +1,114 @@
+{
+ "note": "The store clips' second pass (26 December 2026): the shift at work, the shark close, Carl again.",
+ "defaults": {
+  "level": "expert",
+  "fps": 30,
+  "size": "1920x1080",
+  "warm": 6.0,
+  "quality": "ultra"
+ },
+ "jobs": [
+  {
+   "id": "c-k-core0",
+   "pool": "lagoon",
+   "seed": 6,
+   "level": "expert",
+   "zoom": 1.5,
+   "clear": 8,
+   "ranges": [
+    {
+     "name": "core0",
+     "from": 80.6,
+     "to": 82.7
+    }
+   ],
+   "line": 14
+  },
+  {
+   "id": "c-k-core1",
+   "pool": "lagoon",
+   "seed": 6,
+   "level": "expert",
+   "zoom": 1.5,
+   "clear": 8,
+   "ranges": [
+    {
+     "name": "core1",
+     "from": 82.7,
+     "to": 84.8
+    }
+   ],
+   "line": 14
+  },
+  {
+   "id": "c-k-core2",
+   "pool": "lagoon",
+   "seed": 6,
+   "level": "expert",
+   "zoom": 1.5,
+   "clear": 8,
+   "ranges": [
+    {
+     "name": "core2",
+     "from": 84.8,
+     "to": 86.9
+    }
+   ],
+   "line": 14
+  },
+  {
+   "id": "c-k-shk0",
+   "pool": "beach",
+   "seed": 2,
+   "level": "expert",
+   "zoom": 1.0,
+   "clear": 8,
+   "ranges": [
+    {
+     "name": "shk0",
+     "from": 25.6,
+     "to": 26.9
+    }
+   ],
+   "force": "shark@20",
+   "stalk": 2.5,
+   "args": "--coachcam --aim shark --pitch -0.04"
+  },
+  {
+   "id": "c-k-shk1",
+   "pool": "beach",
+   "seed": 2,
+   "level": "expert",
+   "zoom": 1.0,
+   "clear": 8,
+   "ranges": [
+    {
+     "name": "shk1",
+     "from": 26.9,
+     "to": 28.2
+    }
+   ],
+   "force": "shark@20",
+   "stalk": 2.5,
+   "args": "--coachcam --aim shark --pitch -0.04"
+  },
+  {
+   "id": "c-k-carlcc",
+   "pool": "lagoon",
+   "seed": 6,
+   "level": "expert",
+   "zoom": 1.0,
+   "clear": 8,
+   "ranges": [
+    {
+     "name": "carl",
+     "from": 66.4,
+     "to": 68.0
+    }
+   ],
+   "force": "carl@55",
+   "man": "carl",
+   "args": "--coachcam --aim v:carl"
+  }
+ ]
+}

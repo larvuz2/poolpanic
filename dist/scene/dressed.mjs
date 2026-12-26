@@ -13,6 +13,7 @@ import { strip } from "./trial.mjs";
 import { THREE } from "./kit.mjs";
 import { addCaustics } from "./water.mjs";
 import { finRack } from "./props.mjs";
+import { roundLadders } from "./ladders.mjs";
 import {
   DETAIL,
   VENUE_SURFACES,
@@ -234,6 +235,7 @@ export function dressModel(w, model, { look, name, deckSet, hour = false, causti
     o.castShadow = !cls.endsWith("_n") && !["glass", "lamp", "nightglow", "signs"].includes(base);
     o.receiveShadow = !["nightglow", "glass", "lamp"].includes(base);
   });
+  roundModelLadders(root);
   const ring = horizonRing(w, model, look, name);
   const glow = glows(w, info.lights, name);
   // the hour's lamps: the shader's pools of light, the lanterns' glass, the windows, the glows; all die with the power
@@ -314,7 +316,11 @@ const CORNER_PALM = [
   { x: -14.7, z: -9.6, r: 1.0, minY: 3 },
   { x: -14.7, z: -9.6, r: 3.4, minY: 2.5, classes: ["cut"] },
 ];
-export const BAKED_CLEARANCE = { resort: CORNER_PALM, lagoon: CORNER_PALM };
+// (the Lagoon's palm grew out of a square wooden frame let into the deck, whose corners the round cuts left lying there empty)
+export const BAKED_CLEARANCE = {
+  resort: CORNER_PALM,
+  lagoon: [...CORNER_PALM, { x: -14.7, z: -9.6, hx: 0.66, hz: 0.66, maxY: 0.3 }],
+};
 
 // The fin station in a dressed venue (scene/fin-station.mjs): the model's own rack and its pairs (Fins_1..3) taken out, and the
 // shared station put at the plan's place in the venue's own materials (the classic table until the station's model has loaded).
@@ -337,7 +343,15 @@ export function dressedFinStation(w, root, venue) {
 export function cutBaked(
   root,
   area,
-  { minY = 0.004, maxY = area.maxY ?? Infinity, classes = null, names = [], whole = 0, probe = false } = {},
+  {
+    minY = 0.004,
+    maxY = area.maxY ?? Infinity,
+    classes = null,
+    names = [],
+    whole = 0,
+    probe = false,
+    fresh = false,
+  } = {},
 ) {
   for (const n of names) {
     const o = root.getObjectByName(n);
@@ -363,6 +377,8 @@ export function cutBaked(
     const before = cut;
     done.set(key, 0);
     m.multiplyMatrices(toRoot, o.matrixWorld);
+    // (`fresh`: the pieces as they are now, after what was cut before: a board's head left when the board under it went)
+    if (fresh) PIECES.delete(g);
     if (whole) {
       const n = cutPieces(g, m, { ...area, minY, maxY, reach: whole });
       done.set(key, n);
@@ -397,12 +413,17 @@ export function cutBaked(
   return cut;
 }
 
+// (the rails of the model's ladders, round: scene/ladders.mjs)
+export const roundModelLadders = (root) => roundLadders(root, piecesOf);
+
 // The pieces a shape is made of (triangles that share a corner's place): the piece of each triangle, and the box round each piece.
 // Worked out once a shape, while a venue loads.
 const PIECES = new WeakMap();
 function piecesOf(g) {
   let made = PIECES.get(g);
-  if (made) return made;
+  // (the planting rewrites a model's list of triangles, scene/plants.mjs `uproot`: what was worked out for the old list points
+  // at other triangles now, and cut those, the Kids Pool's old boards left standing)
+  if (made && made.index === g.index) return made;
   const pos = g.attributes.position,
     index = g.index.array,
     n = pos.count,
@@ -447,6 +468,7 @@ function piecesOf(g) {
     boxes = new Map();
   for (let t = 0; t < of.length; t++) {
     const k = (of[t] = top(same[index[t * 3]]));
+    if (index[t * 3] === index[t * 3 + 1] && index[t * 3] === index[t * 3 + 2]) continue; // (cut away before)
     let b = boxes.get(k);
     if (!b) boxes.set(k, (b = new THREE.Box3()));
     for (let c = 0; c < 3; c++) {
@@ -459,7 +481,7 @@ function piecesOf(g) {
       b.max.z = Math.max(b.max.z, P[i + 2]);
     }
   }
-  PIECES.set(g, (made = { of, boxes }));
+  PIECES.set(g, (made = { of, boxes, index: g.index }));
   return made;
 }
 // Whole pieces of a shape out of an area (cutBaked `whole`): how many triangles went. `m`: the shape's frame in the model's.
@@ -489,6 +511,73 @@ function cutPieces(g, m, { x, z, hx, hz, minY, maxY, reach }) {
   }
   if (cut) g.index.needsUpdate = true;
   return cut;
+}
+
+// Whole pieces of a dressed model moved: the pieces that lie wholly above `minY` with their middle in the box `area` (x, z, hx,
+// hz, as cutBaked's) are taken together and every corner of theirs handed to `move(point, round)`, in the model's frame (`round`:
+// the box round all of them, as they were). `under`: only pieces that begin below it. `fits(box)`: only those whose box it says yes
+// to. `facing(normal)` turns their normals too, for a move that turns them. Once a shape, which a venue played again shares.
+// Returns how many pieces went.
+export function movePieces(root, area, { minY, under = Infinity, classes, fits = null }, move, facing) {
+  root.updateMatrixWorld(true);
+  const key = JSON.stringify([area.x, area.z, area.hx, area.hz, minY, under, classes, String(fits)]),
+    toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert(),
+    round = new THREE.Box3(),
+    found = [];
+  let moved = 0;
+  root.traverse((o) => {
+    const g = o.isMesh && o.geometry;
+    if (!g?.index || !g.attributes.position) return;
+    const cls = (o.material?.name || "").replace(/^(H_|dressed:)/, "").replace(/_n$/, "");
+    if (!classes.includes(cls)) return;
+    const done = (g.userData.movedBaked ||= new Map());
+    if (done.has(key)) return void (moved += done.get(key));
+    // (the pieces as they are now: the ladders' rails were looked for before the old boards were cut from under these)
+    if (!done.size) PIECES.delete(g);
+    const m = new THREE.Matrix4().multiplyMatrices(toRoot, o.matrixWorld),
+      { of, boxes } = piecesOf(g),
+      go = new Set();
+    for (const [k, box] of boxes) {
+      const b = box.clone().applyMatrix4(m);
+      if (b.min.y <= minY || b.min.y >= under) continue;
+      if (Math.abs((b.min.x + b.max.x) / 2 - area.x) >= area.hx) continue;
+      if (Math.abs((b.min.z + b.max.z) / 2 - area.z) >= area.hz) continue;
+      if (fits && !fits(b)) continue;
+      go.add(k);
+      round.union(b);
+    }
+    done.set(key, go.size);
+    moved += go.size;
+    if (go.size) found.push({ g, m, of, go });
+  });
+  const v = new THREE.Vector3();
+  for (const { g, m, of, go } of found) {
+    const back = m.clone().invert(),
+      pos = g.attributes.position,
+      index = g.index.array,
+      taken = new Set();
+    for (let t = 0; t < of.length; t++) {
+      if (!go.has(of[t])) continue;
+      for (let c = 0; c < 3; c++) {
+        const i = index[t * 3 + c];
+        if (taken.has(i)) continue;
+        taken.add(i);
+        move(v.fromBufferAttribute(pos, i).applyMatrix4(m), round);
+        v.applyMatrix4(back);
+        pos.setXYZ(i, v.x, v.y, v.z);
+        const n = facing && g.attributes.normal;
+        if (!n) continue;
+        facing(v.fromBufferAttribute(n, i).transformDirection(m));
+        v.transformDirection(back);
+        n.setXYZ(i, v.x, v.y, v.z);
+        n.needsUpdate = true;
+      }
+    }
+    pos.needsUpdate = true;
+    g.boundingBox = g.boundingSphere = null;
+    PIECES.delete(g);
+  }
+  return moved;
 }
 
 // How lit the lamps are for the hour's glow (dayLook: 0 at noon, 0.05 at golden hour, 0.2 at sunset, 0.7 at dusk, 1 at night).
@@ -670,7 +759,15 @@ function makeMaterials(w, U, model, deckSet) {
       );
     } else if (base === "signs")
       m = venueShader(
-        new THREE.MeshStandardMaterial({ map: T.atlas_signs, roughness: 0.6, vertexColors: true }),
+        // (a print wins over the board it is pasted on, at any distance and on any card)
+        new THREE.MeshStandardMaterial({
+          map: T.atlas_signs,
+          roughness: 0.6,
+          vertexColors: true,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -4,
+        }),
         w,
         U,
         model,
@@ -775,10 +872,66 @@ function horizonRing(w, model, look, name) {
   ring.name = name + "-horizon";
   ring.position.y = H.base + height / 2;
   ring.rotation.y = H.turn || 0;
+  // (the general sky keeps none of its own land behind a painted one: scene/sky.mjs)
+  w.ringLand = H.arc ? "sides" : "full";
+  if (H.arc) openEnds(ring, H, arc);
   ring.renderOrder = -10; // (first of the see-through things: everything nearer is drawn over it)
   w.scene.add(ring);
   w.dressedHorizon = ring;
   return ring;
+}
+
+// A painting on the land sides only (26 December 2026: it ended in a ruled line, with flat bright hills past it): its two ends melt
+// into the haze, and far out on the open sea lie a few islands cut from the same painting, small, blue and pale. `H.islands`: each
+// {at: [x, z], wide, high, cut: [u0, u1, top, bottom]} (the piece of the picture, in fractions, `top` from its top). All in the
+// ring's own mesh, so in its one draw call and under the hour's light with it. (The ring is not turned: `H.turn` is 0 here.)
+const END_FADE = 0.55; // radians of the arc at each end
+const SEA_Y = -2.45; // the general sky's sea (scene/sky.mjs)
+function openEnds(ring, H, arc) {
+  const g = ring.geometry,
+    uv = g.attributes.uv,
+    position = [...g.attributes.position.array],
+    texel = [...uv.array],
+    colour = [],
+    index = [...g.index.array];
+  const smooth = (t) => {
+    const k = Math.max(0, Math.min(1, t));
+    return k * k * (3 - 2 * k);
+  };
+  for (let i = 0; i < uv.count; i++)
+    colour.push(1, 1, 1, smooth((Math.min(uv.getX(i), 1 - uv.getX(i)) * arc) / END_FADE));
+  const columns = 14;
+  for (const { at, wide, high, cut } of H.islands || []) {
+    const far = Math.hypot(at[0], at[1]),
+      right = [-at[1] / far, at[0] / far],
+      first = position.length / 3;
+    for (let i = 0; i <= columns; i++) {
+      const s = i / columns,
+        // (its two ends run down into the sea)
+        k = smooth(s / 0.3) * smooth((1 - s) / 0.3),
+        x = at[0] + right[0] * (s - 0.5) * wide,
+        z = at[1] + right[1] * (s - 0.5) * wide,
+        u = (cut[0] + (cut[1] - cut[0]) * s) / H.copies;
+      position.push(x, SEA_Y - ring.position.y, z, x, SEA_Y + high * (0.12 + 0.88 * k) - ring.position.y, z);
+      texel.push(u, 1 - cut[3], u, 1 - cut[2]);
+      for (let v = 0; v < 2; v++) colour.push(0.7, 0.82, 1, 0.86 * Math.min(1, k * 2.5));
+    }
+    for (let i = 0; i < columns; i++) {
+      const b = first + i * 2;
+      // (wound to be seen from the middle, as the ring is)
+      index.push(b, b + 1, b + 2, b + 2, b + 1, b + 3);
+    }
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  merged.setAttribute("uv", new THREE.Float32BufferAttribute(texel, 2));
+  merged.setAttribute("color", new THREE.Float32BufferAttribute(colour, 4));
+  merged.setIndex(index);
+  merged.userData = { ringVertices: uv.count, arc };
+  g.dispose();
+  ring.geometry = merged;
+  ring.material.vertexColors = true;
+  ring.frustumCulled = false;
 }
 
 // The lamps by kind: the size of their glow (points), its colour, and how much light each pours on what is near it after dusk.

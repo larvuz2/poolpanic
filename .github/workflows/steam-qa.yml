@@ -2,6 +2,8 @@
 # then plays one scenario per fresh Windows machine (tools/qa/qa.mjs) with real mouse and keyboard input, and uploads its pictures and a result.json.
 # It starts only from a change to tools/qa/queue.json (or by hand). It never uploads anything to Steam, reads no secret, and fixes nothing.
 # The runners have no graphics card and no sound device: frame rates mean nothing here, everything is slow, and that is also a test.
+# A scenario that finds something never ends the run as failed (GitHub mails the creator an alert for every failed run, and a finding is for
+# whoever started it): the job is marked, the run's summary says it, and the artifact `qa-FAILED` is there when anything went wrong.
 name: Steam QA (Windows)
 
 on:
@@ -85,6 +87,7 @@ jobs:
     needs: [plan, pack]
     runs-on: windows-latest
     timeout-minutes: 75
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -142,7 +145,7 @@ jobs:
 
   summary:
     name: The result
-    needs: [play]
+    needs: [plan, play]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -160,6 +163,27 @@ jobs:
             for (const r of rows) t += `| ${r.id} | ${r.checks.filter((c) => !c.ok).length} / ${r.checks.length} | ${r.findings.length} | ${r.seconds} |\n`;
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, t); console.log(t);
           '
-      - name: Any scenario job that failed fails this one too
-        if: needs.play.result != 'success'
-        run: echo "a scenario job did not succeed (${{ needs.play.result }})"; exit 1
+      - name: Say so when a scenario failed or left no result
+        env:
+          WANTED: ${{ needs.plan.outputs.matrix }}
+        run: |
+          node -e '
+            const fs = require("fs"), p = require("path"), got = new Map();
+            const walk = (x) => { for (const f of fs.readdirSync(x, { withFileTypes: true })) f.isDirectory() ? walk(p.join(x, f.name)) : f.name === "result.json" && got.set(p.relative("results", x).split(p.sep)[0].replace(/^qa-/, ""), JSON.parse(fs.readFileSync(p.join(x, f.name), "utf8"))); };
+            try { walk("results"); } catch {}
+            const bad = [];
+            for (const id of JSON.parse(process.env.WANTED || "{}").scenario || []) {
+              const r = got.get(id);
+              if (!r) bad.push(id + ": no result, the scenario did not finish");
+              else if (r.checks.some((c) => !c.ok) || r.findings.some((f) => f.severity === "reject")) bad.push(id + ": " + r.checks.filter((c) => !c.ok).map((c) => c.what || c.name || JSON.stringify(c)).join("; "));
+            }
+            console.log(bad.length ? "FAILED\n" + bad.join("\n") : "every scenario ok");
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, bad.length ? "\n**FAILED**\n\n" + bad.map((b) => "- " + b).join("\n") + "\n" : "\nEvery scenario ok.\n");
+            if (bad.length) fs.writeFileSync("qa-FAILED.txt", bad.join("\n") + "\n");
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-FAILED
+          path: qa-FAILED.txt
+          retention-days: 5
+          if-no-files-found: ignore

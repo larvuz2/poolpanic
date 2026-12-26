@@ -15,6 +15,12 @@ only thing that may be added, `--zoom`, the same as the + key).
 | `render-set.mjs`, `recipes.json` | **One command makes the whole set again.** `node render-set.mjs shots` (the gameplay screenshots into `shots/gameplay/`), `clips` (the About clips into `clips/`), `all`; `--draft` makes 960×540 Medium pictures into `shots/draft/` to judge a composition. A recipe is a pool, a seed, a difficulty, forced incidents, a moment and a camera zoom: the whole truth of a picture. |
 | `encode.py`, `sheet.py` | frames → MP4/WEBM/GIF (looped by a cross-fade); a contact sheet of any pictures. |
 
+**No stand-ins** (26 December 2026): `standins-page.js` loads every figure, animal and carried item in the page before the shift is built, and every drawn
+frame is checked (a monkey of balls was in the first pictures of the new look); a stand-in drawn says `STANDINS` and fails the job. `bot-run.mjs --stalk M`
+(a job's `stalk`) walks the coach up to M metres from the shark and holds him there instead of ringing the bell (the same inputs a player gives). Give a
+still or a range after a fast-forward `warm: 6`: with less, the confetti of the whole skipped stretch is still in the air. The page's own CSS animations
+(the stamps) run on the shift's clock while filming.
+
 ## How it stays exact
 
 * The page starts a real free-play shift (`__pool.startFree`) with `Date.now` and `Math.random` fixed for that instant, so its plan
@@ -33,7 +39,7 @@ only thing that may be added, `--zoom`, the same as the + key).
 ## On GitHub's runners (the way the finals are made)
 
 This machine draws the 3D game in software, and its render slots are shared. The finals and the clips are filmed on the runners
-(`.github/workflows/film.yml`): `film-remote.sh "<note>" <queue file>` (in the session's scratchpad: it snapshots the tree and pushes one commit
+(`.github/workflows/film.yml`): `./film-remote.sh "<note>" <queue file>` (here; commit and push the code to be filmed first, then it pushes one commit
 that changes only the queue) starts one runner a job; a job (`marketing/steam/tools/trailer/film-job.mjs`, format in its header) is one recorded
 shift and the ranges of it to film (`still: true` keeps the PNG frames, else a near-lossless MKV). My queues: `store-queue.json` (the ten screenshots and
 their candidates), `store-clips-queue.json` (the About clips). Then `fetch-artifacts.sh <run id> <dir>`, `pick-shots.py <dir>` (the picks are in
@@ -79,6 +85,12 @@ A film costs about a minute before its first frame (the page, the venue's models
   and turn `undefined` into `null`; the record is now passed as text. The page's own frame also sets the walk and the hold every frame; only the rig's
   ticks may (the rig replaces `setMovement` and `clearInput`). No film has drifted since. A `DRIFT at tick N` line still means the frames after N
   are not the recorded shift.
+* DRIFT (found and fixed on 26 December): the bot put spare fins down and let go of its pick by writing on the shift, not through an input, so
+  even `verify.mjs` drifted (Wave Pool, seed 1); and the Coach Cam's `--aim monkey` sorted the shift's own list of monkeys (Hot Springs, seed 8).
+  Both are mended, but a run made before has to be made again (`bot-run.mjs`, the same options: the same shift, with the missing inputs in it).
+* Node's sines are not the page's: `bot-run.mjs` plays in Node 22 and the film in Chromium, and about one shift in thirty drifts for that alone.
+  A film that drifts is recorded again with the desktop app's engine, which agrees with Chromium (it plays a slightly different shift from the
+  same seed): `ELECTRON_RUN_AS_NODE=1 desktop/node_modules/.bin/electron marketing/steam/tools/capture/bot-run.mjs …`.
 * No co-op: a co-op shift needs a session (Steam), which a page without one cannot start. The co-op pictures are not made here.
 * CSS transitions of the HUD (the coin counter) run on the real clock: a still waits 0.6 s for them to settle.
 * Chosen by eye on a sheet only: nothing here says a picture is good; look at every one at full size (a card cut at the screen's edge, a tag over

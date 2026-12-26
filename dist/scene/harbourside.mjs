@@ -21,8 +21,8 @@ import { buildPool } from "./pool.mjs";
 import { mergeGeos, paint, placed } from "./geom.mjs";
 import { addCaustics } from "./water.mjs";
 import { CAUSTIC_BOX_GLSL, causticBoxes } from "./dressed.mjs";
-import { cutBaked } from "./dressed.mjs";
-import { whenThings } from "./things.mjs";
+import { cutBaked, movePieces, roundModelLadders } from "./dressed.mjs";
+import { thingsReady, whenThings } from "./things.mjs";
 import { sharedStation } from "./fin-station.mjs";
 import {
   DETAIL,
@@ -153,6 +153,7 @@ function venueShader(material, w, { deck = false, set = null, flat = null } = {}
       shader.uniforms.uFloorAO = { value: T.floor_ao };
       shader.uniforms.uPaintRect = { value: new THREE.Vector3(P.x0, P.z0, P.span) };
       shader.uniforms.uNarrow = { value: w.narrowFloor || NO_NARROW };
+      shader.uniforms.uStill = { value: STILL };
     }
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vHarbour;")
@@ -165,7 +166,7 @@ function venueShader(material, w, { deck = false, set = null, flat = null } = {}
       "#include <common>\nvarying vec3 vHarbour;\nuniform vec4 uCausticBox[4];\n" +
         CAUSTIC_BOX_GLSL +
         (deck
-          ? "\nuniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;\nuniform vec4 uNarrow;"
+          ? "\nuniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;\nuniform vec4 uNarrow;\nuniform vec4 uStill;"
           : ""),
     );
     if (deck)
@@ -176,20 +177,30 @@ function venueShader(material, w, { deck = false, set = null, flat = null } = {}
           // (round a narrow lesson pool the floor's paint and baked shading are read where they were round the big one, as the
           // surround was moved in: buildHarbourside, uNarrow = its half width, the width lost, how far out, how far along)
           vec2 floorAt = vHarbour.xz;
-          if (uNarrow.y > 0.0 && abs(floorAt.y) <= uNarrow.w && abs(floorAt.x) <= uNarrow.z) {
+          float bare = 0.0, unpainted = 0.0;
+          #define still(p) (all(greaterThan(p, uStill.xy)) && all(lessThan(p, uStill.zw)))
+          // (the fin station stays where it is, by the waiting line, and its shade with it: uStill)
+          if (uNarrow.y > 0.0 && abs(floorAt.y) <= uNarrow.w && abs(floorAt.x) <= uNarrow.z && !still(floorAt)) {
             float side = floorAt.x < 0.0 ? -1.0 : 1.0;
-            if (abs(floorAt.x) > uNarrow.z - uNarrow.y) floorAt.x = side * uNarrow.z;
+            // (the width lost: plain floor. It was read at the strip's outer edge, and the fin station's shade there was drawn out
+            // into a dark smear three metres long, 26 December 2026)
+            if (abs(floorAt.x) > uNarrow.z - uNarrow.y) bare = unpainted = 1.0;
             else if (abs(floorAt.x) >= uNarrow.x - 0.05 || abs(floorAt.y) < 8.25) floorAt.x += side * uNarrow.y;
-            else floorAt.x -= uNarrow.y;
+            else {
+              floorAt.x -= uNarrow.y;
+              // (no lane number nor NO DIVING mark at the shallow end: they lay half under the medallion and the blue line)
+              unpainted = step(0.0, floorAt.y);
+            }
+            if (still(floorAt)) bare = 1.0;
           }
           vec2 paintUv = vec2((floorAt.x - uPaintRect.x) / uPaintRect.z, 1.0 - (floorAt.y - uPaintRect.y) / uPaintRect.z);
-          vec4 paint = texture2D(uPaint, paintUv);
+          vec4 paint = texture2D(uPaint, paintUv) * (1.0 - unpainted);
           ${w.surfaceU ? "" : "diffuseColor.rgb = mix(diffuseColor.rgb, paint.rgb, paint.a);"}`,
         )
         .replace(
           "#include <aomap_fragment>",
           `#include <aomap_fragment>
-          float floorAO = texture2D(uFloorAO, paintUv).r;
+          float floorAO = mix(texture2D(uFloorAO, paintUv).r, 1.0, bare);
           reflectedLight.indirectDiffuse *= floorAO;
           reflectedLight.indirectSpecular *= floorAO;`,
         );
@@ -244,7 +255,15 @@ function makeMaterials(w) {
       );
     } else if (base === "signs")
       m = venueShader(
-        new THREE.MeshStandardMaterial({ map: T.atlas_signs, roughness: 0.62, vertexColors: true }),
+        // (a print wins over the board it is pasted on, at any distance and on any card)
+        new THREE.MeshStandardMaterial({
+          map: T.atlas_signs,
+          roughness: 0.62,
+          vertexColors: true,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -4,
+        }),
         w,
       );
     else if (base === "cut")
@@ -306,13 +325,16 @@ export function buildHarbourside(w, venue) {
   w.narrowFloor = narrow
     ? new THREE.Vector4(venue.pool.halfX, built.halfX - venue.pool.halfX, FLOOR_OUT, FLOOR_ALONG)
     : null;
+  // (a narrow pool's starting blocks and flag poles are the shared things, as the wide one's: furniture.mjs. Only where those are not
+  // in as it is built does it draw its own)
+  w.ownFittings = narrow && !thingsReady();
   // the water, the lane ropes and pennants and the lanes' pick volumes; the basin, blocks, ladders and posts are the model's
   buildPool(
     w,
     venue,
     w.look.water,
     narrow
-      ? narrowBasin(H, venue)
+      ? narrowBasin(H, venue, w.ownFittings)
       : {
           basin: false,
           blocks: false,
@@ -326,7 +348,18 @@ export function buildHarbourside(w, venue) {
   const root = H.scene.clone(true);
   root.name = "harbourside";
   moveFinRack(root, venue.stations.fins);
+  // (two shower notices lay wholly inside the far wall's tiles: brought out, 26 December 2026)
+  for (const x of [-8.75, 8.75])
+    movePieces(
+      root,
+      { x, z: -16.69, hx: 0.05, hz: 0.02 },
+      { minY: 1, under: 1.45, classes: ["signs", "matte", "satin"] },
+      (p) => (p.z += 0.09),
+    );
   w.clearBaked = (area, how) => cutBaked(root, area, how); // (the shared things take the old ones out: scene/stations.mjs)
+  // (the ladders' rails before the surround is moved: bent again they are a shape of their own, which moves in with it. A lesson's
+  // pool had none: the wide one, built first behind the menu, had taken the model's out and remembered them on its own shape)
+  roundModelLadders(root);
   if (narrow) warpBasin(root, built, venue.pool.halfX);
   w.scene.add(root);
   (w.liveProps ||= []).push(root); // (the model is batched already: never again by scene.mjs)
@@ -437,9 +470,9 @@ function meshNamed(root, name) {
   return found;
 }
 // The game's basin in the model's look: its mosaic on the floor and the walls (at the model's tile size), navy lines and band,
-// the model's ropes and pennants, blocks at the lanes' ends; no coping, ladders or flag posts of its own: the model's are moved in
-// round it (warpBasin).
-function narrowBasin(H, venue) {
+// the model's ropes and pennants; no coping or ladders of its own: the model's are moved in round it (warpBasin). `own`: with its own
+// blocks and flag poles too (the shared things are not in).
+function narrowBasin(H, venue, own) {
   const T = H.textures,
     P = venue.pool,
     width = P.halfX * 2,
@@ -464,7 +497,8 @@ function narrowBasin(H, venue) {
     band: 0x1d3557,
     coping: false,
     ladderAt: [],
-    posts: false,
+    blocks: own,
+    posts: own,
     blockTop: 0x2f7fc4,
     pennants: [0xef6a4c, 0xf3e6c9, 0x1d3557],
     ropes: [0xf4f1ea, 0x2f7fc4, 0xef6a4c],
@@ -480,7 +514,8 @@ function narrowBasin(H, venue) {
 // or on its ends that the narrow one does not have (the blocks at the old lanes, the floor's lines, the ropes' anchors, the end
 // walls' targets) is cut. A mesh that changes gets a geometry of its own: its positions and UVs copied, the rest shared.
 const FLOOR_OUT = 8.6, // (the floor's paint and shading moved in out to here: the anchor reaches 8.3)
-  FLOOR_ALONG = 10.4; // (and along the pool to here: the lanes' numbers at the shallow end reach 10.2)
+  FLOOR_ALONG = 10.4, // (and along the pool to here: the lanes' numbers at the shallow end reach 10.2)
+  STILL = new THREE.Vector4(-9.9, -13.8, -6.2, -8.8); // (the fin station's shade: least x and z, most x and z)
 const SIDE_FROM = 4.6, // (|x| from here out: the side strips, moved in whole)
   SURROUND_X = 6.3, // (the surround's outer edge: the white strip ends at 6.24)
   SURROUND_Z = 9.6, // (the grates at the ends reach 9.48)

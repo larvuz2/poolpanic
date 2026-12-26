@@ -361,7 +361,20 @@ assert.match(bodyOf(app, "function cueFrame(t)"), /host\.el\.querySelector\(host
     holder = stands(new THREE.Group());
   holder.userData.prop = { name: "mop" };
   const props = pair(() => new THREE.Mesh(new THREE.BoxGeometry(), tin), holder);
+  // (parked: made ahead, shown later by its own code; the upper structure: hidden as a whole, its batches its own)
+  const fur = new THREE.MeshStandardMaterial(),
+    steel = new THREE.MeshStandardMaterial(),
+    parked = stands(new THREE.Group()),
+    spare = pair(() => new THREE.Mesh(new THREE.BoxGeometry(), fur), parked),
+    upper = stands(new THREE.Group()),
+    beams = pair(() => new THREE.Mesh(new THREE.BoxGeometry(), steel), upper);
+  parked.visible = upper.visible = false;
+  upper.userData.batchOwner = true;
   world.batchStatic();
+  assert.ok(
+    beams.every((m) => !m.parent) && upper.children.length === 1,
+    "a hidden upper structure is joined within itself",
+  );
   assert.ok(
     planks.every((m) => !m.parent),
     "two planks of one wood are one shape now",
@@ -370,6 +383,7 @@ assert.match(bodyOf(app, "function cueFrame(t)"), /host\.el\.querySelector\(host
     "a packed model": glasses,
     "a character": people,
     "a prop's model": props,
+    "a visitor made ahead and parked (joined, it would stand in the pool for good)": spare,
   }))
     assert.ok(
       list.every((m) => m.parent),

@@ -13,4 +13,5 @@ blender -b -P "$HERE/finale.py"
 blender -b -P "$HERE/../common/export_three.py" -- "$HERE"
 # (positions as floats, like every dressed venue: pack.sh)
 npx --yes gltfpack@1.3.0 -i "$WORK/out/arena.raw.glb" -o "$REPO/dist/assets/arena-club/finale.glb" -kn -km -kv -vtf -vpf
+node "$REPO/tools/venues/common/settle.mjs" "$REPO/dist/assets/arena-club/finale.glb"
 ls -l "$REPO/dist/assets/arena-club/finale.glb"

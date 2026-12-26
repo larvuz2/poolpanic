@@ -209,9 +209,11 @@ function dropCarried(sim, d, v) {
   d.carry = null;
 }
 
+// (worked out once a venue, and kept beside it, never on it: a venue's copy with fewer lanes must not be born with the other's spots)
+const roamCache = new WeakMap();
 export function roamSpots(sim) {
   const venue = sim.venue;
-  if (venue._roamSpots) return venue._roamSpots;
+  if (roamCache.has(venue)) return roamCache.get(venue);
   const spots = [],
     d = venue.deck,
     P = venue.pool;
@@ -223,7 +225,7 @@ export function roamSpots(sim) {
       if (z < -10.6 && Math.abs(x) < 6) continue;
       if (venue.isDeck(x, z, 3, 0.75)) spots.push({ x, z });
     }
-  venue._roamSpots = spots;
+  roamCache.set(venue, spots);
   return spots;
 }
 function nearestRoamSpot(sim, p) {

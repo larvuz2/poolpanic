@@ -114,20 +114,10 @@ export function buildModels(ctx) {
     of("surf-shack").map((f) => ({ x: f.x, z: f.z, turn: Math.PI / 2 })),
     (g) => w.box(1.9, 1.1, 2.5, 0xb9824a, 0, 0.55, 0, 0.08, g),
   );
-  // Its sign's words on the blank board under its thatch.
+  // Its sign, standing on the thatch's ridge: read from the sand and from the player's camera (under the thatch it was hidden
+  // behind the model's blank board, 26 December 2026).
   for (const f of of("surf-shack")) {
-    const sign = w.textPlane(
-      "SURF SHACK",
-      1.15,
-      0.27,
-      "#f6ead0",
-      "#c4453a",
-      f.x + 0.74,
-      1.78,
-      f.z,
-      w.scene,
-      46,
-    );
+    const sign = w.textPlane("SURF SHACK", 1.5, 0.36, "#f6ead0", "#c4453a", f.x, 2.9, f.z, w.scene);
     sign.rotation.y = Math.PI / 2;
   }
   stamp(w, "beach-picnic", [{ x: -12.35, z: -5.2, turn: 1.9 }]);
@@ -419,6 +409,18 @@ export function buildTubeHut(bins, ctx) {
     color: 0xd5a85a,
   });
   tubeStack(w, venue, { x: p.x + 0.15, y: 0.22, z: p.z });
+  // (the sign hangs from the awning by two cords, not in the air: 26 December 2026)
+  {
+    const x = f.hx + 0.14,
+      out = Math.min(1, x / 1.12),
+      top = 3.08 - out * 0.56 - 0.07 * Math.sin(Math.PI * out),
+      drop = top - 2.3;
+    for (const z of [-0.5, 0.5])
+      bins.add("wood", new THREE.CylinderGeometry(0.016, 0.016, drop, 6), {
+        at: [p.x + x, 2.3 + drop / 2, p.z + z],
+        color: 0x8a6a3c,
+      });
+  }
   const sign = w.textPlane(
     "TUBES",
     1.25,

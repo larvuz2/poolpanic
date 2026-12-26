@@ -18,6 +18,8 @@ mkdir -p "$OUT"
 # flickered; venue-precision-check.mjs)
 npx --yes gltfpack@1.3.0 -i "$WORK/harbourside.raw.glb" -o "$OUT/harbourside.glb" -kn -km -kv -vtf -vpf
 cp "$WORK/harbourside.json" "$OUT/harbourside.json"
+# (a print on its board, a band on its wall: lifted off what they lie on, or the two fight for the pixels; coplanar-check.mjs)
+node "$REPO/tools/venues/common/settle.mjs" "$OUT/harbourside.glb"
 
 webp() { # webp <in> <max size> <quality> <out> [extra convert options]
   local in="$1" size="$2" q="$3" out="$4"

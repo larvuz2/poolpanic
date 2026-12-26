@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { PoolWorld } from "./dist/scene.mjs";
 import { PoolSimulation } from "./dist/sim.mjs";
 import { VENUES } from "./dist/spatial.mjs";
-import { CAPACITY, CELL, placeFill, placeRim, markerRing } from "./dist/scene/effects.mjs";
+import { CAPACITY, CELL, CLEAR_LENS, placeFill, placeRim, markerRing } from "./dist/scene/effects.mjs";
 import * as THREE from "./dist/assets/three.module.js";
 const runtime = process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;
 const { createCanvas } = runtime
@@ -174,6 +174,36 @@ const [fx, glow] = meshes();
   delete sim.stormLevel;
   assert.equal(JSON.stringify([sim.time, sim.people, sim.coach]), before);
 }
+// 7) An intro camera has no confetti across its lens (26 December 2026), and starts with a clear room.
+{
+  world.confetti();
+  world.sync(sim, 30, 1);
+  assert.ok(world.particles.length > 0);
+  world.camera.position.set(0, 7, 0);
+  const paperNear = () => {
+    const data = fx.geometry.attributes.aPos.data.array,
+      stride = 16;
+    let near = 0;
+    for (let i = 0; i < fx.geometry.instanceCount; i++)
+      if (Math.hypot(data[i * stride], data[i * stride + 1] - 7, data[i * stride + 2]) < CLEAR_LENS) near++;
+    return near;
+  };
+  const draw = () => {
+    world.fx.begin();
+    world.fx.update(0);
+    world.fx.end();
+  };
+  draw();
+  assert.ok(paperNear() > 0, "paper about the camera in play");
+  world.cinematic = { kind: "coach" };
+  draw();
+  assert.equal(paperNear(), 0, "none for an intro camera");
+  world.cinematic = null;
+  world.startCinematic(sim, { hold: true });
+  assert.equal(world.particles.length, 0, "a clear room at the start");
+  world.endCinematic();
+}
+
 console.log(
   "Effects checks passed: the atlas, two instanced meshes on fixed buffers, every effect the game calls, nothing made in a storm of them, fewer with Reduce motion and at Low, markers and place lights, the shift untouched.",
 );

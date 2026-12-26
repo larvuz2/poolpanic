@@ -5,6 +5,7 @@
 //            from the subject to the camera: 0 = the +z side, -90 = the -x side the game's own camera looks from; with rel:true it is added to
 //            the way the subject faces, so 0 = in front of its face), look = height of the point looked at, fov = vertical degrees, side = metres the
 //            camera slides to the right of its view.
+//   room     true or false: the near wall, the ceiling and the sky up or not (left out: up when the camera stands inside the room)
 // The camera is placed after the game's own sync and just before world.render (so the game's follow camera has already run), HUD hidden when hud is false.
 (() => {
   const P = window.__pool, w = P.world, THREE_CAM = w.camera;
@@ -65,8 +66,31 @@
     if (s.fish && s.fish.stage && s.fish.stage !== "prevented" && !mods.fm?.fishModelReady()) bad.push("fish");
     if (bad.length) { window.__standins.n++; if (window.__standins.first.length < 4) window.__standins.first.push(bad[0] + " @" + (window.__rig.ticks / 60).toFixed(1)); }
   }
+  let room = null; // (what the director last asked for: null, the game's own)
+  const gameRoom = w.closeRoom?.bind(w);
+  function apply() {
+    w.hall?.setCoach(room);
+    w.sky?.setVisible(room && w.venue.id !== "onsen"); // (the springs have their own painted sky round them)
+  }
+  // (the game puts the room back as its own view wants it, also in the middle of a render when it takes the room's reflections: ours holds)
+  if (gameRoom) w.closeRoom = () => (room === null ? gameRoom() : apply());
+  function roomUp(up) {
+    if (up === null && room === null) return;
+    room = up;
+    w.closeRoom?.();
+  }
   w.__directed = false;
   const orig = w.render.bind(w);
+  // (the first frame the rig draws is the game's warm-up: everything made ahead for the incidents is drawn once, unseen by a player. Drawn twice,
+  // so that the picture taken is the second, the clean one)
+  let drawn = false;
+  const draw = () => {
+    if (!drawn) {
+      drawn = true;
+      orig();
+    }
+    return orig();
+  };
   w.render = function () {
     const spec = window.__camSpec;
     try { checkStandins(); } catch (e) { console.error("standin check", e); }
@@ -84,7 +108,7 @@
         const tot = w.cinematic.plan.total, cc = seg.cine.map((c) => (c < 0 ? tot + c : c));
         w.cinematic.t = lerp(cc[0], cc[1], u);
         w.updateCinematic(0);
-        return orig();
+        return draw();
       }
       if (w.cinematic) w.endCinematic();
       const f = seg && subject(seg.subject);
@@ -114,9 +138,17 @@
         cam.lookAt(f.x, (f.y || 0) + look, f.z);
         cam.updateProjectionMatrix();
         cam.updateMatrixWorld(true);
+        // The near wall, the ceiling and the sky, which the player's camera must not have in its way, are up for a camera that stands inside the
+        // room (as for the Coach Cam and the intro's low shots: PoolWorld.closeRoom), or the picture ends in a plain sky where a wall should be. A
+        // camera above the walls or outside the near one looks in as the player's does. seg.room: true or false says otherwise.
+        const deck = w.venue.deck,
+          inside = w.venue.id !== "cruise" && cam.position.y < 4.2 && px > deck.minX && px < deck.maxX && pz > deck.minZ && pz < deck.maxZ;
+        roomUp(seg.room ?? inside);
+        return draw();
       }
     }
-    return orig();
+    roomUp(null);
+    return draw();
   };
   window.__camReady = true;
 })();

@@ -17,6 +17,20 @@ const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
+// On a Mac (GitHub's macos-15 runners have a real card, Metal): a headed Chromium on the card, as tools/perf/gpu-cost.mjs does; anywhere else,
+// software drawing. --force-color-profile=srgb keeps a Mac's display profile out of the picture, so both draw the same colours.
+const MAC = process.platform === "darwin";
+const LAUNCH = {
+  headless: !MAC,
+  args: [
+    ...(MAC
+      ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--mute-audio", "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "--force-color-profile=srgb"]
+      : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]),
+    "--autoplay-policy=no-user-gesture-required",
+    "--hide-scrollbars",
+    ...(process.env.FILM_ARGS ? process.env.FILM_ARGS.split(" ") : []),
+  ],
+};
 const A = process.argv.slice(2);
 const flag = (n) => A.includes("--" + n);
 const val = (n, d) => (A.indexOf("--" + n) >= 0 ? A[A.indexOf("--" + n) + 1] : d);
@@ -41,11 +55,12 @@ const log = (...a) => !quiet && console.error(...a);
 
 (async () => {
   const server = spawn("python3", ["-m", "http.server", String(PORT), "--directory", path.join(ROOT, "dist"), "--bind", "127.0.0.1"], { stdio: "ignore" });
-  await new Promise((r) => setTimeout(r, 800));
-  const b = await chromium.launch({
-    headless: true,
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--hide-scrollbars", ...(process.env.FILM_ARGS ? process.env.FILM_ARGS.split(" ") : [])],
-  });
+  // (until it answers: on a Mac runner python's server can take many seconds to listen, it looks its own name up first)
+  for (let i = 0; i < 600; i++) {
+    if (await fetch(`http://127.0.0.1:${PORT}/version.mjs`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false)) break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  const b = await chromium.launch(LAUNCH);
   const closeAll = async () => {
     if (!flag("keep-open")) {
       await b.close().catch(() => {});
@@ -90,10 +105,23 @@ const log = (...a) => !quiet && console.error(...a);
       console.error("THE PAGE DID NOT OPEN", JSON.stringify({ loading: await p.evaluate(() => document.getElementById("loading")?.innerText?.slice(0, 300)), pool: await p.evaluate(() => !!window.__pool), errs: errs.slice(0, 5), console: cons.slice(0, 12) }));
       throw e;
     }
+    // (which card draws: a Mac that fell back to software is void, it would take the hour it was sent to save)
+    const gpu = await p.evaluate(() => {
+      const g = document.createElement("canvas").getContext("webgl2"),
+        e = g?.getExtension("WEBGL_debug_renderer_info");
+      return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "none";
+    });
+    console.log("drawn by: " + gpu);
+    if (MAC && /swiftshader|software|llvmpipe|none/i.test(gpu)) throw new Error("VOID: no card, " + gpu);
+    // (the pause button's two bars: a Mac's font, and a runner's without DejaVu, draw them with no gap, one square; spaced as Windows shows them)
+    await p.addStyleTag({ content: "#pause-btn { letter-spacing: 2px; text-indent: 2px; }" });
     // START says LOADING while the swimmers and the Community Pool's Harbourside come in behind the menu: a shift started before has the
     // classic stand-ins (balls, the old pool). (The polling is by interval: requestAnimationFrame is held later, not yet.)
     await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 300000, polling: 500 });
     await p.waitForTimeout(1500);
+    // every model before the pool is built, so no stand-in of balls and boxes is ever filmed (standins-page.js)
+    await p.evaluate(fs.readFileSync(path.join(ROOT, "marketing/steam/tools/capture/standins-page.js"), "utf8"));
+    log("preload:", JSON.stringify(await p.evaluate(() => window.__preload)));
     // Freeze the page's frame loop before the shift starts (the doors' watchdog starts the shift without frames), then start it with the record's seed.
     await p.evaluate(
       ([pool, level, seed]) => {
@@ -184,7 +212,8 @@ const log = (...a) => !quiet && console.error(...a);
     // --coachcam: the Coach Cam (Settings; the player's own eyes, HUD on). The view's yaw is the script's: --aim "v:karen" (a visitor kind), "p:vip"
     // (nearest guest with that type or tag), "xz:12,-3" (a place), "swim" (the nearest swimmer) turns the look to it every frame; --pitch radians.
     // (The page's frame copies the look into the coach (`lookAngle`); the script puts it back to null after each frame, so the shift is the recorded one.)
-    if (flag("coachcam")) await p.evaluate(() => window.__pool.coachCam(true));
+    // (as for a player who has clicked into the view: without it the crosshair says "Click the pool to look around")
+    if (flag("coachcam")) await p.evaluate(() => { window.__pool.coachCam(true); Object.defineProperty(document, "pointerLockElement", { get: () => document.querySelector("canvas"), configurable: true }); });
     // the player's own zoom (the + key, Settings' zoom buttons: world.zoomBy), kept for the whole film
     if (val("aim")) await p.evaluate(([a, pt]) => { window.__aim = a; if (pt !== null) window.__pitch = pt; }, [val("aim"), val("pitch") !== undefined ? Number(val("pitch")) : null]);
     if (val("zoom")) await p.evaluate((z) => window.__pool.world.zoomBy(z), Number(val("zoom")));
@@ -226,7 +255,20 @@ const log = (...a) => !quiet && console.error(...a);
       try {
         // (every callback held: the game's frame loop, and the page's own one-shot users of requestAnimationFrame)
         for (const cb of window.__held.splice(0)) cb(t);
+        if (render) window.__checkStandins();
         P.sim.coach.lookAngle = null;
+        // The HUD's own animations (the stamps of a save, a runner caught) run on the shift's clock, not the wall's: a frame here takes from a
+        // second to half a minute, and a stamp that lives 1.2 s of play would be gone before it was filmed, or flash for one frame of a clip.
+        for (const a of document.getAnimations()) {
+          if (a.__t0 === undefined) {
+            a.__t0 = r.ticks;
+            a.pause();
+          }
+          const ms = ((r.ticks - a.__t0) / 60) * 1000,
+            end = a.effect?.getComputedTiming().endTime;
+          if (Number.isFinite(end) && ms >= end) a.finish();
+          else a.currentTime = ms;
+        }
       } finally {
         if (!render) w.render = keep;
         r.mode = "step";
@@ -333,6 +375,11 @@ const log = (...a) => !quiet && console.error(...a);
     );
     if (drift) process.exitCode = 3;
     if (globalThis.__STAND) process.exitCode = 4;
+    const si = await p.evaluate(() => window.__standins);
+    if (si.n) {
+      console.error("STANDINS: " + si.n + " frames, e.g. " + si.first.join("; ") + ": do not use these frames");
+      process.exitCode = 4;
+    }
   } finally {
     await closeAll();
   }

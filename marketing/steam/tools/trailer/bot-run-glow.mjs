@@ -34,7 +34,7 @@ export function makeShift(pool, levelId, seed, known = []) {
   return shift;
 }
 
-export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {}, force = null, man = null }) {
+export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {}, force = null, man = null, clear = 0 }) {
   const shift = makeShift(pool, levelId, seed, known);
   // (man: "carl" or "leopard": which cannonball man comes; the page is given ?cannonball= the same, as the DEV tools do)
   if (man) shift.config = { ...shift.config, cannonball: man };
@@ -47,14 +47,14 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   // (the bot made its own simulation: use that one, built exactly as the page builds it)
   bot.s = s;
   bot.helper = false;
-  const meta = { pool, levelId, seed, known, ...(man && { man }) };
+  const meta = { pool, levelId, seed, known, ...(man && { man }), ...(clear && { clear }) };
   const rec = new Recorder(s, {
     level: shift.tier,
     seed,
     week: { config: shift.config, perks: shift.perks || {} },
     booking: null,
     meta,
-    hacks: { noCramps: true },
+    hacks: { noCramps: true, ...(clear && { clearWater: clear }) },
   }, { inputs: 1e6 });
   const events = [];
   // where the coach and the visitors are, every 12 ticks (5 Hz): the scanner ranks a moment by how near the coach is to it
@@ -63,9 +63,10 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   // force: "kind@seconds[,kind@seconds]": the DEV menu's way, an incident called up through triggerChaos (an input: it is recorded)
   const forced = (force ? String(force).split(",") : []).map((f) => f.split("@")).map(([k, t]) => ({ k, tick: Math.round(Number(t) * 60) }));
   s.tick = (dt) => {
+    if (clear) s.contamination = Math.min(s.contamination, clear);
     while (forced.length && forced[0].tick <= rec.ticks) s.triggerChaos(forced.shift().k);
     const r = tick.call(s, dt);
-    if (rec.ticks % 12 === 0) trace.push([rec.ticks, Math.round(s.coach.x * 100) / 100, Math.round(s.coach.z * 100) / 100, (s.visitors || []).map((v) => [v.kind, Math.round(v.x * 10) / 10, Math.round(v.z * 10) / 10])]);
+    if (rec.ticks % 12 === 0) trace.push([rec.ticks, Math.round(s.coach.x * 100) / 100, Math.round(s.coach.z * 100) / 100, (s.visitors || []).map((v) => [v.kind, Math.round(v.x * 10) / 10, Math.round(v.z * 10) / 10]), s.people.filter((p) => p.status !== "gone").length, 0, 0, s.people.filter((p) => p.status === "queue").length, 0]);
     for (const e of s.events) events.push([rec.ticks, { ...JSON.parse(JSON.stringify(e)), ...(isNoisy(e) && { n: 1 }) }]);
     return r;
   };
@@ -94,8 +95,16 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
     s.home = (...a) => { const p = s.people.find((q) => q.id === s.coach.selected); if (left > 0 && p?.stomachWarning && !p.queasy) { if (!letGo.has(p.id)) { letGo.add(p.id); left--; } return false; } if (p && letGo.has(p.id)) return false; return realHome(...a); }; }
   const realAssign = s.assign.bind(s);
   let pending = null, count = 0;
+  // GLOW_SHOW=seconds: the pick's click (the select, and so the glow) waits for that moment, so that it can fall inside the shot.
+  // GLOW_AFTER=ticks: after the send the bot waits that long, the view holds still while the guest walks off.
+  const realSelect = s.select.bind(s), SHOW = Math.round(Number(process.env.GLOW_SHOW || 0) * 60), AFTER = Number(process.env.GLOW_AFTER || 0);
+  let held = null, heldOnce = false, idleUntil = 0;
+  s.select = (id) => { if (SHOW && !heldOnce && rec.ticks >= Number(process.env.GLOW_FROM || 0) * 60 && rec.ticks < SHOW && s.get(id)?.status === "queue") { heldOnce = true; held = id; return; } return pending ? undefined : realSelect(id); };
+  // (letting go of a pick is an input of its own since 26 December: while a pick is held for the camera the bot's does not happen)
+  const realUnselect = s.unselect.bind(s);
+  s.unselect = () => (pending || held != null ? undefined : realUnselect());
   const [bA, bB] = String(process.env.GLOW_BLOCK || '0-0').split('-').map((x) => Number(x) * 60);
-  s.assign = (...a) => { if (rec.ticks >= bA && rec.ticks < bB) return true; if (pending) return true; if (count < GLOW && rec.ticks > Math.max(400, Number(process.env.GLOW_FROM || 0) * 60) && s.people.filter((q) => q.status === "queue").length >= Number(process.env.GLOW_QUEUE || 0)) { pending = { at: rec.ticks + HOLD, a }; count++; return true; } return realAssign(...a); };
+  s.assign = (...a) => { if (rec.ticks >= bA && rec.ticks < bB) return true; if (pending) return true; if (count < GLOW && rec.ticks > Math.max(400, Number(process.env.GLOW_FROM || 0) * 60) && s.people.filter((q) => q.status === "queue").length >= Number(process.env.GLOW_QUEUE || 0)) { pending = { at: Math.max(rec.ticks, held != null ? SHOW : 0) + HOLD, from: rec.ticks, a }; count++; const g = s.people.find((q) => q.id === s.coach.selected); events.push([rec.ticks, { type: "glow-pick", skill: g?.type, nervous: !!g?.nervous, vip: !!g?.vip, lane: a[0], coach: [s.coach.x, s.coach.z], guest: g && [g.x, g.z], status: g?.status, incidents: (s.visitors || []).length, queue: s.people.filter((q) => q.status === "queue").length, crowd: s.people.filter((q) => q.status !== "gone").length }]); return true; } return realAssign(...a); };
   // (the page counts down 3 s before the shift; the bot's own s.start() must not restart it)
   s.start({ countdown: true });
   s.start = () => {};
@@ -113,8 +122,11 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   };
   const gen = bot.run$();
   while (rec.ticks < stop * 60 && !(s.status === "ended")) {
-    if (pending && rec.ticks >= pending.at) { const p = pending; pending = null; realAssign(...p.a); } // (between ticks, like the bot's own inputs: so that it is recorded)
-    if (gen.next().done) break;
+    if (held != null && rec.ticks >= SHOW) { realSelect(held); held = null; }
+    if (pending && rec.ticks >= pending.at) { const p = pending; pending = null; realAssign(...p.a); idleUntil = rec.ticks + AFTER; } // (between ticks, like the bot's own inputs: so that it is recorded)
+    // (while a pick is held the bot does nothing, the coach stands: otherwise it tries a second send and the game answers "Pick a waiting swimmer first")
+    if (pending) { const [dx, dz, n] = String(process.env.GLOW_STEP || "0,0,0").split(",").map(Number); const age = rec.ticks - pending.from; if (!pending.still && n && age < n) { if (!pending.step) { pending.step = true; s.setMovement(dx, dz); } } else if (!pending.still) { pending.still = true; s.setMovement(0, 0); } }
+    else if (rec.ticks >= idleUntil && gen.next().done) break;
     bot.tickFrame();
   }
   rec.record.checks.sort((a, b) => a[0] - b[0]);
@@ -131,7 +143,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     seed = Number(arg("seed", 1)),
     out = arg("out", `run-${pool}-${levelId}-${seed}.json`);
   const t0 = Date.now();
-  const r = playShift({ pool, levelId, seed, bot: process.env.BOT_PROACTIVE === "0" ? { proactive: false } : {}, force: arg("force", null), man: arg("man", null), stop: Number(arg("stop", Infinity)) });
+  const r = playShift({ pool, levelId, seed, bot: process.env.BOT_PROACTIVE === "0" ? { proactive: false } : {}, force: arg("force", null), man: arg("man", null), clear: Number(arg("clear", 0)), stop: Number(arg("stop", Infinity)) });
   writeFileSync(out, JSON.stringify({ ...r.record, events: r.events, trace: r.trace }));
   console.log(
     `${out}: ${pool}/${levelId} seed ${seed}: ${r.record.ticks} ticks (${(r.record.ticks / 60).toFixed(1)} s), ${r.record.inputs.length} inputs, ${r.events.length} events, score ${Math.round(r.sim.score)}, ${((Date.now() - t0) / 1000).toFixed(1)} s to play`,

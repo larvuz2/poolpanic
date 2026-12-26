@@ -1,8 +1,8 @@
 video: h264 High 1920 x 1080 60/1 yuv420p bt709 tv
 audio: aac 48000 Hz 2 ch 252 kbps
-duration: 55.00 s, size 87.1 MB, 12.7 Mbps
-loudness: -14.1 LUFS, true peak -1.2 dBFS
+duration: 55.00 s, size 87.2 MB, 12.7 Mbps
+loudness: -14.2 LUFS, true peak -1.2 dBFS
 frames: 3300
 black frames: 0 []
-identical-to-previous frames: 128
-opposing luminance changes of 10 percent or more: 29, worst second: 2 flash pairs (limit 3; a hard cut between a bright and a dark shot counts as one change)
+identical-to-previous frames: 120
+opposing luminance changes of 10 percent or more: 17, worst second: 2 flash pairs (limit 3; a hard cut between a bright and a dark shot counts as one change)

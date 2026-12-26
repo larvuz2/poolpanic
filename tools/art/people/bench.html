@@ -94,6 +94,12 @@ window.bench = async (spec) => {
       meshes.push(o);
     });
     skin?.dressSkin?.(model, item.skin || {});
+    // (the colour alone, or one of the other pictures, with no light on it: what is paint and what is shading)
+    if (item.unlit)
+      for (const o of meshes) {
+        const m = o.material;
+        o.material = new THREE.MeshBasicMaterial({ map: item.unlit === "orm" ? m.roughnessMap : item.unlit === "normal" ? m.normalMap : m.map, side: m.side, toneMapped: false, vertexColors: m.vertexColors });
+      }
     if (item.wet !== undefined) skin?.setWet?.(model, item.wet);
     for (const n of item.hide || ["Bucket"]) if (model.getObjectByName(n)) model.getObjectByName(n).visible = false;
     const mixer = new THREE.AnimationMixer(model);
@@ -110,6 +116,21 @@ window.bench = async (spec) => {
       face.update(0.016, { still: true });
     }
     model.updateMatrixWorld(true);
+    // (both arms aimed up and out, for a character with no clip that raises them: what a raised arm shows)
+    if (item.raise !== undefined) {
+      const bone = (n) => model.getObjectByName(n) || model.getObjectByName(n.toLowerCase());
+      for (const [side, x] of [["Left", 1], ["Right", -1]])
+        for (const [from, to] of [["Arm", "ForeArm"], ["ForeArm", "Hand"]]) {
+          const a = bone(side + from) || model.getObjectByName((from === "Arm" ? "upperArm" : "forearm") + side[0]);
+          const b = bone(side + to) || model.getObjectByName((to === "Hand" ? "hand" : "forearm") + side[0]);
+          if (!a || !b) continue;
+          const have = b.getWorldPosition(new THREE.Vector3()).sub(a.getWorldPosition(new THREE.Vector3())).normalize();
+          const want = new THREE.Vector3(x * (from === "Arm" ? item.raise : item.raise * 0.4), 1, 0.25).normalize();
+          const world = new THREE.Quaternion().setFromUnitVectors(have, want).multiply(a.getWorldQuaternion(new THREE.Quaternion()));
+          a.quaternion.copy(a.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
+          model.updateMatrixWorld(true);
+        }
+    }
     scene.add(model);
     const box = new THREE.Box3();
     const v = new THREE.Vector3();
@@ -128,6 +149,10 @@ window.bench = async (spec) => {
       const h = bone("Head"), top = bone("head_end")?.y ?? box.max.y;
       target.set(h.x, (h.y + top) / 2 - 0.02, h.z);
       span = (top - h.y) * 1.5;
+    } else if (item.focus === "bone") {
+      // (close on any bone, for a character whose skeleton is its own: the dog's and the macaws')
+      model.getObjectByName(item.bone)?.getWorldPosition(target);
+      span = item.span || 0.4;
     } else if (item.focus === "hand") {
       const side = item.side || "LeftHand";
       const h = bone(side), f = bone(side.replace("Hand", "ForeArm"));

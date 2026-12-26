@@ -935,8 +935,13 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
   `uNarrow`; the creator: "some labels on the floor that we need to reallocate, like the deep end and shallow end and also the
   2 circular black shadows… they go below the poles"): along the sides, out to 8.6 m, the DEEP END and SHALLOW END words, the
   flag posts' baked shadows, the drains' grates and the anchor slide in with the surround, a strip of bare floor filling the
-  width lost; along the ends, within the pool's width, the lanes' marks are read from the old lanes the new ones replace (the
-  first lane's number, its no-diving sign and its block's shadow at the first lane). The classic Community Pool (`?nomodels`,
+  width lost; along the ends, within the pool's width, the blocks' shadows are read from the old lanes the new ones replace. The
+  fin station stays by the waiting line and keeps its shade (`STILL`); no lane number nor no-diving mark at the shallow end, where
+  they lay half under the medallion. **Its blocks, flag poles and ladder rails are the shared ones** (26 December 2026): the wide pool
+  stands behind the menu before a lesson, and had taken its own out of the shape both share, so a new player's first pool had flag
+  lines hanging from nothing, ladders without rails, a classic block with a stray "01" card and a dark smear by the fins. **Anything
+  that changes a dressed model's shape is looked at in the lessons too** (`tools/art/shoot.cjs --pools lesson1,lesson2,lesson3`).
+  The classic Community Pool (`?nomodels`,
   before the model is in) is built from the plan and is narrow by itself. Seen in Chromium with software drawing, all three
   lessons (and the classic one); `harbourside-check.mjs` and `onboarding-check.mjs` pin it. Each has its own few guests (`config.arrivals`, the
   types and the seconds they come at), is over as soon as the last of them has gone (`config.endWhenDone`; the third waits 25 s for the life ring the coach still has to
@@ -1116,8 +1121,9 @@ some frame times on a real card, not yet on the creator's machines.
 `dist/scene/picture.mjs` draws the scene into a half-float target with its depth, then adds soft contact shadows, a glow on true
 highlights and one last pass (exposure, film curve, the pool's grade, vignette, dithering); the Coach Cam's hands have a target of
 their own. `dist/scene/grades.mjs` has one entry a pool (and `menu`, `plant`): what the venue's lights are multiplied by, then the
-film. The room's own light and reflections are captured from the pool's middle once it is built (`captureRoom`), painted clouds are
-in the sky dome, and still things' shadows are kept in a map and only copied each frame (`StillShadows`; not while the sun slides).
+film. The room's own light and reflections are captured from the pool's middle once it is built (`captureRoom`), under the hour's own
+sky, which is brought up to date for it (the player's camera never shows the sky, so nothing else keeps it current; until 26 December
+2026 a pool that opened without its intro had a white one in its reflections: `cinematic-check.mjs`); painted clouds are in the sky dome, and still things' shadows are kept in a map and only copied each frame (`StillShadows`; not while the sun slides).
 `?nopost`, a headless world or a device with no float targets draws straight to the canvas, as before. A new `ShaderMaterial`
 writes display colours (the pipeline converts them) unless it is marked `userData.sceneLinear`.
 
@@ -1198,6 +1204,25 @@ listed in `docs/art/notes/plants.md` (pictured in `plants-sheet.webp`). At most 
 about half the leaf cards, Medium three quarters. The Community Pool, the Aquatic Centre, the Aqua Disco and the Gala keep their
 own pots. Check: `plants-check.mjs` (budgets, floats, nothing in the pool or on the walking floor).
 
+### One sign painter (26 December 2026)
+
+Every word the game letters itself, on a plate, a board, a scoreboard or a neon, is in its own **Barlow Condensed**
+(`scene/kit.mjs`): `letterPlate(ctx, words, x, y, width, height)` fits them to the plate, as large as it allows, with a little
+letter-spacing, centred by their ink (`textPlane`, `placeSign` and `signTexture` use it, so a new sign only names its words). The
+symbols the font has no glyph for (★ ● ◈ ▲ ▼ ⇩ ⚡ ♪) are painted, the same on every machine. `loadLettering` asks for the font at
+launch and the first pool waits for it, 2.5 s at most. A readout's figures share one step, a point its own. Never set a canvas
+font by hand: `lettering-check.mjs` fails on it, builds all the pools and measures that nothing spills off its picture.
+
+**Words on floors and in the models are never mirrored.** The floors' painted words are part of the venues' `floor_paint.webp`
+(the shells' `stencil_paint` took the letters' rows upside down once, and every word of the Jumping Pool, the Rooftop and the
+Cruise Ship came out mirrored; `tools/venues/common/floor_words.py` mended the pictures where they were). A word near the pool
+reads for the player's camera (from -x) or for whoever walks up from the pool; paint on a deck shows only on the venue's
+`deckSet` tiles, and not clearly on its mosaic bands. `lettering-check.mjs` also goes through every printed triangle of the
+venues' models and fails on a mirrored one, on one covered in its middle by a solid piece of its model, and on one turned to the
+wall it lies on (the Jumping Pool's LOW, MID and HIGH boards had their posts up through the words, and three of the Wave Pool's
+faced into the wall, so nobody had ever read them). What covers a sign is moved by the piece as the model loads (`movePieces` in
+dressed.mjs), the model's file left as it is.
+
 ### Props and stations
 
 The shared things are one file, `dist/assets/things/atlas.glb`, drawn as **one BatchedMesh a pool** (`dist/scene/things.mjs`), the
@@ -1205,9 +1230,13 @@ signs' lettering as one mesh: water care, eye care, bin, treats table, fuse cabi
 cabinet, the fin station with its goggles box, starting block, bench, lounger, parasol, lifeguard chair, bunting pole, massage
 table. Each pool paints them (`PALETTES`) and lights them with its lamps. `stations.mjs` places stations and boards and
 `furniture.mjs` the rest, on the plan's places, taking the model's baked one out (`w.clearBaked`), and only where it had one. Floats,
-pennants and loose props are one draw each. To make one: `tools/art/things/` (`concept.py`, `make.py`, `atlas.py`; an old model is
+pennants and loose props are one draw each (the lane floats have a round second shape, 280 triangles each, drawn only for a
+camera below 6.5 m: the Coach Cam and the intro's low shots). The Cruise Ship's lounger (a prop of its own) is painted from its
+shape, clean stripes on both cushions (`tools/art/things/lounger_paint.py`; run it again after any repaint of that model). To make
+one: `tools/art/things/` (`concept.py`, `make.py`, `atlas.py`; an old model is
 repainted by `retexture.py`; thin things are built, never decimated). Still the venues' own: ladders, rails, the trampoline tower
 and the venue models' own furniture.
+The ladders' rails are bent again as each model loads, round (`dist/scene/ladders.mjs`).
 
 **A thing that takes a baked one's place is looked at from beside it, not only from the player's camera** (26 December 2026: the Coach
 Cam and the intro's low shots had shown halves of old props, signs left in the air, boards sunk in a hedge or a brick wall, black
@@ -1218,11 +1247,28 @@ loads (`faceUp`). The floors' baked shade is lifted where a place was cleared an
 `tools/art/things/floor.cjs` and `floor_shade.py` (**run both again after a venue's model is packed again or a station moves**).
 Check: `clearance-check.mjs`.
 
+**No two faces of a venue's model may lie on one plane and be painted differently**: they fight for the pixels (26 December 2026:
+the Community Pool's whiteboard showed plain brown, its NOTICES half black). `tools/venues/common/settle.mjs` lifts what was laid
+on the other (a print, else the smaller piece) 1.2 mm off it, wherever a camera can see it; the packing scripts run it, and the
+prints' material wins by a polygon offset too. Check: `coplanar-check.mjs`.
+
+**Nothing is left in the air** where an old thing was taken out: what stood outside the box it cleared (a thatched hut's roof, a
+parasol's fringe, a crown's coconuts) is in `LEFTOVERS` (`furniture.mjs`), and the Mountain Hot Springs' old snowy roofs come down
+onto our boards (`onsenclub.mjs` `snowRoofs`). `hanging-check.mjs` builds every dressed venue with its real model and fails on any
+piece near a station that hangs in the air and is not named there as meant (a sign on posts, the DJ's truss). It
+builds them planted, as a shift has them (the planting rewrites a model's triangles, and a cut must be worked out after it), and
+where a board stands in the open nothing of the model's may fit inside the board's space (an old board left behind ours).
+
+**Behind the changing rooms' doors** (the Community Pool, Splash Park, the Sunset Lagoon, the Aquatic Centre, the Gala, the Aqua
+Disco) is a room, not flat black: `scene/doorways.mjs` puts one piece on the doorway's black panel whose shader looks into a
+box (tiled walls in the venue's colours, towels on hooks, a bench, a lamp), so it has depth from every camera; one picture for
+all (`tools/art/things/changing_room.py`), one draw a pool, dimmed with the venue's lights, covered by the leaves when shut.
+
 ### Effects
 
 `dist/scene/effects.mjs`: every splash, puff, star, heart and puddle is a painted sprite from one atlas (`dist/assets/fx/`), drawn
 by two instanced meshes from fixed buffers (900 particles, nothing made in play; fewer at Low and with Reduce motion). The floor
-ring, the chosen guest's shimmer and the places to click (added light with a golden edge, `placeFill`, `placeRim`) are there too.
+ring, the light that stands behind a chosen guest (never in front: it bleached them) and the places to click (added light with a golden edge, `placeFill`, `placeRim`) are there too.
 Use `w.splash`, `bigSplash`, `sparkle`, `confetti`, `burst` as before; `w.fx.sprite` for one frame. The shift's warm-up draws one of
 each unseen, then empties the buffers and stills the water, so none is left in the first picture shown. Check: `effects-check.mjs`.
 
@@ -1242,6 +1288,9 @@ The locker's portraits (`dist/assets/coach-<name>.webp`) are of the new models.
 **A new or rebuilt character is looked at running, from the side, not only standing**: a straight limb reduced to its budget loses every
 ring and breaks into shards at the knee (Coach Waters did, in the old models too). `people.py` has the cures: `remesh`, `even` (the reducer
 keeps limbs evenly cut), `joints` (a knee and an elbow bend by one curve); `mend.py` closes small holes, `collar.py` builds a torn collar anew.
+On a finished file: `joints.py` eases a torn elbow or knee (weights only), `touchups.py` repaints a named flaw, `mend_shards.py`
+makes a mesh of loose shards (the dog, the macaws) one skin again. A fold shallower than a finger's width casts no contact shadow
+(`picture.mjs`): darkened facet by facet, a low-polygon arm read as carved wood.
 
 ### The first-person arms
 
@@ -1258,6 +1307,25 @@ No longer code shapes: `dist/scene/beach.mjs` is the build order, with `beach-ki
 `beach-jetty.mjs`, `beach-shore.mjs` (sand, tide line, towels; flat wherever anybody walks), `beach-things.mjs` (generated models,
 `dist/assets/props/beach-*.glb`, instanced), `beach-sea.mjs` (islands, boats, painted clouds) and `beach-planting.mjs`.
 
+### One horizon (26 December 2026)
+
+The Jumping Pool's is its country club's grounds (`assets/dive-club/horizon.webp`, `tools/venues/dive/horizon.sh`). A venue that paints its horizon keeps none of the general sky's land behind it (`w.ringLand`, scene/dressed.mjs `horizonRing`,
+read by scene/sky.mjs): all round (Splash Park, the Kids Pool, the river), no hills, sea or lighthouse; on the land sides only
+(the Sunset Lagoon, the Wave Pool), the painting's ends melt into the haze (`openEnds`), a few islands cut from the same painting
+lie far out (`horizon.islands`, in the ring's own mesh: no draw call), and the Wave Pool's sand ends at the shore (`endSand`).
+
+### The lip on a wave (26 December 2026)
+
+Seen from the water a crest was a ruled cut in a pane of glass. The waves' shader (`dist/scene/wave.mjs`, `vCrest`) lays a thin
+ragged thread of spray on each crest, broken along its length, with lace behind it: strong on a big wave, nothing on a gentle
+swell, and quiet from the player's camera. No new draw call; the simulation is not touched.
+
+### The round hot tubs (26 December 2026)
+
+The Cruise Ship's and Senior Aqua Fit's (`dist/scene/tub.mjs` `hotTubWater`): the shared water in its `spa` look, with round soft
+bubbles that swell out of it and pop (moved on the card: nothing written in a frame but the time). Each takes two draw calls, as
+the flat disc and its beads did.
+
 ### The plant room, the main menu, the venues' walls and views
 
 - **The leak's plant room** (`leak-art.mjs`, `leak-light.mjs`): tiled walls, pipes, caged lamps and the shared water as the flood,
@@ -1269,6 +1337,10 @@ No longer code shapes: `dist/scene/beach.mjs` is the build order, with `beach-ki
 - **The Community Pool** has a painted harbour outside its windows (`assets/club/harbour.webp`, on half a cylinder 40 m out, so it
   slides as the coach walks), and its near wall, which only the intro's close shots see, the tiles and plaster of the others with a
   clock, pictures and towels (`harbourside.mjs`). **The Rooftop Pool's** city has furnished roofs, streets and a repainted skyline.
+- **Senior Aqua Fit's near side** is only a low wall from the player's camera; for the Coach Cam and the low shots the far
+  side's glazing is mirrored onto it (`seniorclub.mjs` `nearGlazing`), so the roof lands on columns all round.
+- **The Aquatic Centre's name** is a lit sign on a navy board past the window frames, the model's letters set on it
+  (`aquaticclub.mjs` `nameBand`).
 - **The Gala, the Disco and the Kids Pool** got set pieces: the Gala's in a second model, `arena-club/finale.glb`
   (`tools/venues/arena/finale.sh`; the hall itself is not rebuilt), the Disco's and the Kids Pool's in their `shell.py` (a rebuilt
   venue needs `common/fin_shadow.py` run after packing).
@@ -1278,7 +1350,9 @@ No longer code shapes: `dist/scene/beach.mjs` is the build order, with `beach-ki
 - **Pictures**: `NODE_PATH=$(npm root -g) node tools/art/shoot.cjs --pools club,wave --views wide,eye --out PREFIX` takes the same
   shift, guests and frame every time, so before and after lie side by side (`--quality`, `--look <coach>`, `--carry <item>`; views
   `wide`, `eye`, `low`, `water`, `guest`, `coach`, **`stations`** (every station and board from two sides, on one sheet: look at it
-  whenever a thing is placed, moved or taken out) or your own). Drawn in software: true to the shaders, silent about speed. One paid
+  whenever a thing is placed, moved or taken out), **`walk`** (twenty pictures from the deck at eye height, out at every wall and along
+  every walk, on one sheet: look at it after any change to a pool's room, views or light) or your own; a camera inside the room has
+  the near wall, the ceiling and the sky up, as the Coach Cam has). Drawn in software: true to the shaders, silent about speed. One paid
   image or model job: `node tools/art/fal.mjs` (`FAL_KEY`; it logs what it cost). What is in a model: `tools/art/glb-info.mjs`.
 - **A real card**: `tools/perf/gpu-cost.mjs --pool club --real [--parts] [--queries "&noaa|&noglow"] [--menu]` says what a frame
   costs the card in milliseconds and which part of the picture costs it. Without a card here, GitHub's Macs have one: a `mac` part
@@ -1314,6 +1388,10 @@ A switch on the welcome panel turns shifts into a physical first-person view, an
 - **Looking and acting.** W / S walk along the view, A / D step sideways, ← / → turn. Clicking the pool captures the mouse for looking around, and Esc frees it. With the mouse captured, a click acts on whatever the crosshair is on, and the crosshair names it: select a swimmer, then look at a lane and click to send them there. Without capture, drag to look; on touch screens, drag to look and tap to act. E still uses the nearest interaction, but prefers anything within 45° of the view over what is behind.
 - **HUD.** The E prompt sits just above the hands. It only shows when something is in reach, or when the coach is busy, swimming or slipping. Swimmer tags further than 16 m away are hidden.
 - **Simulation contract.** The app mirrors the view's heading into `sim.coach.lookAngle`. While it is set, the coach faces where the player looks (walking and swimming) and `nearestInteraction` ranks options off to the side lower. With the Coach Cam off it is `null` and the simulation behaves exactly as before. `dist/scene/coach-cam.mjs` is pure view code: it reads the simulation and never changes it.
+
+**At arm's length of the eye nothing is drawn** (26 December 2026, `dist/scene/near-eye.mjs`): at Sharkfin Beach a guest's swim tube filled the screen. A body standing in the eye's own space goes whole, so it is never seen from inside; any rigid thing worn or carried that comes within 0.55 m of the eye goes by itself. It is hidden for the drawing of the frame alone.
+
+**A tag stands aside** (the same day: "Senior" was written across Karen's forehead). Each frame the screen boxes of the people within 5.5 m of the eye are worked out (`TagCover`, numbers written into one array: nothing is read from the page); a tag that would lie on somebody much nearer than its owner, or on a near person's face, fades out and comes back as they move on. Its owner's own hold-E wheel is never faded.
 
 ## Coach Waters — the coach's model
 
@@ -1366,7 +1444,7 @@ The coach is Coach Waters, a Meshy-generated character (24 bones; repainted by t
   glow. The models load behind the menu (app.mjs) and a shift's warm-up draws one of each (incident-view.mjs `warmCast`), so the
   first pickup sends nothing to the graphics card. The same model is the item wherever it is handled: in the coach's hands and
   the Coach Cam's (the net turned to reach away), on its rack (the flashlight, the medkit, the fish net, the skimmer, the mop in
-  its bucket), the life rings on their mounts, thrown and hauled, the fins and goggles a guest left on the deck, the fins
+  its bucket; since 26 December 2026 the treats on every bar and kiosk too, which kept the old plain box), the life rings on their mounts, thrown and hauled, the fins and goggles a guest left on the deck, the fins
   flying to a guest, and what the dog runs off with. Since the art pass they are repainted, with normal and roughness maps (WebP, under 600 KB each), and have 1024 px copies for the Coach Cam's hands. Not changed: the fin station's own fins (its model), the guests' tubes at
   the river and the waves (their colours tell them apart), the treats on Senior Aqua Fit's and the resort's tables. The
   **Coach Carry Bench** artifact holds these models over each coach's head for the creator to place them coach by coach; what
@@ -1614,7 +1692,7 @@ only, its assets made by `tools/venues/lagoon/` with the shared kit. A Polynesia
 You got this AAA indie …lots of good quality blender made assets that add lots to the scene !!"). The next venue on the ladder, the
 same way, three.js only, its assets made by `tools/venues/disco/` with the shared kit. An art-deco nightclub round the pool:
 - **The floor and the pool**: a dance floor of black glass squares wall to wall, some glowing softly from inside in the club's
-  colours, gold inlay lines; the deep-blue glass basin with a mirror starburst in its floor, a violet and gold band, a polished
+  colours, gold inlay lines; the deep-blue glass basin with a mirror starburst in its floor, a mosaic mirror ball at its middle (`dist/scene/disco-floor.mjs`), a violet and gold band, a polished
   black coping with a chrome edge (the game's LED rim chases over its gutter), chrome ladders, the zones' numbers painted gold.
 - **The walls**: a black gloss dado under a gold rail, buttoned velvet bays between mirror-mosaic columns with gold capitals, a gold
   cornice with a neon cove, acoustic slats above with gold deco fans; neon script words high on the far wall (Dance, Splash, Repeat),
@@ -1625,7 +1703,8 @@ same way, three.js only, its assets made by `tools/venues/disco/` with the share
 - **The stage end**: a mirror arch with a gold sunburst behind Valentina, velvet drapes, the AQUA DISCO crest; the stage drum
   (chrome band, violet top, uplights round its foot), two truss towers with a crossbar of moving heads and strobes; the four
   speaker stacks turned to the pool (the game's cones pump in them), a moving head on each; palms in deco urns, gold floor lamps.
-- **The DJ and the bar**: the DJ's riser with its cyan edge and a mirror booth (the game's panel glows in its window, its records
+- **The DJ and the bar**: the DJ's riser with its cyan edge and a mirror booth (the game's panel in its window, an equaliser of
+  little round lights that shows a new picture with each beat, `equaliser` in discoclub.mjs; its records
   spin on the model's turntables; mixer, laptop, headphones, a microphone, crates of records, the DJ BOOTH board), and the juice
   bar (a mirror counter with lime neon carrying the game's treats, a back bar of glowing bottles, the Juice Bar sign and menu, a
   blender, fruit, smoothies). The DJ and the bartender are the Rooftop Pool's dancing models (`buildCast` with `djAngle`, `djY`).
@@ -1961,6 +2040,11 @@ hour**, a 1930s ocean liner's glamour on a modern cruise ship.
   model is built in the ship's frame and rolls with the scene, and the shared venue shader now works in an object's own frame when
   asked (`dressModel`'s `frame`, here the scene): the floor's paint, the lamps' pools and the pool's caustics stay put on the deck
   as it tips. The caustics stay in the pool's box (the lower deck aft and the hull lie below the water's level).
+- **The sea** (`OCEAN_FRAGMENT` in scene/cruise.mjs, drawn again on 26 December 2026: it read as purple marble, then as cold grey):
+  two trains of long swell with a lit line along each crest; **the evening in the water**: at a low angle it mirrors the sky it lies
+  under (`skyAt`: orange and pink toward the painting's sun, `SKY.sun`, violet and deep blue away from it), and the sun's road runs
+  from the horizon to the ship in strokes of gold; small waves go as they grow small on the screen (`fwidth`), so far off it lies in
+  long quiet bands; the ship's white water along her side. A new painting says where its sun is (`sun`, across the picture).
 - **Its materials are photographs**: eight painted once on fal (honey teak with black caulking, white riveted steel, blue-grey
   non-skid, iridescent glass mosaic, the hull's balconies, the superstructure's window bands holding the sunset, navy-and-cream
   canvas, deco mahogany), made seamless by `tools/venues/cruise/cruise_textures.py`: their repeats measured and cropped to whole
@@ -2961,6 +3045,8 @@ by itself or skipped; the jolt and the freak-out cued; the simulation held; the 
 Chromium with software drawing in all 14 venues (a frame of each shot of each), and the four venues' own beats again on 6 November. Not yet seen on the creator's machines; the Coach
 Cam, co-op and replays go straight to the countdown.
 
+**No confetti across the lens** (26 December 2026): the room is cleared of particles as a cinematic starts, and no paper within 4.5 m of its camera is drawn (`CLEAR_LENS`, `scene/effects.mjs`).
+
 ### Carl on the signs (6 November 2026)
 
 The creator: "the slippery sign… the stickman… it's not good… a slippery man like falling off, but choose Carl as the model… if you
@@ -2994,7 +3080,7 @@ off. That doesn't affect the point system… all of the venues have physics and 
 - **On screen only.** Nothing of it is the simulation's: the score, the replays and co-op's hashes never see a prop, and a prop
   never blocks anyone (the coach and the guests walk where the simulation says; the props are pushed out of their way).
 - **Every venue has a kit of its own kind** (`VENUE_KITS`, 6 to 13 things): beach balls, kickboards, pool noodles, rubber ducks,
-  plastic chairs, potted plants, traffic cones, buckets (wooden ones at the Mountain Hot Springs), bottles (champagne green at the
+  garden chairs (moulded, with arms; in the dark rooms in the room's own colours, `CHAIRS`), potted plants, traffic cones, buckets (wooden ones at the Mountain Hot Springs), bottles (champagne green at the
   Gala, the Rooftop Pool and the Aqua Disco). Each is a few low-poly meshes made in code. They stand on free deck by the walls
   (`homeSpots`: a grid of the deck where two to five of eight directions a metre away are blocked, at least 2.2 m from every
   station, fixture, ring, door, place in the line and lane's way in, 2.4 m apart; seeded by the venue, so always the same places),
@@ -3131,8 +3217,11 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   band is full of machinery (intact tanks, boilers, pumps, barrels standing in the flood, crates and pallets, valves on pipe runs
   with brackets and elbows, cables, a gauge panel), one instanced mesh per model part, behind a yellow railing along the plan's
   walls: view only, out of reach and out of the camera's way. The leaking tank towers over the coach (4.2 m), its spray arcs out to a
-  splash in the flood beside the plinth and its water runs off the plinth. The flood is drawn as a few patches that meet without a
-  seam (a bright rim only where water meets something dry). The pool's drop reads from the overview: white tiles with dark
+  splash in the flood beside the plinth and its water runs off the plinth. **The flood is drawn its own way**, in `floodDress`
+  (26 December 2026: the pools' fine ripples read as wet gravel down there): deep teal, broad soft swells with a lit crescent on
+  each, a few lines of the caustics' web, a ragged rim of foam round whatever stands in it with a ripple leaving it, the lamps in long
+  streaks, rings and foam where the jet lands. Every picture in it is read soft (`textureLod`): nothing fine. A new thing standing
+  in the flood joins `buildFlood`'s boxes or drums, or it has no rim. The pool's drop reads from the overview: white tiles with dark
   grout under the water, a dark wet band just above the falling water, a dark line where it stood, the drain's whirlpool turning on
   the surface while it empties, and no sheet of water once it is dry.
 - **Sounds.** `leak-spray` (a loop down there), `pool-drain` (a loop on the deck while it leaks), `hammer-hit`, `pool-refill`
@@ -3204,7 +3293,7 @@ Chaos only feels funny when the player can read it, so every problem announces i
   10. the dog and the accident cleanup;
   11. returning the fish.
 - **Fuses.** Timed threats drain a fuse on the incident banner: the flicker's seconds, the fish kid's and Carl's run to the edge, and a daredevil's patience. The fuse blinks red when it is nearly out.
-- **Payoffs.** Every save is a stamp: no freeze (a hit-stop of 0.07–0.15 s until 24 December 2026). Confetti bursts from the spot, the crowd cheers, and a rubber stamp slams down with the points, replacing the usual "+points" pop. The stamps are: RESCUED!, GOOD CATCH!, ALL CLEAN!, SAVE!, GOT IT!, HAPPY KID!, GOOD DOG!, RED CARD!, LIGHTS ON!, STUCK IT! and PATCHED UP!.
+- **Payoffs.** Every save is a stamp: no freeze (a hit-stop of 0.07–0.15 s until 24 December 2026). Confetti bursts from the spot, the crowd cheers, and a rubber stamp slams down with the points, replacing the usual "+points" pop. The stamps are: RESCUED!, GOOD CATCH!, ALL CLEAN!, SAVE!, GOT IT!, HAPPY KID!, GOOD DOG!, RED CARD!, LIGHTS ON!, STUCK IT! and PATCHED UP!. No two stamps lie on each other (`dist/stamps.mjs`, 26 December 2026: two runners caught at once drew NO RUNNING! over NO RUNNING!): two of a kind in the same place are one stamp with their sum, slammed down again, and another kind stands clear, under, over or beside. The small words that rise from the deck (a score, a verdict, the streak's new name) keep off each other the same way (`RisingWords`), a coin gain rises over the total and not on it, and the streak's card has the count on one line and the streak's name on the next.
 
 How it is built:
 - **The simulation reports facts.** `incident(kind, where)` and `save(kind, where, points)` emit events. Each layer and each incident's `alert()` hook feeds `loudestAlert()`.
@@ -3562,6 +3651,7 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/playtest.mjs`, `dist/replay.mjs`, `tools/replay.mjs` | Playtest mode (`?playtest`): the switch, the live copy's sender and the notes on what has been played and seen (pure); the recorder that makes a shift replayable (pure); and the command line that plays a recorded shift again, headless, and prints its diary |
 | `tools/crash-triage.mjs`, `docs/crash-watch.md` | The crash watch: the reader that lists what the creator's devices have sent and sorts it (a crash, an error, a stuck incident, a flag, a hunt test), and the brief of the scheduled watch that was tried and stopped (kept for what it learned) |
 | `tools/webkit-run.py` | Runs the game in a real WebKit (WebKitGTK, installed with apt) under a virtual display and prints the web process's memory and the game's state each second, and why the process ended if it did ("Running the game in a real WebKit", below). It has the same JavaScript engine as Safari, not the iPad's graphics or memory limits. |
+| `dist/stamps.mjs` | Where a save's stamp goes when another is up: added together, or stood clear; and the small words that rise from the deck, never two on each other (`moments-check.mjs`) |
 | `dist/version.mjs`, `stamp-version.mjs` | The build's identity (`dev` locally, the commit on Netlify) and the script that stamps it |
 | `dist/assets/` | Bundled Three.js, rounded-box helper, the glTF loader with its two helpers, license, `fonts/` (the five font files and their licence), `models/karen.glb` and `audio/`; `coach-panic.glb` for Coach Waters, the five `swimmer-*.glb`, the cannonball men's `carl.glb` and `leopard-man.glb`, the fish kid's `fish-kid.glb` and the fish, `fish.glb` |
 | `*-check.mjs`, `check-bot.mjs`, `check-helpers.mjs` | Deterministic regression and CPU scene checks; the coach bot and helpers they share |
@@ -3653,14 +3743,16 @@ with Coach Waters' picture as the reference for the style (the same glossy toy-l
 with Meshy 7 on fal, and rigged and animated in Blender by scripts of their own (tools/blender/README.md, "A dog and a bird of their
 own"):
 
-- **The loose dog** (`dist/assets/models/dog.glb`, 12k triangles, 1 MB; `dist/scene/dog-model.mjs`): a golden mutt with a cream
+- **The loose dog** (`dist/assets/models/dog.glb`, 12k triangles, 0.65 MB; one closed skin painted in flat colours, `tools/art/people/mend_shards.py`: Meshy's
+  mesh had come apart into shards, seen as dark flecks and holes; `dist/scene/dog-model.mjs`): a golden mutt with a cream
   chest, floppy brown ears and a red collar with a yellow tag, the colours of the classic dog he replaces. His own skeleton (23
   bones: the back, the neck and head, an ear each side, a tail of three, three on each leg) and his clips: Idle (looking about, tail
   wagging), Walk, Run (a trot), Sniff, Swim (paddling, head up), Shake and Leap. What he does picks the clip (`dogClip`: zooming,
   stealing and leaving run, following the coach walks, waiting by him wags, sniffing, swimming, shaking, leaping in and climbing
   out), the legs kept up with the floor by his speed; the fins or goggles he steals ride in his mouth on his head bone. The classic
   dog of balls plays while he loads and with `?nomodels`.
-- **The Lazy River's macaws** (`macaw-scarlet.glb`, `macaw-bluegold.glb`, 8k triangles and 0.7 MB each; `dist/scene/macaws.mjs`): a
+- **The Lazy River's macaws** (`macaw-scarlet.glb`, `macaw-bluegold.glb`, 8k triangles and 0.55 MB each, made whole like the dog;
+  `dist/scene/macaws.mjs`): a
   scarlet macaw and a blue-and-gold one (two scarlet and a blue-and-gold circle the jungle), laid level for flight, eight bones, a
   wingbeat (Fly: the downstroke quicker, the outer wing trailing the inner) and a glide they ease into now and then. They load with
   the river; the classic birds fly while they are not in.
@@ -3844,7 +3936,8 @@ pools: frames with nothing moved 427 to 0, a guest's picture and shapes in their
 1. **Bodies are made ahead** (`makeAhead`, the stocks in swimmer-models.mjs, onsen-view.mjs, senior-view.mjs, scene.mjs's particles): a few
    of each swimmer, kid, senior with their chair, monkey, Karen's words, one at a time in frames with time to spare (judged by what the frame
    has cost so far); an arrival takes one and shows it. A spare is in none of the lists the game picks from: the first version left the
-   warm-up's guests in `clickables`, unseen, taking the clicks of the lanes behind them (found by an independent reading, not by a player).
+   warm-up's guests in `clickables`, unseen, taking the clicks of the lanes behind them (found by an independent reading, not by a player). A model that comes late reaches
+   the monkeys already out too (26 December 2026), one a frame, shown when ready: before, one out ahead of its model stayed a figure of balls.
 2. **A shift's models are in before it starts.** START asks for everything the shift can show (`shiftLoads`: Karen, the dog, the cannonball
    man, the fish kid, the star, the venue's own people, the props, the fin station, what the coach carries) and the doors wait for it, 10 s at
    most. A wait longer than a third of a second says *Filling the pool…* (`#pool-loading`, `whenVenue`): before, a slow disk left the light
@@ -3870,6 +3963,9 @@ pools: frames with nothing moved 427 to 0, a guest's picture and shapes in their
 7. **Models are never joined with the furniture** (`batchStatic`). With the models in first, the Rooftop's twenty glasses were models when the
    venue was built, their shapes in packed numbers; joining them stopped the shift from starting. Models, characters and a prop's stand-in are
    left out now, which also ended an old fault: Sharkfin Beach drew its lifeguard's hut twice, the plain one inside the model.
+   **Nor what is hidden when the pool is built, nor what moves later** (26 December 2026, met while filming the store page: every Mountain Hot
+   Springs shift had a stand-in monkey of balls baked among its stones, and the Gala's trophy turned round without its handles). A thing that
+   moves goes in `liveProps`; `memory-check.mjs` plays every pool and fails if a joined piece was hidden or moves.
 8. **The page's young memory is larger in the desktop app** (`--min-semi-space-size=32`, desktop/main.cjs): in the same 24 s of the hot springs it
    is collected 5 times instead of about 70, a quarter of the time in all, for about 50 MB more memory.
 
@@ -4159,7 +4255,7 @@ the desktop app's saves). With dev mode off (`DEV_DEFAULT`, before the Steam rel
 - **A bug button.** 🐞 sits with the other buttons at the top right (on the map too). It pauses the shift and opens the panel: where the game is (level, clock, the incidents running), a row of kinds (stuck or frozen, looks wrong, unfair, confusing, slow or about to crash, other), a note (the keyboard's dictation works) and **Flag it and keep playing**. A flag keeps what the player said, its kind, the game's state at that moment and the last 14 lines of the diary, whole (the diary is a ring and moves on); it is sent at once, it is in the report under *Flagged by the player*, and it makes a launch worth sending even when nothing crashed. The panel also shows the device code (with **Copy code**), **Send the log now**, **Copy the report** and **Start the playtest notes over**.
 - **The log is sent while the game runs.** A page that crashes cannot say anything, so a playtest sends the log again and again (`LiveSender`): every 20 seconds while something changed outside a shift, every 3 all through a shift being played (the countdown too: a *beat*, whether or not anything changed, so the last copy on the server says to within about three seconds when a page stopped; 1200 an hour of play against the 2400 replacements an hour the service takes for the whole site, `liveWant`), within 2 for a flag, a new error, a save or any incident moment and at a shift's start and end, doubling after each failure (up to two minutes), after the pause the service asks for, and once more when the page goes into the background; it never has two sends in flight and stops for good on a server with no report service (`npm start`). The service keeps one copy per launch and replaces it, so the stored data does not grow, and the copy on the server is seconds old when a page dies, and can be read while the shift is played. A playtest sends by itself without the box ticked (whoever turned it on is the one who reads it); the account, name and address rules of **Getting a report to the developer** are unchanged. A launch after a crash sends the crashed launch's final copy at once.
 - **A longer, fuller diary.** The crash log's budget is 1000 breadcrumbs and 240 KB per launch (four launches kept) instead of 400 and 90 KB. Every incident module says where it stands through `describe(sim)` (a state that changes only when its stage does: the fish's `stage loose · kid crying · net wall · pool closed`, Karen's `stage ranting · ranting`, the outage's `stage dark · flashlight rack`, the dog's `stage loose · dog steal · carrying fins`, Carl's stage, step and cannonballs) and its numbers through `detail(sim)`; the diary writes a line each time the state changes (in a playtest every step, in an ordinary report only the stage). A new incident must have both, or its stages are not in the diary. The diary also says when the pool closes and reopens, when a lane is taken out of service or the storm begins, and where the fish net, the flashlight and the medical kit are whenever they move. **A state that has lasted 25 seconds of the shift's own clock** (a pause does not count) is written as `waiting …` with what the coach was doing, and again at 50, 100 and 200 seconds, so a stuck incident says what it is stuck in. Every 8 seconds, and every 2.5 while an incident or rescue runs, a `pulse` line gives the score, the coach, the crowd and each incident's `detail` (where the kid, the fish, the dog, Karen and Carl are, the fish's stamina, Karen's calm). Every shift starts with a `plan:` line (what the level has in store and when: `plan: fish@32s, outage@63s, twist@60s`), in every report, playtest or not.
-- **A shift can be played again.** The recorder (`Recorder` in `dist/replay.mjs`) wraps the simulation's input methods (move, jump, dash, E, lanes, fetching, and an incident or cramp started from the panel) and keeps, for each shift, the level, the seed, the booking or drill, every input stamped with the tick it came before (movement as a number into a table of the nine or so vectors the controls make, so a 100-second shift is about 6 KB) and a hash of the simulation every five seconds. The newest shift's record is in the report under *Replay*, as one line of JSON. `node tools/replay.mjs <report.md> --diary` makes the same simulation, gives it the same inputs, checks every hash and prints the diary with every step (`--pulse` for the positions, `--until 74` to stop at a second, `--nth` to take an earlier shift). A shift played in Chromium with real keys and a trigger from the panel replays in Node with every checkpoint matching (`replay-check.mjs` does the same with a bot that gives every input). **Caveat:** two JavaScript engines may disagree about the last digit of a sine or a hypotenuse, so a shift recorded in Safari (JavaScriptCore) may drift from the replay in Node (V8) after a while; the replay says at which tick it did, and everything before is faithful.
+- **A shift can be played again.** The recorder (`Recorder` in `dist/replay.mjs`) wraps the simulation's input methods (move, jump, dash, E, lanes, fetching, and an incident or cramp started from the panel) and keeps, for each shift, the level, the seed, the booking or drill, every input stamped with the tick it came before (movement as a number into a table of the nine or so vectors the controls make, so a 100-second shift is about 6 KB) and a hash of the simulation every five seconds. The newest shift's record is in the report under *Replay*, as one line of JSON. `node tools/replay.mjs <report.md> --diary` makes the same simulation, gives it the same inputs, checks every hash and prints the diary with every step (`--pulse` for the positions, `--until 74` to stop at a second, `--nth` to take an earlier shift). A shift played in Chromium with real keys and a trigger from the panel replays in Node with every checkpoint matching (`replay-check.mjs` does the same with a bot that gives every input). **Caveat:** two JavaScript engines may disagree about the last digit of a sine or an arc tangent, so a shift recorded in one may drift from its replay in another after a while; the replay says at which tick it did, and everything before is faithful. Safari's is not Node's, and neither is the desktop app's: Electron 44 and a current Chrome give the same digits as each other and not Node 22's (26 December 2026: of 60 shifts recorded in Node and replayed in the app's engine, 2 drifted), so a report from them is replayed with the app's own, after `cd desktop && npm install`: `ELECTRON_RUN_AS_NODE=1 desktop/node_modules/.bin/electron tools/replay.mjs <report.md>`. On one engine a shift replays to the last bit, which is what the highlight and co-op stand on (every player runs the same app). Everything a test player does to a shift is an input too (`dropCarriedFins`, `unselect`: no key gives them on their own).
 - **What has been covered.** The notes (`Coverage`, kept on the device in `pool-panic.playtest.seen.v1` so they add up across reloads and crashes) count, for each level and drill, the runs and how many were finished, the best score, the incidents that began and the ones that were saved, every other event that is not routine (a dumped fish, a blackout, a crash) and the flags. They are in every report under *Playtest so far*, ending with the incidents never seen, and in the panel ("Seen so far / Not yet").
 - **Make an incident happen now.** Cramp rescue, fish kid, loose dog, cannonball man, Karen and the power cut, in any level: each button says why it is not available (a rescue, a cleanup or another incident is going on, the pool is closed, nobody is swimming, the level is 1). It starts the incident the way the level's own plan would (`triggerChaos`, `startCramp`), writes `playtest trigger fish ok` in the log and is part of the recording. It changes the level being tested, which the log shows. A shift that does not plan the fish or Carl has not fetched their models as it began, so the panel fetches them first (the kid and the fish, the level's cannonball man; a few seconds at most) and the tester sees the models a player would, not the classic stand-ins. **Back to the map** (while a shift waits behind the panel) leaves the shift where it is for the map.
 - **Reading it (the developer's side).** As for any report: `GET /api/report?device=<code>&latest=1` is the newest launch as Markdown (in a playtest that is the one being played, replaced every few seconds), the plain list of the device shows each launch's headline (`Playtest L7 · 2 flagged: fish kid froze · no errors`), and `tools/replay.mjs` reads the *Replay* out of the saved Markdown. The creator opens the game with `?playtest` once, reads out or copies the device code from the toast or the panel, plays, and taps 🐞 when something is wrong; a crash needs nothing more than opening the game again.
@@ -4256,7 +4352,7 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node crash-triage-check.mjs` | The crash watch's reader: reports made by the real crash log read as facts (the level, how long the shift had been played when the last word came with the time hidden left out, the final seconds), a live copy that stopped mid-shift read as a crash, the known 45-second crash told from another, errors, flags and stuck incidents with tokens, tokens handed back so nothing is looked at twice, a hunt read as one run, a failing service said and never read as nothing new, the digest naming a device by two characters |
 | `node replay-check.mjs` | Recording a shift: levels of every kind, a booking, a drill, incidents and a cramp started by hand, played by a bot that gives every input and replayed to the very same state at every checkpoint; only outermost inputs recorded; a tampered record saying where it drifts; the record in the crash log and read back from a report; the command line; what the page itself writes on a shift, counted; the Coach Cam's turns the same in the shift and in its record |
 | `node music-check.mjs` | The disco song: on the dance's beat (a bar per clip), its parts in order (intro, groove, hook, breakdown, build) for a two-minute shift, four on the floor (none in the breakdown), claps on two and four, the build's roll speeding up, the bass on the bar's root, the hook in its bars, every note in A minor, the alarm when the pool is in trouble; the Kids Pool's song (132 BPM, C major, a boom on one and three and a chick on two and four, the oom-pah bass on the root and fifth, the tune and the runs, every voice heard, the player switching songs from the top); the player silent in the countdown, the first kick on the go and every kick on a beat, nothing twice after a pause and back on the clock, quiet in a power cut and back with the lights, and the usual music before and after |
-| `node harbourside-check.mjs` | The Harbourside: its files there and within budget (the model under 10 MB and 260k triangles, the pictures under 2 MB, every picture used, the textured meshes keeping their UVs), the classic pool until it is in, then the same hit boxes and labels as the classic pool, the fins going as they are rented, the doors swinging, the near wall for the Coach Cam only, fewer draw calls than the classic pool |
+| `node harbourside-check.mjs` | The Harbourside: its files there and within budget (the model under 10 MB and 260k triangles, the pictures under 2 MB, every picture used, the textured meshes keeping their UVs), the classic pool until it is in, then the same hit boxes and labels as the classic pool, the fins going as they are rented, the doors swinging, the near wall for the Coach Cam only, fewer draw calls than the classic pool; and the lessons' narrow pools built after the wide one as in the game: their flag poles, one shared block a lane, their ladders' rails, no classic block's card |
 | `node splash-check.mjs` | Splash Park dressed for real: its files within budget (the model under 10 MB and 230k triangles, the pictures under 2 MB, every picture used, the textured meshes' UVs kept as floats), the classic park until it is in, then the same hit boxes and labels as the classic park at day, sunset and night, the fins, rings, trampoline bed and medkit at work, the doors in the hotel's front swinging out onto the deck, no lockers, the Sunset Lagoon not taking Splash Park's model, fewer draw calls than the classic park |
 | `node onsenclub-check.mjs` | The Mountain Hot Springs dressed for real: its files within budget (under 10 MB and 200k triangles, the pictures under 2 MB, every picture used, float UVs), the classic springs until it is in, then the same hit boxes and labels, the rings on the model's boards, the torch on its post at 1.24 m, a rock of the model over every boulder the walks go round and open water in every spring's middle, the net, skimmer and fuse lever, the four springs to click, the steam, snow, curtain, spout and flames, fewer draw calls than the classic springs |
 | `node waveclub-check.mjs` | The Wave Pool dressed for real: its files within budget (under 10 MB and 200k triangles, the pictures under 2.2 MB, every picture used, float UVs), the classic Wave Pool until it is in, then the same hit boxes and labels, the anchors (a surge in every chamber at the water, the LED board over the middle one, two beacons, the flags and bulbs, the torch at 1.24 m, the tubes' peg in the tube hut), nothing between 0.1 and 1.9 m over the queue, the evacuation spots, the towels and the walks round the pool, open water over the whole pool and every chamber open, the rings, net, skimmer, fuse lever, the tubes and the gate's leaves, fewer draw calls than the classic |

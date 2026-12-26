@@ -624,11 +624,34 @@ const monkey = (s, until) => {
     drawn.position.y < -0.3 && drawn.position.y > -0.6,
     "in the water to its chin (" + drawn.position.y.toFixed(2) + ")",
   );
+  // Its model late: the monkey already out takes it, not only those still in the forest (26 December 2026).
+  assert.equal(drawn.userData.model, null, "still the figure of balls");
+  const THREE = await import("./dist/assets/three.module.js"),
+    { useMonkeyTemplate } = await import("./dist/scene/onsen-view.mjs"),
+    scene = new THREE.Group();
+  scene.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.6, 0.6), new THREE.MeshBasicMaterial()));
+  useMonkeyTemplate(scene, {}, (from) => from.clone(true));
+  frames(1);
+  assert.ok(drawn.userData.model, "the one out in the spring is dressed first, in one frame");
+  await new Promise((r) => setTimeout(r, 20)); // (shown when it is ready)
+  frames(1);
+  assert.ok(drawn.userData.ready && !drawn.userData.stand.visible, "and the balls are gone");
   m.stage = "gone";
   frames(2);
   // (a monkey that has gone is not thrown away: it goes back to the pool of monkeys made with the venue, hidden, 24 December 2026)
   assert.equal(drawn.visible, false, "gone when it has gone");
   assert.ok(drawn.parent, "and kept for the next, nothing is made when a monkey comes");
+  // (every monkey made ahead keeps its stand-in whole: baked in with the terrace's furniture, the stand-ins' fur stood in the middle of the
+  // springs, a monkey made of balls, in every shift from 24 to 26 December 2026: `batchStatic`)
+  const stands = [];
+  w.scene.traverse((o) => o.userData?.stand && stands.push(o.userData.stand));
+  assert.ok(stands.length >= 4, stands.length + " monkeys made ahead");
+  for (const s of stands)
+    assert.equal(
+      s.children.length,
+      9,
+      "a parked monkey's stand-in is in one piece, none of it left on the terrace",
+    );
 }
 
 console.log(

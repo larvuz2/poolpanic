@@ -24,7 +24,8 @@ import {
   fuseBox,
   treatsTable,
 } from "./props.mjs";
-import { dressedVenue, dressModel, ringsFromModel } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, movePieces } from "./dressed.mjs";
+import { whenThings, shapeOf } from "./things.mjs";
 import {
   onsenContext,
   water,
@@ -82,10 +83,42 @@ export function buildOnsenClub(w, venue) {
   for (const f of venue.furniture.filter((q) => q.kind === "lantern")) lanternFlame(ctx, f.x, f.z);
   spoutStream(ctx);
   liveParts(w, venue, info);
+  whenThings(w, () => snowRoofs(root, w.boards || []));
   steam(ctx);
   snowfall(ctx);
   pickVolumes(ctx);
   buildOnsenCast(w, ctx);
+}
+
+// The model's own boards had little snowy roofs, over where ours now stand (26 December 2026: they hung in the air): each comes
+// down to lie on our board's head, as wide as the board (at most 1.7 m, the skimmer's long board) and as deep.
+export function snowRoofs(root, boards) {
+  let moved = 0;
+  for (const b of boards) {
+    const nx = Math.sin(b.angle),
+      nz = Math.cos(b.angle),
+      across = Math.abs(nx) > 0.5,
+      own = shapeOf(b.name).boundingBox,
+      wide = Math.min(1.7, own.max.x - own.min.x + 0.12),
+      deep = own.max.z - own.min.z + 0.12;
+    moved += movePieces(
+      root,
+      { x: b.x - nx * 0.1, z: b.z - nz * 0.1, hx: across ? 0.6 : 1.2, hz: across ? 1.2 : 0.6 },
+      { minY: 3.0, classes: ["matte", "tile_snow", "tile_hinoki"] },
+      (p, round) => {
+        const cx = (round.min.x + round.max.x) / 2,
+          cz = (round.min.z + round.max.z) / 2,
+          long = across ? round.max.z - round.min.z : round.max.x - round.min.x,
+          short = across ? round.max.x - round.min.x : round.max.z - round.min.z,
+          along = ((across ? p.z - cz : p.x - cx) * wide) / long,
+          out = ((across ? p.x - cx : p.z - cz) * deep) / short;
+        p.y += own.max.y - 0.14 - round.min.y; // (its eaves a hand over the board's head)
+        p.x = b.x + (across ? out : along);
+        p.z = b.z + (across ? along : out);
+      },
+    );
+  }
+  return moved;
 }
 
 // What the game moves or asks for: the stations' hit boxes and labels, the rings on their boards, the skimmer on its hooks, the

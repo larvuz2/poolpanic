@@ -28,7 +28,7 @@ import {
   treatsTable,
   medkitCabinet,
 } from "./props.mjs";
-import { dressedVenue, dressModel, ringsFromModel, dressedFinStation } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, dressedFinStation, movePieces } from "./dressed.mjs";
 import { buildCast } from "./roof-view.mjs";
 import {
   cruiseContext,
@@ -69,7 +69,6 @@ export const CRUISE_LOOKS = {
       glow: 0.12,
       clarity: 0.6,
     },
-    cruiseSea: { deep: 0x123a66, shallow: 0x2f7f9e, sky: 0xe7b9a3, haze: 0xead2bd },
     glow: 0.18,
     sky: [
       [0, "#837bb6"],
@@ -94,7 +93,15 @@ export const loadCruiseClub = (base) => CRUISE_CLUB.load(base);
 // The painted golden hour all round (dist/assets/cruise-club/sky.jpg: its horizon half way down, the sun 62% across): once round,
 // as tall as it is wide over the circle's length, turned so its one seam (the picture's two edges) lies straight ahead, behind the
 // superstructure, where it never shows (the creator: "rotate only").
-const SKY = { file: "sky.jpg", dir: "cruise-club", horizon: 0.496, copies: 1, height: 2827, cap: 0x837bb6 };
+const SKY = {
+  file: "sky.jpg",
+  dir: "cruise-club",
+  horizon: 0.496,
+  copies: 1,
+  height: 2827,
+  cap: 0x837bb6,
+  sun: 0.619,
+};
 // (the ring's seam is at its angle 0, the ocean's local +z: turned a quarter, it points along +x, the bow)
 SKY.turn = Math.PI / 2;
 
@@ -115,6 +122,19 @@ export function buildCruiseClub(w, venue) {
     caustics: POOL_BOX,
     frame: w.scene,
   });
+  // (the shuffleboard's cues stood over the words of its sign: cut to end under it, 26 December 2026)
+  movePieces(root, { x: 7.5, z: -15.87, hx: 0.45, hz: 0.03 }, { minY: -0.05, classes: ["satin"] }, (p) => {
+    p.y = Math.min(p.y, 1.08);
+  });
+  // (and a lamp's pole through the Lido Bar's cocktails: the card stands on the pole's face)
+  movePieces(
+    root,
+    { x: 16.05, z: -10.65, hx: 0.03, hz: 0.03 },
+    { minY: 1, under: 1.2, classes: ["signs"] },
+    (p) => {
+      p.x -= 0.06;
+    },
+  );
   water(ctx);
   ropes(ctx, { hooks: false });
   screen(ctx, { frame: false });

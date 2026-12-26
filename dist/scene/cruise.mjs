@@ -14,7 +14,7 @@
 // Steamer chairs and beach balls slide and roll about the deck too (on screen only).
 import { createWater, addCaustics, waterPictures } from "./water.mjs";
 import { FOAM_LACE_GLSL } from "./foam.mjs";
-import { THREE } from "./kit.mjs";
+import { THREE, letterPlate } from "./kit.mjs";
 import { CRUISE, LOUNGERS, loungerSpot } from "../cruise-plan.mjs";
 import { rngOf } from "./geom.mjs";
 import { glowTexture } from "./textures.mjs";
@@ -34,6 +34,7 @@ import { propModel } from "./prop-models.mjs";
 import { roofPicture } from "./city.mjs";
 import { buildCast, syncCast } from "./roof-view.mjs";
 import { doorOpening } from "../spatial.mjs";
+import { hotTubWater } from "./tub.mjs";
 import { cruiseClubReady, buildCruiseClub } from "./cruiseclub.mjs";
 
 const TAU = Math.PI * 2;
@@ -227,11 +228,8 @@ function facadeTexture(ctx, width, height, name) {
     g.fillStyle = "#1d3557";
     g.fillRect(0, wy1 + 0.14 * ppm, W, 0.1 * ppm);
     if (name) {
-      g.font = `bold ${Math.round(H * 0.3)}px Georgia, 'Times New Roman', serif`;
-      g.textAlign = "center";
-      g.textBaseline = "middle";
       g.fillStyle = "#1d3557";
-      g.fillText(name.split("").join(String.fromCharCode(8202)), W / 2, H * 0.2);
+      letterPlate(g, name, W / 2, H * 0.2, W * 0.9, H * 0.24, { spacing: 0.16 });
     }
   });
 }
@@ -239,8 +237,8 @@ const hasCanvas = () => typeof document !== "undefined" && !!document.createElem
 
 // ---- the sea and the sky ----------------------------------------------------------------------------------------------------
 
-// The open sea, level however the ship rolls (`ctx.ocean` is turned back against the ship each frame): a deep blue plane far below
-// with swell and the low sun's glitter, white water along the hull and the wake streaming aft, and the painted horizon all round.
+// The open sea, level however the ship rolls (`ctx.ocean` is turned back against the ship each frame): a plane far below, darker
+// than the pool and the deck, with the painted horizon all round.
 const OCEAN_VERTEX = `
 varying vec3 vWorld;
 varying vec2 vLocal;
@@ -252,62 +250,117 @@ void main() {
 }`;
 const OCEAN_FRAGMENT = `
 uniform float uTime;
-uniform vec3 uSun;
+uniform vec2 uSunAt; // the way to the sun along the sea
 uniform vec3 uDeep;
 uniform vec3 uShallow;
-uniform vec3 uSky;
-uniform vec3 uHaze;
 uniform float uLight;
 varying vec3 vWorld;
 varying vec2 vLocal;
 uniform sampler2D tSurface;
-// the long swell: three rollers crossing (the small water is the shared surface picture, scene/water.mjs)
-float waves(vec2 p, float t) {
-  return sin(dot(p, vec2(0.085, 0.052)) + t * 0.9) * 0.9 + sin(dot(p, vec2(-0.069, 0.117)) + t * 1.1) * 0.6
-    + sin(dot(p, vec2(0.21, -0.14)) + t * 1.7) * 0.22;
+// (The ship steams ahead along +x: the sea slides past aft.) A sea at golden hour seen from a deck: long swells with a lit line
+// along each crest, and the evening in the water. Seen at a low angle it mirrors the sky it lies under (orange and pink toward the
+// sun and the horizon, violet and deep blue away from it), the sun's road runs to the ship in strokes of gold, and the small waves
+// go as they grow small on the screen, so that far off the sea lies in long quiet bands and nothing shimmers. The ship's own white
+// water runs along her side. Every picture is the shared surface one (scene/water.mjs), seven reads of it.
+// The evening sky's colour (as on the screen) where the water looks at it: e how high, s 0 away from the sun to 1 toward it.
+vec3 skyAt(float e, float s) {
+  vec3 low = mix(vec3(0.6, 0.5, 0.74), vec3(1.0, 0.64, 0.42), s * s);
+  vec3 mid = mix(vec3(0.38, 0.4, 0.68), vec3(0.82, 0.52, 0.6), s);
+  vec3 c = mix(low, mid, smoothstep(0.03, 0.2, e));
+  return pow(mix(c, vec3(0.2, 0.28, 0.54), smoothstep(0.18, 0.62, e)), vec3(2.2));
 }
 void main() {
-  // (The ship steams ahead along +x: the water slides past aft.) An evening ocean, deep and quiet: long swells metres long, a few
-  // thin crests, so that the eye stays on the deck.
   vec2 p = vLocal + vec2(uTime * 7.0, 0.0);
   float t = uTime;
-  float e = 1.5;
-  vec2 q = p * 0.55;
-  float h = waves(q, t);
-  vec2 slope = vec2(waves(q + vec2(e, 0.0), t) - h, waves(q + vec2(0.0, e), t) - h) / e * 0.75;
-  vec3 a = texture2D(tSurface, p / 150.0 + vec2(t * 0.006, t * 0.004)).rgb;
-  vec3 b = texture2D(tSurface, mat2(0.6, 0.8, -0.8, 0.6) * p / 52.0 - vec2(t * 0.012, -t * 0.008)).rgb;
-  slope += (a.rg - 0.5) * 0.45 + (b.rg - 0.5) * 0.35;
+  // metres of sea under one pixel: each size of wave goes before it could shimmer
+  float px = length(fwidth(vLocal));
+  float fineK = 1.0 - smoothstep(0.15, 0.7, px);
+  float chopK = 1.0 - smoothstep(0.5, 2.2, px);
+  float shortK = 1.0 - smoothstep(0.8, 2.6, px);
+  float longK = 1.0 - smoothstep(2.0, 6.0, px);
+  // one broad bend so no crest is ruled straight, and a finer chop that only leans the surface
+  vec2 warp = textureLod(tSurface, p / 170.0, 2.0).rg - 0.5;
+  vec2 chop = (textureLod(tSurface, mat2(0.6, 0.8, -0.8, 0.6) * p / 58.0 - vec2(t * 0.012, -t * 0.008), 1.5).rg - 0.5) * chopK;
+  // small wavelets riding the swells, for a camera that comes near
+  vec2 fine = (texture2D(tSurface, mat2(0.8, -0.6, 0.6, 0.8) * p / 23.0 + vec2(t * 0.018, t * 0.01)).rg - 0.5) * fineK;
+  // two trains of swell, one a little across the other: about 14 m and 7 m from crest to crest
+  float p1 = dot(p, vec2(0.26, 0.37)) + warp.x * 7.0 + chop.x * 0.5 + t * 1.05;
+  float p2 = dot(p, vec2(0.34, 0.83)) + warp.y * 9.0 + chop.y * 0.9 + t * 1.45;
+  float h1 = sin(p1) * longK, h2 = sin(p2) * shortK;
+  float h = h1 * 0.68 + h2 * 0.32;
+  vec2 slope = vec2(0.26, 0.37) * cos(p1) * 0.6 * longK + vec2(0.34, 0.83) * cos(p2) * 0.2 * shortK
+    + chop * 0.16 + fine * 0.13;
   vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 V = normalize(cameraPosition - vWorld);
-  float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
-  float crest = clamp(h * 0.3 + 0.45 + (a.r - 0.5) * 0.4, 0.0, 1.0);
-  vec3 color = mix(uDeep, uShallow, smoothstep(0.15, 0.95, crest));
-  color += uShallow * max(-slope.x + slope.y * 0.5, 0.0) * 0.5; // (the faces of the swells catch the sky)
-  color = mix(color, uSky, clamp(fres * 0.8, 0.0, 0.35));
-  // the sunset's path to starboard: orange and pink, broken into glitter
-  vec3 H = normalize(normalize(uSun) + V);
-  float nh = max(dot(N, H), 0.0);
-  float starboard = smoothstep(-10.0, 40.0, vLocal.y);
-  float spark = smoothstep(0.1, 0.5, b.b);
-  color += mix(vec3(0.9, 0.22, 0.2), vec3(1.0, 0.5, 0.16), spark) * (pow(nh, 12.0) * 0.14 + pow(nh, 90.0) * (0.25 + 1.3 * spark)) * starboard;
-  // White water: along the hull (both sides), the bow wave forward, the wake streaming aft, and caps on the higher crests.
+  float NV = clamp(dot(N, V), 0.0, 1.0);
+  // troughs dark, shoulders a clear sea teal
+  vec3 color = mix(uDeep, uShallow, smoothstep(-0.7, 0.95, h));
+  color *= 1.0 + clamp(fine.x * 0.55 - fine.y * 0.3, -0.16, 0.2);
+  // the sky in the water, the more the flatter the eye looks along it
+  vec3 R = reflect(-V, N);
+  float s = smoothstep(-0.55, 1.0, dot(normalize(R.xz + vec2(1e-4)), uSunAt));
+  float mirror = clamp(0.06 + 0.82 * pow(1.0 - NV, 3.3), 0.0, 0.8);
+  // (close under the rail less of it: there the swells are teal, and the sky only touches them)
+  mirror *= mix(0.55, 1.0, smoothstep(55.0, 230.0, length(vWorld - cameraPosition)));
+  color = mix(color, skyAt(max(R.y, 0.0), s) * vec3(0.74, 0.7, 0.8), mirror); // (a shade under the sky: a horizon)
+  // long quiet bands out where the waves can no longer be told apart
+  float bands = sin(vLocal.y * 0.052 + vLocal.x * 0.017 + warp.x * 8.0) * sin(vLocal.y * 0.019 - vLocal.x * 0.008 + 1.7);
+  color *= 1.0 + bands * 0.3 * (1.0 - shortK);
+  float starboard = smoothstep(-30.0, 60.0, vLocal.y);
+  // the lit crests: a line along the top of each swell, in lengths that come and go
+  float lengths = smoothstep(-0.12, 0.14, warp.y + chop.x * 0.4);
+  float lit = smoothstep(0.95, 0.998, sin(p1 + h2 * 0.2 + 0.35)) * lengths * longK;
+  float lit2 = smoothstep(0.965, 0.999, sin(p2 + h1 * 0.2 + 0.35)) * smoothstep(0.0, 0.2, chop.y - warp.x * 0.5) * shortK;
+  color += mix(vec3(0.07, 0.13, 0.22), vec3(0.5, 0.27, 0.13), s) * (lit * 0.8 + lit2 * 0.4);
+  // the sun's road: from the horizon to the ship on the sun's side, wide far out and narrow near, broken into strokes of gold
+  // that lie across the way to the sun
+  vec2 away = vWorld.xz - cameraPosition.xz;
+  float dist = length(away);
+  vec2 way = away / max(dist, 1.0);
+  float off = way.x * uSunAt.y - way.y * uSunAt.x;
+  float wide = mix(0.07, 0.21, smoothstep(40.0, 500.0, dist)); // (narrow by the ship, wide toward the horizon)
+  float road = exp(-off * off / (wide * wide)) * step(0.0, dot(way, uSunAt));
+  // (the strokes are cut in the angle round the eye and in one over the distance, so that each is as wide and as thin on the screen
+  // near the horizon as close by)
+  float stroke = texture2D(tSurface, vec2(off * 3.1 + t * 0.006, 560.0 / max(dist, 40.0) + t * 0.09)).r - 0.5;
+  float gold = smoothstep(0.16 - 0.13 * road, 0.24 - 0.11 * road, stroke + chop.y * 0.2);
+  color += road * (vec3(2.1, 1.3, 0.52) * gold + vec3(0.3, 0.11, 0.03));
+  // White water. Along each side: a solid wash against the hull, streaks of lace trailing out of it, and the two long waves the
+  // bow throws off; astern, the churned road she leaves.
   float side = abs(vLocal.y);
-  float along = smoothstep(-40.0, -10.0, vLocal.x) * (1.0 - smoothstep(50.0, 70.0, vLocal.x));
-  float hullFoam = (1.0 - smoothstep(${HULL.toFixed(1)}, ${(HULL + 11).toFixed(1)}, side)) * along;
-  float wakeW = 12.0 + max(0.0, -vLocal.x - 16.0) * 0.18;
-  float wake = (1.0 - smoothstep(wakeW * 0.4, wakeW, side)) * smoothstep(-15.0, -22.0, vLocal.x) * (1.0 - smoothstep(-260.0, -420.0, vLocal.x));
-  float lace = texture2D(tSurface, vec2(p.x / 26.0, vLocal.y / 9.0)).b;
-  float caps = smoothstep(0.82, 1.0, crest) * smoothstep(0.55, 0.85, texture2D(tSurface, p / vec2(19.0, 9.0)).b) * 0.45;
-  float foam = clamp(hullFoam * (0.4 + lace) + wake * smoothstep(0.1, 0.7, lace + 0.15) * 0.9 + caps, 0.0, 1.0);
-  color = mix(color, vec3(0.5, 0.63, 0.75), foam * 0.6);
-  // Into the haze toward the horizon.
-  float far = smoothstep(500.0, 1700.0, length(vLocal));
-  color = mix(color, uHaze * 0.7, far * 0.7);
+  float out1 = side - ${HULL.toFixed(2)};
+  float trail = texture2D(tSurface, vec2(p.x / 30.0, vLocal.y / 9.0)).g - 0.5;
+  float lace = texture2D(tSurface, vec2(p.x / 17.0, vLocal.y / 10.0)).b;
+  float along = smoothstep(-70.0, -20.0, vLocal.x) * (1.0 - smoothstep(48.0, 66.0, vLocal.x));
+  float wash = (1.0 - smoothstep(1.6, 3.6, out1 + trail * 2.5)) * along;
+  float fringe = (1.0 - smoothstep(2.5, 11.0, out1 + trail * 7.0)) * along * smoothstep(0.06, 0.6, lace + trail * 0.7);
+  float fromBow = 54.0 - vLocal.x;
+  float fade = smoothstep(0.0, 8.0, fromBow) * (1.0 - smoothstep(60.0, 190.0, fromBow));
+  float bow = 1.0 - smoothstep(0.5, 1.7 + fromBow * 0.012, abs(out1 - 1.0 - fromBow * 0.27 + trail * 1.8));
+  float bow2 = 1.0 - smoothstep(0.3, 1.3, abs(out1 - 9.0 - fromBow * 0.3 + trail * 2.5));
+  float wakeW = 11.0 + max(0.0, -vLocal.x - 16.0) * 0.16;
+  float wake = (1.0 - smoothstep(wakeW * 0.45, wakeW, side + trail * 6.0)) * smoothstep(-15.0, -22.0, vLocal.x)
+    * (1.0 - smoothstep(-240.0, -420.0, vLocal.x));
+  float foam = clamp(wash + fringe * 0.75 + (bow * 0.85 + bow2 * 0.45) * fade * (0.55 + lace)
+    + wake * smoothstep(0.05, 0.65, lace + trail * 0.6 + 0.12) * 0.85, 0.0, 1.0);
+  // (the sea is paler green where the air is churned into it, round the white)
+  float churn = max((1.0 - smoothstep(3.0, 15.0, out1 + trail * 8.0)) * along, wake);
+  color = mix(color, vec3(0.04, 0.27, 0.3), churn * 0.5);
+  color = mix(color, mix(vec3(0.55, 0.72, 0.76), vec3(0.92, 0.72, 0.56), starboard * 0.6), foam * 0.88);
+  // Into the sky's own colour at the horizon.
+  float far = smoothstep(450.0, 1700.0, length(vLocal));
+  color = mix(color, skyAt(0.0, smoothstep(-0.55, 1.0, dot(way, uSunAt))) * vec3(0.8, 0.76, 0.86), far * 0.7);
   gl_FragColor = vec4(color * mix(0.3, 1.0, uLight), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+// The way to the painting's sun along the sea: `u` across the painting (0 to 1), laid round as the cylinder lays it. A painting
+// that says nothing has its sun to starboard, a little ahead.
+function sunAt(u, copies, turn) {
+  if (u == null) return new THREE.Vector2(0.75, 0.66);
+  const a = (u / copies) * TAU + turn;
+  return new THREE.Vector2(Math.sin(a), Math.cos(a));
+}
 // (`sky`: the painted panorama's file and folder, where its horizon lies from the top, how many times it goes round, its turn and
 // how tall it stands: the classic's ocean-sky.jpg, or the dressed ship's golden hour, scene/cruiseclub.mjs)
 export function ocean(
@@ -320,10 +373,10 @@ export function ocean(
     turn = 0.9,
     height = 900,
     cap = null,
+    sun = null,
   } = {},
 ) {
-  const { w } = ctx,
-    look = w.look.cruiseSea || {};
+  const { w } = ctx;
   const group = new THREE.Group();
   group.name = "ocean";
   w.scene.add(group);
@@ -336,11 +389,9 @@ export function ocean(
     new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
-        uSun: { value: new THREE.Vector3(0.7, 0.32, 0.62) }, // (the sunset lies to the right of the player's view)
-        uDeep: { value: new THREE.Color(0x08203d) }, // (darker than the pool and the deck, whatever the hour's sea)
-        uShallow: { value: new THREE.Color(0x1d4a74) },
-        uSky: { value: new THREE.Color(0x4d6596) },
-        uHaze: { value: new THREE.Color(look.haze ?? 0xc3d7e4) },
+        uSunAt: { value: sunAt(sun, copies, turn) },
+        uDeep: { value: new THREE.Color(0x062a44) },
+        uShallow: { value: new THREE.Color(0x136078) },
         uLight: { value: 1 },
         tSurface: { value: waterPictures().surface },
       },
@@ -508,10 +559,7 @@ function deck(ctx) {
       map: canvasTexture(ctx, 512, 96, (g, W, H) => {
         g.clearRect(0, 0, W, H);
         g.fillStyle = "rgba(29,53,87,0.82)";
-        g.font = "bold 64px sans-serif";
-        g.textAlign = "center";
-        g.textBaseline = "middle";
-        g.fillText("LIDO · DECK 14", W / 2, H / 2 + 4);
+        letterPlate(g, "LIDO · DECK 14", W / 2, H / 2, W * 0.94, H * 0.66, { spacing: 0.08 });
       }),
       transparent: true,
       depthWrite: false,
@@ -588,10 +636,7 @@ function basin(ctx) {
             g.fillStyle = "#1d3557";
             g.fillRect(0, 0, 64, 64);
             g.fillStyle = "#ffffff";
-            g.font = "bold 48px sans-serif";
-            g.textAlign = "center";
-            g.textBaseline = "middle";
-            g.fillText(String(i + 1), 32, 35);
+            letterPlate(g, String(i + 1), 32, 32, 48, 42);
           }),
         }),
       );
@@ -606,7 +651,7 @@ function basin(ctx) {
     [F.x1 - 0.3, 5.6, -1],
   ])
     for (const dz of [-0.28, 0.28]) {
-      const rail = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 12, Math.PI), ctx.chrome);
+      const rail = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 14, 36, Math.PI), ctx.chrome);
       rail.rotation.y = face > 0 ? Math.PI / 2 : -Math.PI / 2;
       rail.position.set(x - face * 0.12, 0.05, z + dz);
       s.add(rail);
@@ -942,10 +987,7 @@ function lobbyHouse(ctx, side, x0, x1, z0, z1, cx, a) {
             g.fillStyle = "#1d3557";
             g.fillRect(0, 0, W, H);
             g.fillStyle = "#ffffff";
-            g.font = "bold 34px sans-serif";
-            g.textAlign = "center";
-            g.textBaseline = "middle";
-            g.fillText("⇩ STAIRS", W / 2, H / 2 + 2);
+            letterPlate(g, "⇩ STAIRS", W / 2, H / 2, W * 0.88, H * 0.64, { spacing: 0.08 });
           }),
         }),
       );
@@ -1052,29 +1094,14 @@ export function hotTub(ctx, { shell = true } = {}) {
       w.cyl(t.r, t.r + 0.05, 0.55, ctx.teak, t.x, 0.27, t.z, w.scene, 32);
       w.cyl(t.r + 0.06, t.r + 0.06, 0.06, ctx.white, t.x, 0.56, t.z, w.scene, 32);
     }
-    const tub = new THREE.Mesh(
-      new THREE.CircleGeometry(t.r - 0.12, 32),
-      new THREE.MeshStandardMaterial({
-        color: 0x7fe3f0,
-        roughness: 0.1,
-        metalness: 0.2,
-        emissive: 0x1b8ea3,
-        emissiveIntensity: 0.35,
-      }),
-    );
-    tub.rotation.x = -Math.PI / 2;
-    tub.position.set(t.x, 0.5, t.z);
-    live.add(tub);
-    ctx.tubWater = tub;
-    // Bubbles.
-    const bubbles = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.05, 6, 4),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }),
-      40,
-    );
-    bubbles.frustumCulled = false;
-    live.add(bubbles);
-    ctx.bubbles = { mesh: bubbles, t };
+    ctx.tubWater = hotTubWater(w, live, {
+      x: t.x,
+      z: t.z,
+      y: 0.5,
+      r: t.r - 0.12,
+      shallow: [0.45, 0.93, 0.95],
+      deep: [0.12, 0.74, 0.82],
+    }).water;
   }
 }
 // The ship's bell (it swings when the bell rings a swell: syncCruise).
@@ -1266,23 +1293,6 @@ export function syncCruise(w, sim, time, dt, ctx) {
     if (S?.phase === "warn") ctx.bellSwing = 1;
     ctx.bellSwing = Math.max(0, (ctx.bellSwing || 0) - dt * 0.5);
     ctx.bell.rotation.z = Math.sin(time * 9) * 0.25 * ctx.bellSwing * motion;
-  }
-  // The screen glows; the hot tub bubbles.
-  if (ctx.bubbles) {
-    const { mesh, t } = ctx.bubbles,
-      m = new THREE.Matrix4();
-    for (let i = 0; i < 40; i++) {
-      const a = i * 2.4,
-        r = ((i * 0.37) % 1) * (t.r - 0.25),
-        k = (time * 0.9 + i * 0.13) % 1;
-      m.makeTranslation(
-        t.x + Math.cos(a + time * 0.3) * r,
-        0.5 + k * 0.08 * motion,
-        t.z + Math.sin(a + time * 0.3) * r,
-      );
-      mesh.setMatrixAt(i, m);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
   }
   // Loose things slide (and the balls roll) downhill, on screen only: the slope's pull for the deck's loose props (scene/loose.mjs,
   // which also lets the coach and the guests knock them about).

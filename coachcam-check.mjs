@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import * as THREE from "./dist/assets/three.module.js";
 import { PoolSimulation } from "./dist/sim.mjs";
 import { screenMovement } from "./dist/spatial.mjs";
+import { readFileSync } from "node:fs";
 
 const runtime = process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;
 const { createCanvas } = runtime
@@ -24,6 +25,7 @@ globalThis.window = {
 };
 const { PoolWorld } = await import("./dist/scene.mjs");
 const { COACH_CAM } = await import("./dist/scene/coach-cam.mjs");
+const { NearEye, TagCover } = await import("./dist/scene/near-eye.mjs");
 
 const tick = (s, n = 1) => {
   for (let i = 0; i < n; i++) s.tick(1 / 60);
@@ -194,6 +196,82 @@ const cam = world.coachCam;
   world.sync(s, 3.2, 1 / 60);
   assert.equal(world.coachCam.item.visible, false, "Empty hands hold nothing");
   assert.equal(new THREE.Vector3(0, 0, 0).length(), 0);
+}
+// What comes within arm's length of the eye is not drawn, and is given back as it was (26 December 2026: a tube filled the screen).
+{
+  const near = new NearEye(),
+    camera = new THREE.PerspectiveCamera(),
+    person = (x, z) => {
+      const g = new THREE.Group(),
+        body = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.6, 0.3)),
+        tube = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.11, 8, 16));
+      body.position.y = 0.8;
+      tube.position.set(0.5, 1.3, 0);
+      g.position.set(x, 0, z);
+      g.add(body, tube);
+      return { g, body, tube };
+    },
+    far = person(8, 0),
+    beside = person(-1.3, 0),
+    inside = person(0.2, 0.1),
+    hidden = person(0.1, 0.1);
+  hidden.g.visible = false;
+  camera.position.set(0, 1.52, 0);
+  camera.updateMatrixWorld();
+  const people = new Map([far, beside, inside, hidden].map((p, i) => [i, p.g]));
+  for (const g of people.values()) g.updateMatrixWorld(true);
+  near.hide(camera, people, new Map(), [], 0);
+  assert.equal(inside.g.visible, false, "a body in the eye's own space goes whole");
+  assert.ok(
+    beside.g.visible && beside.body.visible && !beside.tube.visible,
+    "the tube at the eye goes, not its owner",
+  );
+  assert.ok(far.tube.visible && far.g.visible);
+  near.show();
+  assert.ok(inside.g.visible && beside.tube.visible && !hidden.g.visible, "given back as they were");
+  assert.equal(near.count, 0);
+  assert.match(readFileSync("dist/scene.mjs", "utf8"), /mine\.hide\(this\.camera, this\.people/);
+}
+// A tag stands aside from a person nearer than its owner, and from a near face (26 December 2026: "Senior" on Karen's forehead).
+{
+  const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.06, 100);
+  camera.position.set(0, 1.52, 0);
+  camera.lookAt(0, 1.52, -10);
+  camera.updateMatrixWorld();
+  const karen = new THREE.Group();
+  karen.position.set(0, 0, -1.6);
+  karen.updateMatrixWorld();
+  const cover = new TagCover().fill(camera, 1600, 900, new Map(), new Map([[1, karen]]), [], 0);
+  assert.equal(cover.count, 1);
+  const top = cover.boxes[1];
+  assert.ok(cover.covers(760, top + 20, 840, top + 60, 0, -8), "somebody behind her: aside");
+  assert.ok(!cover.covers(40, top + 20, 120, top + 60, -6, -8), "not on her: it stays");
+  assert.ok(cover.covers(760, top + 20, 840, top + 60, 0, -1.6), "her own tag on her face: aside");
+  assert.ok(!cover.covers(760, top + 20, 840, top + 60, 0, -1.6, true), "but never her hold-E wheel");
+  assert.ok(!cover.covers(760, top - 90, 840, top - 40, 0, -1.6), "over her head: it stays");
+  assert.ok(
+    !cover.covers(760, top + 20, 840, top + 60, 0, -0.4),
+    "somebody well in front of her keeps theirs",
+  );
+  // (a tag in its own place is never taken from its owner: a swimmer's and an injured guest's float low, inside a standing body's box)
+  for (const [away, up] of [
+    [1.7, 0.8],
+    [2.6, 0.8],
+    [2.8, 1.15],
+    [2.2, 1.55],
+  ]) {
+    karen.position.z = -away;
+    karen.updateMatrixWorld();
+    cover.fill(camera, 1600, 900, new Map(), new Map([[1, karen]]), [], 0);
+    const p = new THREE.Vector3(0, up, -away).project(camera),
+      y = (0.5 - p.y / 2) * 900;
+    assert.ok(!cover.covers(760, y - 40, 840, y, 0, -away, true), `their own tag at ${up} m, ${away} m away`);
+  }
+  assert.match(
+    readFileSync("dist/app.mjs", "utf8"),
+    /cover\.covers\([^;]*b\._sy >= tagTop \+ b\._h/,
+    "only a tag pushed down onto its owner stands aside for them",
+  );
 }
 console.log(
   "Coach Cam checks passed: facing follows the look, E prefers what is in view, view-relative movement, eye-height and water-level camera with the body hidden, hands trail and settle, subtle bob (off with reduced motion), landing dip, carried items in hand, sane field of view, crosshair targets.",

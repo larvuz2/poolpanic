@@ -3,7 +3,7 @@
 // where it cannot load, as in the headless checks) a stand-in built like the other characters takes its place, so
 // the incident never depends on a download. Also here: the red scribbles that spit out of her head, and the poses
 // the rest of the cast strikes when she is near (annoyed) and the coach strikes while calming her.
-import { THREE } from "./kit.mjs";
+import { THREE, letterFont } from "./kit.mjs";
 import { character } from "./actors.mjs";
 import { GLTFLoader } from "../assets/GLTFLoader.js";
 import { clone as cloneSkinned } from "../assets/SkeletonUtils.js";
@@ -221,9 +221,9 @@ function wordTexture(word) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
-  ctx.font = "900 62px Impact, 'Arial Black', sans-serif";
+  ctx.font = letterFont(80);
   const letters = [...word],
-    step = Math.min(50, 220 / letters.length);
+    step = Math.min(46, 216 / letters.length);
   // Each letter has its own tilt, size and height, so the word looks shouted and distorted.
   let seed = word.length * 31 + word.charCodeAt(0);
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -253,6 +253,8 @@ export class Scribbles {
     this.scene = scene;
     this.live = [];
     this.timer = 0;
+    this.side = 1;
+    this.word = -1;
     // (the seven that can be up at once, and one to spare, made now and used again: a new sprite and material for each word she
     // shouted was made in the middle of the incident, 24 December 2026)
     this.spare = Array.from({ length: 8 }, () => new THREE.Sprite(this.material(null)));
@@ -266,28 +268,37 @@ export class Scribbles {
       fog: false,
     });
   }
-  // `active`: Karen is shouting right now, from the point (x, y, z). Rising, wobbling, fading words, six at most.
-  update(dt, active, x, y, z, reduced) {
+  // `active`: Karen is shouting right now, from the point (x, y, z). Rising, wobbling, fading words, to the left of her head and to its
+  // right in turn as `camera` sees her, never the same word twice running (26 December 2026: thrown anywhere, two lay on each other and
+  // neither BLAH! nor $%&*! could be read).
+  update(dt, active, x, y, z, reduced, camera = null) {
     this.timer -= dt;
     if (active && this.timer <= 0 && this.live.length < 7) {
-      this.timer = 0.2 + Math.random() * 0.25;
+      this.timer = 0.3 + Math.random() * 0.15;
+      this.side = -this.side;
+      this.word = (this.word + 1 + Math.floor(Math.random() * (WORDS.length - 1))) % WORDS.length;
       const sprite = this.spare.pop() || new THREE.Sprite(this.material(null));
-      sprite.material.map = wordTexture(WORDS[Math.floor(Math.random() * WORDS.length)]);
+      sprite.material.map = wordTexture(WORDS[this.word]);
       sprite.material.opacity = 1;
       sprite.material.rotation = 0;
       sprite.scale.set(1, 1, 1);
-      const a = Math.random() * Math.PI * 2;
-      sprite.position.set(x + Math.cos(a) * 0.35, y, z + Math.sin(a) * 0.35);
+      // (the camera's right along the floor; without one, along z, the player's)
+      const m = camera?.matrixWorld.elements,
+        rx = m ? m[0] : 0,
+        rz = m ? m[2] : 1,
+        long = Math.hypot(rx, rz) || 1,
+        a = Math.atan2((rz / long) * this.side, (rx / long) * this.side) + (Math.random() - 0.5) * 0.5;
+      sprite.position.set(x + Math.cos(a) * 0.55, y, z + Math.sin(a) * 0.55);
       sprite.renderOrder = 20;
       this.scene.add(sprite);
       this.live.push({
         sprite,
         age: 0,
         life: 1.15,
-        vx: Math.cos(a) * 0.7,
-        vz: Math.sin(a) * 0.7,
-        spin: (Math.random() - 0.5) * 0.9,
-        size: 0.7 + Math.random() * 0.4,
+        vx: Math.cos(a) * 0.6,
+        vz: Math.sin(a) * 0.6,
+        spin: (Math.random() - 0.5) * 0.7,
+        size: 0.66 + Math.random() * 0.22,
       });
     }
     for (let i = this.live.length - 1; i >= 0; i--) {

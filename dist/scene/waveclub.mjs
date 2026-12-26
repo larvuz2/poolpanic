@@ -32,7 +32,7 @@ import {
   fuseBox,
 } from "./props.mjs";
 import { kioskTreats } from "./resort.mjs";
-import { dressedVenue, dressModel, ringsFromModel, cutBaked } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, cutBaked, movePieces } from "./dressed.mjs";
 import {
   waveContext,
   water,
@@ -121,7 +121,19 @@ const WAVE_CLUB = dressedVenue({
   dir: "wave-club",
   file: "wave",
   label: "The Wave Pool",
-  horizon: { radius: 60, copies: 3, aspect: 872 / 4096, base: -2.5, arc: [5.68, 4.36] },
+  horizon: {
+    radius: 60,
+    copies: 3,
+    aspect: 872 / 4096,
+    base: -2.5,
+    arc: [5.68, 4.36],
+    // (the islands out to sea: its own volcanoes and hills, cut out of the picture)
+    islands: [
+      { at: [-112, 36], wide: 40, high: 14, cut: [0.58, 0.8, 0.0, 0.57] },
+      { at: [-116, -28], wide: 28, high: 9, cut: [0.62, 0.74, 0.02, 0.55] },
+      { at: [-94, -74], wide: 20, high: 6, cut: [0.5, 0.6, 0.4, 0.6] },
+    ],
+  },
 });
 export const waveClubReady = WAVE_CLUB.ready;
 export const waveClubModel = WAVE_CLUB.model;
@@ -131,6 +143,26 @@ export const waveClubPictures = WAVE_CLUB.pictures;
 export const loadWaveClub = (base) => WAVE_CLUB.load(base);
 
 // The Wave Pool, the model and what the game moves round it. `w` is the PoolWorld being built.
+// The three signs on the wave house's side walls (the pump house's plate and gauge, the siren's warning) faced into the wall:
+// turned half round where they hang (26 December 2026; tools/venues/wave/props_house.py `pic_z`).
+function turnSideSigns(root) {
+  for (const [x, z] of [
+    [11.6, -10.43],
+    [10.2, -10.43],
+    [9.0, 10.42],
+  ])
+    movePieces(
+      root,
+      { x, z, hx: 0.05, hz: 0.015 },
+      { minY: 1, classes: ["signs"] },
+      (p, round) => {
+        p.x = round.min.x + round.max.x - p.x;
+        p.z = round.min.z + round.max.z - p.z;
+      },
+      (n) => ((n.x = -n.x), (n.z = -n.z)),
+    );
+}
+
 export function buildWaveClub(w, venue) {
   const ctx = waveContext(w, venue),
     O = waveClubModel(),
@@ -147,7 +179,18 @@ export function buildWaveClub(w, venue) {
   });
   for (const [x, z] of NEAR_CROWNS) cutBaked(root, { x, z, r: 4.4 }, { minY: 2.5, classes: ["cut"] });
   for (const [x, z, r] of NEAR_TRUNKS) cutBaked(root, { x, z, r }, { minY: 0.3, classes: ["matte"] });
+  turnSideSigns(root);
+  // (the kiosk's corner post ran through DOG TREATS: the plate stands on the post's face)
+  movePieces(
+    root,
+    { x: -10.83, z: 10.45, hx: 0.03, hz: 0.03 },
+    { minY: 0.7, under: 0.85, classes: ["signs"] },
+    (p) => {
+      p.x += 0.075;
+    },
+  );
   openBeach(root);
+  endSand(root);
   // (its own deck chairs' cloth has one side: from the pool they were bare frames; the beach's chairs in their places)
   for (const f of venue.furniture.filter((q) => q.kind === "deck-chair")) {
     cutBaked(root, { x: f.x, z: f.z, hx: 0.55, hz: 0.45, maxY: 1.2 }, { whole: 0.3 });
@@ -166,6 +209,30 @@ export function buildWaveClub(w, venue) {
   pickVolume(ctx);
   plantWave(w, root, venue);
   waveLife(w);
+}
+
+// The model's sand runs 70 m out on the sea's side, over the game's sea: nobody saw water there, only a flat tan plain to the
+// horizon (26 December 2026). Its far corners are brought in to the shore, where the sky's beach takes it down into the sea.
+export const SHORE_X = -36.6; // (scene/sky.mjs: the surf park's `shoreX` + 3.4)
+export function endSand(root) {
+  const v = new THREE.Vector3();
+  let moved = 0;
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    const p = o.isMesh && o.geometry?.attributes.position;
+    if (!p || !(p.array instanceof Float32Array) || p.isInterleavedBufferAttribute) return;
+    const back = o.matrixWorld.clone().invert();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+      if (v.x > -69.5 || v.y > 0.01 || v.y < -0.05) continue;
+      v.x = SHORE_X;
+      v.applyMatrix4(back);
+      p.setXYZ(i, v.x, v.y, v.z);
+      moved++;
+    }
+    p.needsUpdate = true;
+  });
+  return moved;
 }
 
 // The model has a flat slab of sand under the top of the beach (tools/venues/wave/shell.py `BeachUnder`, 1 cm under the deck),

@@ -28,7 +28,7 @@ import {
   medkitCabinet,
 } from "./props.mjs";
 import { kioskTreats } from "./resort.mjs";
-import { dressedVenue, dressModel, ringsFromModel, dressedFinStation } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, dressedFinStation, movePieces } from "./dressed.mjs";
 import { timingWall, stands, crowdLife } from "./aquatic.mjs";
 import { rngOf } from "./geom.mjs";
 import { seatOfficials } from "./officials.mjs";
@@ -75,6 +75,15 @@ export function buildAquaticClub(w, venue) {
   const P = venue.pool,
     box = [-P.halfX - 0.05, P.halfX + 0.05, -P.halfZ - 0.05, P.halfZ + 0.05];
   const root = dressModel(w, A, { look, name: "aquaticclub", deckSet: "deck", caustics: box });
+  // (the three plates under the trophies lay behind the shelf's lip and a rail: brought in front of both)
+  movePieces(
+    root,
+    { x: -14.6, z: -15.645, hx: 1, hz: 0.02 },
+    { minY: 0.04, under: 0.1, classes: ["signs"] },
+    (p) => {
+      p.z += 0.03;
+    },
+  );
   liveParts(w, venue, root, info);
   // the near stand (the Coach Cam's) and its crowd live in a group of their own, shown with the ceiling
   const near = new THREE.Group();
@@ -97,6 +106,7 @@ function liveParts(w, venue, root, info) {
   const S = venue.stations,
     F = venue.fixtures;
   // (the fin station: the model's own rack taken out, the shared one at the plan's place, 18 November 2026)
+  nameBand(w, root);
   dressedFinStation(w, root, venue);
   station(w, "chlorine", S.chlorine, 0, "", -Math.PI / 2, { body: false });
   station(w, "relief", S.relief, 0, "", -Math.PI / 2, { body: false });
@@ -116,6 +126,92 @@ function liveParts(w, venue, root, info) {
     const hinge = root.getObjectByName(name);
     if (hinge) w.lockerDoors.push({ side, hinge });
   }
+}
+
+// The centre's name across the far end's top was navy, a hand's width behind the navy window frames: nobody could read it
+// (26 December 2026). It is a lit sign now: a navy board out past the frames with a red line under it, the model's own letters
+// taken off the wall and set on it in white. One piece, its colours unlit (a lamp's own), dimming with the hall's power.
+// (the window heads reach 24.14 and up to 11.6 m: the board and its letters stand out past them, the letters clear above)
+const NAME = {
+  x: 0.4,
+  y: 12.32,
+  z: 24.5,
+  wide: 10.4,
+  high: 1.55,
+  larger: 1.2,
+  lift: 0.42,
+  out: 0.35,
+  deep: 0.43,
+};
+const LETTERS = { x0: -3.4, x1: 4.2, y0: 11.4, y1: 12.45, z0: 24.36, z1: 24.51 };
+// (the letters' triangles, out of the model once a shape, which a hall played again shares)
+function takeLetters(root) {
+  const found = [],
+    v = new THREE.Vector3(),
+    n = new THREE.Vector3();
+  root.traverse((o) => {
+    const g = o.isMesh && o.geometry;
+    if (!g?.index || o.name !== "S_satin") return;
+    if (!g.userData.letters) {
+      const out = (g.userData.letters = []),
+        index = g.index.array,
+        { position, normal, color } = g.attributes,
+        inside = (i) => {
+          v.fromBufferAttribute(position, i);
+          const L = LETTERS;
+          // (only the navy ones: a ventilation grille hangs in the same place, and was taken and painted white)
+          if (color.getZ(i) < color.getX(i) * 2) return false;
+          return v.x > L.x0 && v.x < L.x1 && v.y > L.y0 && v.y < L.y1 && v.z > L.z0 && v.z < L.z1;
+        };
+      for (let t = 0; t + 2 < index.length; t += 3) {
+        const corners = [index[t], index[t + 1], index[t + 2]];
+        if (corners[0] === corners[1] || !corners.every(inside)) continue;
+        for (const i of corners) {
+          v.fromBufferAttribute(position, i);
+          n.fromBufferAttribute(normal, i).normalize();
+          out.push([v.x, v.y, v.z, n.z < -0.5]);
+        }
+        index[t + 1] = index[t + 2] = index[t];
+        g.index.needsUpdate = true;
+      }
+    }
+    found.push(...g.userData.letters);
+  });
+  return found;
+}
+export function nameBand(w, root) {
+  const position = [],
+    colour = [],
+    index = [];
+  for (const [y, high, deep, rgb] of [
+    [NAME.y, NAME.high, NAME.deep, [0.012, 0.035, 0.095]],
+    [NAME.y - NAME.high / 2 - 0.06, 0.12, NAME.deep + 0.02, [0.55, 0.03, 0.04]],
+  ]) {
+    const g = new THREE.BoxGeometry(NAME.wide, high, deep).translate(NAME.x, y, NAME.z - deep / 2),
+      from = position.length / 3;
+    position.push(...g.attributes.position.array);
+    for (let i = 0; i < g.attributes.position.count; i++) colour.push(...rgb);
+    index.push(...[...g.index.array].map((i) => i + from));
+  }
+  const letters = takeLetters(root);
+  for (const [x, y, z, front] of letters) {
+    index.push(position.length / 3);
+    const middle = NAME.y - NAME.lift; // (where the model has them)
+    position.push(NAME.x + (x - NAME.x) * NAME.larger, NAME.y + (y - middle) * NAME.larger, z - NAME.out);
+    colour.push(...(front ? [0.85, 0.83, 0.76] : [0.2, 0.22, 0.28])); // (their faces white, their sides in shade)
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(colour, 3));
+  g.setIndex(index);
+  const material = new THREE.MeshBasicMaterial({ vertexColors: true }),
+    board = new THREE.Mesh(g, material);
+  board.name = "name-board";
+  root.add(board);
+  w.dimmers.push((k, dark) =>
+    material.color.setScalar(dark ? 0.12 : 0.3 + 0.7 * Math.max(0, Math.min(1, k))),
+  );
+  return letters.length / 3;
 }
 
 // The Coach Cam sees the hall from inside: the arched roof, its trusses, lamps, skylights and banners, the near stand (the model's C_

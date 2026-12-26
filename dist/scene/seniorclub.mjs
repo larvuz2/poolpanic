@@ -41,8 +41,9 @@ import {
   flashlightHolder,
   fuseBox,
 } from "./props.mjs";
+import { THREE } from "./kit.mjs";
 import { buildPool } from "./pool.mjs";
-import { dressedVenue, dressModel, ringsFromModel, dressedFinStation } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, dressedFinStation, movePieces } from "./dressed.mjs";
 import {
   seniorContext,
   glowDimmer,
@@ -107,6 +108,33 @@ export function buildSeniorClub(w, venue) {
     deckSet: "travertine",
     caustics: [R.minX, R.maxX, R.minZ, R.maxZ],
   });
+  // (a dark square stood in front of DORIS on the CAP OF THE WEEK's easel: back into the board)
+  movePieces(
+    root,
+    { x: 6.6, z: 12.9, hx: 0.08, hz: 0.015 },
+    { minY: 0.9, under: 1.05, classes: ["satin"] },
+    (p) => {
+      p.z += 0.07;
+    },
+  );
+  // (her card leaned back into its board: just in front of it)
+  movePieces(
+    root,
+    { x: 6.6, z: 12.92, hx: 0.05, hz: 0.05 },
+    { minY: 0.9, under: 1.05, classes: ["signs"] },
+    (p) => {
+      p.z -= 0.035;
+    },
+  );
+  // (and the easel's two front legs crossed her name: behind the board they hold)
+  movePieces(
+    root,
+    { x: 6.6, z: 12.86, hx: 0.2, hz: 0.04 },
+    { minY: -0.05, under: 0.1, classes: ["metal"] },
+    (p) => {
+      p.z += 0.12;
+    },
+  );
   const at = (f, name) => (A[name]?.[0] ? { ...f, x: A[name][0][0], z: A[name][0][2] } : f);
   for (const f of venue.furniture) {
     if (f.kind === "spa") spa(ctx, at(f, "Spa"), { body: false });
@@ -119,7 +147,60 @@ export function buildSeniorClub(w, venue) {
   roofShadows(ctx);
   sunlight(ctx);
   glowDimmer(ctx);
-  w.hall = coachView(root);
+  w.hall = coachView(root, nearGlazing(root, venue.room));
+}
+
+// The near side, the player's camera's, is only the model's low brick wall: from inside the conservatory the roof's ribs ended in
+// the air (26 December 2026). The far side's iron frame, columns, lace and glass, mirrored onto it (from the sill's height up,
+// the ironwork of one piece with the model's classes), seen only where the rest of the roof is: the Coach Cam and the low shots.
+const GLAZING = ["satin", "satin_n", "metal", "cut", "glass"];
+export function nearGlazing(root, room) {
+  const meshes = [],
+    from = [],
+    v = new THREE.Vector3(),
+    n = new THREE.Vector3(),
+    turn = new THREE.Matrix3();
+  root.updateMatrixWorld(true);
+  root.traverse((o) => o.isMesh && /^S_/.test(o.name) && from.push(o));
+  for (const o of from) {
+    const cls = o.name.slice(2),
+      g = o.geometry;
+    if (!GLAZING.includes(cls) || !g.index) continue;
+    const { position, normal, uv, color } = g.attributes,
+      index = g.index.array,
+      out = { position: [], normal: [], uv: [], color: [] };
+    turn.getNormalMatrix(o.matrixWorld);
+    for (let t = 0; t + 2 < index.length; t += 3) {
+      const corners = [index[t], index[t + 2], index[t + 1]].map((i) => [
+        i,
+        v.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld).clone(),
+      ]);
+      // (the far wall's own thickness, above its sill; not its column at the near end's corner, which stands there already)
+      if (!corners.every(([, p]) => Math.abs(p.x - room.maxX) < 0.32)) continue;
+      // (columns and mullions start in the dwarf wall; its brass cap and what stands against it stay out)
+      if (corners.every(([, p]) => p.y < 0.9)) continue;
+      if (corners.every(([, p]) => Math.abs(p.z - room.maxZ) < 0.25)) continue;
+      for (const [i, p] of corners) {
+        out.position.push(room.minX + room.maxX - p.x, p.y, p.z);
+        n.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize();
+        out.normal.push(-n.x, n.y, n.z);
+        if (uv) out.uv.push(uv.getX(i), uv.getY(i));
+        if (color) for (let c = 0; c < color.itemSize; c++) out.color.push(color.getComponent(i, c));
+      }
+    }
+    if (!out.position.length) continue;
+    const made = new THREE.BufferGeometry();
+    made.setAttribute("position", new THREE.Float32BufferAttribute(out.position, 3));
+    made.setAttribute("normal", new THREE.Float32BufferAttribute(out.normal, 3));
+    if (uv) made.setAttribute("uv", new THREE.Float32BufferAttribute(out.uv, 2));
+    if (color) made.setAttribute("color", new THREE.Float32BufferAttribute(out.color, color.itemSize));
+    const mesh = new THREE.Mesh(made, o.material);
+    mesh.name = "C_near_" + cls;
+    mesh.receiveShadow = o.receiveShadow;
+    root.add(mesh);
+    meshes.push(mesh);
+  }
+  return meshes;
 }
 
 // What the game moves or asks for: the stations' hit boxes and labels, the fin station (the shared one; the model's own rack cut out), the rings on their boards, the
@@ -155,9 +236,11 @@ function liveParts(w, venue, root, info) {
 // The Coach Cam sees the conservatory from inside: the glass roof, its rafters and purlins, the lantern on the ridge, the cresting,
 // the gables and the pendant lamps (the model's C_ meshes: tools/venues/senior/kit.py COACH_PARTS). None of it casts a shadow: the
 // window pattern on the deck is the unseen casters' (roofShadows).
-function coachView(root) {
-  const coach = [];
+function coachView(root, near) {
+  const coach = [...near];
+  for (const m of near) m.castShadow = false;
   root.traverse((o) => {
+    if (near.includes(o)) return;
     // (the packed model keeps the class's name on the node over each mesh)
     if (o.isMesh && (/^C_/.test(o.name) || /^C_/.test(o.parent?.name || ""))) {
       o.castShadow = false;

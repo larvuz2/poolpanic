@@ -26,9 +26,9 @@ check a number there before you make art for it.
    lawyer clear it before the page goes to review (`SUBMIT.md`, the top and A12). Games of this size usually cost a few dollars up to about
    fifteen (`SUBMIT.md` proposes $14.99); it is easy to change before and after release.
 5. **Rights to your own art.** Valve asks, and a publisher or a platform will too:
-   - Steam makes you **disclose AI-generated content** in the store page's content survey: the Meshy and Tripo models, the Nano Banana and
+   - Steam makes you **disclose AI-generated content** in the store page's content survey: the Meshy, Seed3D and Tripo models, the Nano Banana and
      GPT Image pictures, the ElevenLabs music and sounds, the promo art. Say so honestly; it does not stop a release, hiding it can.
-   - Check in writing that the plans you used (Meshy, Tripo, fal.ai, the image models, ElevenLabs for the menu's music and the buttons'
+   - Check in writing that the plans you used (Meshy, Seed3D, Tripo, fal.ai, the image models, ElevenLabs for the menu's music and the buttons'
      sounds) allow **commercial use with no attribution**. A free tier often does not. Keep the invoices and the licence pages with the
      project.
    - The fonts (Barlow Condensed, DM Sans: SIL Open Font License) and three.js (MIT) are fine to ship; their licences are in `dist/assets/`.

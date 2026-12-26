@@ -28,8 +28,8 @@ output like any other content: it must not be illegal or infringing, and it must
 
 | Claim | Where it is true |
 | --- | --- |
-| 3D models made with AI tools | Meshy (image to 3D) for characters and props, Tripo for some venue props; the rigs and clips are Blender scripts (`tools/blender/`) |
-| Pictures, textures, stickers, stills (not the logo: it is vector art) | GPT Image and Nano Banana, from the game's own characters as references (`tools/hud/stickers.mjs`, `tools/venues/*`) |
+| 3D models made with AI tools | Meshy (image to 3D) for the characters and what the coach carries, Seed3D (ByteDance) for the pools' shared equipment and furniture (`tools/art/things/`), Tripo for some venue props; the rigs and clips are Blender scripts (`tools/blender/`) |
+| Pictures, textures, stickers, stills (not the logo: it is vector art) | GPT Image and Nano Banana, from the game's own characters as references (`tools/hud/stickers.mjs`, `tools/venues/*`, `tools/art/`); some props repainted with Meshy |
 | Lettering on signs | drawn by scripts, not the image models (`tools/venues/*/signs.py`) |
 | Menu music, sound effects, efforts | ElevenLabs Music and Sound Effects; efforts checked with a speech-to-text tool |
 | Writing: in-game text, Marina's messages, achievements, store texts | drafted with an AI assistant under the developer's direction (the credits name it) |
@@ -40,5 +40,5 @@ output like any other content: it must not be illegal or infringing, and it must
 ## What only you can do
 
 Valve's agreement says you promise the content is not infringing. Before the page goes public, **keep the written terms and invoices of
-Meshy, Tripo, the image models and ElevenLabs showing that the plan you used allows commercial use** (`desktop/steam/checklist.md`, section A).
+Meshy, Seed3D, Tripo, the image models, ElevenLabs and fal (which most of them were used through) showing that the plan you used allows commercial use** (`desktop/steam/checklist.md`, section A).
 A free tier often does not. This kit does not claim a licence the files cannot show.

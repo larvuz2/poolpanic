@@ -9,7 +9,7 @@ import {
   classicMassagePose,
   stepObject,
 } from "./scene/massage-view.mjs";
-import { THREE, SceneKit, COLORS, disposeScene, arrivals } from "./scene/kit.mjs";
+import { THREE, SceneKit, COLORS, disposeScene, arrivals, letterFont } from "./scene/kit.mjs";
 import {
   Picture,
   pictureSupported,
@@ -64,6 +64,7 @@ import { onsenPose } from "./scene/onsen-view.mjs";
 import { SOAK } from "./onsen.mjs";
 import { carriedModel, propModel, propReady, loadProp, propAsked, CARRY_HD } from "./scene/prop-models.mjs";
 import { furnish } from "./scene/furniture.mjs";
+import { buildDoorways } from "./scene/doorways.mjs";
 import { itemGlow, GLOW } from "./scene/item-glow.mjs";
 import { roofPose, roofFloorAt } from "./scene/roof-view.mjs";
 import { surfaceAt } from "./waves.mjs";
@@ -108,6 +109,7 @@ import { annoyPose } from "./scene/karen-view.mjs";
 import { readTuning } from "./tuning.mjs";
 import { coachInfo } from "./crew.mjs";
 import { CoachCam, COACH_CAM } from "./scene/coach-cam.mjs";
+import { NearEye, TagCover } from "./scene/near-eye.mjs";
 import { waitingInWater, heldInWater } from "./rescue.mjs";
 import { bumpLean } from "./deck-physics.mjs";
 import { CLUB, doorOpening } from "./spatial.mjs";
@@ -433,7 +435,6 @@ LIGHTING.cruise = {
     glow: 0.1,
     clarity: 0.55,
   },
-  cruiseSea: { deep: 0x0b3a63, shallow: 0x1f6f9a, sky: 0x9cc6e6, haze: 0xc3d7e4 },
   glow: 0.1,
   sky: [
     [0, "#3f78bd"],
@@ -873,6 +874,7 @@ export class PoolWorld extends SceneKit {
     this.dimmers = [];
     this.liveProps = [];
     this.updaters = [];
+    this.beforeDraw = []; // (what follows the camera that is about to draw: the lane floats' two shapes)
     this.waterTargets = [];
     this.floaters = [];
     this.cineSpots = {}; // (the venue's subjects for its own intro shots: scene/intro-cinematic.mjs)
@@ -894,6 +896,7 @@ export class PoolWorld extends SceneKit {
     this.staticBackground = null;
     this.resetKit();
     this.clearBaked = null; // (a dressed pool sets it: scene/dressed.mjs)
+    this.boards = null; // (the hanging boards placed: scene/stations.mjs)
     this.thingLamps = null;
     this.bunting = false;
     this.things = null; // (the shared things of this pool, one batch: scene/things.mjs)
@@ -930,8 +933,10 @@ export class PoolWorld extends SceneKit {
     this.floatY = -0.15; // (where a floater bobs: the pool's surface; the Jumping Pool's raised hot tub sets its own)
     // (loose things to knock about, on screen only: a builder may hand in its own, then the venue's kit, scene/loose.mjs)
     this.loose = new LooseProps(this, venue);
+    this.ringLand = null; // (set by a venue that paints its horizon: scene/dressed.mjs)
     (BUILDERS[venue.id] || buildClub)(this, venue, lighting);
     furnish(this, venue); // (benches, loungers, blocks: scene/furniture.mjs)
+    buildDoorways(this, venue); // (the rooms behind the changing doors: scene/doorways.mjs)
     this.loose.populate();
     buildMopStation(this, venue); // (every pool has the mop: incidents/wet.mjs)
     buildMassageTable(this, venue); // (only where the venue has one: incidents/massage.mjs)
@@ -1147,7 +1152,12 @@ export class PoolWorld extends SceneKit {
       const at = m.geometry.attributes.position;
       if (!at || at.isInterleavedBufferAttribute || !(at.array instanceof Float32Array)) return;
       for (let p = m; p; p = p.parent) if (live.has(p) || p.userData?.prop) return;
-      const key = ownerOf(m).uuid + ":" + m.material.uuid + ":" + m.castShadow + ":" + m.receiveShadow;
+      // What does not show as the pool is built is not furniture: something made ahead and parked, which its own code shows later (joined, it
+      // would show from now on, for good: the spare snow monkeys' stand-ins stood in the middle of the Hot Springs, a monkey made of balls, in
+      // every shift from 24 to 26 December 2026).
+      const owner = ownerOf(m);
+      for (let p = m; p && p !== owner; p = p.parent) if (!p.visible) return;
+      const key = owner.uuid + ":" + m.material.uuid + ":" + m.castShadow + ":" + m.receiveShadow;
       if (!batches.has(key)) batches.set(key, []);
       batches.get(key).push(m);
     });
@@ -1377,7 +1387,7 @@ export class PoolWorld extends SceneKit {
       const { canvas } = u.nameTag.userData,
         x = canvas.getContext("2d");
       x.clearRect(0, 0, 256, 64);
-      x.font = "bold 34px Fredoka, system-ui, sans-serif";
+      x.font = letterFont(40, 800);
       x.textAlign = "center";
       x.textBaseline = "middle";
       x.lineWidth = 8;
@@ -2067,7 +2077,7 @@ export class PoolWorld extends SceneKit {
   syncCoach(sim, time, dt) {
     const crew = sim.coaches || [sim.coach];
     if (crew.length === 1) return this.syncOneCoach(sim, 0, this.coach, time, dt, true);
-    const me = sim.actor ?? 0;
+    const me = (this.meIndex = sim.actor ?? 0);
     for (let i = 0; i < crew.length; i++) {
       const g = this.crewGroup(sim, i);
       // (each coach as itself: what the sim says of "the coach" is this one while he is drawn)
@@ -2496,7 +2506,19 @@ export class PoolWorld extends SceneKit {
     const k = this.cinematic,
       coach = this.viewMode === "coach";
     this.hall?.setCoach(k ? k.kind !== "crane" : coach);
-    this.sky?.setVisible(k ? this.venue.id !== "onsen" : coach); // (the springs have their own painted sky round them)
+    this.showSky(k ? this.venue.id !== "onsen" : coach); // (the springs have their own painted sky round them)
+  }
+  // The sky, up or down. Its colours, clouds and balloons follow the hour only while it is up, so they are brought up to date as it comes: the
+  // first picture with it had a white sky, and a balloon's basket in the middle of the pool (26 December 2026).
+  showSky(on) {
+    const sky = this.sky;
+    sky?.setVisible(on);
+    if (on)
+      sky?.update(sky.time || 0, 0, this.look, {
+        camera: this.camera,
+        storm: sky.storm || 0,
+        reduced: this.reducedMotion?.matches,
+      });
   }
   // Switch between the overview camera and the first-person Coach Cam (hands, head bob, mouse look).
   setViewMode(mode, sim = null) {
@@ -2704,6 +2726,7 @@ export class PoolWorld extends SceneKit {
       coach: {},
       hold, // (the page holds the clock while it comes up from black: app.mjs)
     };
+    this.fx?.clear(); // (confetti of the last shift's win still in the air would pass across the lens: 26 December 2026)
     this.updateCinematic(0);
     return this.cinematic.plan.total;
   }
@@ -3011,6 +3034,20 @@ export class PoolWorld extends SceneKit {
   }
   // Screen position of a world point, whether it is behind the camera (the Coach Cam can face away), and how far
   // it sits to the right (1) or left (-1) of the camera's back.
+  // Who is near the Coach Cam's eye, as boxes on the screen, for the tags (near-eye.mjs); nothing in the overview.
+  tagCover() {
+    if (this.viewMode !== "coach" || this.belowCam || this.cinematic) return null;
+    const { w, h } = this.viewSize();
+    return (this.cover ||= new TagCover()).fill(
+      this.camera,
+      w,
+      h,
+      this.people,
+      this.incidentView?.visitors,
+      this.coachGroups,
+      this.meIndex,
+    );
+  }
   screenPoint(x, y, z) {
     const v = SCREEN_A.set(x, y, z).applyMatrix4(this.scene.matrixWorld),
       local = SCREEN_B.copy(v).applyMatrix4(this.camera.matrixWorldInverse),
@@ -3193,7 +3230,7 @@ export class PoolWorld extends SceneKit {
     for (const o of [this.water, ...this.coachGroups, this.coachHalo, this.actionHalo, this.selection])
       hide(o);
     this.hall?.setCoach(true);
-    this.sky?.setVisible(true);
+    this.showSky(this.venue.id !== "onsen"); // (a pool that opens without its intro has never shown its sky; the springs have their own)
     const colour = (hex) => "#" + new THREE.Color(hex).getHexString(),
       stops = this.look.sky || [
         [0, colour(this.look.background)],
@@ -3501,6 +3538,7 @@ export class PoolWorld extends SceneKit {
   }
   // One frame as it is shown: through the picture pipeline, or straight to the canvas.
   draw() {
+    for (const view of this.beforeDraw || []) view(this.camera);
     const hands = this.viewMode === "coach" && !this.tune.has("nohands");
     if (this.picture)
       this.picture.render(this.scene, this.camera, {
@@ -3584,7 +3622,14 @@ export class PoolWorld extends SceneKit {
       if (++this.shadowTurn % every === 1 || !this.sun?.shadow?.map) shadowMap.needsUpdate = true;
     }
     if (this.picture) this.guardLights();
+    // (in the Coach Cam, whatever is at arm's length of the eye stands out of the picture: near-eye.mjs)
+    const close = this.viewMode === "coach" && !this.belowCam && !this.cinematic;
+    if (close) {
+      const mine = (this.nearEye ||= new NearEye());
+      mine.hide(this.camera, this.people, this.incidentView?.visitors, this.coachGroups, this.meIndex);
+    }
     this.drawKept();
+    if (close) this.nearEye.show();
     undo?.();
   }
 }

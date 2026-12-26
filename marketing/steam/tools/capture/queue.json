@@ -4,69 +4,51 @@
     "level": "hard",
     "fps": 60,
     "size": "1920x1080",
-    "quality": "standard",
-    "warm": 2.5
+    "quality": "ultra",
+    "warm": 6,
+    "runner": "ubuntu-latest"
   },
   "jobs": [
     {
       "pool": "club",
       "seed": 3,
-      "force": "karen@8",
-      "id": "t-karen",
+      "bot": "glow",
+      "env": {
+        "POO": "1",
+        "GLOW": "0"
+      },
+      "id": "t-poo2",
       "ranges": [
         {
-          "name": "karen",
-          "from": 12.033333333333333,
-          "to": 17.35
+          "name": "poo4",
+          "from": 60.75,
+          "to": 63.88333333333333
         }
       ],
       "cams": {
-        "karen": {
+        "poo4": {
           "hud": false,
-          "clear": true,
+          "clear": false,
           "segs": [
             {
-              "t0": 12.2,
-              "t1": 13.7,
-              "subject": "karen",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 3,
-                "h": 1.4,
-                "az": 50,
-                "look": 1.5,
-                "fov": 36,
-                "side": 0
-              },
-              "b": {
-                "d": 2.6,
-                "h": 1.4,
-                "az": 50,
-                "look": 1.5,
-                "fov": 36,
-                "side": 0
-              }
-            },
-            {
-              "t0": 13.7,
-              "t1": 14.7,
+              "t0": 60.9,
+              "t1": 61.733333333333334,
               "subject": "coach",
               "rel": true,
               "ease": true,
               "a": {
-                "d": 2.4,
-                "h": 1.3,
-                "az": -40,
-                "look": 1.3,
+                "d": 2.3,
+                "h": 1.4,
+                "az": 0,
+                "look": 1.35,
                 "fov": 36,
                 "side": 0
               },
               "b": {
-                "d": 2,
-                "h": 1.3,
-                "az": -40,
-                "look": 1.3,
+                "d": 1.9,
+                "h": 1.4,
+                "az": 0,
+                "look": 1.35,
                 "fov": 36,
                 "side": 0
               }
@@ -76,5 +58,5 @@
       }
     }
   ],
-  "requested": "2026-12-24T07:52:09.779Z"
+  "requested": "2026-12-26T22:18:19.009Z"
 }

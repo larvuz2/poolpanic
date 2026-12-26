@@ -135,6 +135,19 @@ assert.ok(
   "the steam, the snow, the curtain, the spout's water and the flames",
 );
 for (const u of world.updaters) u(3.7, 0.016, world, null);
+// (every snow monkey made ahead, and the intro's, keeps its stand-in whole: `batchStatic` joined the parked stand-ins' fur with the terrace's
+// furniture, and a monkey made of balls stood in the middle of the springs in every shift from 24 to 26 December 2026)
+{
+  const stands = [];
+  world.scene.traverse((o) => o.userData?.stand && stands.push(o.userData.stand));
+  assert.ok(stands.length >= 5, stands.length + " monkeys made ahead");
+  for (const stand of stands)
+    assert.equal(
+      stand.children.length,
+      9,
+      "a parked monkey's stand-in is whole: none of it stays on the terrace",
+    );
+}
 
 const drawn = (w) => {
   let n = 0;

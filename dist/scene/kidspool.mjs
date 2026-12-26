@@ -24,7 +24,7 @@ import {
 } from "./props.mjs";
 import { kioskTreats } from "./resort.mjs";
 import { balloons, toys } from "./kids.mjs";
-import { dressedVenue, dressModel, ringsFromModel, dressedFinStation } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, dressedFinStation, movePieces } from "./dressed.mjs";
 import { plantKids } from "./kids-planting.mjs";
 
 // A bright seaside morning: a warm high sun with crisp shadows, a clear blue bounce, a slow drift of cloud shade, the water clear.
@@ -81,6 +81,15 @@ export function buildKidsPool(w, venue) {
   const P = venue.pool,
     box = [-P.halfX - 0.05, P.halfX + 0.05, -P.halfZ - 0.05, P.halfZ + 0.05];
   const root = dressModel(w, S, { look, name: "kidspool", deckSet: "rubber", caustics: box });
+  // (the little plates on the beach huts' doors lay behind the doors' boards: brought forward, 26 December 2026)
+  movePieces(
+    root,
+    { x: 0, z: -17.14, hx: 14, hz: 0.01 },
+    { minY: 1.2, under: 1.45, classes: ["signs"] },
+    (p) => {
+      p.z += 0.03;
+    },
+  );
   liveParts(w, venue, root, info);
   // (the game's own: the toys floating in the pool, the balloons on the gate's posts)
   toys({ w, venue });

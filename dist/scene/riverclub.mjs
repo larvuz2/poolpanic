@@ -33,9 +33,10 @@ import {
   fuseBox,
 } from "./props.mjs";
 import { kioskTreats } from "./resort.mjs";
-import { dressedVenue, dressModel, ringsFromModel } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, movePieces } from "./dressed.mjs";
 import { riverContext, water, waterfall, flameSprites, parrots, pickVolume, tubeRack } from "./river.mjs";
 import { plantRiver } from "./river-planting.mjs";
+import { barkPalms } from "./planting.mjs";
 
 // Its light (over LIGHTING.river, scene.mjs `withDome`): the game's late-morning jungle light; the lanterns lit softly; slow clouds.
 export const RIVER_LOOKS = {
@@ -65,6 +66,21 @@ export const loadRiverClub = (base) => RIVER_CLUB.load(base);
 // How big each flame burns, by where its anchor is: the totems' and the camp fire's bigger than the torches'.
 const flameSize = (y) => (y < 1 ? 1.2 : y > 2.7 ? 1.1 : 0.85);
 
+// The nine thin stalactites under the cave mouth's arch were little black triangles against the falls and the sky from the deck
+// (26 December 2026): each goes down under the ground, out of sight.
+export function cutStalactites(root) {
+  return movePieces(
+    root,
+    { x: 9, z: -16.55, hx: 2.3, hz: 0.3 },
+    {
+      minY: 1.4,
+      classes: ["tile_riverrock"],
+      fits: (b) => b.max.x - b.min.x < 0.2 && b.max.z - b.min.z < 0.2 && b.max.y < 3,
+    },
+    (p) => (p.y -= 20),
+  );
+}
+
 // The Lazy River, the model and what the game moves round it. `w` is the PoolWorld being built.
 export function buildRiverClub(w, venue) {
   const ctx = riverContext(w, venue),
@@ -82,7 +98,19 @@ export function buildRiverClub(w, venue) {
       return [Math.min(...xs) - pad, Math.max(...xs) + pad, Math.min(...zs) - pad, Math.max(...zs) + pad];
     });
   const root = dressModel(w, O, { look: w.look, name: "riverclub", deckSet: "sandstone", caustics: boxes });
+  // (the posts of two signs on the near end stood in front of their words: behind their boards, 26 December 2026)
+  for (const [x, z] of [
+    [-12.1, 12.75],
+    [0.6, 13.05],
+  ])
+    movePieces(root, { x, z, hx: 0.005, hz: 0.005 }, { minY: -0.05, under: 0.3, classes: ["matte"] }, (p) => {
+      p.z += 0.07;
+    });
   plantRiver(w, root, venue);
+  const palms = venue.furniture.filter((f) => f.kind === "palm");
+  barkPalms(root, palms, "6a5540");
+  barkPalms(root, palms, "2a5a2a", { reach: 0.3, foot: 0.6 }); // (the little one on the near side: a black stalk)
+  cutStalactites(root);
   water(ctx);
   waterfall(ctx);
   ctx.flames = (A.Flame || []).map(([x, y, z]) => ({ x, y, z, size: flameSize(y) }));

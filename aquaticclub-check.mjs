@@ -10,6 +10,7 @@ import { readFileSync, statSync, readdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import * as THREE from "./dist/assets/three.module.js";
 import { GLTFLoader } from "./dist/assets/GLTFLoader.js";
+import { useDoorways } from "./dist/scene/doorways.mjs";
 import { PoolWorld } from "./dist/scene.mjs";
 import { PoolSimulation } from "./dist/sim.mjs";
 import { VENUES } from "./dist/spatial.mjs";
@@ -154,6 +155,7 @@ for (const o of OFFICIALS) {
 primeOfficials(officials);
 
 // ---- with the model: the same pool to play -------------------------------------------------------------------------------------
+useDoorways(new THREE.Texture());
 const world = new PoolWorld(container, () => {}, { headless: true, venue: aquatic });
 const root = world.scene.getObjectByName("aquaticclub");
 assert.ok(root, "the Aquatic Centre takes the model once it is in");
@@ -253,6 +255,54 @@ for (const [name, side] of [
   sim.doors[side] = 0;
   world.sync(sim, 4.2);
 }
+// the room behind them (scene/doorways.mjs): one piece for both doors, within the shut leaves, so nothing shows when shut
+const rooms = world.scene.getObjectByName("doorways");
+assert.ok(rooms, "a room behind the doors");
+rooms.geometry.computeBoundingBox();
+for (const [name, side] of [
+  ["Door_A", -1],
+  ["Door_B", 1],
+]) {
+  const leaf = new THREE.Box3().setFromObject(root.getObjectByName(name)),
+    at = rooms.geometry.attributes.position,
+    first = side < 0 ? 0 : 4;
+  for (let i = first; i < first + 4; i++) {
+    assert.ok(
+      at.getX(i) > leaf.min.x && at.getX(i) < leaf.max.x && at.getY(i) < leaf.max.y,
+      "within " + name,
+    );
+    assert.ok(at.getZ(i) < leaf.max.z - 0.008, "behind " + name + "'s face");
+  }
+}
+// the centre's name: its letters off the wall and onto their lit board, out past the window frames
+const sign = root.getObjectByName("name-board");
+assert.ok(sign, "the name's board");
+const at = sign.geometry.attributes.position,
+  white = sign.geometry.attributes.color;
+let letters = 0;
+for (let i = 48; i < at.count; i++) letters += white.getX(i) > 0.8 && at.getZ(i) < 24.06 ? 1 : 0; // (48: the two boxes')
+assert.ok(letters > 100, `the name's faces in white, in front of its board (${letters})`);
+// every letter whole: nothing of the hall stands before the sign (the window heads did), and no grille was taken for a letter
+const face = new THREE.Box3();
+for (let i = 48; i < at.count; i++) face.expandByPoint(new THREE.Vector3().fromBufferAttribute(at, i));
+assert.ok(face.min.y > 11.65 && face.min.z < 24.06, `the letters above the window heads, out past them`);
+const piece = new THREE.Triangle(),
+  middle = new THREE.Vector3();
+root.traverse((o) => {
+  const g = o.isMesh && o !== sign && !/^C_/.test(o.name) && o.geometry;
+  if (!g?.index) return;
+  const p = g.attributes.position,
+    index = g.index.array;
+  for (let t = 0; t + 2 < index.length; t += 3) {
+    piece.set(...[0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, index[t + k])));
+    piece.getMidpoint(middle);
+    assert.ok(
+      piece.getArea() < 1e-6 ||
+        !(middle.z < 24.08 && middle.z > 23 && face.containsPoint(middle.setZ(face.min.z))),
+      o.name + " stands before the name",
+    );
+  }
+});
 const drawn = (w) => {
   let n = 0;
   w.scene.traverse((o) => {

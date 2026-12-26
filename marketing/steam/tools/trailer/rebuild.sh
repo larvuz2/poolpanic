@@ -33,8 +33,8 @@ enc "$WORK/mix-main.wav" "$OUT/no-running-gameplay-trailer.mp4"
 enc "$WORK/mix-alt.wav" "$OUT/no-running-gameplay-trailer-alt-music.mp4"
 M="$OUT/no-running-gameplay-trailer.mp4"
 DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$M")
-# the poster: a real frame of the film (no text), the dog with the fins (POSTER_T seconds in)
-ffmpeg -v error -y -ss ${POSTER_T:-15.1} -i "$M" -frames:v 1 -q:v 2 "$OUT/trailer-poster-1920x1080.jpg"
+# the poster: a real frame of the film (no text), the shark head on (POSTER_T seconds in)
+ffmpeg -v error -y -ss ${POSTER_T:-28.75} -i "$M" -frames:v 1 -q:v 2 "$OUT/trailer-poster-1920x1080.jpg"
 # the logo end card on its own: the last ten beats (the closing shot under the logo's own animation, with its sound)
 ENDS=$(python3 -c "print(round(122*60/144,3))")
 ffmpeg -v error -y -ss $ENDS -i "$M" -c:v libx264 -preset slow -b:v $BR -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 320k -movflags +faststart "$OUT/no-running-end-card.mp4"

@@ -95,6 +95,18 @@ assert.equal(
 );
 const root = world.scene.getObjectByName("harbourside");
 assert.ok(root, "the model is in the scene");
+{
+  // (the model's eight-sided ladder rails are bent again, round: scene/ladders.mjs)
+  const rails = root.getObjectByName("ladder-rails");
+  assert.ok(rails, "the ladders' rails are round ones");
+  rails.geometry.computeBoundingBox();
+  const { min, max } = rails.geometry.boundingBox;
+  assert.ok(
+    min.x < -5.3 && max.x > 5.3 && min.y < -1.2 && max.y > 0.8,
+    "both ladders, from the water to the deck",
+  );
+  assert.ok(rails.geometry.index.count / 3 >= 4 * 1000, "four rails, many steps to a bend");
+}
 const hooks = (w) => w.clickables.map((c) => JSON.stringify({ ...c.userData })).sort();
 assert.deepEqual(hooks(world), hooks(classic), "the same hit boxes as the classic pool");
 const labels = (w) => w.labels.map((l) => l.text).sort();
@@ -157,6 +169,10 @@ assert.ok(world.windowGlass?.length && world.lightShafts?.length, "glass for the
   const ladders = (r) =>
     extent(named(r, "S_metal"), (v) => v.y > 0.5 && Math.abs(v.z) < 5.9 && Math.abs(v.x) < 6.3);
   assert.ok(Math.abs(ladders(root) - ladders(nroot) - lost) < 0.01, "the ladders and posts moved in with it");
+  // (the round rails too: a lesson's ladders had none, once the wide pool behind the menu had taken the model's out)
+  const rails = (r) => extent(named(r, "ladder-rails"), () => true);
+  assert.ok(named(nroot, "ladder-rails"), "its ladders have their rails");
+  assert.ok(Math.abs(rails(root) - rails(nroot) - lost) < 0.01, "moved in with them");
   narrow.scene.traverse((o) => assert.notEqual(o.name, "narrow-pool-deck"));
   const cut = named(nroot, "S_metal"),
     whole = named(root, "S_metal"),
@@ -224,6 +240,77 @@ assert.equal(near.visible, false, "the overview never sees the near wall");
 world.hall.setCoach(true);
 assert.equal(near.visible, true, "the Coach Cam does");
 world.hall.setCoach(false);
+
+// ---- the shared things (scene/things.mjs) in a lesson's pool, built after the wide one as in the game (its menu stands before it):
+// that one has taken the model's own blocks and poles out of the shape both share, and the lesson's lines hung from nothing, a
+// classic block and its "01" card stood in it (26 December 2026)
+{
+  const { withLanes, VENUES } = await import("./dist/spatial.mjs");
+  const { useThings } = await import("./dist/scene/things.mjs");
+  const file = Buffer.from(readFileSync("dist/assets/things/atlas.glb")),
+    size = file.readUInt32LE(12),
+    json = JSON.parse(file.subarray(20, 20 + size));
+  // (its shapes; pictures need a browser)
+  for (const k of ["images", "textures", "samplers", "materials", "extensionsUsed", "extensionsRequired"])
+    delete json[k];
+  for (const m of json.meshes) for (const p of m.primitives) delete p.material;
+  file.write(JSON.stringify(json).padEnd(size), 20);
+  const things = await new Promise((resolve, reject) =>
+    new GLTFLoader().parse(
+      file.buffer.slice(file.byteOffset, file.byteOffset + file.length),
+      "",
+      resolve,
+      reject,
+    ),
+  );
+  useThings(things.scene);
+  const words = [],
+    plate = PoolWorld.prototype.textPlane;
+  PoolWorld.prototype.textPlane = function (text, ...rest) {
+    words.push(text);
+    return plate.call(this, text, ...rest);
+  };
+  const at = new THREE.Matrix4(),
+    p = new THREE.Vector3();
+  const standing = (w, name) => {
+    const batch = w.things,
+      id = batch.userData.ids.get(name),
+      found = [];
+    for (let i = 0; i < batch.instanceCount; i++)
+      if (batch.getGeometryIdAt(i) === id) {
+        p.setFromMatrixPosition(batch.getMatrixAt(i, at));
+        found.push([p.x, p.z].map((v) => Math.round(v * 100) / 100));
+      }
+    return found;
+  };
+  const wide = new PoolWorld(container, () => {}, { headless: true });
+  assert.equal(standing(wide, "bunting-pole").length, 4, "a pole at each end of the two flag lines");
+  assert.equal(standing(wide, "start-block").length, 3, "a block a lane");
+  for (const count of [1, 2]) {
+    words.length = 0;
+    const venue = withLanes(VENUES.club, count),
+      lesson = new PoolWorld(container, () => {}, { headless: true, venue }),
+      post = venue.pool.halfX + 1;
+    assert.deepEqual(
+      standing(lesson, "bunting-pole").sort(),
+      [
+        [-post, -5.7],
+        [-post, 5.7],
+        [post, -5.7],
+        [post, 5.7],
+      ].sort(),
+      count + " lanes: the flag lines' four poles, beside the narrow pool",
+    );
+    assert.deepEqual(
+      standing(lesson, "start-block"),
+      venue.lanes.map((x) => [x, -9.15]),
+      count + " lanes: the shared block at each",
+    );
+    assert.ok(!words.some((t) => /^0?\d$/.test(t)), "and no classic block's number or card: " + words);
+    assert.ok(lesson.scene.getObjectByName("ladder-rails"), "and the ladders' rails");
+  }
+  delete PoolWorld.prototype.textPlane;
+}
 
 // ---- cheaper to draw than the classic pool ------------------------------------------------------------------------------------
 const drawn = (w) => {
