@@ -175,12 +175,12 @@ Valve compares the page's gameplay screenshots with the build and rejects staged
 logo top left), carried items, new pools and incidents. **They stay on the site as marketing, never tagged as gameplay.** The gameplay set is
 `shots/gameplay/` (`01`–`10` in the page's order, and `spares/`), made by `tools/capture/` (README there): a bot plays a real free-play shift
 (Expert, mid-shift, the water kept clear as an attentive player does), the page plays the same shift again frame by frame with the game's own camera
-(the player's zoom, or the Coach Cam, a mode of the game) and its HUD, and the picked frame is the picture. Order: 01 Sharkfin Beach from the water's
-edge (Coach Cam), 02 the leak (hanging from the pipe), 03 Karen in your face (Coach Cam), 04 the Community Pool's waiting line, 05 Cannonball Carl over
-the Aquatic Centre, 06 the Aqua Disco, 07 the hot springs and a monkey, 08 the Wave Pool, 09 the Kids Pool, 10 the cruise ship.
+(the player's zoom, or the Coach Cam, a mode of the game) and its HUD, and the picked frame is the picture. Order (26 December 2026, the new look): 01 the Jumping Pool's dive show, 02 the Aqua Disco, 03 the hot springs and a
+monkey, 04 Cannonball Carl taking off at the Sunset Lagoon (Coach Cam), 05 the Rooftop Pool, 06 the leak (the pallets and the leaking tank), 07 Karen in
+your face (Coach Cam), 08 the shark at Sharkfin Beach (Coach Cam), 09 the Wave Pool, 10 the Kids Pool.
 To make the set again after the game or its name changes: `film-remote.sh "<note>" tools/capture/store-queue.json` (the runners, at most 20 jobs a
 push), then `tools/capture/fetch-artifacts.sh <run id> <dir>` and `tools/capture/pick-shots.py <dir>` (the picks: `store-picks.json`).
-The About clips are windows of the trailer's own chunks (`tools/capture/clips-from-film.py`, `store-clips-film.json`); Marina's clip is the story's own
+The About clips are cut by `tools/trailer/clips.py` from ranges of real play (`tools/capture/store-clips-queue.json` and `store-clips-queue2.json`, named in `clips-chunkmap.json`); Marina's clip is the story's own
 pictures, as before. The 15 pool pictures of the day's screen: `store-pools-queue.json`, then `crop-pool.py`.
 
 **The older staged pictures** (all of them show the right characters and venues, none can be tagged as gameplay: low cameras, no HUD, people
