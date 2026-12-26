@@ -125,6 +125,15 @@ class GLB:
                 moved[v] = add_view(self.view(v), ov.get("target"), ov.get("byteStride"))
             a["bufferView"] = moved[v]
         j["accessors"] = accessors
+        if list(images) == ["color"]:
+            # (a model with one picture, the dog's: its material stays as it was, only the picture is new)
+            j["images"] = [{"mimeType": "image/webp", "bufferView": add_view(images["color"]), "name": "color"}]
+            j["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}]
+            j["textures"] = [{"sampler": 0, "extensions": {"EXT_texture_webp": {"source": 0}}}]
+            for key in ("extensionsUsed", "extensionsRequired"):
+                j[key] = sorted(set(j.get(key, []) + ["EXT_texture_webp"]))
+            self.pack(path, j, views, chunks, size)
+            return
         # pictures: the body's material only
         j["images"] = [{"mimeType": "image/webp", "bufferView": add_view(images[k]), "name": k} for k in ("color", "normal", "orm")]
         # (another material's own pictures, the fish kid's bucket, stay as they were)
@@ -161,6 +170,9 @@ class GLB:
         for key in ("extensionsUsed", "extensionsRequired"):
             kept = [e for e in j.get(key, []) if not e.startswith("KHR_materials") and not e.startswith("KHR_texture")]
             j[key] = sorted(set(kept + ["EXT_texture_webp"]))
+        self.pack(path, j, views, chunks, size)
+
+    def pack(self, path, j, views, chunks, size):
         j["bufferViews"] = views
         j["buffers"] = [{"byteLength": size}]
         text = json.dumps(j, separators=(",", ":")).encode()

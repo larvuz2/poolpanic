@@ -71,6 +71,44 @@ for (const [file, bones, clips, budget] of [
 }
 assert.ok(triangles < 30000, "the dog and two macaws: " + triangles + " triangles");
 
+// (the dog and the macaws are closed skins: Meshy's had been cut down into thousands of shards, a quarter of their edges and more open,
+// which showed as dark triangles and pale scratches and opened into holes in their clips; tools/art/people/mend_shards.py)
+for (const file of [DOG_FILE, ...Object.values(MACAW_FILES)]) {
+  const data = readFileSync("dist/assets/" + file);
+  const json = readGlb("dist/assets/" + file);
+  const bin = data.subarray(28 + data.readUInt32LE(12));
+  const read = (i, Type, parts) => {
+    const a = json.accessors[i],
+      view = json.bufferViews[a.bufferView];
+    const at = bin.byteOffset + (view.byteOffset || 0) + (a.byteOffset || 0);
+    return new Type(bin.buffer.slice(at, at + a.count * parts * Type.BYTES_PER_ELEMENT));
+  };
+  const prim = json.meshes[0].primitives[0];
+  const places = read(prim.attributes.POSITION, Float32Array, 3);
+  const Index = json.accessors[prim.indices].componentType === 5123 ? Uint16Array : Uint32Array;
+  const index = read(prim.indices, Index, 1);
+  const seen = new Map(),
+    welded = [];
+  for (let i = 0; i < places.length / 3; i++) {
+    const key = [0, 1, 2].map((k) => Math.round(places[i * 3 + k] * 1e5)).join();
+    if (!seen.has(key)) seen.set(key, seen.size);
+    welded.push(seen.get(key));
+  }
+  const edges = new Map();
+  for (let i = 0; i < index.length; i += 3)
+    for (let k = 0; k < 3; k++) {
+      const a = welded[index[i + k]],
+        b = welded[index[i + ((k + 1) % 3)]];
+      const key = a < b ? a + "," + b : b + "," + a;
+      edges.set(key, (edges.get(key) || 0) + 1);
+    }
+  const open = [...edges.values()].filter((n) => n === 1).length;
+  assert.ok(
+    open < edges.size * 0.005,
+    file + ": its skin is closed, " + open + " open edges of " + edges.size,
+  );
+}
+
 // 2) The dog's clip for what he does.
 assert.deepEqual(dogClip("swim", 1, true, true), ["Swim", 1]);
 assert.equal(dogClip("leap", 0, false, false)[0], "Leap");
