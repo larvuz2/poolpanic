@@ -6,7 +6,7 @@
 // lamps changing colour, speaker cones pumping, a DJ nodding at his decks with the records spinning, a neon sign and an
 // equaliser screen on the back wall, a neon bar. The hall above (a dark roof with the mirror ball itself, neon bunting) is for
 // the Coach Cam only, like every indoor hall. In a blackout everything that glows goes dark (`world.dimmers`).
-import { THREE } from "./kit.mjs";
+import { THREE, letterPlate, fitSize, inkWidth } from "./kit.mjs";
 import { buildPool, buildDeck } from "./pool.mjs";
 import { checkerTextures, glowTexture } from "./textures.mjs";
 import { poolSurround, kioskTreats } from "./resort.mjs";
@@ -234,16 +234,33 @@ export function backWall(ctx, { wall = true } = {}) {
   // The neon sign: two tubes of light, pink and cyan, that flash on the first beat of every bar.
   const sign = canvasTexture(w, 1024, 256, (c, W, H) => {
     c.clearRect(0, 0, W, H);
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.font = "italic 900 150px Arial";
-    c.shadowColor = "#ff3fb4";
+    // Two words with a clear gap, each a tube of glass: its glow, the tube in its colour and the white-hot line inside it.
+    const style = { italic: true, spacing: 0.07 },
+      size = Math.min(150 / 0.7, fitSize(c, "AQUA   DISCO", W * 0.9, H * 0.56, style)),
+      // (each word's own ink, so the pair is centred and the gap between them is what is left)
+      wide = ["AQUA", "DISCO"].map((t) => inkWidth(c, t, size, style)),
+      gap = size * 0.36,
+      from = (W - wide[0] - gap - wide[1]) / 2;
     c.shadowBlur = 30;
-    c.fillStyle = "#ffd1f0";
-    c.fillText("AQUA", W * 0.3, H * 0.52);
-    c.shadowColor = "#34e6ff";
-    c.fillStyle = "#d6fbff";
-    c.fillText("DISCO", W * 0.7, H * 0.52);
+    [
+      ["AQUA", from, "#ff3fb4", "#ffd1f0"],
+      ["DISCO", from + wide[0] + gap, "#34e6ff", "#d6fbff"],
+    ].forEach(([word, x, tube, core]) => {
+      const at = [c, word, x, H * 0.5, 0, 0];
+      c.shadowColor = tube;
+      c.fillStyle = tube + "55";
+      letterPlate(...at, { ...style, size, align: "left" });
+      letterPlate(...at, {
+        ...style,
+        size,
+        align: "left",
+        fill: false,
+        outline: [
+          [tube, 0.055],
+          [core, 0.022],
+        ],
+      });
+    });
   });
   const signMat = new THREE.MeshBasicMaterial({ map: sign.texture, transparent: true, fog: false });
   const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 2.1), signMat);

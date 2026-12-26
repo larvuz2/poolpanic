@@ -14,7 +14,7 @@
 //
 // Nothing here moves the simulation.
 import { placeFill, placeRim } from "./effects.mjs";
-import { THREE, COLORS, fetchPicture } from "./kit.mjs";
+import { THREE, COLORS, fetchPicture, letterPlate } from "./kit.mjs";
 import { WAVE, depthAt, floorAt, surfaceAt, waveBoard } from "../waves.mjs";
 import { grassTexture, plasterTexture } from "./textures.mjs";
 import { rngOf, garland, wind } from "./geom.mjs";
@@ -800,17 +800,10 @@ function roofSign(ctx, x, y) {
     const c = canvas.getContext("2d");
     c.fillStyle = "#e2574a";
     c.fillRect(0, 0, 1024, 240);
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.font = "900 150px 'Barlow Condensed', Arial Black, Arial";
-    c.lineWidth = 16;
-    c.strokeStyle = "#174958";
-    c.strokeText("WAVE POOL", 512, 100);
     c.fillStyle = "#ffc93c";
-    c.fillText("WAVE POOL", 512, 100);
-    c.font = "800 50px 'Barlow Condensed', Arial";
+    letterPlate(c, "WAVE POOL", 512, 96, 940, 124, { outline: [["#174958", 0.09]] });
     c.fillStyle = "#fff1d8";
-    c.fillText("~  SURF'S UP!  ~", 512, 200);
+    letterPlate(c, "~  SURF’S UP!  ~", 512, 202, 760, 38, { weight: 800, spacing: 0.1 });
     const t = new THREE.CanvasTexture(canvas);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
@@ -890,10 +883,7 @@ export function ledBoard(ctx, { x, y, z = 0, width = 4.3, height = 0.74, frame =
     c.fillStyle = "#0c1418";
     c.fillRect(0, 0, 512, 96);
     c.fillStyle = "#ffffff";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.font = "800 64px 'Barlow Condensed', Arial";
-    c.fillText(text, 256, 52);
+    letterPlate(c, text, 256, 48, 488, 58, { weight: 800, spacing: 0.06 });
     // the dots of an LED board
     c.fillStyle = "rgba(12,20,24,0.55)";
     for (let i = 0; i < 512; i += 6) c.fillRect(i, 0, 2, 96);

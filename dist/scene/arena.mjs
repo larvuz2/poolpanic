@@ -3,7 +3,7 @@
 // spotlights, a giant trophy on a stage with a chasing marquee, banners and flags all the way up. The hall's upper
 // structure (walls, roof, rigs, beams) is for the Coach Cam only, like the club's; the platform, the stage, the stands on
 // two sides and the moving pools of light stay in the overview.
-import { THREE } from "./kit.mjs";
+import { THREE, letterPlate, fitSize, letterFont } from "./kit.mjs";
 import { Readout, scoreText } from "./readout.mjs";
 import { buildPool, buildDeck } from "./pool.mjs";
 import { glowTexture, beamTexture, checkerTextures } from "./textures.mjs";
@@ -219,13 +219,9 @@ export function stage(
         c.stroke();
       }
       c.fillStyle = "#f2d58a";
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.font = "900 190px Arial";
-      c.fillText("GRAND GALA", W / 2, H * 0.4, W * 0.9);
+      letterPlate(c, "GRAND GALA", W / 2, H * 0.39, W * 0.88, H * 0.42);
       c.fillStyle = "#fff6e4";
-      c.font = "800 60px Arial";
-      c.fillText("SEASON FINALE", W / 2, H * 0.72, W * 0.9);
+      letterPlate(c, "SEASON FINALE", W / 2, H * 0.73, W * 0.8, H * 0.13, { weight: 800, spacing: 0.14 });
     },
     1024,
     400,
@@ -246,13 +242,10 @@ export function stage(
         c.fillStyle = g;
         c.fillRect(0, 0, W, H);
         c.fillStyle = "#f2d58a";
-        c.textAlign = "center";
-        c.textBaseline = "middle";
-        c.font = "900 120px Arial";
-        c.fillText("★", W / 2, H * 0.3);
-        c.font = "900 84px Arial";
-        c.fillText("FINAL", W / 2, H * 0.58);
-        c.fillText("SHIFT", W / 2, H * 0.78);
+        letterPlate(c, "★", W / 2, H * 0.27, W * 0.6, H * 0.2);
+        const size = Math.min(...["FINAL", "SHIFT"].map((t) => fitSize(c, t, W * 0.82, H * 0.16)));
+        letterPlate(c, "FINAL", W / 2, H * 0.56, W, H, { size });
+        letterPlate(c, "SHIFT", W / 2, H * 0.76, W, H, { size });
       },
       320,
       512,
@@ -532,15 +525,10 @@ function ribbonTexture(w) {
     (c, W, H) => {
       c.fillStyle = "#101a30";
       c.fillRect(0, 0, W, H);
-      c.font = "900 44px Arial";
-      c.textBaseline = "middle";
       c.fillStyle = "#f2d58a";
       // (one period fills the strip, so the repeat has no gap: the letters are spaced out to the texture's width)
       const unit = "GRAND GALA  ★  SEASON FINALE  ★";
-      c.textAlign = "left";
-      if ("letterSpacing" in c)
-        c.letterSpacing = Math.max(0, (W - 20 - c.measureText(unit).width) / unit.length) + "px";
-      c.fillText(unit, 10, H / 2);
+      letterPlate(c, unit, 10, H / 2, W - 34, 36, { align: "left", spread: true });
       c.fillStyle = "#e0513f";
       c.fillRect(0, 0, W, 5);
       c.fillRect(0, H - 5, W, 5);
@@ -570,29 +558,25 @@ export function scoreboard(ctx) {
   c2.lineWidth = 8;
   c2.strokeRect(6, 6, 500, 244);
   c2.fillStyle = "#f2d58a";
-  c2.textAlign = "center";
-  c2.textBaseline = "middle";
-  c2.font = "900 54px Arial";
-  c2.fillText("GRAND GALA", 256, 46);
-  // (the stars not earned are dim, the same ★: stars.mjs)
-  c2.font = "800 40px monospace";
-  const left = 372 - c2.measureText("★★★").width / 2;
-  c2.textAlign = "left";
-  c2.fillStyle = "#3a4658";
-  c2.fillText("★★★", left, 214);
+  letterPlate(c2, "GRAND GALA", 256, 48, 440, 48, { spacing: 0.08 });
   const numbers = new Readout(w, {
       width: 512,
       height: 256,
       size: [7.2, 3.6],
       styles: {
-        score: { font: "900 96px monospace", chars: "-0123456789" },
-        clock: { font: "800 40px monospace", chars: ":0123456789" },
-        star: { font: "800 40px monospace", chars: "★" },
+        score: { font: letterFont(130, 900), chars: "-0123456789" },
+        clock: { font: letterFont(52, 800), chars: ":0123456789" },
+        star: { font: letterFont(46, 800), chars: "★" },
       },
     }),
     points = numbers.field({ x: 256, y: 128, align: "center", length: 6, style: "score", color: "#fff6e4" }),
     clock = numbers.field({ x: 130, y: 214, align: "center", length: 5, style: "clock", color: "#79e0a0" }),
-    earned = numbers.field({ x: left, y: 214, length: 3, style: "star", color: "#f4c849" });
+    earned = numbers.field({ x: 318, y: 214, length: 3, style: "star", color: "#f4c849" });
+  // (the stars not earned are dim, the same ★ where the earned ones stand: stars.mjs)
+  const star = numbers.styles.star;
+  c2.fillStyle = "#3a4658";
+  for (let k = 0; k < 3; k++)
+    letterPlate(c2, "★", 318 + star.advance * (k + 0.5), 214, star.cell, star.px * 0.72, { size: star.px });
   numbers.set(points, "0000");
   numbers.set(clock, "0:00");
   const face = new THREE.MeshBasicMaterial({ map: tex }),
