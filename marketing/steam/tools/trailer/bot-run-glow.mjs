@@ -96,7 +96,7 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   const realAssign = s.assign.bind(s);
   let pending = null, count = 0;
   const [bA, bB] = String(process.env.GLOW_BLOCK || '0-0').split('-').map((x) => Number(x) * 60);
-  s.assign = (...a) => { if (rec.ticks >= bA && rec.ticks < bB) return true; if (pending) return true; if (count < GLOW && rec.ticks > Math.max(400, Number(process.env.GLOW_FROM || 0) * 60) && s.people.filter((q) => q.status === "queue").length >= Number(process.env.GLOW_QUEUE || 0)) { pending = { at: rec.ticks + HOLD, a }; count++; events.push([rec.ticks, { type: "glow-pick", queue: s.people.filter((q) => q.status === "queue").length, crowd: s.people.filter((q) => q.status !== "gone").length }]); return true; } return realAssign(...a); };
+  s.assign = (...a) => { if (rec.ticks >= bA && rec.ticks < bB) return true; if (pending) return true; if (count < GLOW && rec.ticks > Math.max(400, Number(process.env.GLOW_FROM || 0) * 60) && s.people.filter((q) => q.status === "queue").length >= Number(process.env.GLOW_QUEUE || 0)) { pending = { at: rec.ticks + HOLD, a }; count++; const g = s.people.find((q) => q.id === s.coach.selected); events.push([rec.ticks, { type: "glow-pick", lane: a[0], coach: [s.coach.x, s.coach.z], guest: g && [g.x, g.z], status: g?.status, incidents: (s.visitors || []).length, queue: s.people.filter((q) => q.status === "queue").length, crowd: s.people.filter((q) => q.status !== "gone").length }]); return true; } return realAssign(...a); };
   // (the page counts down 3 s before the shift; the bot's own s.start() must not restart it)
   s.start({ countdown: true });
   s.start = () => {};
