@@ -126,15 +126,18 @@
   },
   {
    "id": "t-glow",
-   "pool": "lagoon",
-   "seed": 18,
-   "level": "expert",
+   "pool": "club",
+   "seed": 11,
+   "level": "easy",
    "bot": "glow",
+   "zoom": 1.65,
    "env": {
     "GLOW": "1",
-    "GLOW_FROM": "72",
-    "GLOW_BLOCK": "36-72",
-    "GLOW_HOLD": "60"
+    "GLOW_FROM": "8",
+    "GLOW_SHOW": "9",
+    "GLOW_HOLD": "48",
+    "GLOW_STEP": "-1,0,30",
+    "GLOW_AFTER": "100"
    },
    "clear": 8
   },
@@ -447,7 +450,7 @@
    "beat": 18,
    "beats": 6,
    "job": "t-glow",
-   "rec": 76.95
+   "rec": 8.8
   },
   {
    "type": "card",
@@ -1537,7 +1540,7 @@
   },
   {
    "shot": "glow",
-   "at": 1.4,
+   "at": 0.2,
    "file": "clink-1",
    "gain": -10
   },

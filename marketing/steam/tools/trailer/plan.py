@@ -26,7 +26,7 @@ jobs = [
   job("t-ship", "cruise", 58, level="expert"),
   job("t-arena", "arena", 2, level="expert"),
   job("t-slip", "club", 25),
-  job("t-glow", "lagoon", 18, level="expert", bot="glow", env=GLOW),
+  job("t-glow", "club", 11, level="easy", bot="glow", zoom=1.65, env={"GLOW": "1", "GLOW_FROM": "8", "GLOW_SHOW": "9", "GLOW_HOLD": "48", "GLOW_STEP": "-1,0,30", "GLOW_AFTER": "100"}),
   job("t-streak", "kids", 29),
   job("t-carl", "resort", 15, force="carl@60"),
   job("t-dog", "club", 39, force="dog@60"),
@@ -70,8 +70,8 @@ card("rules"); card("r1")
 # 1 NO RUNNING: two kids tear round the deck, the coach meets them and blows the whistle (the game's title, as play)
 shot("sprint", "t-run", 75.6, 4, cam(seg(0, D(4), "pt:3.5,-10.3", 4.6, 1.0, -108, 0.7, 40, d2=4.2), hud=True))
 shot("slip", "t-slip", 96.5, 4, cam(seg(0, 0.65, "coach", 2.9, 0.8, 15, 0.85, 44, d2=2.6, rel=True), seg(0.65, D(4), "pt:-2.6,-10.4", 3.2, 0.9, 140, 0.7, 46, d2=2.9)), extra=2.0)
-# the core of the game: a guest picked, the places glow, the guest walks (the game's own play view and HUD)
-shot("glow", "t-glow", 76.95, 6, None)
+# the core of the game: a guest picked, the places glow, the guest walks (the game's own play view and HUD, at the player's own zoom: a three-lane pool, the pick at 9.0 s, the send at 9.8 s, the guest walks to a lane)
+shot("glow", "t-glow", 8.8, 6, None)
 card("r2")
 # 2 NO DIVING: the cannonball man charges, flies and lands (one continuous 2.5 s of the shift)
 shot("carl", "t-carl", 92.9, 6, cam(seg(0, D(2), "carl", 4.0, 1.0, 0, 0.9, 45, d2=3.4, rel=True), seg(D(2), D(4), "pt:-7.5,2.0", 5.0, 0.8, 60, 1.2, 55), seg(D(4), D(6), "pt:-6.7,2.0", 4.6, 1.5, 110, 0.9, 55, d2=5.4)), extra=2.0)
@@ -119,7 +119,7 @@ for c in cards: q(c["id"], 0, "clink-1", -16)
 cues.append({"beat": 8, "file": "whistle-1", "gain": -4})
 q("open0", 0.0, "vo-m-argh-1", -6); q("open1", 0.0, "dog-bark-1", -6); q("open2", 0.0, "cannonball-1", -6); q("open3", 0.0, "karen-gasp-1", -6); q("open4", 0.0, "vo-f-scream-1", -8)
 q("slip", 0.7, "vo-m-yelp-1", -8); q("slip", 1.0, "bonk-1", -6)
-q("glow", 1.4, "clink-1", -10)
+q("glow", 0.2, "clink-1", -10)
 q("carl", 1.0, "bomb-whistle-1", -8); q("carl", 1.9, "cannonball-1", -3); q("carl", 1.95, "splash-2", -8)
 q("dog", 0.3, "dog-bark-1", -6); q("dog", 1.4, "dog-bark-2", -8); q("dog", 2.1, "vo-m-oof-1", -9)
 q("kid", 0.2, "kid-giggle-1", -5); q("fish", 0.15, "fish-flop-1", -6); q("fish", 0.6, "plop-1", -5); q("net", 0.7, "net-swish-1", -6); q("sprint", 0.1, "kid-giggle-1", -7); q("sprint", 0.2, "whistle-2", -9); q("sprint", 0.95, "whistle-2", -4)

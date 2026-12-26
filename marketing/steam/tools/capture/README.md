@@ -15,6 +15,12 @@ only thing that may be added, `--zoom`, the same as the + key).
 | `render-set.mjs`, `recipes.json` | **One command makes the whole set again.** `node render-set.mjs shots` (the gameplay screenshots into `shots/gameplay/`), `clips` (the About clips into `clips/`), `all`; `--draft` makes 960×540 Medium pictures into `shots/draft/` to judge a composition. A recipe is a pool, a seed, a difficulty, forced incidents, a moment and a camera zoom: the whole truth of a picture. |
 | `encode.py`, `sheet.py` | frames → MP4/WEBM/GIF (looped by a cross-fade); a contact sheet of any pictures. |
 
+**No stand-ins** (26 December 2026): `standins-page.js` loads every figure, animal and carried item in the page before the shift is built, and every drawn
+frame is checked (a monkey of balls was in the first pictures of the new look); a stand-in drawn says `STANDINS` and fails the job. `bot-run.mjs --stalk M`
+(a job's `stalk`) walks the coach up to M metres from the shark and holds him there instead of ringing the bell (the same inputs a player gives). Give a
+still or a range after a fast-forward `warm: 6`: with less, the confetti of the whole skipped stretch is still in the air. The page's own CSS animations
+(the stamps) run on the shift's clock while filming.
+
 ## How it stays exact
 
 * The page starts a real free-play shift (`__pool.startFree`) with `Date.now` and `Math.random` fixed for that instant, so its plan

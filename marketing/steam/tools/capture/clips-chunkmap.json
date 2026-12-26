@@ -78,5 +78,33 @@
  "pool-arena": {
   "chunk": "c-k-arena3-pool",
   "off": 0.0
+ },
+ "core0": {
+  "chunk": "c-k-core0-core0",
+  "off": 0.0
+ },
+ "core1": {
+  "chunk": "c-k-core1-core1",
+  "off": 0.0
+ },
+ "core2": {
+  "chunk": "c-k-core2-core2",
+  "off": 0.0
+ },
+ "shk": {
+  "chunk": "c-k-shk1-shk1",
+  "off": 0.0
+ },
+ "prev-dive": {
+  "chunk": "prev-clip-dive",
+  "off": 0.0
+ },
+ "prev-leak": {
+  "chunk": "prev-clip-shark-leak",
+  "off": 0.0
+ },
+ "prev-venues": {
+  "chunk": "prev-clip-venues",
+  "off": 0.0
  }
 }
