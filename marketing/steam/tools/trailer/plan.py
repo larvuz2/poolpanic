@@ -28,9 +28,10 @@ jobs = [
   job("t-fish", "club", 41, force="fish@30"),
   job("t-poo", "club", 3, clear=0, bot="glow", env={"POO": "1", "GLOW": "0"}),
   job("t-karen", "club", 39, force="karen@60"),
+  job("t-poo2", "club", 3, clear=0, bot="glow", env={"POO": "1", "GLOW": "0"}),
   job("t-beach", "beach", 13, force="shark@8"),
   job("t-aq", "aquatic", 4, force="leak@8"),
-  job("t-outage", "club", 3, force="outage@40"),
+  job("t-outage", "club", 50, force="outage@75"),
   job("t-rescue", "dive", 2),
   job("t-end", "club", 3, level="expert", bot="glow", env={"GLOW": "1", "GLOW_FROM": "72", "GLOW_BLOCK": "48-72"}),
 ]
@@ -67,36 +68,36 @@ shot("slip", "t-slip", 96.65, 4, cam(seg(0, D(4), "coach", 3.2, 0.8, 0, 0.7, 42,
 shot("glow", "t-glow", 75.9, 6, None)
 card("r2")
 # 2 NO DIVING: the cannonball man charges, flies and lands (one continuous 2.5 s of the shift)
-shot("carl", "t-carl", 92.9, 6, cam(seg(0, D(2), "carl", 3.0, 1.0, 180, 1.0, 45, d2=3.6, h2=1.4, rel=True), seg(D(2), D(4), "pt:-7.5,2.0", 4.2, 0.45, 90, 1.5, 58), seg(D(4), D(6), "pt:-7.0,2.0", 4.5, 1.0, 72, 0.9, 52, d2=5.2)), extra=2.0)
+shot("carl", "t-carl", 92.9, 6, cam(seg(0, D(2), "carl", 3.0, 1.0, 180, 1.0, 45, d2=3.6, h2=1.4, rel=True), seg(D(2), D(4), "pt:-7.5,2.0", 5.0, 0.8, 60, 1.2, 55), seg(D(4), D(6), "pt:-6.7,2.0", 4.6, 1.5, 110, 0.9, 55, d2=5.4)), extra=2.0)
 card("r3")
 # 3 NO DOGS: the dog at its own height, then the coach's face
-shot("dog", "t-dog", 62.5, 6, cam(seg(0, D(5), "dog", 2.4, 0.5, 35, 0.45, 45, d2=3.2, rel=True), seg(D(5), D(6), "coach", 2.0, 1.4, 0, 1.4, 34, rel=True)), extra=2.0)
+shot("dog", "t-dog", 62.5, 6, cam(seg(0, D(5), "dog", 2.3, 0.55, -35, 0.45, 45, d2=3.0, rel=True), seg(D(5), D(6), "coach", 2.0, 1.4, 0, 1.4, 34, rel=True)), extra=2.0)
 card("r4")
-shot("kid", "t-fish", 35.0, 2, cam(seg(0, D(2), "kid", 2.1, 1.0, 40, 1.0, 38, d2=1.8, rel=True)))
+shot("kid", "t-fish", 35.0, 2, cam(seg(0, D(2), "kid", 2.4, 1.1, -60, 0.95, 38, d2=2.1)))
 shot("fish", "t-fish", 38.4, 2, cam(seg(0, D(2), "fish", 3.0, 0.7, -90, 0.3, 45, d2=2.4)))
-shot("net", "t-fish", 49.4, 2, cam(seg(0, D(2), "coach", 3.0, 1.1, 30, 1.0, 40, d2=2.4, rel=True)), extra=2.0)
+shot("net", "t-fish", 49.2, 2, cam(seg(0, D(2), "coach", 3.2, 1.3, -90, 0.6, 40, d2=2.7)), extra=2.0)
 card("r5")
 # 5 KEEP IT CLEAN: the mess low over the water, everybody out, the coach's face
 shot("poo", "t-poo", 61.2, 2, cam(seg(0, D(2), "poo", 2.2, 0.3, -60, 0.3, 40, d2=2.0), clear=False))
 shot("poo3", "t-poo", 62.4, 2, cam(seg(0, D(2), "pt:0,0", 11, 7, -90, 0, 42), clear=False))
-shot("poo4", "t-poo", 66.5, 2, cam(seg(0, D(2), "coach", 2.4, 1.4, 0, 1.4, 36, d2=1.9, rel=True), clear=False), extra=2.0)
+shot("poo4", "t-poo2", 60.9, 2, cam(seg(0, D(2), "coach", 2.3, 1.4, 0, 1.35, 36, d2=1.9, rel=True), clear=False), extra=2.0)
 card("r6")
-shot("karen", "t-karen", 62.1, 6, cam(seg(0, 1.5, "karen", 3.0, 1.4, 50, 1.5, 36, d2=2.6, rel=True), seg(1.5, D(6), "coach", 2.4, 1.3, -40, 1.3, 36, d2=2.0, rel=True)), extra=2.5)
+shot("karen", "t-karen", 62.1, 6, cam(seg(0, 1.5, "karen", 3.6, 1.6, -60, 1.35, 36, d2=3.1), seg(1.5, D(6), "coach", 2.4, 1.3, -40, 1.3, 36, d2=2.0, rel=True)), extra=2.5)
 card("r7")
 shot("shark", "t-beach", 22.2, 6, cam(seg(0, 1.0, "shark", 3.4, 0.5, -90, 0.2, 45), seg(1.0, 2.1, "shark", 3.0, 0.4, 0, 0.3, 45, rel=True), seg(2.1, D(6), "coach", 2.0, 1.4, 0, 1.4, 34, rel=True)), extra=2.0)
 card("pools")
-for pool, (c0, c1) in [("cruise", (1.9, 2.7)), ("roof", (3.6, 4.4)), ("onsen", (3.6, 4.4)), ("disco", (3.5, 4.3)), ("wave", (1.9, 2.7)), ("river", (1.9, 2.7)), ("senior", (1.9, 2.7)), ("arena", (1.9, 2.7))]:
+for pool, (c0, c1) in [("cruise", (2.2, 3.0)), ("roof", (3.6, 4.4)), ("onsen", (4.0, 4.7)), ("disco", (3.8, 4.5)), ("wave", (2.2, 3.0)), ("river", (1.9, 2.7)), ("senior", (1.9, 2.7)), ("arena", (1.9, 2.7))]:
     shot("pool-" + pool, "t-cine-" + pool, 70.0, 2, cine(0, D(2), c0, c1))
 shot("swing", "t-aq", 19.5, 3)
 shot("hammer", "t-aq", 28.0, 3)
 shot("streak", "t-glow", 88.0, 4)
 card("guard")
-shot("blackout", "t-outage", 47.0, 6)
-shot("freak", "t-outage", 49.9, 3, cam(seg(0, D(3), "coach", 2.6, 1.4, 0, 1.4, 36, d2=2.0, rel=True)))
+shot("blackout", "t-outage", 81.6, 6)
+shot("freak", "t-outage", 84.5, 3, cam(seg(0, D(3), "coach", 2.6, 1.4, 0, 1.4, 36, d2=2.0, rel=True)))
 shot("rescue", "t-rescue", 94.9, 3, cam(seg(0, D(3), "coach", 4.0, 1.4, -90, 0.3, 42, d2=3.2)))
 T.append({"type": "still", "id": "marina", "beat": b, "beats": 4, "image": "dist/assets/story/marina-ready.webp", "zoom": [1.0, 1.07]}); b += 4
 card("date", 4)
-shot("end", "t-end", 100.0, 10, cam(seg(0, D(10), "pt:0,0", 12, 8, -90, 0, 44, d2=10)), kind="end")
+shot("end", "t-end", 100.0, 10, cam(seg(0, D(10), "pt:0,0", 16, 11, -90, 0, 42, d2=13.5, h2=9.5)), kind="end")
 assert b == 132, b
 cues = []
 def q(shot, at, file, gain=-6, **k): cues.append({"shot": shot, "at": at, "file": file, "gain": gain, **k})
