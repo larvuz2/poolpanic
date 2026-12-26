@@ -1242,6 +1242,9 @@ The locker's portraits (`dist/assets/coach-<name>.webp`) are of the new models.
 **A new or rebuilt character is looked at running, from the side, not only standing**: a straight limb reduced to its budget loses every
 ring and breaks into shards at the knee (Coach Waters did, in the old models too). `people.py` has the cures: `remesh`, `even` (the reducer
 keeps limbs evenly cut), `joints` (a knee and an elbow bend by one curve); `mend.py` closes small holes, `collar.py` builds a torn collar anew.
+On a finished file: `joints.py` eases a torn elbow or knee (weights only), `touchups.py` repaints a named flaw, `mend_shards.py`
+makes a mesh of loose shards (the dog, the macaws) one skin again. A fold shallower than a finger's width casts no contact shadow
+(`picture.mjs`): darkened facet by facet, a low-polygon arm read as carved wood.
 
 ### The first-person arms
 
@@ -3661,7 +3664,8 @@ own"):
   stealing and leaving run, following the coach walks, waiting by him wags, sniffing, swimming, shaking, leaping in and climbing
   out), the legs kept up with the floor by his speed; the fins or goggles he steals ride in his mouth on his head bone. The classic
   dog of balls plays while he loads and with `?nomodels`.
-- **The Lazy River's macaws** (`macaw-scarlet.glb`, `macaw-bluegold.glb`, 8k triangles and 0.7 MB each; `dist/scene/macaws.mjs`): a
+- **The Lazy River's macaws** (`macaw-scarlet.glb`, `macaw-bluegold.glb`, 8k triangles and 0.55 MB each, made whole like the dog;
+  `dist/scene/macaws.mjs`): a
   scarlet macaw and a blue-and-gold one (two scarlet and a blue-and-gold circle the jungle), laid level for flight, eight bones, a
   wingbeat (Fly: the downstroke quicker, the outer wing trailing the inner) and a glide they ease into now and then. They load with
   the river; the classic birds fly while they are not in.

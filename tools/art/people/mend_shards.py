@@ -1,9 +1,9 @@
-# The loose dog made whole (26 December 2026): Meshy's mesh had been cut down with every island of its atlas loose, so it was thousands of shards, a
-# quarter of its edges open. At rest the slits showed as dark triangles and pale scratches on his legs, chest and ears; in a clip they opened into holes.
+# The loose dog and the Lazy River's macaws made whole (26 December 2026): Meshy's meshes had been cut down with every island of their atlas loose, so
+# they were thousands of shards, a quarter of their edges and more open. At rest the slits showed as dark triangles and pale scratches on his legs, chest and ears; in a clip they opened into holes.
 # One closed skin is made over the shards (shards_mesh.py), with the old weights, a new atlas, and the coat painted again from the old one: each texel
 # takes what most of the old surface round it was (orange, cream, brown, white, black, red or gold), so no fleck survives, in the old colours.
 # Skeleton, clips and material stay.
-#   /usr/bin/python3 tools/art/people/mend_shards.py WORKDIR [IN.glb] [OUT.glb]        (IN: the original, from git; OUT: the game's dog.glb)
+#   /usr/bin/python3 tools/art/people/mend_shards.py NAME WORKDIR [IN.glb] [OUT.glb]   (NAME in MODELS; IN: the original, from git; OUT: the game's file)
 import io, os, subprocess, sys
 import numpy as np
 import xatlas
@@ -16,17 +16,26 @@ sys.path.insert(0, HERE)
 from glb import GLB
 
 REPO = os.path.abspath(os.path.join(HERE, "../../.."))
-BASE = "96d66ea"  # the commit whose dog this starts from (never its own output)
-FILE = "dist/assets/models/dog.glb"
-VOXEL, TRIS, SIZE = 0.008, 12000, 1024
-# the coat's colours, sRGB: (what a texel of the old picture is told by)
-PALETTE = {"orange": (226, 141, 33), "cream": (241, 218, 178), "brown": (95, 42, 9), "white": (255, 255, 255), "black": (10, 8, 8),
-           "red": (192, 14, 10), "gold": (249, 194, 52)}
+BASE = "96d66ea"  # the commit whose models this starts from (never its own output)
+# each model: its file, the voxel, its triangles, how far out the skin is taken round the shards (a bird's feathers are too thin to remesh
+# as they are), its colours (sRGB, what a texel of the old picture is told by), how wide a round each texel listens to
+MODELS = {
+    "dog": dict(file="dog", voxel=0.008, tris=12000, thick=0, k=420,
+                palette=[(226, 141, 33), (241, 218, 178), (95, 42, 9), (255, 255, 255), (10, 8, 8), (192, 14, 10), (249, 194, 52)]),
+    "macaw-scarlet": dict(file="macaw-scarlet", voxel=0.0035, tris=8000, thick=0.006, k=90,
+                          palette=[(220, 11, 10), (13, 84, 176), (248, 213, 85), (30, 26, 26), (247, 242, 235), (223, 210, 165)]),
+    "macaw-bluegold": dict(file="macaw-bluegold", voxel=0.0035, tris=8000, thick=0.006, k=90,
+                           palette=[(9, 143, 212), (248, 202, 12), (46, 48, 44), (68, 70, 68), (245, 246, 241), (112, 140, 30)]),
+}
 
-work = sys.argv[1]
+name = sys.argv[1]
+spec = MODELS[name]
+FILE = f"dist/assets/models/{spec['file']}.glb"
+VOXEL, TRIS, SIZE = spec["voxel"], spec["tris"], 1024
+work = sys.argv[2]
 os.makedirs(work, exist_ok=True)
-source = sys.argv[2] if len(sys.argv) > 2 else subprocess.run(["git", "-C", REPO, "show", f"{BASE}:{FILE}"], capture_output=True, check=True).stdout
-out = sys.argv[3] if len(sys.argv) > 3 else f"{REPO}/{FILE}"
+source = sys.argv[3] if len(sys.argv) > 3 else subprocess.run(["git", "-C", REPO, "show", f"{BASE}:{FILE}"], capture_output=True, check=True).stdout
+out = sys.argv[4] if len(sys.argv) > 4 else f"{REPO}/{FILE}"
 g = GLB(source)
 prim = g.body()
 at = prim["attributes"]
@@ -47,7 +56,7 @@ picture = np.asarray(g.image(image), np.float32) / 255
 # ---- the new skin ---------------------------------------------------------------------------------------------------
 np.savez(f"{work}/shards.npz", P=oP, F=oF)
 run = subprocess.run([f"{REPO}/tools/blender/run.sh", f"{HERE}/shards_mesh.py", "--", f"{work}/shards.npz", f"{work}/whole.npz",
-                      str(VOXEL), str(TRIS)], capture_output=True, text=True)
+                      str(VOXEL), str(TRIS), str(spec["thick"])], capture_output=True, text=True)
 print("\n".join(line for line in run.stdout.splitlines() if line.startswith(("SHELLS", "MENDED"))))
 new = np.load(f"{work}/whole.npz")
 P, F = new["P"].astype(np.float64), new["F"].astype(np.int64)
@@ -76,8 +85,8 @@ uv = (bary[:, :, None] * oUV[oF[pick]]).sum(1)
 h, w = picture.shape[:2]
 colour = picture[np.clip((uv[:, 1] * h).astype(int), 0, h - 1), np.clip((uv[:, 0] * w).astype(int), 0, w - 1)]
 SN = fn[pick]
-names = list(PALETTE)
-pal = np.array([PALETTE[n] for n in names], np.float32) / 255
+names = range(len(spec["palette"]))
+pal = np.array(spec["palette"], np.float32) / 255
 kind = np.argmin(((colour[:, None, :] - pal[None]) ** 2).sum(-1), 1)
 tree = cKDTree(S)
 # (each colour as the old picture has it on the whole: the flat coat, its ears a little deeper where they were)
@@ -102,7 +111,10 @@ for _ in range(2):
 
 # ---- the atlas: the face gets the most texels ------------------------------------------------------------------------
 centre = P[F].mean(1)
-face_ = (centre[:, 1] > P[:, 1].max() * 0.55) & (centre[:, 2] > P[:, 2].max() * 0.45)
+if name == "dog":
+    face_ = (centre[:, 1] > P[:, 1].max() * 0.55) & (centre[:, 2] > P[:, 2].max() * 0.45)
+else:  # (a bird's head is at its front)
+    face_ = centre[:, 2] > P[:, 2].max() - (P[:, 2].max() - P[:, 2].min()) * 0.28
 atlas = xatlas.Atlas()
 maps = []
 for faces, scale in ((face_, 2.2), (~face_, 1.0)):
@@ -144,7 +156,7 @@ tf, b = face[mask], tb[mask]
 T = (b[:, :, None] * P[F[tf]]).sum(1)
 TN = (b[:, :, None] * N[F[tf]]).sum(1)
 share = np.zeros((len(T), len(names)))
-K = 420
+K = spec["k"]
 top, front = P[:, 1].max(), P[:, 2].max()
 for i in range(0, len(T), 40000):
     q, n = T[i : i + 40000], TN[i : i + 40000]
@@ -153,7 +165,7 @@ for i in range(0, len(T), 40000):
     ok = np.einsum("ij,ikj->ik", n, SN[near]) > 0.1
     weight = ok * np.exp(-((dist / (dist[:, -1:] * 0.7 + 1e-6)) ** 2)) + 1e-6
     # (the eyes, nose and brows are small and crisp: there a texel listens only to what is right by it)
-    small = (q[:, 1] > top * 0.62) & (q[:, 2] > front * 0.45)
+    small = (q[:, 1] > top * 0.62) & (q[:, 2] > front * 0.45) if name == "dog" else q[:, 2] > front - (front - P[:, 2].min()) * 0.28
     weight[small, 48:] = 0
     for k in range(len(names)):
         share[i : i + 40000, k] = (weight * (ks == k)).sum(1)
@@ -198,4 +210,4 @@ wts /= wts.sum(1)[:, None]
 order[wts == 0] = 0
 g.write(out, mesh={"POSITION": P[vert], "NORMAL": N[vert], "TEXCOORD_0": cuv[first], "JOINTS_0": order, "WEIGHTS_0": wts, "indices": inv.ravel()},
         images={"color": buf.getvalue()})
-print("dog ->", out, "tris", len(F), "verts", len(vert), "KB", os.path.getsize(out) // 1024, "picture KB", len(buf.getvalue()) // 1024)
+print(name, "->", out, "tris", len(F), "verts", len(vert), "KB", os.path.getsize(out) // 1024, "picture KB", len(buf.getvalue()) // 1024)

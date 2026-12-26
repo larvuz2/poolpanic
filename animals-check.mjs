@@ -71,11 +71,11 @@ for (const [file, bones, clips, budget] of [
 }
 assert.ok(triangles < 30000, "the dog and two macaws: " + triangles + " triangles");
 
-// (the dog is one closed skin: Meshy's had been cut down into thousands of shards, a quarter of its edges open, which showed as dark
-// triangles and pale scratches on his coat and opened into holes in his clips; tools/art/people/mend_shards.py)
-{
-  const data = readFileSync("dist/assets/" + DOG_FILE);
-  const json = readGlb("dist/assets/" + DOG_FILE);
+// (the dog and the macaws are closed skins: Meshy's had been cut down into thousands of shards, a quarter of their edges and more open,
+// which showed as dark triangles and pale scratches and opened into holes in their clips; tools/art/people/mend_shards.py)
+for (const file of [DOG_FILE, ...Object.values(MACAW_FILES)]) {
+  const data = readFileSync("dist/assets/" + file);
+  const json = readGlb("dist/assets/" + file);
   const bin = data.subarray(28 + data.readUInt32LE(12));
   const read = (i, Type, parts) => {
     const a = json.accessors[i],
@@ -103,7 +103,7 @@ assert.ok(triangles < 30000, "the dog and two macaws: " + triangles + " triangle
       edges.set(key, (edges.get(key) || 0) + 1);
     }
   const open = [...edges.values()].filter((n) => n === 1).length;
-  assert.ok(open < edges.size * 0.005, "the dog's skin is closed: " + open + " open edges of " + edges.size);
+  assert.ok(open < edges.size * 0.005, file + ": its skin is closed, " + open + " open edges of " + edges.size);
 }
 
 // 2) The dog's clip for what he does.

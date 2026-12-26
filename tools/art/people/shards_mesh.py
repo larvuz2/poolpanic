@@ -5,8 +5,8 @@ import sys
 import numpy as np
 import bpy, bmesh
 
-src, dst, voxel, tris = sys.argv[sys.argv.index("--") + 1 :]
-voxel, tris = float(voxel), int(tris)
+src, dst, voxel, tris, *thick = sys.argv[sys.argv.index("--") + 1 :]
+voxel, tris, thick = float(voxel), int(tris), float(thick[0]) if thick else 0.0
 d = np.load(src)
 P, F = d["P"], d["F"]
 for o in list(bpy.data.objects):
@@ -17,9 +17,29 @@ ob = bpy.data.objects.new("shards", mesh)
 bpy.context.scene.collection.objects.link(ob)
 bpy.context.view_layer.objects.active = ob
 ob.select_set(True)
-mod = ob.modifiers.new("v", "REMESH")
-mod.mode, mod.voxel_size = "VOXEL", voxel
-bpy.ops.object.modifier_apply(modifier="v")
+if thick:
+    # (thin things, a bird's feathers, have no inside to remesh: the skin is taken a hair's breadth `thick` out all round every shard instead,
+    # as the surface of a cloud of small balls strewn over them)
+    tree = bpy.data.node_groups.new("thicken", "GeometryNodeTree")
+    tree.interface.new_socket("in", in_out="INPUT", socket_type="NodeSocketGeometry")
+    tree.interface.new_socket("out", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    node = {k: tree.nodes.new(t) for k, t in (("in", "NodeGroupInput"), ("points", "GeometryNodeDistributePointsOnFaces"),
+            ("volume", "GeometryNodePointsToVolume"), ("mesh", "GeometryNodeVolumeToMesh"), ("out", "NodeGroupOutput"))}
+    node["points"].inputs["Density"].default_value = 30 / (thick * thick)
+    node["volume"].resolution_mode = "VOXEL_SIZE"
+    node["volume"].inputs["Voxel Size"].default_value = voxel
+    node["volume"].inputs["Radius"].default_value = thick
+    tree.links.new(node["in"].outputs[0], node["points"].inputs["Mesh"])
+    tree.links.new(node["points"].outputs["Points"], node["volume"].inputs["Points"])
+    tree.links.new(node["volume"].outputs["Volume"], node["mesh"].inputs["Volume"])
+    tree.links.new(node["mesh"].outputs["Mesh"], node["out"].inputs[0])
+    mod = ob.modifiers.new("t", "NODES")
+    mod.node_group = tree
+    bpy.ops.object.modifier_apply(modifier="t")
+else:
+    mod = ob.modifiers.new("v", "REMESH")
+    mod.mode, mod.voxel_size = "VOXEL", voxel
+    bpy.ops.object.modifier_apply(modifier="v")
 
 
 def shells(bm):
