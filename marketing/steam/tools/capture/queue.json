@@ -7,277 +7,260 @@
   },
   "jobs": [
     {
-      "id": "d15",
-      "pool": "dive",
-      "seed": 15,
-      "level": "expert",
-      "zoom": 1.6,
-      "clear": 8,
-      "stills": [
-        {
-          "name": "t11755",
-          "t": 117.55
-        },
-        {
-          "name": "t11775",
-          "t": 117.75
-        },
-        {
-          "name": "t11795",
-          "t": 117.95
-        },
-        {
-          "name": "t11850",
-          "t": 118.5
-        },
-        {
-          "name": "t12050",
-          "t": 120.5
-        }
-      ]
-    },
-    {
-      "id": "d10",
-      "pool": "dive",
-      "seed": 10,
-      "level": "expert",
-      "zoom": 1.6,
-      "clear": 8,
-      "stills": [
-        {
-          "name": "t06225",
-          "t": 62.25
-        },
-        {
-          "name": "t06245",
-          "t": 62.45
-        },
-        {
-          "name": "t06265",
-          "t": 62.65
-        }
-      ]
-    },
-    {
-      "id": "d13",
-      "pool": "dive",
-      "seed": 13,
-      "level": "expert",
-      "zoom": 1.6,
-      "clear": 8,
-      "stills": [
-        {
-          "name": "t10520",
-          "t": 105.2
-        },
-        {
-          "name": "t10540",
-          "t": 105.4
-        },
-        {
-          "name": "t10555",
-          "t": 105.55
-        }
-      ]
-    },
-    {
-      "id": "d28",
-      "pool": "dive",
-      "seed": 28,
-      "level": "expert",
-      "zoom": 1.6,
-      "clear": 8,
-      "stills": [
-        {
-          "name": "t11660",
-          "t": 116.6
-        },
-        {
-          "name": "t11680",
-          "t": 116.8
-        }
-      ]
-    },
-    {
-      "id": "d25",
-      "pool": "dive",
-      "seed": 25,
-      "level": "expert",
-      "zoom": 1.6,
-      "clear": 8,
-      "stills": [
-        {
-          "name": "t08465",
-          "t": 84.65
-        },
-        {
-          "name": "t08485",
-          "t": 84.85
-        }
-      ]
-    },
-    {
-      "id": "on14",
-      "pool": "onsen",
-      "seed": 14,
-      "level": "expert",
-      "zoom": 1.8,
-      "clear": 8,
-      "stills": [
-        {
-          "name": "t03270",
-          "t": 32.7
-        },
-        {
-          "name": "t03320",
-          "t": 33.2
-        },
-        {
-          "name": "t03380",
-          "t": 33.8
-        },
-        {
-          "name": "t04480",
-          "t": 44.8
-        }
-      ]
-    },
-    {
-      "id": "on7cc",
-      "pool": "onsen",
-      "seed": 7,
-      "level": "expert",
-      "clear": 8,
-      "stills": [
-        {
-          "name": "t06620",
-          "t": 66.2
-        },
-        {
-          "name": "t06680",
-          "t": 66.8
-        },
-        {
-          "name": "t06760",
-          "t": 67.6
-        }
-      ],
-      "args": "--coachcam --aim monkey"
-    },
-    {
-      "id": "on3cc",
-      "pool": "onsen",
-      "seed": 3,
-      "level": "expert",
-      "clear": 8,
-      "stills": [
-        {
-          "name": "t10560",
-          "t": 105.6
-        },
-        {
-          "name": "t10640",
-          "t": 106.4
-        }
-      ],
-      "args": "--coachcam --aim monkey"
-    },
-    {
-      "id": "aq4",
-      "pool": "aquatic",
+      "id": "disco4",
+      "pool": "disco",
       "seed": 4,
+      "level": "expert",
+      "zoom": 1,
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t08100",
+          "t": 81
+        },
+        {
+          "name": "t12790",
+          "t": 127.9
+        }
+      ]
+    },
+    {
+      "id": "roof4",
+      "pool": "roof",
+      "seed": 4,
+      "level": "expert",
+      "zoom": 1.6,
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t10550",
+          "t": 105.5
+        }
+      ]
+    },
+    {
+      "id": "wave19",
+      "pool": "wave",
+      "seed": 19,
       "level": "expert",
       "zoom": 1.5,
       "clear": 8,
       "stills": [
         {
-          "name": "t12180",
-          "t": 121.8
+          "name": "t09840",
+          "t": 98.4
         },
         {
-          "name": "t12320",
-          "t": 123.2
-        },
-        {
-          "name": "t12480",
-          "t": 124.8
-        },
-        {
-          "name": "t12650",
-          "t": 126.5
+          "name": "t14300",
+          "t": 143
         }
-      ],
-      "line": 14
+      ]
     },
     {
-      "id": "lg4",
+      "id": "kids1",
+      "pool": "kids",
+      "seed": 1,
+      "level": "expert",
+      "zoom": 1.6,
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t10490",
+          "t": 104.9
+        },
+        {
+          "name": "t10500",
+          "t": 105
+        }
+      ]
+    },
+    {
+      "id": "carl6",
       "pool": "lagoon",
-      "seed": 4,
+      "seed": 6,
       "level": "expert",
-      "zoom": 1.5,
       "clear": 8,
       "stills": [
         {
-          "name": "t12350",
-          "t": 123.5
+          "name": "t06690",
+          "t": 66.9
         },
         {
-          "name": "t12550",
-          "t": 125.5
-        },
-        {
-          "name": "t12750",
-          "t": 127.5
+          "name": "t06705",
+          "t": 67.05
         }
       ],
-      "line": 14
+      "force": "carl@55",
+      "man": "carl",
+      "args": "--coachcam --aim v:carl"
     },
     {
-      "id": "ar3s",
-      "pool": "arena",
-      "seed": 3,
-      "level": "expert",
-      "zoom": 1.5,
-      "clear": 8,
-      "stills": [
-        {
-          "name": "t10750",
-          "t": 107.5
-        },
-        {
-          "name": "t10900",
-          "t": 109
-        },
-        {
-          "name": "t11100",
-          "t": 111
-        }
-      ],
-      "line": 14
-    },
-    {
-      "id": "cl5",
-      "pool": "club",
+      "id": "karen5",
+      "pool": "senior",
       "seed": 5,
       "level": "expert",
       "zoom": 1.5,
       "clear": 8,
       "stills": [
         {
-          "name": "t05450",
-          "t": 54.5
+          "name": "t07000",
+          "t": 70
         },
         {
-          "name": "t05605",
-          "t": 56.05
+          "name": "t07050",
+          "t": 70.5
         },
         {
-          "name": "t05750",
-          "t": 57.5
+          "name": "t07200",
+          "t": 72
         }
       ],
-      "line": 14
+      "force": "karen@65",
+      "args": "--coachcam --aim v:karen"
+    },
+    {
+      "id": "shark2",
+      "pool": "beach",
+      "seed": 2,
+      "level": "expert",
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t02650",
+          "t": 26.5
+        },
+        {
+          "name": "t02700",
+          "t": 27
+        }
+      ],
+      "force": "shark@20",
+      "stalk": 2.5,
+      "args": "--coachcam --aim shark --pitch -0.04"
+    },
+    {
+      "id": "leak2",
+      "pool": "aquatic",
+      "seed": 2,
+      "level": "hard",
+      "zoom": 1,
+      "stills": [
+        {
+          "name": "t04100",
+          "t": 41
+        },
+        {
+          "name": "t04800",
+          "t": 48
+        },
+        {
+          "name": "t05260",
+          "t": 52.6
+        },
+        {
+          "name": "t05900",
+          "t": 59
+        }
+      ],
+      "force": "leak@30"
+    },
+    {
+      "id": "black4",
+      "pool": "arena",
+      "seed": 4,
+      "level": "hard",
+      "zoom": 1.3,
+      "stills": [
+        {
+          "name": "t04198",
+          "t": 41.98
+        },
+        {
+          "name": "t04300",
+          "t": 43
+        }
+      ],
+      "force": "outage@40"
+    },
+    {
+      "id": "dog6",
+      "pool": "cruise",
+      "seed": 6,
+      "level": "expert",
+      "zoom": 1.8,
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t06680",
+          "t": 66.8
+        },
+        {
+          "name": "t06740",
+          "t": 67.4
+        }
+      ]
+    },
+    {
+      "id": "dog8cc",
+      "pool": "resort",
+      "seed": 8,
+      "level": "easy",
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t04560",
+          "t": 45.6
+        },
+        {
+          "name": "t04660",
+          "t": 46.6
+        }
+      ],
+      "force": "dog@40",
+      "args": "--coachcam --aim v:dog"
+    },
+    {
+      "id": "river4",
+      "pool": "river",
+      "seed": 4,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t14100",
+          "t": 141
+        }
+      ]
+    },
+    {
+      "id": "sen13",
+      "pool": "senior",
+      "seed": 13,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t12000",
+          "t": 120
+        }
+      ]
+    },
+    {
+      "id": "ar3p",
+      "pool": "arena",
+      "seed": 3,
+      "level": "expert",
+      "zoom": 1.3,
+      "clear": 8,
+      "stills": [
+        {
+          "name": "t10350",
+          "t": 103.5
+        }
+      ]
     }
   ],
-  "requested": "2026-12-26T20:28:12.255Z"
+  "requested": "2026-12-26T20:28:41.921Z"
 }
