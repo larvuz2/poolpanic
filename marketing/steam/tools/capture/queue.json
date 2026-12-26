@@ -19,42 +19,44 @@
         "GLOW": "1",
         "GLOW_FROM": "8",
         "GLOW_HOLD": "48",
-        "GLOW_STEP": "-1,0,30"
+        "GLOW_STEP": "-1,0,30",
+        "GLOW_SHOW": "9",
+        "GLOW_AFTER": "100"
       },
       "zoom": 1.65,
       "stills": [
         {
           "name": "gw-0",
-          "t": 8.05,
+          "t": 8.85,
           "cam": null
         },
         {
           "name": "gw-1",
-          "t": 8.5,
+          "t": 9.3,
           "cam": null
         },
         {
           "name": "gw-2",
-          "t": 9.4,
-          "cam": null
-        },
-        {
-          "name": "gw-3",
           "t": 9.75,
           "cam": null
         },
         {
+          "name": "gw-3",
+          "t": 10.3,
+          "cam": null
+        },
+        {
           "name": "gw-4",
-          "t": 10.1,
+          "t": 10.75,
           "cam": null
         },
         {
           "name": "gw-5",
-          "t": 10.45,
+          "t": 11.3,
           "cam": null
         }
       ]
     }
   ],
-  "requested": "2026-12-26T18:41:35.986Z"
+  "requested": "2026-12-26T18:48:07.702Z"
 }
