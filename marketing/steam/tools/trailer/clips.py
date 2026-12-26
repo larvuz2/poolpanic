@@ -3,22 +3,22 @@
 Each clip is a list of segments (shot id of edit.json, seconds into the shot, seconds long, crop row: 0 top .. 280 bottom of the 1920x800 band cut from the 1080 frame, or
 (row, row, from second, to second) for a band that follows something down or up);
 the end fades into the start (LOOP seconds). MP4 (H.264 High, yuv420p, BT.709 tagged and converted, faststart), WEBM (VP9, BT.709 tagged), GIF (780x325, 12 fps).
-env: CHUNKS (default $WORK/chunks)  CHUNKMAP ($WORK/chunkmap-final.json)  OUT (marketing/steam/clips)  WORK"""
+The shots are the ranges of ../capture/store-clips-queue.json (filmed on the runners), named in ../capture/clips-chunkmap.json.
+env: CHUNKS (default $WORK/chunks: every *.mkv of the fetched artifacts in one folder)  CHUNKMAP (../capture/clips-chunkmap.json)  OUT (marketing/steam/clips)  WORK"""
 import json, os, subprocess, sys, glob
 here = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(here, "../../../.."))
 WORK = os.environ.get("WORK", "/tmp/trailer-work"); CH = os.environ.get("CHUNKS", os.path.join(WORK, "chunks"))
-CMAP = json.load(open(os.environ.get("CHUNKMAP", os.path.join(WORK, "chunkmap-final.json"))))
+CMAP = json.load(open(os.environ.get("CHUNKMAP", os.path.join(here, "../capture/clips-chunkmap.json"))))
 OUT = os.environ.get("OUT", os.path.join(ROOT, "marketing/steam/clips")); TMP = os.path.join(WORK, "clips-tmp"); os.makedirs(TMP, exist_ok=True); os.makedirs(OUT, exist_ok=True)
-CMAP.update({"glowlong": {"chunk": "t-glowlong-glowlong", "off": 0.0}, "streaklong": {"chunk": "t-glowlong-streaklong", "off": 0.0}})   # (the play view filmed longer for the clip: queue made by clips-queue note in README)
 W, H, LOOP = 1170, 488, 0.35
 CLIPS = {
- "clip-hero": [("sprint", 0.0, 1.7, 0), ("slip", 0.15, 1.75, 50), ("karen", 0.3, 1.7, 120), ("@carl", 1.55, 1.5, (45, 225, 0.05, 0.42))],
- "clip-shift": [("glowlong", 0.5, 4.2, 150), ("streaklong", 0.2, 2.4, 150)],
- "clip-incidents": [("dog", 0.6, 1.5, 130), ("kid", 0.15, 0.9, 120), ("fish", 0.1, 0.9, 205), ("net", 0.2, 1.1, 130), ("karen", 0.2, 1.2, 120), ("blackout", 0.3, 1.3, 120)],
- "clip-venues": [(f"pool-{p}", 0.14, 0.85, 140) for p in ["cruise", "roof", "onsen", "disco", "wave", "river", "senior", "arena"]],
- "clip-shark-leak": [("shark", 0.2, 2.7, 140), ("swing", 0.05, 1.5, 140), ("hammer", 0.05, 1.5, 140)],
- "clip-dive": [("@carl", 0.2, 0.8, 200), ("@carl", 1.95, 2.7, 195), ("rescue", 0.1, 1.5, 220)],
+ "clip-hero": [("shark", 0.1, 1.7, 180), ("carlcc", 0.15, 1.45, 90), ("jump", 0.3, 1.6, 150), ("runners", 0.2, 1.8, 140)],
+ "clip-shift": [("club", 0.0, 6.6, 160)],
+ "clip-incidents": [("dog", 0.2, 1.2, 140), ("club", 0.9, 1.2, 250), ("karen", 0.2, 1.2, 90), ("blackout", 0.1, 1.3, 90), ("hammer", 0.1, 1.1, 130), ("fixed", 0.1, 1.2, 140)],
+ "clip-venues": [(f"pool-{p}", 0.1, 0.85, 140) for p in ["cruise", "roof", "onsen", "disco", "wave", "river", "senior", "arena"]],
+ "clip-shark-leak": [("shark", 0.0, 2.6, 180), ("swing", 0.1, 1.5, 140), ("hammer", 0.0, 1.5, 140)],
+ "clip-dive": [("dive", 0.4, 4.85, 140)],
 }
 GIF_SECONDS = 3.0   # the fallback GIFs are the first 3.6 s of each clip (the seven together must stay under 14 MB)
 SIZE_MAX_MP4 = 1.65e6   # bytes: seven together under 12 MB

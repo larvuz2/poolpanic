@@ -1,0 +1,82 @@
+{
+ "shark": {
+  "chunk": "c-k-shark-shark",
+  "off": 0.0
+ },
+ "carlcc": {
+  "chunk": "c-k-carlcc-carl",
+  "off": 0.0
+ },
+ "jump": {
+  "chunk": "c-k-leak-jump",
+  "off": 0.0
+ },
+ "runners": {
+  "chunk": "c-k-onsencc-run",
+  "off": 0.0
+ },
+ "club": {
+  "chunk": "c-k-club-run",
+  "off": 0.0
+ },
+ "dog": {
+  "chunk": "c-k-cruise-dog",
+  "off": 0.0
+ },
+ "karen": {
+  "chunk": "c-k-karen-karen",
+  "off": 0.0
+ },
+ "blackout": {
+  "chunk": "c-k-arena-blackout",
+  "off": 0.0
+ },
+ "hammer": {
+  "chunk": "c-k-leak-hammer",
+  "off": 0.0
+ },
+ "fixed": {
+  "chunk": "c-k-leak-fixed",
+  "off": 0.0
+ },
+ "swing": {
+  "chunk": "c-k-leak-swing",
+  "off": 0.0
+ },
+ "dive": {
+  "chunk": "c-k-dive-show",
+  "off": 0.0
+ },
+ "pool-cruise": {
+  "chunk": "c-k-cruise-roll",
+  "off": 0.0
+ },
+ "pool-roof": {
+  "chunk": "c-k-roof-pool",
+  "off": 0.0
+ },
+ "pool-onsen": {
+  "chunk": "c-k-onsen-pool",
+  "off": 0.0
+ },
+ "pool-disco": {
+  "chunk": "c-k-disco-pool",
+  "off": 0.0
+ },
+ "pool-wave": {
+  "chunk": "c-k-wave-pool",
+  "off": 0.0
+ },
+ "pool-river": {
+  "chunk": "c-k-river-pool",
+  "off": 0.0
+ },
+ "pool-senior": {
+  "chunk": "c-k-senior-pool",
+  "off": 0.0
+ },
+ "pool-arena": {
+  "chunk": "c-k-arena3-pool",
+  "off": 0.0
+ }
+}
