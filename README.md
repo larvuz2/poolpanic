@@ -3131,8 +3131,11 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   band is full of machinery (intact tanks, boilers, pumps, barrels standing in the flood, crates and pallets, valves on pipe runs
   with brackets and elbows, cables, a gauge panel), one instanced mesh per model part, behind a yellow railing along the plan's
   walls: view only, out of reach and out of the camera's way. The leaking tank towers over the coach (4.2 m), its spray arcs out to a
-  splash in the flood beside the plinth and its water runs off the plinth. The flood is drawn as a few patches that meet without a
-  seam (a bright rim only where water meets something dry). The pool's drop reads from the overview: white tiles with dark
+  splash in the flood beside the plinth and its water runs off the plinth. **The flood is drawn its own way**, in `floodDress`
+  (26 December 2026: the pools' fine ripples read as wet gravel down there): deep teal, broad soft swells with a lit crescent on
+  each, a few lines of the caustics' web, a solid white rim round whatever stands in it with a ripple leaving it, the lamps in long
+  streaks, rings and foam where the jet lands. Every picture in it is read soft (`textureLod`): nothing fine. A new thing standing
+  in the flood joins `buildFlood`'s boxes or drums, or it has no rim. The pool's drop reads from the overview: white tiles with dark
   grout under the water, a dark wet band just above the falling water, a dark line where it stood, the drain's whirlpool turning on
   the surface while it empties, and no sheet of water once it is dry.
 - **Sounds.** `leak-spray` (a loop down there), `pool-drain` (a loop on the deck while it leaks), `hammer-hit`, `pool-refill`

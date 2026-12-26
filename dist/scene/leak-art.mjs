@@ -765,60 +765,104 @@ function buildModels(w, live, U) {
 
 // ---- the flood ----------------------------------------------------------------------------------------------------------------
 const FLOOD_HEAD = `
-uniform float uFloodK;
+uniform float uFloodK, uJet;
 uniform vec4 uDry;`;
-// Foam along the foot of everything that stands in it, the warm lamps drawn down it in broken streaks, the dry floor left dry.
-function floodDress(boxes, lamps) {
+const vec = (x, y) => `vec2(${x.toFixed(2)}, ${y.toFixed(2)})`;
+// The flood's own picture, in place of the pools' fine ripples (in this dim, shallow room their grain read as wet gravel, 26
+// December 2026): a clear toy water drawn with a few big soft shapes. Deep teal; broad swells with a lit crescent on each; a few
+// lines of the caustics' web; lighter in a halo round whatever stands in it, with a solid white rim there and a ripple leaving it;
+// the lamps drawn down it in long soft streaks; rings and foam where the tank's jet lands; the dry floor left dry. Nothing fine:
+// every picture is read at a soft level.
+function floodDress(boxes, drums, lamps) {
   const box = boxes
-    .map(
-      ([x0, x1, z0, z1]) =>
-        `d = min(d, length(max(max(vec2(${x0.toFixed(2)}, ${z0.toFixed(2)}) - vLocal, vLocal - vec2(${x1.toFixed(2)}, ${z1.toFixed(2)})), 0.0)));`,
-    )
+    .map(([x0, x1, z0, z1]) => `d = min(d, floodBox(p, ${vec(x0, z0)}, ${vec(x1, z1)}));`)
+    .concat(drums.map(([x, z, radius]) => `d = min(d, length(p - ${vec(x, z)}) - ${radius.toFixed(2)});`))
     .join("\n  ");
   const lamp = lamps
     .map(
       ([x, y, z, r, g, b]) =>
-        `glow += vec3(${r}, ${g}, ${b}) * floodLamp(vec3(${(x + LEAK_BASE.x).toFixed(2)}, ${y.toFixed(2)}, ${(z + LEAK_BASE.z).toFixed(2)}), wob);`,
+        `glow += vec3(${r}, ${g}, ${b}) * floodLamp(vec3(${(x + LEAK_BASE.x).toFixed(2)}, ${y.toFixed(2)}, ${(z + LEAK_BASE.z).toFixed(2)}), lampWob);`,
     )
     .join("\n  ");
   return `
+// (metres to a box's side, below zero inside it)
+float floodBox(vec2 p, vec2 from, vec2 to) {
+  vec2 q = max(from - p, p - to);
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+}
 float floodLamp(vec3 at, vec2 wob) {
   vec3 m = vec3(at.x, 2.0 * vWorld.y - at.y, at.z);
   vec3 ray = normalize(vWorld - cameraPosition);
-  float t = (vWorld.y - cameraPosition.y) / min(ray.y, -0.05);
   vec3 to = normalize(m - cameraPosition);
   vec3 d = to - ray;
-  // (stretched toward the eye into a streak, torn by the ripples)
+  // (stretched toward the eye into a long streak, bent by the swells)
   vec2 off = vec2(length(d.xz - ray.xz * dot(d.xz, ray.xz) / max(dot(ray.xz, ray.xz), 1e-4)), d.y) + wob;
-  return exp(-(off.x * off.x * 700.0 + off.y * off.y * 70.0));
+  return exp(-(off.x * off.x * 600.0 + off.y * off.y * 45.0));
 }
 void waterDress(inout vec3 col, inout float foam, inout float alpha, float down, float edge) {
-  if (vLocal.x < uDry.x && vLocal.y < uDry.y) discard;
-  float d = 9.0;
+  vec2 p = vLocal;
+  if (p.x < uDry.x && p.y < uDry.y) discard;
+  float t = uTime;
+  float d = min(min(${VIS.maxX.toFixed(2)} - p.x, p.y - (${VIS.minZ.toFixed(2)})), ${VIS.maxZ.toFixed(2)} - p.y);
   ${box}
-  d = min(d, length(max(vLocal - uDry.xy, 0.0)));
-  // thin lace round whatever stands in it, a hand wide, moving (and the wakes' own froth, little of the shore's)
-  vec2 q = vLocal / 1.1;
-  float lace = texture2D(tSurface, q + vec2(0.03, 0.05) * uTime).b;
-  float lace2 = texture2D(tSurface, q * 2.1 - vec2(0.05, 0.02) * uTime).b;
-  float reach = 0.13 + 0.035 * sin(uTime * 1.7 + vLocal.x * 2.1 + vLocal.y * 1.7);
-  float rim = 1.0 - smoothstep(0.02, reach, d);
-  float froth = rim * smoothstep(0.3, 0.75, lace * 0.7 + lace2 * 0.6 + rim * 0.12) * 0.55 + (1.0 - smoothstep(0.0, 0.025, d)) * 0.22;
-  foam = min(foam, 1.0) * 0.08 + froth;
-  // small ripples running to the drain, catching the light
-  vec3 r1 = texture2D(tSurface, vLocal / 2.3 + vec2(0.06, 0.02) * uTime).rgb, r2 = texture2D(tSurface, vLocal / 1.15 - vec2(0.02, 0.07) * uTime).rgb;
-  float crest = (r1.r - 0.5) * 1.3 + (r2.g - 0.5);
-  col *= 1.0 + clamp(crest, -0.35, 0.45) * 0.75;
-  col += vec3(0.3, 0.5, 0.52) * smoothstep(0.38, 0.65, crest) * 0.16;
-  vec2 wob = (texture2D(tSurface, vLocal * 0.42 + uTime * vec2(0.03, -0.04)).rg - 0.5) * vec2(0.035, 0.09);
+  d = min(d, length(max(p - uDry.xy, 0.0)));
+  // two broad swells drifting across each other, their height and their lean from the slopes' picture, read soft
+  vec2 s1 = textureLod(tSurface, p / 6.4 + vec2(0.017, 0.009) * t, 2.6).rg - 0.5;
+  vec2 s2 = textureLod(tSurface, mat2(0.6, 0.8, -0.8, 0.6) * p / 4.3 - vec2(0.021, -0.012) * t, 2.6).rg - 0.5;
+  float h = s1.x + s2.y;
+  vec2 lean = s1 + s2;
+  // the wobble every drawn line shares
+  float wob = 0.022 * sin(p.x * 4.1 + t * 1.9) * sin(p.y * 3.7 - t * 1.5) + 0.05 * (s2.x + s1.y);
+  col = toLinear(vec3(0.02, 0.23, 0.29));
+  col = mix(col, toLinear(vec3(0.008, 0.14, 0.22)), smoothstep(0.0, 0.3, -h));
+  col = mix(col, toLinear(vec3(0.035, 0.31, 0.36)), smoothstep(0.02, 0.32, h));
+  // shallower-looking round what stands in it, so that each dry spot sits in its own pale ring
+  float near = 1.0 - smoothstep(0.05, 0.75, max(d, 0.0) + wob);
+  col = mix(col, toLinear(vec3(0.06, 0.43, 0.45)), near * 0.7);
+  // the lit crescent along each swell's shoulder
+  float cres = 1.0 - smoothstep(0.008, 0.035, abs(h - 0.25));
+  col = mix(col, toLinear(vec3(0.24, 0.62, 0.66)), cres * 0.55);
+  // a few lines of the web of light, gathered in patches
+  vec2 bend = lean * 0.2;
+  float web = textureLod(tCaustic, p / 5.0 + bend + vec2(0.014, 0.01) * t, 1.0).g;
+  float patches = smoothstep(-0.12, 0.2, textureLod(tSurface, p / 11.0 - 0.006 * t, 4.0).r - 0.5 + s2.x * 0.4);
+  col += toLinear(vec3(0.3, 0.8, 0.74)) * smoothstep(0.3, 0.75, web) * (0.03 + 0.34 * patches + 0.16 * near);
+  // the room, faintly and soft, more the flatter the eye looks along it
+  vec3 V = normalize(cameraPosition - vWorld);
+  if (uHasProbe > 0.5) {
+    vec3 R = reflect(-V, normalize(vec3(lean.x * 0.5, 1.0, lean.y * 0.5)));
+    col += min(textureCube(tProbe, R, 3.0).rgb, vec3(1.0)) * (0.03 + 0.4 * pow(1.0 - max(V.y, 0.0), 3.0));
+  }
+  // the lamps
+  vec2 lampWob = lean * vec2(0.05, 0.085);
   vec3 glow = vec3(0.0);
   ${lamp}
-  col += glow * 0.24 * (0.55 + 0.9 * smoothstep(0.35, 0.65, r2.r)) * (1.0 - froth);
-  // flecks drifting, and a broad slow darkening and lightening, so the flood is no flat sheet
-  float fleck = texture2D(tSurface, vLocal / 0.8 + vec2(0.02, -0.05) * uTime).b * texture2D(tSurface, vLocal / 2.9 - 0.01 * uTime).b;
-  col += vec3(0.25, 0.42, 0.45) * smoothstep(0.55, 0.74, fleck) * 0.2;
-  col *= 0.86 + 0.26 * texture2D(tSurface, vLocal * 0.09 + uTime * 0.008).b + 0.08 * sin(vLocal.x * 0.7 + uTime * 0.3) * sin(vLocal.y * 0.9);
-  alpha *= uFloodK;
+  col += glow * (0.22 + 0.26 * smoothstep(-0.06, 0.14, h));
+  // rings spreading from drips and whatever falls in (the water's own field of them), drawn as light and shade
+  float froth = 0.0;
+  if (uHasRipple > 0.5) {
+    vec3 ring = texture2D(tRipple, (p - uRect.xy) / uRect.zw).rgb;
+    col = mix(col, toLinear(vec3(0.5, 0.84, 0.86)), smoothstep(0.004, 0.022, ring.r) * 0.6);
+    col *= 1.0 - 0.3 * smoothstep(0.004, 0.022, -ring.r);
+    froth = smoothstep(0.12, 0.5, ring.b) * 0.7;
+  }
+  // the clean rim of foam, and a ripple that leaves it and fades
+  float e = d + wob;
+  // (a band, never a slab of white under a tank on its legs or between a pallet's slats)
+  froth = max(froth, (1.0 - smoothstep(0.055, 0.085, e)) * smoothstep(-0.11, -0.06, e));
+  float go = fract(t * 0.42 + (s1.x + s1.y) * 0.6);
+  froth = max(froth, (1.0 - smoothstep(0.012, 0.03, abs(e - 0.11 - go * 0.24))) * (1.0 - go) * 0.75);
+  // where the jet lands: a boil of foam, and rings running out from it
+  if (uJet > 0.5) {
+    float r = length(p - ${vec(SPRAY.x, SPRAY.z)}) + wob * 1.6;
+    froth = max(froth, 1.0 - smoothstep(0.24, 0.5, r + 0.09 * sin(t * 11.0 + p.x * 9.0) * sin(t * 9.0 + p.y * 8.0)));
+    for (int i = 0; i < 3; i++) {
+      float f = fract(t * 0.75 + float(i) / 3.0);
+      froth = max(froth, (1.0 - smoothstep(0.02, 0.06, abs(r - 0.4 - f * 1.3))) * (1.0 - f));
+    }
+  }
+  foam = froth;
+  alpha = 0.97 * uFloodK;
 }`;
 }
 function buildFlood(w, live, probe) {
@@ -833,9 +877,18 @@ function buildFlood(w, live, probe) {
     ...[ISLAND, PLINTH, ...PLATFORMS.filter((b) => ["pallet", "pallets", "crate"].includes(b.kind))].map(
       (b) => [b.minX, b.maxX, b.minZ, b.maxZ],
     ),
-    ...SCENERY["leak-tank"].at.map(([x, z, s]) => [x - s * 0.32, x + s * 0.32, z - s * 0.32, z + s * 0.32]),
-    ...SCENERY["leak-boiler"].at.map(([x, z]) => [x - 0.75, x + 0.75, z - 0.75, z + 0.75]),
-    ...SCENERY["leak-barrel"].at.map(([x, z]) => [x - 0.2, x + 0.2, z - 0.2, z + 0.2]),
+    // (the boilers and the crates of the band stand square in it, as wide as their models)
+    ...["leak-boiler", "leak-crate", "leak-pump"].flatMap((name) =>
+      SCENERY[name].at
+        .filter((m) => !m[6])
+        .map(([x, z, wide, , deep, turn]) => {
+          const c = Math.abs(Math.cos(turn)),
+            n = Math.abs(Math.sin(turn)),
+            hx = (c * wide + n * deep) * 0.47,
+            hz = (n * wide + c * deep) * 0.47;
+          return [x - hx, x + hx, z - hz, z + hz];
+        }),
+    ),
     [12.46, 12.74, -3.74, -3.46],
     [12.26, 12.54, 1.66, 1.94],
   ];
@@ -846,13 +899,19 @@ function buildFlood(w, live, probe) {
   ];
   const uniforms = {
     uFloodK: { value: 1 },
+    uJet: { value: 1 },
     uDry: { value: new THREE.Vector4(DRY.maxX, DRY.maxZ, 0, 0) },
     ...probe,
   };
+  // (the tanks and the barrels are round: [x, z, radius])
+  const drums = [
+    ...SCENERY["leak-tank"].at.map(([x, z, wide]) => [x, z, wide * 0.49]),
+    ...SCENERY["leak-barrel"].at.map(([x, z, wide]) => [x, z, wide * 0.45]),
+  ];
   const water = createWater(w, geo, "leak", {
     uniforms,
     fragmentHead: FLOOD_HEAD,
-    dress: floodDress(boxes, lamps),
+    dress: floodDress(boxes, drums, lamps),
     rect: [x0, z0, x1 - x0, z1 - z0],
     shallow: [0.08, 0.27, 0.3],
     deep: [0.055, 0.21, 0.26],
@@ -1144,6 +1203,7 @@ export function syncPlantArt(w, art, sim, time, leaking, flood) {
   water.position.y = WATER_Y * flood + SUNK * 0.15 * (1 - flood);
   water.material.uniforms.uFloodK.value = Math.min(1, flood * 1.4);
   water.material.uniforms.uTime.value = time;
+  water.material.uniforms.uJet.value = leaking ? 1 : 0;
   const duck = art.duck;
   duck.position.y =
     Math.max(art.floor.position.y, water.position.y - 0.1) + (calm ? 0 : Math.sin(time * 1.9) * 0.018);
