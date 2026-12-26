@@ -280,8 +280,29 @@ assert.ok(sign, "the name's board");
 const at = sign.geometry.attributes.position,
   white = sign.geometry.attributes.color;
 let letters = 0;
-for (let i = 48; i < at.count; i++) letters += white.getX(i) > 0.8 && at.getZ(i) < 24.25 ? 1 : 0; // (48: the two boxes')
+for (let i = 48; i < at.count; i++) letters += white.getX(i) > 0.8 && at.getZ(i) < 24.06 ? 1 : 0; // (48: the two boxes')
 assert.ok(letters > 100, `the name's faces in white, in front of its board (${letters})`);
+// every letter whole: nothing of the hall stands before the sign (the window heads did), and no grille was taken for a letter
+const face = new THREE.Box3();
+for (let i = 48; i < at.count; i++) face.expandByPoint(new THREE.Vector3().fromBufferAttribute(at, i));
+assert.ok(face.min.y > 11.65 && face.min.z < 24.06, `the letters above the window heads, out past them`);
+const piece = new THREE.Triangle(),
+  middle = new THREE.Vector3();
+root.traverse((o) => {
+  const g = o.isMesh && o !== sign && !/^C_/.test(o.name) && o.geometry;
+  if (!g?.index) return;
+  const p = g.attributes.position,
+    index = g.index.array;
+  for (let t = 0; t + 2 < index.length; t += 3) {
+    piece.set(...[0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, index[t + k])));
+    piece.getMidpoint(middle);
+    assert.ok(
+      piece.getArea() < 1e-6 ||
+        !(middle.z < 24.08 && middle.z > 23 && face.containsPoint(middle.setZ(face.min.z))),
+      o.name + " stands before the name",
+    );
+  }
+});
 const drawn = (w) => {
   let n = 0;
   w.scene.traverse((o) => {
