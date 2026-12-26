@@ -103,7 +103,10 @@ for (const file of [DOG_FILE, ...Object.values(MACAW_FILES)]) {
       edges.set(key, (edges.get(key) || 0) + 1);
     }
   const open = [...edges.values()].filter((n) => n === 1).length;
-  assert.ok(open < edges.size * 0.005, file + ": its skin is closed, " + open + " open edges of " + edges.size);
+  assert.ok(
+    open < edges.size * 0.005,
+    file + ": its skin is closed, " + open + " open edges of " + edges.size,
+  );
 }
 
 // 2) The dog's clip for what he does.
