@@ -253,6 +253,18 @@ const log = (...a) => !quiet && console.error(...a);
         // (every callback held: the game's frame loop, and the page's own one-shot users of requestAnimationFrame)
         for (const cb of window.__held.splice(0)) cb(t);
         P.sim.coach.lookAngle = null;
+        // The HUD's own animations (the stamps of a save, a runner caught) run on the shift's clock, not the wall's: a frame here takes from a
+        // second to half a minute, and a stamp that lives 1.2 s of play would be gone before it was filmed, or flash for one frame of a clip.
+        for (const a of document.getAnimations()) {
+          if (a.__t0 === undefined) {
+            a.__t0 = r.ticks;
+            a.pause();
+          }
+          const ms = ((r.ticks - a.__t0) / 60) * 1000,
+            end = a.effect?.getComputedTiming().endTime;
+          if (Number.isFinite(end) && ms >= end) a.finish();
+          else a.currentTime = ms;
+        }
       } finally {
         if (!render) w.render = keep;
         r.mode = "step";
