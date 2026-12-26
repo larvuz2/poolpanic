@@ -443,9 +443,15 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
   float lace = texture2D(tSurface, vec2(q.x * 0.13, q.y * 0.55)).b;
   float fine = texture2D(tSurface, vec2(q.x * 0.31 + 0.4, q.y * 0.9)).b;
   float clean = 1.0 - max(max(uDirty, uBrown), uYellow);
-  // long streaks drifting downstream, lace against the banks
-  foam += smoothstep(0.62, 1.0, lace) * 0.4 * clean;
-  foam += (1.0 - smoothstep(0.0, 0.55, vEx.z)) * smoothstep(0.2, 0.75, fine + 0.2 * sin(q.x * 6.5 + q.y * 3.0));
+  // under the banks the water lies in their deep green shade, with one clean line of foam along the stone: what the dark wall
+  // mirrored there and the lace on it read as black and white marble (26 December 2026)
+  float bank = 1.0 - smoothstep(0.15, 1.1, vEx.z);
+  col = mix(col, toLinear(vec3(0.07, 0.31, 0.25)) * (0.9 + 0.5 * fine), bank * 0.88 * (1.0 - body) * clean);
+  foam *= 1.0 - bank;
+  float wob = 0.035 * sin(q.x * 3.1 + q.y * 2.0 - uTime * 0.7) + 0.02 * sin(q.x * 7.3 + uTime * 1.3);
+  foam += (1.0 - smoothstep(0.03, 0.075, abs(vEx.z - 0.1 - wob))) * 0.75;
+  // long streaks drifting downstream
+  foam += smoothstep(0.62, 1.0, lace) * 0.4 * clean * (1.0 - bank);
   for (int i = 0; i < 2; i++) {
     float r = length(p - uStones[i].xy) - uStones[i].z;
     foam += (1.0 - smoothstep(0.0, 0.55, r)) * (0.45 + 0.7 * smoothstep(0.1, 0.6, fine));
