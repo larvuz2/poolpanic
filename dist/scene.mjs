@@ -929,6 +929,7 @@ export class PoolWorld extends SceneKit {
     this.floatY = -0.15; // (where a floater bobs: the pool's surface; the Jumping Pool's raised hot tub sets its own)
     // (loose things to knock about, on screen only: a builder may hand in its own, then the venue's kit, scene/loose.mjs)
     this.loose = new LooseProps(this, venue);
+    this.ringLand = null; // (set by a venue that paints its horizon: scene/dressed.mjs)
     (BUILDERS[venue.id] || buildClub)(this, venue, lighting);
     furnish(this, venue); // (benches, loungers, blocks: scene/furniture.mjs)
     this.loose.populate();

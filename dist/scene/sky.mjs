@@ -503,6 +503,10 @@ export class Sky {
   constructor(w, scenery = {}) {
     this.w = w;
     this.conf = { ...SCENERY.park, ...scenery };
+    // (a venue that paints its horizon all round, scene/dressed.mjs: nothing of this sky's land or sea stands behind it, or the
+    // lighthouse's top floats over the painted mountains, 26 December 2026. The clouds, birds and balloons stay)
+    if (w.ringLand === "full")
+      this.conf = { ...this.conf, hills: [], palms: 0, sea: false, lighthouse: undefined, boats: 0 };
     this.rand = rngOf(this.conf.seed);
     this.group = new THREE.Group();
     this.group.name = "sky";

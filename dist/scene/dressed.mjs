@@ -775,6 +775,8 @@ function horizonRing(w, model, look, name) {
   ring.name = name + "-horizon";
   ring.position.y = H.base + height / 2;
   ring.rotation.y = H.turn || 0;
+  // (the general sky keeps none of its own land behind a painted one: scene/sky.mjs)
+  w.ringLand = H.arc ? "sides" : "full";
   ring.renderOrder = -10; // (first of the see-through things: everything nearer is drawn over it)
   w.scene.add(ring);
   w.dressedHorizon = ring;
