@@ -229,6 +229,22 @@ assert.ok(
 assert.ok(classes.size <= 30, classes.size + " material classes");
 console.warn = quiet;
 
+// the deck palms' trunks are barked (riverclub.mjs barkPalms): none left in the model's flat brown by the river
+let flat = 0;
+const tone = new THREE.Color();
+world.scene.getObjectByName("riverclub").traverse((o) => {
+  const c = o.isMesh && o.geometry.attributes.color,
+    p = c && o.geometry.attributes.position;
+  for (let i = 0; c && i < c.count; i++)
+    for (const f of VENUES.river.furniture.filter((q) => q.kind === "palm"))
+      if (
+        Math.hypot(p.getX(i) - f.x, p.getZ(i) - f.z) < 2 &&
+        tone.setRGB(c.getX(i), c.getY(i), c.getZ(i)).getHexString() === "6a5540"
+      )
+        flat++;
+});
+assert.equal(flat, 0, "no trunk left as a brown pipe");
+
 console.log(
   `Lazy River checks passed: the model (${(glbBytes / 1e6).toFixed(1)} MB, ${Math.round(triangles / 1000)}k triangles, ${classes.size} materials) and its photographic pictures (${(pictureBytes / 1e6).toFixed(2)} MB); the classic jungle till it is in; the same hit boxes and labels; nothing in the way at the queue, the ${venue.evacSpots.length} evacuation spots, ${banks.length} spots on the banks, the docks, the tube return, ${bridged} points of the bridge and ${walked} of the deck; open water at ${open} points of the river; the stones to land on; the anchors for the rings, the torch and ${A.Flame.length} flames; ${drawn(world)} draw calls against ${drawn(classic)}.`,
 );
