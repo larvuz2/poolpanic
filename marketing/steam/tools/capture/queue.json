@@ -1,129 +1,45 @@
 {
-  "note": "format: marketing/steam/tools/trailer/film-job.mjs (a job = one recorded shift + the ranges of it to film; ids prefixed t- trailer, c- clips)",
+  "note": "The store page's About clips (26 December 2026, the new look): the ranges of real play each clip is cut from (tools/trailer/clips.py, CHUNKS = the downloaded artifacts, CHUNKMAP = clips-chunkmap.json). Run: film-remote.sh '<note>' this-file.",
   "defaults": {
-    "level": "hard",
-    "fps": 60,
+    "level": "expert",
+    "fps": 30,
     "size": "1920x1080",
-    "quality": "ultra",
-    "warm": 2.5,
-    "runner": "macos-15"
+    "warm": 6,
+    "quality": "ultra"
   },
   "jobs": [
     {
-      "pool": "club",
-      "seed": 39,
-      "force": "karen@60",
+      "id": "c-k-karen",
+      "pool": "senior",
+      "seed": 5,
+      "level": "expert",
+      "zoom": 1.5,
       "clear": 8,
-      "id": "t-karen",
+      "force": "karen@65",
+      "args": "--coachcam --aim v:karen",
       "ranges": [
         {
           "name": "karen",
-          "from": 61.95,
-          "to": 67.25
+          "from": 69,
+          "to": 70.6
         }
-      ],
-      "cams": {
-        "karen": {
-          "hud": false,
-          "clear": true,
-          "segs": [
-            {
-              "t0": 62.1,
-              "t1": 63.6,
-              "subject": "karen",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 3,
-                "h": 1.4,
-                "az": 50,
-                "look": 1.5,
-                "fov": 36,
-                "side": 0
-              },
-              "b": {
-                "d": 2.6,
-                "h": 1.4,
-                "az": 50,
-                "look": 1.5,
-                "fov": 36,
-                "side": 0
-              }
-            },
-            {
-              "t0": 63.6,
-              "t1": 64.6,
-              "subject": "coach",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 2.4,
-                "h": 1.3,
-                "az": -40,
-                "look": 1.3,
-                "fov": 36,
-                "side": 0
-              },
-              "b": {
-                "d": 2,
-                "h": 1.3,
-                "az": -40,
-                "look": 1.3,
-                "fov": 36,
-                "side": 0
-              }
-            }
-          ]
-        }
-      },
-      "group": "m"
+      ]
     },
     {
-      "pool": "club",
-      "seed": 50,
-      "force": "outage@75",
-      "clear": 8,
-      "id": "t-outage2",
+      "id": "c-k-arena",
+      "pool": "arena",
+      "seed": 4,
+      "level": "hard",
+      "zoom": 1.3,
+      "force": "outage@40",
       "ranges": [
         {
-          "name": "freak",
-          "from": 83.85,
-          "to": 85.41666666666666
+          "name": "blackout",
+          "from": 41.6,
+          "to": 43.2
         }
-      ],
-      "cams": {
-        "freak": {
-          "hud": false,
-          "clear": true,
-          "segs": [
-            {
-              "t0": 84,
-              "t1": 85.25,
-              "subject": "coach",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 2.6,
-                "h": 1.4,
-                "az": 0,
-                "look": 1.4,
-                "fov": 36,
-                "side": 0
-              },
-              "b": {
-                "d": 2,
-                "h": 1.4,
-                "az": 0,
-                "look": 1.4,
-                "fov": 36,
-                "side": 0
-              }
-            }
-          ]
-        }
-      },
-      "group": "m"
+      ]
     }
   ],
-  "requested": "2026-12-26T15:09:42.906Z"
+  "requested": "2026-12-26T15:28:28.901Z"
 }
