@@ -371,7 +371,9 @@ void main() {
     vec2 at = uv + vec2(cos(angle), sin(angle)) * reach * sqrt(along) * uTexel;
     vec3 v = picAt(at) - p;
     float len = max(length(v), 1e-4);
-    float lift = max(dot(n, v / len) - 0.12 - 0.0012 * z / radius, 0.0);
+    // (and only what stands a good finger's width out of the surface: a shallow fold in a low-polygon arm or leg is no
+    // contact, and darkened, facet by facet, it read as wood grain on Karen's raised arm)
+    float lift = max(dot(n, v / len) - 0.12 - 0.0012 * z / radius, 0.0) * smoothstep(0.008, 0.024, dot(n, v));
     // (only what is within reach: a person in front of a far floor casts nothing on it)
     float near = clamp(1.0 - (len * len) / (radius * radius * 2.2), 0.0, 1.0);
     sum[k] += lift * near;
