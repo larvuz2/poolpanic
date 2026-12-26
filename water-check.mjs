@@ -79,7 +79,10 @@ for (const file of files("dist")) {
   const art = readFileSync("dist/scene/leak-art.mjs", "utf8"),
     dress = art.slice(art.indexOf("function floodDress"), art.indexOf("function buildFlood"));
   assert.ok(dress.includes("textureLod(tSurface"), "the flood's swells");
-  assert.ok(!/texture(2D)?\((tSurface|tCaustic)/.test(dress), "the flood reads a picture sharp: speckle again");
+  assert.ok(
+    !/texture(2D)?\((tSurface|tCaustic)/.test(dress),
+    "the flood reads a picture sharp: speckle again",
+  );
 }
 for (const picture of ["caustics", "surface"])
   assert.ok(statSync(`dist/assets/water/${picture}.webp`).size < 200_000, picture);
