@@ -112,7 +112,7 @@ q("dog", 0.3, "dog-bark-1", -6); q("dog", 1.4, "dog-bark-2", -8); q("dog", 2.1, 
 q("kid", 0.2, "kid-giggle-1", -5); q("fish", 0.15, "fish-flop-1", -6); q("fish", 0.6, "plop-1", -5); q("net", 0.7, "net-swish-1", -6); q("sprint", 0.1, "kid-giggle-1", -7); q("sprint", 1.1, "whistle-2", -4)
 q("poo", 0.1, "plop-2", -5); q("poo", 0.5, "ooh-1", -6); q("poo3", 0.05, "crowd-eww-1", -5); q("poo3", 0.2, "crowd-rush-1", -10); q("poo4", 0.3, "vo-m-huff-1", -9)
 q("karen", 0.2, "karen-gasp-1", -4); q("karen", 1.7, "vo-m-panic-1", -10)
-q("shark", 0.8, "splash-3", -9); q("shark", 1.2, "vo-f-scream-1", -8); q("shark", 1.6, "ship-bell-1", -5)
+q("shark", 0.8, "splash-3", -9); q("shark", 1.2, "vo-f-scream-1", -8); q("shark", 2.12, "ship-bell-1", -5)
 for p, f in [("cruise", "ship-bell-1"), ("roof", "clink-2"), ("onsen", "monkey-1"), ("disco", "air-horn-1"), ("wave", "wave-crash-1"), ("river", "whoosh-1"), ("senior", "clink-1"), ("arena", "cheer-1")]: q("pool-" + p, 0.05, f, -9)
 q("swing", 0.1, "leak-spray-1", -8); q("hammer", 0.2, "hammer-hit-1", -4); q("hammer", 0.9, "hammer-hit-2", -4)
 q("streak", 0.4, "cheer-2", -12); q("streak", 1.2, "clink-2", -10); q("streak", 2.0, "clink-2", -9)
