@@ -11,50 +11,119 @@
   "jobs": [
     {
       "pool": "club",
-      "seed": 41,
-      "force": "fish@30",
+      "seed": 39,
+      "force": "karen@60",
       "clear": 8,
-      "id": "t-fish",
+      "id": "t-karen",
       "ranges": [
         {
-          "name": "fish",
-          "from": 38.25,
-          "to": 39.38333333333333
+          "name": "karen",
+          "from": 61.95,
+          "to": 67.25
         }
       ],
       "cams": {
-        "fish": {
+        "karen": {
           "hud": false,
           "clear": true,
           "segs": [
             {
-              "t0": 38.4,
-              "t1": 39.233333333333334,
-              "subject": "fish",
+              "t0": 62.1,
+              "t1": 63.6,
+              "subject": "karen",
               "rel": true,
               "ease": true,
               "a": {
-                "d": 2.3,
-                "h": 1.5,
-                "az": 35,
-                "look": 0.1,
-                "fov": 45,
+                "d": 3,
+                "h": 1.4,
+                "az": 50,
+                "look": 1.5,
+                "fov": 36,
                 "side": 0
               },
               "b": {
-                "d": 1.9,
+                "d": 2.6,
+                "h": 1.4,
+                "az": 50,
+                "look": 1.5,
+                "fov": 36,
+                "side": 0
+              }
+            },
+            {
+              "t0": 63.6,
+              "t1": 64.6,
+              "subject": "coach",
+              "rel": true,
+              "ease": true,
+              "a": {
+                "d": 2.4,
                 "h": 1.3,
-                "az": 35,
-                "look": 0.1,
-                "fov": 45,
+                "az": -40,
+                "look": 1.3,
+                "fov": 36,
+                "side": 0
+              },
+              "b": {
+                "d": 2,
+                "h": 1.3,
+                "az": -40,
+                "look": 1.3,
+                "fov": 36,
                 "side": 0
               }
             }
           ]
         }
       },
-      "group": "h"
+      "group": "m"
+    },
+    {
+      "pool": "club",
+      "seed": 50,
+      "force": "outage@75",
+      "clear": 8,
+      "id": "t-outage2",
+      "ranges": [
+        {
+          "name": "freak",
+          "from": 83.85,
+          "to": 85.41666666666666
+        }
+      ],
+      "cams": {
+        "freak": {
+          "hud": false,
+          "clear": true,
+          "segs": [
+            {
+              "t0": 84,
+              "t1": 85.25,
+              "subject": "coach",
+              "rel": true,
+              "ease": true,
+              "a": {
+                "d": 2.6,
+                "h": 1.4,
+                "az": 0,
+                "look": 1.4,
+                "fov": 36,
+                "side": 0
+              },
+              "b": {
+                "d": 2,
+                "h": 1.4,
+                "az": 0,
+                "look": 1.4,
+                "fov": 36,
+                "side": 0
+              }
+            }
+          ]
+        }
+      },
+      "group": "m"
     }
   ],
-  "requested": "2026-12-26T15:01:34.719Z"
+  "requested": "2026-12-26T15:09:42.906Z"
 }
