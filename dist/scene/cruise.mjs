@@ -252,55 +252,81 @@ void main() {
 }`;
 const OCEAN_FRAGMENT = `
 uniform float uTime;
-uniform vec3 uSun;
+uniform vec2 uSunAt; // the way to the sun along the sea
 uniform vec3 uDeep;
 uniform vec3 uShallow;
-uniform vec3 uSky;
-uniform vec3 uHaze;
 uniform float uLight;
 varying vec3 vWorld;
 varying vec2 vLocal;
 uniform sampler2D tSurface;
 // (The ship steams ahead along +x: the sea slides past aft.) A sea at golden hour seen from a deck: long swells with a lit line
-// along each crest, the low sun's warm road to starboard broken into strokes along them, and the ship's own white water along her
-// side. Every shape is long and soft, drawn from waves and from the shared surface picture read smooth (scene/water.mjs): small
-// noise in the sunset's colours read as purple marble (26 December 2026). Six reads of that one picture.
+// along each crest, and the evening in the water. Seen at a low angle it mirrors the sky it lies under (orange and pink toward the
+// sun and the horizon, violet and deep blue away from it), the sun's road runs to the ship in strokes of gold, and the small waves
+// go as they grow small on the screen, so that far off the sea lies in long quiet bands and nothing shimmers. The ship's own white
+// water runs along her side. Every picture is the shared surface one (scene/water.mjs), seven reads of it.
+// The evening sky's colour (as on the screen) where the water looks at it: e how high, s 0 away from the sun to 1 toward it.
+vec3 skyAt(float e, float s) {
+  vec3 low = mix(vec3(0.6, 0.5, 0.74), vec3(1.0, 0.64, 0.42), s * s);
+  vec3 mid = mix(vec3(0.38, 0.4, 0.68), vec3(0.82, 0.52, 0.6), s);
+  vec3 c = mix(low, mid, smoothstep(0.03, 0.2, e));
+  return pow(mix(c, vec3(0.2, 0.28, 0.54), smoothstep(0.18, 0.62, e)), vec3(2.2));
+}
 void main() {
   vec2 p = vLocal + vec2(uTime * 7.0, 0.0);
   float t = uTime;
+  // metres of sea under one pixel: each size of wave goes before it could shimmer
+  float px = length(fwidth(vLocal));
+  float fineK = 1.0 - smoothstep(0.15, 0.7, px);
+  float chopK = 1.0 - smoothstep(0.5, 2.2, px);
+  float shortK = 1.0 - smoothstep(0.8, 2.6, px);
+  float longK = 1.0 - smoothstep(2.0, 6.0, px);
   // one broad bend so no crest is ruled straight, and a finer chop that only leans the surface
   vec2 warp = textureLod(tSurface, p / 170.0, 2.0).rg - 0.5;
-  vec2 chop = textureLod(tSurface, mat2(0.6, 0.8, -0.8, 0.6) * p / 58.0 - vec2(t * 0.012, -t * 0.008), 1.5).rg - 0.5;
+  vec2 chop = (textureLod(tSurface, mat2(0.6, 0.8, -0.8, 0.6) * p / 58.0 - vec2(t * 0.012, -t * 0.008), 1.5).rg - 0.5) * chopK;
   // small wavelets riding the swells, for a camera that comes near
-  vec2 fine = texture2D(tSurface, mat2(0.8, -0.6, 0.6, 0.8) * p / 23.0 + vec2(t * 0.018, t * 0.01)).rg - 0.5;
+  vec2 fine = (texture2D(tSurface, mat2(0.8, -0.6, 0.6, 0.8) * p / 23.0 + vec2(t * 0.018, t * 0.01)).rg - 0.5) * fineK;
   // two trains of swell, one a little across the other: about 14 m and 7 m from crest to crest
   float p1 = dot(p, vec2(0.26, 0.37)) + warp.x * 7.0 + chop.x * 0.5 + t * 1.05;
   float p2 = dot(p, vec2(0.34, 0.83)) + warp.y * 9.0 + chop.y * 0.9 + t * 1.45;
-  float h1 = sin(p1), h2 = sin(p2);
+  float h1 = sin(p1) * longK, h2 = sin(p2) * shortK;
   float h = h1 * 0.68 + h2 * 0.32;
-  vec2 slope = vec2(0.26, 0.37) * cos(p1) * 0.7 + vec2(0.34, 0.83) * cos(p2) * 0.2 + chop * 0.16 + fine * 0.13;
+  vec2 slope = vec2(0.26, 0.37) * cos(p1) * 0.6 * longK + vec2(0.34, 0.83) * cos(p2) * 0.2 * shortK
+    + chop * 0.16 + fine * 0.13;
   vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 V = normalize(cameraPosition - vWorld);
-  float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
-  float starboard = smoothstep(-30.0, 60.0, vLocal.y);
-  // troughs dark, shoulders a clear sea teal, the faces turned to the low sun warmed
+  float NV = clamp(dot(N, V), 0.0, 1.0);
+  // troughs dark, shoulders a clear sea teal
   vec3 color = mix(uDeep, uShallow, smoothstep(-0.7, 0.95, h));
   color *= 1.0 + clamp(fine.x * 0.55 - fine.y * 0.3, -0.16, 0.2);
-  float sunward = dot(N.xz, normalize(uSun.xz));
-  color *= 1.0 + clamp(sunward * 0.9, -0.2, 0.25);
-  color += vec3(0.1, 0.055, 0.02) * clamp(sunward * 2.0, 0.0, 1.0) * (0.35 + 0.65 * starboard);
-  color = mix(color, uSky, clamp(fres * 0.7, 0.0, 0.3));
+  // the sky in the water, the more the flatter the eye looks along it
+  vec3 R = reflect(-V, N);
+  float s = smoothstep(-0.55, 1.0, dot(normalize(R.xz + vec2(1e-4)), uSunAt));
+  float mirror = clamp(0.06 + 0.82 * pow(1.0 - NV, 3.3), 0.0, 0.8);
+  // (close under the rail less of it: there the swells are teal, and the sky only touches them)
+  mirror *= mix(0.55, 1.0, smoothstep(55.0, 230.0, length(vWorld - cameraPosition)));
+  color = mix(color, skyAt(max(R.y, 0.0), s) * vec3(0.74, 0.7, 0.8), mirror); // (a shade under the sky: a horizon)
+  // long quiet bands out where the waves can no longer be told apart
+  float bands = sin(vLocal.y * 0.052 + vLocal.x * 0.017 + warp.x * 8.0) * sin(vLocal.y * 0.019 - vLocal.x * 0.008 + 1.7);
+  color *= 1.0 + bands * 0.3 * (1.0 - shortK);
+  float starboard = smoothstep(-30.0, 60.0, vLocal.y);
   // the lit crests: a line along the top of each swell, in lengths that come and go
   float lengths = smoothstep(-0.12, 0.14, warp.y + chop.x * 0.4);
-  float lit = smoothstep(0.95, 0.998, sin(p1 + h2 * 0.2 + 0.35)) * lengths;
-  float lit2 = smoothstep(0.965, 0.999, sin(p2 + h1 * 0.2 + 0.35)) * smoothstep(0.0, 0.2, chop.y - warp.x * 0.5);
-  color += mix(vec3(0.05, 0.19, 0.24), vec3(0.5, 0.29, 0.12), starboard) * (lit * 0.8 + lit2 * 0.4);
-  // the sunset's road to starboard: a warm sheen, and strokes of gold lying along the swells
-  vec3 H = normalize(normalize(uSun) + V);
-  float nh = max(dot(N, H), 0.0);
-  float stroke = texture2D(tSurface, vec2(dot(p, vec2(-0.82, 0.57)) / 24.0 + t * 0.02, dot(p, vec2(0.57, 0.82)) / 4.5)).r - 0.5;
-  color += (vec3(0.5, 0.17, 0.055) * pow(nh, 16.0) * 0.24
-    + vec3(1.15, 0.62, 0.2) * pow(nh, 55.0) * smoothstep(0.1, 0.3, stroke) * 1.2) * (0.15 + 0.85 * starboard);
+  float lit = smoothstep(0.95, 0.998, sin(p1 + h2 * 0.2 + 0.35)) * lengths * longK;
+  float lit2 = smoothstep(0.965, 0.999, sin(p2 + h1 * 0.2 + 0.35)) * smoothstep(0.0, 0.2, chop.y - warp.x * 0.5) * shortK;
+  color += mix(vec3(0.07, 0.13, 0.22), vec3(0.5, 0.27, 0.13), s) * (lit * 0.8 + lit2 * 0.4);
+  // the sun's road: from the horizon to the ship on the sun's side, wide far out and narrow near, broken into strokes of gold
+  // that lie across the way to the sun
+  vec2 away = vWorld.xz - cameraPosition.xz;
+  float dist = length(away);
+  vec2 way = away / max(dist, 1.0);
+  float off = way.x * uSunAt.y - way.y * uSunAt.x;
+  float wide = mix(0.07, 0.21, smoothstep(40.0, 500.0, dist)); // (narrow by the ship, wide toward the horizon)
+  float road = exp(-off * off / (wide * wide)) * step(0.0, dot(way, uSunAt));
+  // (the strokes are cut in the angle round the eye and in one over the distance, so that each is as wide and as thin on the screen
+  // near the horizon as close by)
+  float stroke = texture2D(tSurface, vec2(off * 3.1 + t * 0.006, 560.0 / max(dist, 40.0) + t * 0.09)).r - 0.5;
+  float gold = smoothstep(0.16 - 0.13 * road, 0.24 - 0.11 * road, stroke + chop.y * 0.2);
+  color += road * (vec3(2.1, 1.3, 0.52) * gold + vec3(0.3, 0.11, 0.03));
   // White water. Along each side: a solid wash against the hull, streaks of lace trailing out of it, and the two long waves the
   // bow throws off; astern, the churned road she leaves.
   float side = abs(vLocal.y);
@@ -323,13 +349,20 @@ void main() {
   float churn = max((1.0 - smoothstep(3.0, 15.0, out1 + trail * 8.0)) * along, wake);
   color = mix(color, vec3(0.04, 0.27, 0.3), churn * 0.5);
   color = mix(color, mix(vec3(0.55, 0.72, 0.76), vec3(0.92, 0.72, 0.56), starboard * 0.6), foam * 0.88);
-  // Into the haze toward the horizon.
-  float far = smoothstep(500.0, 1700.0, length(vLocal));
-  color = mix(color, uHaze * 0.7, far * 0.7);
+  // Into the sky's own colour at the horizon.
+  float far = smoothstep(450.0, 1700.0, length(vLocal));
+  color = mix(color, skyAt(0.0, smoothstep(-0.55, 1.0, dot(way, uSunAt))) * vec3(0.8, 0.76, 0.86), far * 0.7);
   gl_FragColor = vec4(color * mix(0.3, 1.0, uLight), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+// The way to the painting's sun along the sea: `u` across the painting (0 to 1), laid round as the cylinder lays it. A painting
+// that says nothing has its sun to starboard, a little ahead.
+function sunAt(u, copies, turn) {
+  if (u == null) return new THREE.Vector2(0.75, 0.66);
+  const a = (u / copies) * TAU + turn;
+  return new THREE.Vector2(Math.sin(a), Math.cos(a));
+}
 // (`sky`: the painted panorama's file and folder, where its horizon lies from the top, how many times it goes round, its turn and
 // how tall it stands: the classic's ocean-sky.jpg, or the dressed ship's golden hour, scene/cruiseclub.mjs)
 export function ocean(
@@ -342,10 +375,10 @@ export function ocean(
     turn = 0.9,
     height = 900,
     cap = null,
+    sun = null,
   } = {},
 ) {
-  const { w } = ctx,
-    look = w.look.cruiseSea || {};
+  const { w } = ctx;
   const group = new THREE.Group();
   group.name = "ocean";
   w.scene.add(group);
@@ -358,11 +391,9 @@ export function ocean(
     new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
-        uSun: { value: new THREE.Vector3(0.7, 0.32, 0.62) }, // (the sunset lies to the right of the player's view)
+        uSunAt: { value: sunAt(sun, copies, turn) },
         uDeep: { value: new THREE.Color(0x062a44) },
         uShallow: { value: new THREE.Color(0x136078) },
-        uSky: { value: new THREE.Color(0x5f89a8) },
-        uHaze: { value: new THREE.Color(look.haze ?? 0xc3d7e4) },
         uLight: { value: 1 },
         tSurface: { value: waterPictures().surface },
       },

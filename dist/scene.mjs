@@ -433,7 +433,6 @@ LIGHTING.cruise = {
     glow: 0.1,
     clarity: 0.55,
   },
-  cruiseSea: { deep: 0x0b3a63, shallow: 0x1f6f9a, sky: 0x9cc6e6, haze: 0xc3d7e4 },
   glow: 0.1,
   sky: [
     [0, "#3f78bd"],

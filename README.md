@@ -1961,10 +1961,11 @@ hour**, a 1930s ocean liner's glamour on a modern cruise ship.
   model is built in the ship's frame and rolls with the scene, and the shared venue shader now works in an object's own frame when
   asked (`dressModel`'s `frame`, here the scene): the floor's paint, the lamps' pools and the pool's caustics stay put on the deck
   as it tips. The caustics stay in the pool's box (the lower deck aft and the hull lie below the water's level).
-- **The sea** (`OCEAN_FRAGMENT` in scene/cruise.mjs, drawn again on 26 December 2026: it read as purple marble): two trains of long
-  swell with a lit line along each crest, small wavelets for a near camera, the sun's warm strokes lying along the swells to
-  starboard, and the ship's white water (a wash and lace along her sides, the two waves off her bow, her road astern). Everything in
-  it is long and soft; fine noise in the sunset's colours is what made the marble.
+- **The sea** (`OCEAN_FRAGMENT` in scene/cruise.mjs, drawn again on 26 December 2026: it read as purple marble, then as cold grey):
+  two trains of long swell with a lit line along each crest; **the evening in the water**: at a low angle it mirrors the sky it lies
+  under (`skyAt`: orange and pink toward the painting's sun, `SKY.sun`, violet and deep blue away from it), and the sun's road runs
+  from the horizon to the ship in strokes of gold; small waves go as they grow small on the screen (`fwidth`), so far off it lies in
+  long quiet bands; the ship's white water along her side. A new painting says where its sun is (`sun`, across the picture).
 - **Its materials are photographs**: eight painted once on fal (honey teak with black caulking, white riveted steel, blue-grey
   non-skid, iridescent glass mosaic, the hull's balconies, the superstructure's window bands holding the sunset, navy-and-cream
   canvas, deco mahogany), made seamless by `tools/venues/cruise/cruise_textures.py`: their repeats measured and cropped to whole
@@ -3137,7 +3138,7 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   walls: view only, out of reach and out of the camera's way. The leaking tank towers over the coach (4.2 m), its spray arcs out to a
   splash in the flood beside the plinth and its water runs off the plinth. **The flood is drawn its own way**, in `floodDress`
   (26 December 2026: the pools' fine ripples read as wet gravel down there): deep teal, broad soft swells with a lit crescent on
-  each, a few lines of the caustics' web, a solid white rim round whatever stands in it with a ripple leaving it, the lamps in long
+  each, a few lines of the caustics' web, a ragged rim of foam round whatever stands in it with a ripple leaving it, the lamps in long
   streaks, rings and foam where the jet lands. Every picture in it is read soft (`textureLod`): nothing fine. A new thing standing
   in the flood joins `buildFlood`'s boxes or drums, or it has no rim. The pool's drop reads from the overview: white tiles with dark
   grout under the water, a dark wet band just above the falling water, a dark line where it stood, the drain's whirlpool turning on

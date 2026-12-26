@@ -848,10 +848,14 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
   }
   // the clean rim of foam, and a ripple that leaves it and fades
   float e = d + wob;
-  // (a band, never a slab of white under a tank on its legs or between a pallet's slats)
-  froth = max(froth, (1.0 - smoothstep(0.055, 0.085, e)) * smoothstep(-0.11, -0.06, e));
+  // (foam, not a drawn border: its width wanders from a little to a hand's, with a few gaps, and it shifts; a band, never a slab
+  // of white under a tank on its legs or between a pallet's slats)
+  vec2 lap = textureLod(tSurface, p / 2.6 + vec2(0.031, -0.022) * t, 1.0).rg - 0.5;
+  float reach = 0.045 + lap.x * 0.14;
+  float rim = (1.0 - smoothstep(reach - 0.012, reach + 0.018, e)) * smoothstep(-0.11, -0.06, e);
+  froth = max(froth, rim * smoothstep(-0.2, -0.08, lap.y));
   float go = fract(t * 0.42 + (s1.x + s1.y) * 0.6);
-  froth = max(froth, (1.0 - smoothstep(0.012, 0.03, abs(e - 0.11 - go * 0.24))) * (1.0 - go) * 0.75);
+  froth = max(froth, (1.0 - smoothstep(0.01, 0.028, abs(e - 0.1 - go * 0.24 + lap.x * 0.1))) * (1.0 - go) * 0.75);
   // where the jet lands: a boil of foam, and rings running out from it
   if (uJet > 0.5) {
     float r = length(p - ${vec(SPRAY.x, SPRAY.z)}) + wob * 1.6;
