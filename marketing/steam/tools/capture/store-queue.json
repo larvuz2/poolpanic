@@ -3,7 +3,7 @@
  "defaults": {
   "fps": 10,
   "size": "1920x1080",
-  "warm": 2.0,
+  "warm": 6.0,
   "quality": "ultra",
   "runner": "macos-26"
  },
@@ -18,9 +18,9 @@
    "line": 14,
    "ranges": [
     {
-     "name": "t05580",
-     "from": 55.8,
-     "to": 56.1,
+     "name": "t05605",
+     "from": 56.05,
+     "to": 56.35,
      "still": true
     },
     {
@@ -30,21 +30,15 @@
      "still": true
     },
     {
-     "name": "t05660",
-     "from": 56.6,
-     "to": 56.9,
+     "name": "t05640",
+     "from": 56.4,
+     "to": 56.7,
      "still": true
     },
     {
-     "name": "t05700",
-     "from": 57.0,
-     "to": 57.3,
-     "still": true
-    },
-    {
-     "name": "t05740",
-     "from": 57.4,
-     "to": 57.7,
+     "name": "t05680",
+     "from": 56.8,
+     "to": 57.1,
      "still": true
     },
     {
@@ -85,6 +79,12 @@
      "name": "t10800",
      "from": 108.0,
      "to": 108.3,
+     "still": true
+    },
+    {
+     "name": "t10820",
+     "from": 108.2,
+     "to": 108.5,
      "still": true
     }
    ],
