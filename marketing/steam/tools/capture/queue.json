@@ -6,60 +6,11 @@
   },
   "jobs": [
     {
-      "id": "f-dive",
-      "pool": "dive",
-      "seed": 15,
-      "level": "expert",
-      "size": "1920x1080",
-      "stills": [
-        {
-          "name": "t11755",
-          "t": 117.55
-        }
-      ],
-      "zoom": 1.6,
-      "clear": 8
-    },
-    {
-      "id": "f-disco",
-      "pool": "disco",
-      "seed": 4,
-      "level": "expert",
-      "size": "1920x1080",
-      "stills": [
-        {
-          "name": "t12790",
-          "t": 127.9
-        }
-      ],
-      "zoom": 1,
-      "clear": 8
-    },
-    {
-      "id": "f-monkey",
-      "pool": "onsen",
-      "seed": 4,
-      "level": "expert",
-      "size": "1920x1080",
-      "stills": [
-        {
-          "name": "t04500",
-          "t": 45
-        }
-      ],
-      "clear": 8,
-      "args": "--coachcam --aim monkey --pitch -0.5",
-      "meet": "20-140:1.7",
-      "edits": [
-        "40:for(let i=0;i<4;i++)P.world.zoomBy(1.035)"
-      ]
-    },
-    {
-      "id": "f-carl",
+      "id": "k-carl",
       "pool": "lagoon",
       "seed": 6,
       "level": "expert",
-      "size": "1920x1080",
+      "size": "1920x800",
       "stills": [
         {
           "name": "t06690",
@@ -72,11 +23,43 @@
       "args": "--coachcam --aim v:carl"
     },
     {
-      "id": "f-roof",
+      "id": "k-shark",
+      "pool": "beach",
+      "seed": 2,
+      "level": "expert",
+      "size": "1920x800",
+      "stills": [
+        {
+          "name": "t02700",
+          "t": 27
+        }
+      ],
+      "clear": 8,
+      "force": "shark@20",
+      "stalk": 2.5,
+      "args": "--coachcam --aim shark --pitch -0.04"
+    },
+    {
+      "id": "k-disco",
+      "pool": "disco",
+      "seed": 4,
+      "level": "expert",
+      "size": "1920x800",
+      "stills": [
+        {
+          "name": "t12790",
+          "t": 127.9
+        }
+      ],
+      "zoom": 1,
+      "clear": 8
+    },
+    {
+      "id": "k-roof",
       "pool": "roof",
       "seed": 4,
       "level": "expert",
-      "size": "1920x1080",
+      "size": "1920x800",
       "stills": [
         {
           "name": "t10550",
@@ -87,26 +70,41 @@
       "clear": 8
     },
     {
-      "id": "f-leak",
-      "pool": "aquatic",
-      "seed": 2,
-      "level": "hard",
-      "size": "1920x1080",
+      "id": "k-wave",
+      "pool": "wave",
+      "seed": 19,
+      "level": "expert",
+      "size": "1920x800",
       "stills": [
         {
-          "name": "t04800",
-          "t": 48
+          "name": "t14300",
+          "t": 143
         }
       ],
-      "zoom": 1,
-      "force": "leak@30"
+      "zoom": 1.5,
+      "clear": 8
     },
     {
-      "id": "f-karen",
+      "id": "k-kids",
+      "pool": "kids",
+      "seed": 1,
+      "level": "expert",
+      "size": "1920x800",
+      "stills": [
+        {
+          "name": "t10500",
+          "t": 105
+        }
+      ],
+      "zoom": 1.6,
+      "clear": 8
+    },
+    {
+      "id": "k-karen",
       "pool": "senior",
       "seed": 5,
       "level": "expert",
-      "size": "1920x1080",
+      "size": "1920x800",
       "stills": [
         {
           "name": "t07050",
@@ -120,52 +118,158 @@
       "engine": "app"
     },
     {
-      "id": "f-shark",
-      "pool": "beach",
-      "seed": 2,
+      "id": "k-dive",
+      "pool": "dive",
+      "seed": 15,
       "level": "expert",
-      "size": "1920x1080",
+      "size": "1920x800",
       "stills": [
         {
-          "name": "t02700",
-          "t": 27
+          "name": "t11755",
+          "t": 117.55
+        },
+        {
+          "name": "t11850",
+          "t": 118.5
+        }
+      ],
+      "zoom": 1.6,
+      "clear": 8
+    },
+    {
+      "id": "k-shift",
+      "pool": "arena",
+      "seed": 3,
+      "level": "expert",
+      "size": "1920x800",
+      "stills": [
+        {
+          "name": "t10730",
+          "t": 107.3
+        },
+        {
+          "name": "t10860",
+          "t": 108.6
+        },
+        {
+          "name": "t11000",
+          "t": 110
+        },
+        {
+          "name": "t11160",
+          "t": 111.6
+        }
+      ],
+      "zoom": 1.5,
+      "clear": 8,
+      "line": 14
+    },
+    {
+      "id": "k-dog",
+      "pool": "cruise",
+      "seed": 6,
+      "level": "expert",
+      "size": "1920x800",
+      "stills": [
+        {
+          "name": "t06720",
+          "t": 67.2
+        },
+        {
+          "name": "t06780",
+          "t": 67.8
         }
       ],
       "clear": 8,
-      "force": "shark@20",
-      "stalk": 2.5,
-      "args": "--coachcam --aim shark --pitch -0.04"
+      "args": "--coachcam --aim v:dog --pitch -0.45"
     },
     {
-      "id": "f-wave",
-      "pool": "wave",
-      "seed": 19,
-      "level": "expert",
-      "size": "1920x1080",
+      "id": "k-black",
+      "pool": "arena",
+      "seed": 4,
+      "level": "hard",
+      "size": "1920x800",
       "stills": [
         {
-          "name": "t14300",
-          "t": 143
+          "name": "t04198",
+          "t": 41.98
+        },
+        {
+          "name": "t04300",
+          "t": 43
+        }
+      ],
+      "zoom": 1.3,
+      "force": "outage@40"
+    },
+    {
+      "id": "k-leak3",
+      "pool": "aquatic",
+      "seed": 2,
+      "level": "hard",
+      "size": "1920x800",
+      "stills": [
+        {
+          "name": "t04800",
+          "t": 48
+        },
+        {
+          "name": "t05260",
+          "t": 52.6
+        },
+        {
+          "name": "t05900",
+          "t": 59
+        }
+      ],
+      "zoom": 1,
+      "force": "leak@30"
+    },
+    {
+      "id": "k-river",
+      "pool": "river",
+      "seed": 4,
+      "level": "expert",
+      "size": "1920x800",
+      "stills": [
+        {
+          "name": "t14100",
+          "t": 141
         }
       ],
       "zoom": 1.5,
       "clear": 8
     },
     {
-      "id": "f-kids",
-      "pool": "kids",
-      "seed": 1,
+      "id": "k-senior",
+      "pool": "senior",
+      "seed": 13,
       "level": "expert",
-      "size": "1920x1080",
+      "size": "1920x800",
       "stills": [
         {
-          "name": "t10500",
-          "t": 105
+          "name": "t12000",
+          "t": 120
         }
       ],
-      "zoom": 1.6,
+      "zoom": 1.5,
+      "clear": 8
+    },
+    {
+      "id": "k-onsen",
+      "pool": "onsen",
+      "seed": 14,
+      "level": "expert",
+      "size": "1920x800",
+      "stills": [
+        {
+          "name": "t04480",
+          "t": 44.8
+        }
+      ],
+      "zoom": 1.8,
       "clear": 8
     }
   ],
-  "requested": "2026-12-26T21:13:11.072Z"
+  "requested": "2026-12-26T21:13:33.978Z"
 }
