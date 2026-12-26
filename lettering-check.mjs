@@ -2,7 +2,7 @@
 // Condensed, never in Arial, Impact, Georgia or monospace by itself; the font is asked for before the first pool is built, and
 // never keeps the game from starting; and fitted words stay inside their plate, measured with the real font files.
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const runtime = process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;
@@ -155,6 +155,77 @@ for (const id of Object.keys(VENUES)) {
   }
 }
 assert.ok(words > 200, "the signs were seen: " + words);
+// ---- no printed sign in a venue's model is mirrored ---------------------------------------------------------------------------
+// A picture's rows run down (glTF), so a triangle seen from its front shows its picture the right way round exactly when its corners
+// go the other way round on the picture: the sign of the area there says it (with the node's own, if it turns the mesh inside out).
+// Every triangle of the signs' meshes, and of the cut-outs those that carry words (where those lie on the atlas).
+const WORDS_CUT = {
+  "cruise-club": [[0.49, 0, 0.89, 0.29]], // CAPTAIN FOR A DAY
+  "river-club": [
+    [0.2, 0.63, 0.89, 0.71], // TEMPLE, CAVE FALLS, SNACKS
+    [0, 0.69, 0.23, 0.77], // WAY OUT?
+  ],
+  "senior-club": [[0, 0.49, 0.44, 0.73]], // ZIMMER PARKING
+  club: [[0, 0, 1, 1]], // the banners and the clocks
+  "arena-club": [[0, 0, 1, 1]],
+};
+// (mirrored, and nothing in them to read: where they lie, and what they are)
+const NO_WORDS = { "senior-club": [{ at: [-4.15, -12.7], reach: 1.6, what: "the lounge's rug" }] };
+const THREE = await import("./dist/assets/three.module.js"),
+  { GLTFLoader } = await import("./dist/assets/GLTFLoader.js");
+globalThis.self ||= globalThis;
+let printed = 0;
+for (const dir of readdirSync("dist/assets", { withFileTypes: true })) {
+  if (!dir.isDirectory()) continue;
+  const folder = `dist/assets/${dir.name}/`;
+  for (const file of readdirSync(folder)) {
+    if (!file.endsWith(".glb") || !existsSync(folder + file.replace(/\.glb$/, ".json"))) continue;
+    const b = readFileSync(folder + file);
+    const gltf = await new Promise((done, fail) =>
+      new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), "", done, fail),
+    );
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const kind = o.material.name.replace(/^H_/, ""),
+        words = kind === "signs" ? [[0, 0, 1, 1]] : kind === "cut" ? WORDS_CUT[dir.name] : null;
+      if (!words) return;
+      const { position, uv } = o.geometry.attributes,
+        index = o.geometry.index,
+        turned = Math.sign(o.matrixWorld.determinant()),
+        corner = new THREE.Vector3();
+      for (let t = 0; t < (index || position).count; t += 3) {
+        const i = [0, 1, 2].map((k) => (index ? index.getX(t + k) : t + k)),
+          u = i.map((k) => uv.getX(k)),
+          v = i.map((k) => uv.getY(k));
+        const within = ([x0, y0, x1, y1]) =>
+          Math.min(...u) >= x0 && Math.max(...u) <= x1 && Math.min(...v) >= y0 && Math.max(...v) <= y1;
+        if (!words.some(within)) continue;
+        const area = (u[1] - u[0]) * (v[2] - v[0]) - (u[2] - u[0]) * (v[1] - v[0]);
+        printed++;
+        if (area * turned <= 1e-7) continue;
+        const at = i
+          .map((k) => corner.fromBufferAttribute(position, k).applyMatrix4(o.matrixWorld).clone())
+          .reduce((a, c) => a.add(c))
+          .divideScalar(3);
+        assert.ok(
+          NO_WORDS[dir.name]?.some((n) => Math.hypot(at.x - n.at[0], at.z - n.at[1]) < n.reach),
+          `${file}: a ${kind} picture is mirrored at ${at.toArray().map((c) => c.toFixed(2))}`,
+        );
+      }
+    });
+  }
+}
+assert.ok(printed > 3000, "the models' printed signs were looked at: " + printed);
+
+// (the floors' painted words are pictures: tools/venues/common/floor_words.py; the shells' stencils must run the letters' rows up)
+for (const venue of ["dive", "roof", "cruise"])
+  assert.match(
+    readFileSync(`tools/venues/${venue}/shell.py`, "utf8"),
+    /v = \(dx \* s_ - dz \* c_\) \/ h \+ 0\.5/,
+    venue + ": the floor's stencil is not mirrored",
+  );
+
 process.stdout.write(
-  `Lettering checks passed: every sign of ${pools} pools in Barlow Condensed (no Arial, Impact, Georgia or monospace of its own), the font asked for before the first pool and never in the way, and the fitted words inside their plates and centred, measured with the game's own font files.\n`,
+  `Lettering checks passed: every sign of ${pools} pools in Barlow Condensed (no Arial, Impact, Georgia or monospace of its own), the font asked for before the first pool and never in the way, and the fitted words inside their plates and centred, measured with the game's own font files; no printed sign of a venue's model mirrored.\n`,
 );

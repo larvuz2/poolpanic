@@ -526,7 +526,8 @@ parts += hedge
 floor = []
 paint = sm("deck_paint_white", "#f7f3e8", 0.6)
 # the splash zone's hazard board by lane 5 (pool.mjs had it as a label on the deck: "NO DIVING · SPLASH ZONE LANE 5")
-sz = plane("SplashZonePaint", 4.6, 1.15, g(12.35, 0.006, -9.4), signmat("splash_zone", 0.6), rot=(0, 0, PI / 2))
+# (turned to read from the player's camera, which looks from -x)
+sz = plane("SplashZonePaint", 4.6, 1.15, g(12.35, 0.006, -9.4), signmat("splash_zone", 0.6), rot=(0, 0, -PI / 2))
 floor.append(sz)
 # lane numbers on the deck at the blocks' end, behind each block
 for i, x in enumerate(LANES):

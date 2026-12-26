@@ -121,9 +121,11 @@ def disc(name, x, z, r, y, m, n=48, rot=0.0):
     c = bm.verts.new(g(x, y, z))
     ring = [bm.verts.new(g(x + math.cos(a) * r, y, z + math.sin(a) * r)) for a in [k * TAU / n for k in range(n)]]
     for k in range(n):
-        a0, a1 = k * TAU / n + rot, (k + 1) * TAU / n + rot
+        # (the picture's v runs up, so it turns against the ring: the other way round its words are mirrored; rot = PI / 2 stands it
+        # upright from the player's camera)
+        a0, a1 = k * TAU / n, (k + 1) * TAU / n
         f = bm.faces.new((c, ring[k], ring[(k + 1) % n]))
-        for loop, uv in zip(f.loops, ((0.5, 0.5), (0.5 + 0.5 * math.cos(a0), 0.5 + 0.5 * math.sin(a0)), (0.5 + 0.5 * math.cos(a1), 0.5 + 0.5 * math.sin(a1)))):
+        for loop, uv in zip(f.loops, ((0.5, 0.5), (0.5 + 0.5 * math.cos(rot - a0), 0.5 + 0.5 * math.sin(rot - a0)), (0.5 + 0.5 * math.cos(rot - a1), 0.5 + 0.5 * math.sin(rot - a1)))):
             loop[uvl].uv = uv
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
@@ -141,7 +143,7 @@ def annulus(name, x, z, r0, r1, y, m, n=48):
 
 MEDALLIONS = [(-6.2, -12.75, signmat("medallion_a", 0.3)), (-3.2, 11.25, signmat("medallion_b", 0.3))]
 for x, z, mm in MEDALLIONS:
-    P_(disc("Medallion", x, z, 1.25, 0.004, mm, rot=-PI / 2))
+    P_(disc("Medallion", x, z, 1.25, 0.004, mm, rot=PI / 2))
     P_(annulus("MedallionRing", x, z, 1.25, 1.5, 0.004, M["malibu"]))
 
 # ---- the beach and the pool's floor: one surface on the game's profile, sand then glass mosaic along a wavy line ----------------

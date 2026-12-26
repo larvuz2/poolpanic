@@ -164,7 +164,9 @@ def stencil_paint(name, cx, cz, w, h, turn, colour, strength=0.85):
     dx, dz = WX - cx, WZ - cz
     c_, s_ = math.cos(turn), math.sin(turn)
     u = (dx * c_ + dz * s_) / w + 0.5
-    v = (-dx * s_ + dz * c_) / h + 0.5
+    # (the picture's rows run bottom to top, so v runs up its letters: at no turn their top is toward -z, seen from above. The
+    # other way round they are painted mirrored: 26 December 2026)
+    v = (dx * s_ - dz * c_) / h + 0.5
     inside = (u > 0) & (u < 1) & (v > 0) & (v < 1)
     ui = np.clip((u * (iw - 1)).astype(int), 0, iw - 1)
     vi = np.clip((v * (ih - 1)).astype(int), 0, ih - 1)
@@ -192,11 +194,13 @@ for b in BOARDS:
         ring = np.clip((0.27 - d_) / 0.02, 0, 1)
         inner = np.clip((0.2 - d_) / 0.02, 0, 1)
         lay(hexrgb(MARKER[b["h"]]), (ring - inner * 0.55) * (0.9 if k < 3 else 0.45))
-# DIVERS QUEUE HERE between the lines, DEEP WATER beside the long sides
+# DIVERS QUEUE HERE between the lines, DEEP WATER beside the long sides: all read from the player's camera (from -x: their top
+# toward +x, left to right along +z). DEEP WATER lies clear of the deck's mosaic band (surface-designs.mjs);
+# the near one a metre along, clear of the hot tub's step
 for s in (-1, 1):
     for x in (-1.7, 1.7):
         stencil_paint("st_divers", x, s * 13.6, 2.6, 0.5, PI / 2, (0.14, 0.25, 0.37), 0.6)
-    stencil_paint("st_deep", s * (CX + 0.75), 0.0, 3.0, 0.58, PI / 2 if s < 0 else -PI / 2, (0.14, 0.25, 0.37), 0.65)
+    stencil_paint("st_deep", s * (CX + 1.2), 0.0 if s > 0 else 1.0, 3.0, 0.58, PI / 2, (0.14, 0.25, 0.37), 0.65)
 # the sun: the travertine a touch warmer and paler toward the hedges, darker in the hedges' shade
 fade = np.clip((np.maximum(np.abs(WX - 1.85) - 10.0, np.abs(WZ) - 13.5)) / 2.5, 0, 1) * (0.5 + 0.5 * n3)
 lay((0.62, 0.55, 0.42), fade * 0.18 * on_deck)

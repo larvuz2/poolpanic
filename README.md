@@ -1207,6 +1207,13 @@ symbols the font has no glyph for (★ ● ◈ ▲ ▼ ⇩ ⚡ ♪) are painted,
 launch and the first pool waits for it, 2.5 s at most. A readout's figures share one step, a point its own. Never set a canvas
 font by hand: `lettering-check.mjs` fails on it, builds all the pools and measures that nothing spills off its picture.
 
+**Words on floors and in the models are never mirrored.** The floors' painted words are part of the venues' `floor_paint.webp`
+(the shells' `stencil_paint` took the letters' rows upside down once, and every word of the Jumping Pool, the Rooftop and the
+Cruise Ship came out mirrored; `tools/venues/common/floor_words.py` mended the pictures where they were). A word near the pool
+reads for the player's camera (from -x) or for whoever walks up from the pool; paint on a deck shows only on the venue's
+`deckSet` tiles, and not clearly on its mosaic bands. `lettering-check.mjs` also goes through every printed triangle of the
+venues' models and fails on a mirrored one.
+
 ### Props and stations
 
 The shared things are one file, `dist/assets/things/atlas.glb`, drawn as **one BatchedMesh a pool** (`dist/scene/things.mjs`), the
