@@ -53,6 +53,9 @@ const PROUD = {
 };
 // Where a board clears by the piece and no wider than itself: the Kids Pool's rope fence, which goes on behind it.
 const CLEARS = { kids: { ring: 0.68, net: 0.6, skimmer: 1.85 } };
+// A board that clears nothing: the Wave Pool's ring on its lifeguard tower, whose own model has no board there (the cut took a
+// bite out of the tower and left black shards).
+const KEEPS = { wave: [[-10.75, 2]] };
 
 // (how far forward the shape's surface lies at height y, looking at it from the front)
 const depths = new Map();
@@ -179,19 +182,22 @@ export function hangingBoard(w, kind, place, { later = false, placed = null } = 
         own = CLEARS[w.venue?.id]?.[kind],
         half = own || b.half || 1.05;
       // (a venue's baked board stands up to 0.6 m out from the plan's place or just behind it)
-      w.clearBaked?.(
-        {
-          x: place.x + nx * 0.14,
-          z: place.z + nz * 0.14,
-          hx: across ? 0.74 : half,
-          hz: across ? half : 0.74,
-          maxY: OVER,
-        },
-        own ? { whole: 0.35 } : {},
-      );
+      if (!KEEPS[w.venue?.id]?.some(([x, z]) => x === place.x && z === place.z))
+        w.clearBaked?.(
+          {
+            x: place.x + nx * 0.14,
+            z: place.z + nz * 0.14,
+            hx: across ? 0.74 : half,
+            hz: across ? half : 0.74,
+            maxY: OVER,
+          },
+          own ? { whole: 0.35 } : {},
+        );
       const inset = wallInset(w, place, kind),
         back = inset + b.face - faceAt(b.name, 1.3);
-      placeThing(w, b.name, { x: place.x + nx * back, z: place.z + nz * back, turn: place.angle });
+      const at = { x: place.x + nx * back, z: place.z + nz * back };
+      placeThing(w, b.name, { ...at, turn: place.angle });
+      (w.boards ||= []).push({ kind, name: b.name, ...at, angle: place.angle }); // (the Hot Springs' snow lies on them)
       signOn(w, { x: place.x, z: place.z, turn: place.angle }, b.name, b.sign, b.words, b.ink, back);
       placed?.(nx * inset, nz * inset);
     },

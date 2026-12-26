@@ -1218,6 +1218,11 @@ loads (`faceUp`). The floors' baked shade is lifted where a place was cleared an
 `tools/art/things/floor.cjs` and `floor_shade.py` (**run both again after a venue's model is packed again or a station moves**).
 Check: `clearance-check.mjs`.
 
+**Nothing is left in the air** where an old thing was taken out: what stood outside the box it cleared (a thatched hut's roof, a
+parasol's fringe, a crown's coconuts) is in `LEFTOVERS` (`furniture.mjs`), and the Mountain Hot Springs' old snowy roofs come down
+onto our boards (`onsenclub.mjs` `snowRoofs`). `hanging-check.mjs` builds every dressed venue with its real model and fails on any
+piece near a station that hangs in the air and is not named there as meant (a sign on posts, the DJ's truss).
+
 ### Effects
 
 `dist/scene/effects.mjs`: every splash, puff, star, heart and puddle is a painted sprite from one atlas (`dist/assets/fx/`), drawn

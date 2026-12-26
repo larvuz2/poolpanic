@@ -894,6 +894,7 @@ export class PoolWorld extends SceneKit {
     this.staticBackground = null;
     this.resetKit();
     this.clearBaked = null; // (a dressed pool sets it: scene/dressed.mjs)
+    this.boards = null; // (the hanging boards placed: scene/stations.mjs)
     this.thingLamps = null;
     this.bunting = false;
     this.things = null; // (the shared things of this pool, one batch: scene/things.mjs)
