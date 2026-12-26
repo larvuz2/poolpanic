@@ -3218,7 +3218,14 @@ export class PoolWorld extends SceneKit {
     for (const o of [this.water, ...this.coachGroups, this.coachHalo, this.actionHalo, this.selection])
       hide(o);
     this.hall?.setCoach(true);
-    this.sky?.setVisible(true);
+    this.sky?.setVisible(this.venue.id !== "onsen"); // (the springs have their own painted sky round them)
+    // The sky's colours, clouds and balloons follow the hour only while it is seen, which the player's camera never does: a pool that opened
+    // without its intro had its reflections taken under a white sky, with a balloon's basket over the water (26 December 2026).
+    this.sky?.update(this.sky.time || 0, 0, this.look, {
+      camera: this.camera,
+      storm: this.sky.storm || 0,
+      reduced: this.reducedMotion?.matches,
+    });
     const colour = (hex) => "#" + new THREE.Color(hex).getHexString(),
       stops = this.look.sky || [
         [0, colour(this.look.background)],

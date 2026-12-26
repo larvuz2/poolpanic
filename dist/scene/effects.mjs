@@ -1103,7 +1103,8 @@ export function riseColumn(w, r, color, opacity = 0.6) {
   const geometry = w.geo("rise:" + r, () =>
       new THREE.CylinderGeometry(r * 0.92, r, 1, 40, 1, true).translate(0, 0.5, 0),
     ),
-    material = tinted(RISE_VERTEX, RISE_FRAGMENT, color, opacity, {}, { side: THREE.DoubleSide });
+    // (its far half only: the light stands behind them, so it never bleaches the one it is there to show, 26 December 2026)
+    material = tinted(RISE_VERTEX, RISE_FRAGMENT, color, opacity, {}, { side: THREE.BackSide });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.renderOrder = 8;
   return clock(mesh);
