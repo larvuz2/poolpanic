@@ -63,7 +63,7 @@ D = lambda beats: beats * BEAT
 # the teaser: the coach's face in full panic, then four disasters a beat each
 shot("open0", "t-karen", 64.8, 2, None, use={"shot": "karen", "rec": 64.8})
 shot("open1", "t-dog", 63.6, 1, None, use={"shot": "dog", "rec": 63.6})
-shot("open2", "t-carl", 94.75, 1, None, use={"shot": "carl", "rec": 94.75})
+shot("open2", "t-carl", 94.9, 1, None, use={"shot": "carl", "rec": 94.9})
 shot("open3", "t-karen", 62.6, 1, None, use={"shot": "karen", "rec": 62.6})
 shot("open4", "t-beach", 23.0, 1, None, use={"shot": "shark", "rec": 23.0})
 card("rules"); card("r1")
