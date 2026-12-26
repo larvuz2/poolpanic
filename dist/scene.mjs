@@ -434,7 +434,6 @@ LIGHTING.cruise = {
     glow: 0.1,
     clarity: 0.55,
   },
-  cruiseSea: { deep: 0x0b3a63, shallow: 0x1f6f9a, sky: 0x9cc6e6, haze: 0xc3d7e4 },
   glow: 0.1,
   sky: [
     [0, "#3f78bd"],
@@ -932,6 +931,7 @@ export class PoolWorld extends SceneKit {
     this.floatY = -0.15; // (where a floater bobs: the pool's surface; the Jumping Pool's raised hot tub sets its own)
     // (loose things to knock about, on screen only: a builder may hand in its own, then the venue's kit, scene/loose.mjs)
     this.loose = new LooseProps(this, venue);
+    this.ringLand = null; // (set by a venue that paints its horizon: scene/dressed.mjs)
     (BUILDERS[venue.id] || buildClub)(this, venue, lighting);
     furnish(this, venue); // (benches, loungers, blocks: scene/furniture.mjs)
     this.loose.populate();

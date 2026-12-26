@@ -1277,6 +1277,19 @@ No longer code shapes: `dist/scene/beach.mjs` is the build order, with `beach-ki
 `beach-jetty.mjs`, `beach-shore.mjs` (sand, tide line, towels; flat wherever anybody walks), `beach-things.mjs` (generated models,
 `dist/assets/props/beach-*.glb`, instanced), `beach-sea.mjs` (islands, boats, painted clouds) and `beach-planting.mjs`.
 
+### One horizon (26 December 2026)
+
+A venue that paints its horizon keeps none of the general sky's land behind it (`w.ringLand`, scene/dressed.mjs `horizonRing`,
+read by scene/sky.mjs): all round (Splash Park, the Kids Pool, the river), no hills, sea or lighthouse; on the land sides only
+(the Sunset Lagoon, the Wave Pool), the painting's ends melt into the haze (`openEnds`), a few islands cut from the same painting
+lie far out (`horizon.islands`, in the ring's own mesh: no draw call), and the Wave Pool's sand ends at the shore (`endSand`).
+
+### The round hot tubs (26 December 2026)
+
+The Cruise Ship's and Senior Aqua Fit's (`dist/scene/tub.mjs` `hotTubWater`): the shared water in its `spa` look, with round soft
+bubbles that swell out of it and pop (moved on the card: nothing written in a frame but the time). Each takes two draw calls, as
+the flat disc and its beads did.
+
 ### The plant room, the main menu, the venues' walls and views
 
 - **The leak's plant room** (`leak-art.mjs`, `leak-light.mjs`): tiled walls, pipes, caged lamps and the shared water as the flood,
@@ -1984,6 +1997,11 @@ hour**, a 1930s ocean liner's glamour on a modern cruise ship.
   model is built in the ship's frame and rolls with the scene, and the shared venue shader now works in an object's own frame when
   asked (`dressModel`'s `frame`, here the scene): the floor's paint, the lamps' pools and the pool's caustics stay put on the deck
   as it tips. The caustics stay in the pool's box (the lower deck aft and the hull lie below the water's level).
+- **The sea** (`OCEAN_FRAGMENT` in scene/cruise.mjs, drawn again on 26 December 2026: it read as purple marble, then as cold grey):
+  two trains of long swell with a lit line along each crest; **the evening in the water**: at a low angle it mirrors the sky it lies
+  under (`skyAt`: orange and pink toward the painting's sun, `SKY.sun`, violet and deep blue away from it), and the sun's road runs
+  from the horizon to the ship in strokes of gold; small waves go as they grow small on the screen (`fwidth`), so far off it lies in
+  long quiet bands; the ship's white water along her side. A new painting says where its sun is (`sun`, across the picture).
 - **Its materials are photographs**: eight painted once on fal (honey teak with black caulking, white riveted steel, blue-grey
   non-skid, iridescent glass mosaic, the hull's balconies, the superstructure's window bands holding the sunset, navy-and-cream
   canvas, deco mahogany), made seamless by `tools/venues/cruise/cruise_textures.py`: their repeats measured and cropped to whole
@@ -3156,8 +3174,11 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   band is full of machinery (intact tanks, boilers, pumps, barrels standing in the flood, crates and pallets, valves on pipe runs
   with brackets and elbows, cables, a gauge panel), one instanced mesh per model part, behind a yellow railing along the plan's
   walls: view only, out of reach and out of the camera's way. The leaking tank towers over the coach (4.2 m), its spray arcs out to a
-  splash in the flood beside the plinth and its water runs off the plinth. The flood is drawn as a few patches that meet without a
-  seam (a bright rim only where water meets something dry). The pool's drop reads from the overview: white tiles with dark
+  splash in the flood beside the plinth and its water runs off the plinth. **The flood is drawn its own way**, in `floodDress`
+  (26 December 2026: the pools' fine ripples read as wet gravel down there): deep teal, broad soft swells with a lit crescent on
+  each, a few lines of the caustics' web, a ragged rim of foam round whatever stands in it with a ripple leaving it, the lamps in long
+  streaks, rings and foam where the jet lands. Every picture in it is read soft (`textureLod`): nothing fine. A new thing standing
+  in the flood joins `buildFlood`'s boxes or drums, or it has no rim. The pool's drop reads from the overview: white tiles with dark
   grout under the water, a dark wet band just above the falling water, a dark line where it stood, the drain's whirlpool turning on
   the surface while it empties, and no sheet of water once it is dry.
 - **Sounds.** `leak-spray` (a loop down there), `pool-drain` (a loop on the deck while it leaks), `hammer-hit`, `pool-refill`

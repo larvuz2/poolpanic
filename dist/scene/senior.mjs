@@ -30,6 +30,7 @@ import {
 } from "./props.mjs";
 import { propModel } from "./prop-models.mjs";
 import { seniorClubReady, buildSeniorClub } from "./seniorclub.mjs";
+import { hotTubWater } from "./tub.mjs";
 
 const FLOOR = -1.95;
 const EMERALD = 0x1f5c4a,
@@ -738,44 +739,23 @@ function spaTub(w, f, r) {
 
 // (`body: false` leaves the tub and its rail to the dressed model: the water, its glow, the bubbles and the steam stay the game's)
 export function spa(ctx, f, { body = true } = {}) {
-  const { w, rand } = ctx,
+  const { w } = ctx,
     r = Math.min(f.hx, f.hz);
   if (body) spaTub(w, f, r);
-  const water = new THREE.Mesh(
-    new THREE.CircleGeometry(r - 0.17, 40),
-    new THREE.MeshStandardMaterial({
-      color: 0x2bb3ad,
-      emissive: 0x0b6b6c,
-      emissiveIntensity: 0.6,
-      roughness: 0.12,
-      metalness: 0,
-      envMapIntensity: 0.9,
-    }),
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(f.x, 0.58, f.z);
-  w.scene.add(water);
+  hotTubWater(w, live(w, w.group(0, 0, 0)), {
+    x: f.x,
+    z: f.z,
+    y: 0.58,
+    r: r - 0.17,
+    shallow: [0.34, 0.82, 0.72],
+    deep: [0.04, 0.46, 0.43],
+  });
   const glow = w.decal(w.glowMap, r * 3, r * 3, 0x7ff0e8, 0.25, true);
   glow.rotation.x = -Math.PI / 2;
   glow.position.set(f.x, 0.6, f.z);
   w.scene.add(glow);
   glowing(ctx, glow.material);
-  glowing(ctx, water.material, "emissiveIntensity");
-  // Bubbles: an instanced field that rises and pops, and steam: soft puffs that climb and fade.
-  const count = 46,
-    bubbles = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.028, 6, 4),
-      new THREE.MeshStandardMaterial({ color: 0xf2ffff, roughness: 0.1, transparent: true, opacity: 0.85 }),
-      count,
-    ),
-    seeds = Array.from({ length: count }, () => ({
-      a: rand() * Math.PI * 2,
-      d: Math.sqrt(rand()) * (r - 0.3),
-      p: rand(),
-      s: 0.6 + rand() * 0.8,
-    }));
-  bubbles.position.set(f.x, 0.58, f.z);
-  w.scene.add(live(w, bubbles));
+  // Steam: soft puffs that climb and fade.
   const steam = [];
   for (let i = 0; i < 7; i++) {
     const puff = w.decal(w.glowMap, 1.2, 1.2, 0xffffff, 0, false);
@@ -783,21 +763,8 @@ export function spa(ctx, f, { body = true } = {}) {
     w.scene.add(live(w, puff));
     steam.push(puff);
   }
-  const dummy = new THREE.Object3D();
   w.updaters.push((time, dt, world) => {
     const still = world.reducedMotion?.matches;
-    seeds.forEach((b, i) => {
-      const t = still ? b.p : (time * b.s * 0.5 + b.p) % 1;
-      dummy.position.set(
-        Math.cos(b.a + t) * b.d,
-        0.01 + Math.sin(t * Math.PI) * 0.05,
-        Math.sin(b.a + t) * b.d,
-      );
-      dummy.scale.setScalar(0.6 + t * 0.8);
-      dummy.updateMatrix();
-      bubbles.setMatrixAt(i, dummy.matrix);
-    });
-    bubbles.instanceMatrix.needsUpdate = true;
     for (const puff of steam) {
       const t = still ? puff.userData.seed : (time * 0.12 + puff.userData.seed) % 1;
       puff.position.set(

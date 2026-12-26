@@ -45,6 +45,8 @@ export const SCENERY = {
   surf: {
     sea: true,
     shoreX: -40,
+    // (the dressed Wave Pool's own sand runs level to the shore, far above this sea: its beach starts up there)
+    sandTop: -0.03,
     hills: [86, 108, 128],
     palms: 90,
     lighthouse: [-82, 26],
@@ -503,6 +505,11 @@ export class Sky {
   constructor(w, scenery = {}) {
     this.w = w;
     this.conf = { ...SCENERY.park, ...scenery };
+    // (a venue that paints its horizon, scene/dressed.mjs: nothing of this sky's land stands behind it, or the lighthouse's top
+    // floats over the painted mountains, 26 December 2026. All round, neither land nor sea; on the land sides only, the sea stays
+    // with its boats, and the flat hills and the lighthouse go. The clouds, birds and balloons stay)
+    if (w.ringLand) this.conf = { ...this.conf, hills: [], palms: 0, lighthouse: undefined };
+    if (w.ringLand === "full") this.conf = { ...this.conf, sea: false, boats: 0 };
     this.rand = rngOf(this.conf.seed);
     this.group = new THREE.Group();
     this.group.name = "sky";
@@ -647,22 +654,23 @@ export class Sky {
       new THREE.MeshBasicMaterial({ color: 0xf1d9a5, side: THREE.DoubleSide }),
     );
     const x0 = c.shoreX + 3.4,
-      x1 = c.shoreX - 4;
+      x1 = c.shoreX - 4,
+      top = (this.w.ringLand && c.sandTop) || -1.96;
     this.beach.geometry.setAttribute(
       "position",
       new THREE.Float32BufferAttribute(
         [
           x0,
-          -1.96,
+          top,
           -400,
           x0,
-          -1.96,
+          top,
           400,
           x1,
           SEA_LEVEL,
           400,
           x0,
-          -1.96,
+          top,
           -400,
           x1,
           SEA_LEVEL,
