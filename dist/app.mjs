@@ -42,6 +42,7 @@ import {
   STREAK_TIERS,
 } from "./sim.mjs";
 import { PoolWorld } from "./scene.mjs";
+import { loadLettering } from "./scene/kit.mjs";
 import {
   activeChoice,
   chooseCoach,
@@ -6070,6 +6071,8 @@ try {
   // coach and swimmers play, and a swimmer model that arrives later is used from the next swimmer on).
   const began = performance.now();
   launchCrumb("the page's scripts have run, the boot begins");
+  // (our lettering, before the first pool letters its signs: a few files of the game's own, 2.5 s at most, scene/kit.mjs)
+  const lettering = loadLettering();
   const fetching = [];
   if (activeChoice() === "panic") fetching.push(loadCoachModel());
   // The swimmers load behind the menu (START says LOADING % until they are in), except for a trial or a hunt, which wait for
@@ -6139,6 +6142,7 @@ try {
   launchCrumb(
     "models fetched (the coach" + (swimmersLoading && waitForSwimmers ? ", the swimmers" : "") + ")",
   );
+  if (!(await lettering)) crashlog.crumb("venue", "the signs' font is not in: a stand-in letters them");
   world = new PoolWorld($("world"), pick);
   launchCrumb("the 3D world built");
   // (the scene reads Reduce motion from the same place as the page: Settings' switch, or the system's on Auto)

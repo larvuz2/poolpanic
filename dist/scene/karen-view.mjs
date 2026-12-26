@@ -3,7 +3,7 @@
 // where it cannot load, as in the headless checks) a stand-in built like the other characters takes its place, so
 // the incident never depends on a download. Also here: the red scribbles that spit out of her head, and the poses
 // the rest of the cast strikes when she is near (annoyed) and the coach strikes while calming her.
-import { THREE } from "./kit.mjs";
+import { THREE, letterFont } from "./kit.mjs";
 import { character } from "./actors.mjs";
 import { GLTFLoader } from "../assets/GLTFLoader.js";
 import { clone as cloneSkinned } from "../assets/SkeletonUtils.js";
@@ -221,9 +221,9 @@ function wordTexture(word) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
-  ctx.font = "900 62px Impact, 'Arial Black', sans-serif";
+  ctx.font = letterFont(80);
   const letters = [...word],
-    step = Math.min(50, 220 / letters.length);
+    step = Math.min(46, 216 / letters.length);
   // Each letter has its own tilt, size and height, so the word looks shouted and distorted.
   let seed = word.length * 31 + word.charCodeAt(0);
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

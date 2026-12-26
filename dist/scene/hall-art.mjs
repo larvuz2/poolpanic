@@ -1,6 +1,6 @@
 // Painted canvas art for the halls: regatta signal flags, club banners, signs. Everything is drawn from code so a
 // venue always looks the same and the CPU checks stay deterministic.
-import { THREE } from "./kit.mjs";
+import { THREE, letterPlate, fitSize } from "./kit.mjs";
 
 function canvas(w, h) {
   const c = document.createElement("canvas");
@@ -193,13 +193,11 @@ export function bannerTexture({
     c.stroke();
   }
   c.fillStyle = ink;
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.font = "900 84px Arial";
-  lines.forEach((t, i) => c.fillText(t, w / 2, 320 + i * 96, w - 70));
+  // (one size for every line: the longest decides)
+  const size = Math.min(...lines.map((t) => fitSize(c, t, w - 56, 68)));
+  lines.forEach((t, i) => letterPlate(c, t, w / 2, 320 + i * 96, w - 56, 68, { size }));
   c.fillStyle = trim;
-  c.font = "900 30px Arial";
-  c.fillText(sub, w / 2, 560, w - 70);
+  letterPlate(c, sub, w / 2, 560, w - 70, 30, { weight: 800, spacing: 0.08 });
   // Tassels.
   c.fillStyle = trim;
   for (let i = 0; i < 5; i++) c.fillRect(46 + i * 40, h - 30, 14, 26);
@@ -207,16 +205,7 @@ export function bannerTexture({
 }
 
 // A wall sign: coloured plate, big lettering, optional small line beneath.
-export function signTexture({
-  text,
-  sub,
-  bg = "#0f7d4b",
-  fg = "#ffffff",
-  w = 512,
-  h = 192,
-  font = 110,
-  arrow = false,
-}) {
+export function signTexture({ text, sub, bg = "#0f7d4b", fg = "#ffffff", w = 512, h = 192, arrow = false }) {
   const cv = canvas(w, h),
     c = cv.getContext("2d");
   c.fillStyle = bg;
@@ -225,14 +214,15 @@ export function signTexture({
   c.lineWidth = 6;
   c.strokeRect(8, 8, w - 16, h - 16);
   c.fillStyle = fg;
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.font = `900 ${font}px Arial`;
-  c.fillText(text, arrow ? w * 0.6 : w / 2, sub ? h * 0.42 : h / 2, w * 0.7);
-  if (sub) {
-    c.font = "800 34px Arial";
-    c.fillText(sub, w / 2, h * 0.8, w * 0.8);
-  }
+  letterPlate(
+    c,
+    text,
+    arrow ? w * 0.65 : w / 2,
+    h * (sub ? 0.41 : 0.5),
+    w * (arrow ? 0.54 : 0.86),
+    h * (sub ? 0.42 : 0.56),
+  );
+  if (sub) letterPlate(c, sub, w / 2, h * 0.78, w * 0.88, h * 0.17, { weight: 800, spacing: 0.06 });
   if (arrow) {
     c.beginPath();
     c.moveTo(w * 0.1, h / 2);
@@ -308,17 +298,14 @@ export function timingBoardTexture({ title = "TIMING", lanes = 5 } = {}) {
   c.fillStyle = "#101a26";
   c.fillRect(0, 0, w, h);
   c.fillStyle = "#ffd23f";
-  c.font = "900 44px Arial";
-  c.textAlign = "left";
-  c.textBaseline = "middle";
-  c.fillText(title, 24, 34);
-  c.font = "800 34px monospace";
+  letterPlate(c, title, 24, 34, w - 48, 36, { align: "left" });
   for (let i = 0; i < lanes; i++) {
     const y = 84 + i * 34;
     c.fillStyle = "#fff6e4";
-    c.fillText(`LANE ${i + 1}`, 24, y);
+    letterPlate(c, `LANE ${i + 1}`, 24, y, 300, 27, { weight: 800, align: "left" });
     c.fillStyle = i % 2 ? "#79e0a0" : "#ffd23f";
-    c.fillText(`00:${String(31 + i * 3).padStart(2, "0")}.${String(12 + i * 17).slice(-2)}`, 470, y);
+    const time = `00:${String(31 + i * 3).padStart(2, "0")}.${String(12 + i * 17).slice(-2)}`;
+    letterPlate(c, time, w - 24, y, 300, 27, { weight: 800, align: "right" });
   }
   return texture(cv);
 }

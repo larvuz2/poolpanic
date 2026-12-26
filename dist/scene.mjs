@@ -9,7 +9,7 @@ import {
   classicMassagePose,
   stepObject,
 } from "./scene/massage-view.mjs";
-import { THREE, SceneKit, COLORS, disposeScene, arrivals } from "./scene/kit.mjs";
+import { THREE, SceneKit, COLORS, disposeScene, arrivals, letterFont } from "./scene/kit.mjs";
 import {
   Picture,
   pictureSupported,
@@ -1382,7 +1382,7 @@ export class PoolWorld extends SceneKit {
       const { canvas } = u.nameTag.userData,
         x = canvas.getContext("2d");
       x.clearRect(0, 0, 256, 64);
-      x.font = "bold 34px Fredoka, system-ui, sans-serif";
+      x.font = letterFont(40, 800);
       x.textAlign = "center";
       x.textBaseline = "middle";
       x.lineWidth = 8;

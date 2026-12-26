@@ -14,7 +14,7 @@
 // Steamer chairs and beach balls slide and roll about the deck too (on screen only).
 import { createWater, addCaustics, waterPictures } from "./water.mjs";
 import { FOAM_LACE_GLSL } from "./foam.mjs";
-import { THREE } from "./kit.mjs";
+import { THREE, letterPlate } from "./kit.mjs";
 import { CRUISE, LOUNGERS, loungerSpot } from "../cruise-plan.mjs";
 import { rngOf } from "./geom.mjs";
 import { glowTexture } from "./textures.mjs";
@@ -227,11 +227,8 @@ function facadeTexture(ctx, width, height, name) {
     g.fillStyle = "#1d3557";
     g.fillRect(0, wy1 + 0.14 * ppm, W, 0.1 * ppm);
     if (name) {
-      g.font = `bold ${Math.round(H * 0.3)}px Georgia, 'Times New Roman', serif`;
-      g.textAlign = "center";
-      g.textBaseline = "middle";
       g.fillStyle = "#1d3557";
-      g.fillText(name.split("").join(String.fromCharCode(8202)), W / 2, H * 0.2);
+      letterPlate(g, name, W / 2, H * 0.2, W * 0.9, H * 0.24, { spacing: 0.16 });
     }
   });
 }
@@ -508,10 +505,7 @@ function deck(ctx) {
       map: canvasTexture(ctx, 512, 96, (g, W, H) => {
         g.clearRect(0, 0, W, H);
         g.fillStyle = "rgba(29,53,87,0.82)";
-        g.font = "bold 64px sans-serif";
-        g.textAlign = "center";
-        g.textBaseline = "middle";
-        g.fillText("LIDO · DECK 14", W / 2, H / 2 + 4);
+        letterPlate(g, "LIDO · DECK 14", W / 2, H / 2, W * 0.94, H * 0.66, { spacing: 0.08 });
       }),
       transparent: true,
       depthWrite: false,
@@ -588,10 +582,7 @@ function basin(ctx) {
             g.fillStyle = "#1d3557";
             g.fillRect(0, 0, 64, 64);
             g.fillStyle = "#ffffff";
-            g.font = "bold 48px sans-serif";
-            g.textAlign = "center";
-            g.textBaseline = "middle";
-            g.fillText(String(i + 1), 32, 35);
+            letterPlate(g, String(i + 1), 32, 32, 48, 42);
           }),
         }),
       );
@@ -942,10 +933,7 @@ function lobbyHouse(ctx, side, x0, x1, z0, z1, cx, a) {
             g.fillStyle = "#1d3557";
             g.fillRect(0, 0, W, H);
             g.fillStyle = "#ffffff";
-            g.font = "bold 34px sans-serif";
-            g.textAlign = "center";
-            g.textBaseline = "middle";
-            g.fillText("⇩ STAIRS", W / 2, H / 2 + 2);
+            letterPlate(g, "⇩ STAIRS", W / 2, H / 2, W * 0.88, H * 0.64, { spacing: 0.08 });
           }),
         }),
       );

@@ -12,7 +12,7 @@
 // pattern across the deck, and slanting shafts of light with dust in them hang in the air. The glass roof itself, its ribs, cresting
 // and brass pendant lamps are for the Coach Cam only (like every indoor hall). Nothing here moves gameplay: the bubbles, the steam,
 // the notes and the motes are the picture's alone.
-import { THREE, fetchPicture } from "./kit.mjs";
+import { THREE, fetchPicture, letterPlate } from "./kit.mjs";
 import { buildPool, buildDeck } from "./pool.mjs";
 import { mosaicTexture, plasterTexture, grassTexture, beamTexture } from "./textures.mjs";
 import { rngOf, mergeGeos } from "./geom.mjs";
@@ -875,10 +875,7 @@ export function gramophone(ctx, f, { body = true } = {}) {
   canvas.width = canvas.height = 64;
   const c = canvas.getContext("2d");
   c.fillStyle = "#f2cf6b";
-  c.font = "bold 52px serif";
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.fillText("♪", 32, 34);
+  letterPlate(c, "♪", 32, 32, 48, 40);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   w.textures.push(map);

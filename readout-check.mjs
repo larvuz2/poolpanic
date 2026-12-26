@@ -51,11 +51,14 @@ const { freePlayShift } = await import("./dist/week.mjs");
     assert.ok(n.z > 0, "a pane faces +z, as its sign does (turned round it is not drawn at all)");
   }
   // where they stand: a field on the right ends at its x, one on the left begins there, one in the middle is even about it
-  const advance = numbers.styles.big.advance / 100, // (100 pixels a metre here)
+  const step = (letter) => numbers.styles.big.steps.get(letter.codePointAt(0)) / 100, // (100 pixels a metre here)
+    figure = step("0"),
     centre = (pane) => (p.getX(pane * 4) + p.getX(pane * 4 + 1)) / 2;
   const close = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-4, `${m}: ${a} ${b}`);
-  close(centre(4) + advance / 2, 4, "right: its last figure ends at x");
-  close(centre(5) - advance / 2, -4, "left: its first begins at x");
+  for (const d of "123456789") assert.equal(step(d), figure, "every figure takes the same step: nothing jumps");
+  assert.ok(step(".") <= figure, "a point takes no more than a figure");
+  close(centre(4) + figure / 2, 4, "right: its last figure ends at x");
+  close(centre(5) - step("-") / 2, -4, "left: its first begins at x");
   close((centre(10) + centre(12)) / 2, 0, "middle: three figures about it");
   close((p.getY(0) + p.getY(2)) / 2, 1.5, "and 100 pixels down is 1.5 m over the middle of a 5 m sign");
   numbers.set(middle, "22");
