@@ -22,7 +22,10 @@ const sh = (cmd, args, ok = [0], env = process.env) => {
 const envx = { ...process.env, ...(job.env || {}) };
 const t0 = Date.now();
 const runFile = join(out, "run.json");
-sh("node", [job.bot === "glow" ? join(HERE, "bot-run-glow.mjs") : join(CAP, "bot-run.mjs"), "--pool", job.pool, "--level", job.level || "hard", "--seed", String(job.seed), ...(job.force ? ["--force", job.force] : []), ...(job.man ? ["--man", job.man] : []), ...(job.clear ? ["--clear", String(job.clear)] : []), ...(job.line ? ["--line", String(job.line)] : []), ...(job.stalk ? ["--stalk", String(job.stalk)] : []), "--out", runFile], [0], envx);
+// job.engine "app": the shift is played with the desktop app's engine, which agrees with the page where Node's sines do not (capture/README.md)
+const app = job.engine === "app";
+const electron = app && JSON.parse(readFileSync(join(HERE, "../../../../desktop/package.json"), "utf8")).devDependencies.electron;
+sh(app ? "npx" : "node", [...(app ? ["-y", "electron@" + electron] : []), job.bot === "glow" ? join(HERE, "bot-run-glow.mjs") : join(CAP, "bot-run.mjs"), "--pool", job.pool, "--level", job.level || "hard", "--seed", String(job.seed), ...(job.force ? ["--force", job.force] : []), ...(job.man ? ["--man", job.man] : []), ...(job.clear ? ["--clear", String(job.clear)] : []), ...(job.line ? ["--line", String(job.line)] : []), ...(job.stalk ? ["--stalk", String(job.stalk)] : []), ...(job.meet ? ["--meet", String(job.meet)] : []), "--out", runFile], [0], app ? { ...envx, ELECTRON_RUN_AS_NODE: "1" } : envx);
 const frames = join(out, "frames");
 // the director's camera (cam-page.js): job.cam (one spec for the whole job), job.cams ({range name: spec}); job.stills [{name, t, cam}] → <id>-<name>.jpg
 if (job.cams) writeFileSync(join(out, "cams.json"), JSON.stringify(job.cams));
