@@ -108,7 +108,7 @@
         const tot = w.cinematic.plan.total, cc = seg.cine.map((c) => (c < 0 ? tot + c : c));
         w.cinematic.t = lerp(cc[0], cc[1], u);
         w.updateCinematic(0);
-        return orig();
+        return draw();
       }
       if (w.cinematic) w.endCinematic();
       const f = seg && subject(seg.subject);

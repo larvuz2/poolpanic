@@ -69,7 +69,7 @@ shot("open4", "t-beach", 23.0, 1, None, use={"shot": "shark", "rec": 23.0})
 card("rules"); card("r1")
 # 1 NO RUNNING: two kids tear round the deck, the coach meets them and blows the whistle (the game's title, as play)
 shot("sprint", "t-run", 75.6, 4, cam(seg(0, D(4), "pt:3.5,-10.3", 4.6, 1.0, -108, 0.7, 40, d2=4.2), hud=True))
-shot("slip", "t-slip", 96.6, 4, cam(seg(0, 0.55, "coach", 3.0, 0.8, 25, 0.85, 44, d2=2.6, rel=True), seg(0.55, D(4), "pt:-2.6,-10.4", 3.2, 0.9, 140, 0.7, 46, d2=2.9)), extra=2.0)
+shot("slip", "t-slip", 96.5, 4, cam(seg(0, 0.65, "coach", 2.9, 0.8, 15, 0.85, 44, d2=2.6, rel=True), seg(0.65, D(4), "pt:-2.6,-10.4", 3.2, 0.9, 140, 0.7, 46, d2=2.9)), extra=2.0)
 # the core of the game: a guest picked, the places glow, the guest walks (the game's own play view and HUD)
 shot("glow", "t-glow", 76.95, 6, None)
 card("r2")
@@ -90,10 +90,10 @@ shot("poo4", "t-poo2", 60.9, 2, cam(seg(0, D(2), "coach", 2.3, 1.4, 0, 1.35, 36,
 card("r6")
 shot("karen", "t-karen", 62.1, 6, cam(seg(0, 1.5, "karen", 4.2, 1.4, 45, 2.1, 44, d2=3.9), seg(1.5, D(6), "coach", 2.4, 1.3, -40, 1.3, 36, d2=2.0, rel=True)), extra=2.5)
 card("r7")
-shot("shark", "t-beach", 22.2, 6, cam(seg(0, 0.65, "shark", 3.4, 0.5, -90, 0.2, 45), seg(0.65, 1.45, "shark", 3.0, 0.4, 0, 0.3, 45, rel=True), seg(1.45, 2.05, "coach", 3.3, 1.5, 80, 1.4, 42, d2=3.0, rel=True), seg(2.05, D(6), "shark", 4.5, 1.2, -90, 0.3, 45)), extra=2.0)
+shot("shark", "t-beach", 22.2, 6, cam(seg(0, 0.65, "shark", 3.4, 0.5, -90, 0.2, 45), seg(0.65, 1.45, "shark", 3.0, 0.4, 0, 0.3, 45, rel=True), seg(1.45, 2.05, "pt:-10.6,-0.6", 4.4, 1.7, -84, 1.5, 44, d2=4.0), seg(2.05, D(6), "shark", 4.5, 1.2, -90, 0.3, 45)), extra=2.0)
 card("pools")
 POOLSHOTS = {   # a director's camera where the pool's own intro camera has nobody in it
-    "cruise": ("t-ship", 106.2, cam(seg(0, D(2), "pt:-7.8,-1", 7.0, 1.6, 180, 0.8, 50, d2=6.4))),
+    "cruise": ("t-ship", 106.2, cam(seg(0, D(2), "pt:-8.5,1", 6.8, 1.9, 90, 0.9, 52, d2=6.2))),
     "river": ("t-river", 108.3, cam(seg(0, D(2), "pt:-2.3,1", 6.0, 1.2, -50, 0.5, 46, d2=5.5))),
     "arena": ("t-arena", 103.5, cam(seg(0, D(2), "pt:0,0", 10.5, 1.6, -90, 1.9, 54, d2=10.0))),
 }
@@ -108,7 +108,7 @@ shot("streak", "t-streak", 37.3, 4, None)
 card("guard")
 shot("blackout", "t-outage", 81.6, 6, cuts=[[0.15, 13 / 60], [20 / 60, 3.0]])   # the two dim frames of the flicker are cut: 3 flashes a second is the limit
 shot("freak", "t-outage2", 83.5, 3, cam(seg(0, D(3), "coach", 2.9, 1.4, 0, 1.5, 46, d2=2.7, rel=True)))
-shot("rescue", "t-rescue", 95.7, 3, cam(seg(0, D(3), "pt:-0.4,-4.8", 3.3, 1.0, -30, 0.4, 46, d2=3.0)))
+shot("rescue", "t-rescue", 95.55, 3, cam(seg(0, D(3), "pt:-0.4,-4.8", 3.3, 1.0, -30, 0.4, 46, d2=3.0)))
 T.append({"type": "still", "id": "marina", "beat": b, "beats": 4, "image": "dist/assets/story/marina-ready.webp", "zoom": [1.0, 1.07]}); b += 4
 card("date", 4)
 shot("end", "t-end", 100.0, 10, cam(seg(0, D(10), "pt:0,0", 16, 11, -90, 0, 42, d2=13.5, h2=9.5)), kind="end")
@@ -118,7 +118,7 @@ def q(shot, at, file, gain=-6, **k): cues.append({"shot": shot, "at": at, "file"
 for c in cards: q(c["id"], 0, "clink-1", -16)
 cues.append({"beat": 8, "file": "whistle-1", "gain": -4})
 q("open0", 0.0, "vo-m-argh-1", -6); q("open1", 0.0, "dog-bark-1", -6); q("open2", 0.0, "cannonball-1", -6); q("open3", 0.0, "karen-gasp-1", -6); q("open4", 0.0, "vo-f-scream-1", -8)
-q("slip", 0.6, "vo-m-yelp-1", -8); q("slip", 0.9, "bonk-1", -6)
+q("slip", 0.7, "vo-m-yelp-1", -8); q("slip", 1.0, "bonk-1", -6)
 q("glow", 1.4, "clink-1", -10)
 q("carl", 1.0, "bomb-whistle-1", -8); q("carl", 1.9, "cannonball-1", -3); q("carl", 1.95, "splash-2", -8)
 q("dog", 0.3, "dog-bark-1", -6); q("dog", 1.4, "dog-bark-2", -8); q("dog", 2.1, "vo-m-oof-1", -9)
