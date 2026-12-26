@@ -1,7 +1,8 @@
 #!/usr/bin/python3 -I
-"""mkqueue.py preview|final [IDS,…] → $QUEUE (default $WORK/queue.json; hand it to film-remote.sh) and $WORK/chunkmap-<mode>.json, from ../../trailer/edit.json.
+"""mkqueue.py preview|stills|final [IDS,…] → $QUEUE (default $WORK/queue.json; hand it to film-remote.sh) and $WORK/chunkmap-<mode>.json, from ../../trailer/edit.json.
 Every shot of the timeline (shot and end entries) becomes a range of its job's record: from rec-MARGIN to rec+length+MARGIN, with the director's camera for it
-(its segs moved from seconds-from-rec to record seconds) in the job's `cams`. preview: 1280x720, low quality, 12 fps (the animatic); final: 1920x1080, standard, edit.json's renderFps.
+(its segs moved from seconds-from-rec to record seconds) in the job's `cams`. preview: 1280x720, low quality, 12 fps (the animatic); final: 1920x1080, ultra on a Mac runner's card, edit.json's renderFps;
+stills: one 960x540 picture at the start, middle and end of every shot (to judge the cameras before the long film).
 A record with more than MAXF frames to film is split over several jobs (each pays about four minutes to start)."""
 import json, os, sys, math, copy
 here = os.path.dirname(os.path.abspath(__file__))
@@ -39,7 +40,7 @@ for jid, rs in by.items():
     if cur: groups.append(cur)
     for gi, g in enumerate(groups):
         sid = jid + (chr(97 + gi) if len(groups) > 1 else "")
-        o = {k: J[jid][k] for k in ("pool", "seed", "level", "force", "bot", "env", "zoom", "man") if k in J[jid]}
+        o = {k: J[jid][k] for k in ("pool", "seed", "level", "force", "bot", "env", "zoom", "man", "clear") if k in J[jid]}
         o["id"] = sid; o["ranges"] = [{"name": r["name"], "from": r["from"], "to": r["to"]} for r in g]
         cams = {}
         for r in g:
@@ -53,8 +54,25 @@ for jid, rs in by.items():
 for t in e["timeline"]:  # (the teaser cuts: where in that shot's chunk)
     if "use" in t and t["use"]["shot"] in cmap:
         m = cmap[t["use"]["shot"]]; cmap[t["id"]] = {"chunk": m["chunk"], "off": t["use"]["rec"] - m["from"], "from": m["from"]}
-defaults = {"level": "hard", "fps": FPS, "size": "1280x720" if mode == "preview" else "1920x1080", "quality": "low" if mode == "preview" else "standard", "warm": 1.5 if mode == "preview" else 2.5}
+defaults = {"level": "hard", "fps": FPS, "size": {"preview": "1280x720", "stills": "960x540"}.get(mode, "1920x1080"), "quality": "low" if mode == "preview" else "ultra", "warm": 1.5 if mode == "preview" else 2.5, "runner": os.environ.get("RUNNER", "macos-15")}
+if mode == "stills":
+    VAR = json.load(open(os.environ["VARIANTS"])) if os.environ.get("VARIANTS") else {}   # {shot id: [{name, at, cam}]} (seconds into the shot): other cameras to compare
+    for j in jobs:
+        stills = []
+        for r in j.pop("ranges"):
+            t = next(t for t in e["timeline"] if t["id"] == r["name"]); d = t["beats"] * BEAT
+            cam = j.get("cams", {}).get(r["name"])
+            for i, u in enumerate((0.05, d / 2, d - 0.05)):
+                stills.append({"name": f"{r['name']}-{i}", "t": round(t["rec"] + u, 3), "cam": cam})
+            for v in VAR.get(r["name"], []):
+                c = copy.deepcopy(v["cam"])
+                if c:
+                    for sg in c["segs"]: sg["t0"] += t["rec"]; sg["t1"] += t["rec"]
+                stills.append({"name": f"{r['name']}-{v['name']}", "t": round(t["rec"] + v["at"], 3), "cam": c})
+        j.pop("cams", None)
+        j["stills"] = sorted(stills, key=lambda x: x["t"])
+    cmap = {}
 q = os.environ.get("QUEUE", os.path.join(WORK, "queue.json"))
 json.dump({"note": "format: marketing/steam/tools/trailer/film-job.mjs (a job = one recorded shift + the ranges of it to film; ids prefixed t- trailer, c- clips)", "defaults": defaults, "jobs": jobs}, open(q, "w"), indent=1)
 json.dump(cmap, open(os.path.join(WORK, f"chunkmap-{mode}.json"), "w"), indent=1)
-print(mode, len(jobs), "jobs,", sum(len(j["ranges"]) for j in jobs), "ranges,", sum(round((r["to"] - r["from"]) * FPS) for j in jobs for r in j["ranges"]), "frames ->", q)
+print(mode, len(jobs), "jobs,", sum(len(j.get("ranges", [])) for j in jobs), "ranges,", sum(round((r["to"] - r["from"]) * FPS) for j in jobs for r in j.get("ranges", [])), "frames,", sum(len(j.get("stills", [])) for j in jobs), "stills ->", q)

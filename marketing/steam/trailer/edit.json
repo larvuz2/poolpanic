@@ -82,9 +82,51 @@
  ],
  "jobs": [
   {
-   "id": "t-club3",
+   "id": "t-run",
+   "pool": "resort",
+   "seed": 32,
+   "clear": 8
+  },
+  {
+   "id": "t-slip",
    "pool": "club",
-   "seed": 3
+   "seed": 25,
+   "clear": 8
+  },
+  {
+   "id": "t-glow",
+   "pool": "lagoon",
+   "seed": 18,
+   "level": "expert",
+   "bot": "glow",
+   "env": {
+    "GLOW": "1",
+    "GLOW_FROM": "72",
+    "GLOW_BLOCK": "36-72",
+    "GLOW_HOLD": "60"
+   },
+   "clear": 8
+  },
+  {
+   "id": "t-carl",
+   "pool": "resort",
+   "seed": 15,
+   "force": "carl@60",
+   "clear": 8
+  },
+  {
+   "id": "t-dog",
+   "pool": "club",
+   "seed": 39,
+   "force": "dog@60",
+   "clear": 8
+  },
+  {
+   "id": "t-fish",
+   "pool": "club",
+   "seed": 41,
+   "force": "fish@30",
+   "clear": 8
   },
   {
    "id": "t-poo",
@@ -97,68 +139,51 @@
    }
   },
   {
-   "id": "t-glow",
-   "pool": "club",
-   "level": "expert",
-   "seed": 3,
-   "bot": "glow",
-   "env": {
-    "GLOW": "1",
-    "GLOW_FROM": "72",
-    "GLOW_BLOCK": "48-72"
-   }
-  },
-  {
-   "id": "t-end",
-   "pool": "club",
-   "level": "expert",
-   "seed": 3,
-   "bot": "glow",
-   "env": {
-    "GLOW": "1",
-    "GLOW_FROM": "72",
-    "GLOW_BLOCK": "48-72"
-   }
-  },
-  {
-   "id": "t-resort",
-   "pool": "resort",
-   "seed": 6
-  },
-  {
-   "id": "t-dive",
-   "pool": "dive",
-   "seed": 4
-  },
-  {
-   "id": "t-fish",
-   "pool": "club",
-   "seed": 15,
-   "force": "fish@30"
-  },
-  {
    "id": "t-karen",
    "pool": "club",
-   "seed": 3,
-   "force": "karen@8"
+   "seed": 39,
+   "force": "karen@60",
+   "clear": 8
   },
   {
    "id": "t-beach",
    "pool": "beach",
    "seed": 13,
-   "force": "shark@8"
+   "force": "shark@8",
+   "clear": 8
   },
   {
    "id": "t-aq",
    "pool": "aquatic",
    "seed": 4,
-   "force": "leak@8"
+   "force": "leak@8",
+   "clear": 8
   },
   {
    "id": "t-outage",
    "pool": "club",
    "seed": 3,
-   "force": "outage@40"
+   "force": "outage@40",
+   "clear": 8
+  },
+  {
+   "id": "t-rescue",
+   "pool": "dive",
+   "seed": 2,
+   "clear": 8
+  },
+  {
+   "id": "t-end",
+   "pool": "club",
+   "seed": 3,
+   "level": "expert",
+   "bot": "glow",
+   "env": {
+    "GLOW": "1",
+    "GLOW_FROM": "72",
+    "GLOW_BLOCK": "48-72"
+   },
+   "clear": 8
   },
   {
    "id": "t-cine-cruise",
@@ -216,10 +241,10 @@
    "beat": 0,
    "beats": 2,
    "job": "t-karen",
-   "rec": 15.0,
+   "rec": 64.8,
    "use": {
     "shot": "karen",
-    "rec": 15.0
+    "rec": 64.8
    }
   },
   {
@@ -227,11 +252,11 @@
    "id": "open1",
    "beat": 2,
    "beats": 1,
-   "job": "t-club3",
-   "rec": 26.3,
+   "job": "t-dog",
+   "rec": 63.6,
    "use": {
     "shot": "dog",
-    "rec": 26.3
+    "rec": 63.6
    }
   },
   {
@@ -239,11 +264,11 @@
    "id": "open2",
    "beat": 3,
    "beats": 1,
-   "job": "t-dive",
-   "rec": 69.3,
+   "job": "t-carl",
+   "rec": 94.75,
    "use": {
     "shot": "carl",
-    "rec": 69.3
+    "rec": 94.75
    }
   },
   {
@@ -252,10 +277,10 @@
    "beat": 4,
    "beats": 1,
    "job": "t-karen",
-   "rec": 12.6,
+   "rec": 62.6,
    "use": {
     "shot": "karen",
-    "rec": 12.6
+    "rec": 62.6
    }
   },
   {
@@ -264,10 +289,10 @@
    "beat": 5,
    "beats": 1,
    "job": "t-beach",
-   "rec": 26.7,
+   "rec": 23.0,
    "use": {
     "shot": "shark",
-    "rec": 26.7
+    "rec": 23.0
    }
   },
   {
@@ -287,55 +312,32 @@
    "id": "sprint",
    "beat": 10,
    "beats": 4,
-   "job": "t-resort",
-   "rec": 24.55,
+   "job": "t-run",
+   "rec": 74.7,
    "cam": {
     "hud": false,
     "clear": true,
     "segs": [
      {
       "t0": 0,
-      "t1": 0.7,
+      "t1": 1.6666666666666667,
       "subject": "coach",
       "rel": false,
       "ease": true,
       "a": {
-       "d": 4.6,
-       "h": 1.0,
-       "az": 180,
-       "look": 0.8,
-       "fov": 38,
+       "d": 5.0,
+       "h": 1.6,
+       "az": -90,
+       "look": 0.7,
+       "fov": 40,
        "side": 0
       },
       "b": {
-       "d": 4.0,
-       "h": 1.0,
-       "az": 180,
-       "look": 0.8,
-       "fov": 38,
-       "side": 0
-      }
-     },
-     {
-      "t0": 0.7,
-      "t1": 1.6666666666666667,
-      "subject": "coach",
-      "rel": true,
-      "ease": true,
-      "a": {
-       "d": 3.2,
-       "h": 0.5,
-       "az": 0,
-       "look": 0.8,
-       "fov": 42,
-       "side": 0
-      },
-      "b": {
-       "d": 2.4,
-       "h": 0.5,
-       "az": 0,
-       "look": 0.8,
-       "fov": 38,
+       "d": 4.2,
+       "h": 1.6,
+       "az": -90,
+       "look": 0.7,
+       "fov": 40,
        "side": 0
       }
      }
@@ -347,37 +349,14 @@
    "id": "slip",
    "beat": 14,
    "beats": 4,
-   "job": "t-club3",
-   "rec": 43.9,
+   "job": "t-slip",
+   "rec": 96.65,
    "cam": {
     "hud": false,
     "clear": true,
     "segs": [
      {
       "t0": 0,
-      "t1": 0.5,
-      "subject": "coach",
-      "rel": true,
-      "ease": true,
-      "a": {
-       "d": 3.0,
-       "h": 0.7,
-       "az": 25,
-       "look": 0.8,
-       "fov": 42,
-       "side": 0
-      },
-      "b": {
-       "d": 3.0,
-       "h": 0.7,
-       "az": 25,
-       "look": 0.8,
-       "fov": 42,
-       "side": 0
-      }
-     },
-     {
-      "t0": 0.5,
       "t1": 1.6666666666666667,
       "subject": "coach",
       "rel": true,
@@ -409,36 +388,7 @@
    "beat": 18,
    "beats": 6,
    "job": "t-glow",
-   "rec": 71.6,
-   "cam": {
-    "hud": true,
-    "clear": true,
-    "segs": [
-     {
-      "t0": 0,
-      "t1": 2.5,
-      "subject": "queue+pt:0,-3",
-      "rel": false,
-      "ease": true,
-      "a": {
-       "d": 10,
-       "h": 8,
-       "az": -90,
-       "look": 0,
-       "fov": 36,
-       "side": 0
-      },
-      "b": {
-       "d": 9,
-       "h": 8,
-       "az": -90,
-       "look": 0,
-       "fov": 36,
-       "side": 0
-      }
-     }
-    ]
-   }
+   "rec": 75.9
   },
   {
    "type": "card",
@@ -451,18 +401,8 @@
    "id": "carl",
    "beat": 26,
    "beats": 6,
-   "job": "t-dive",
-   "rec": 67.5,
-   "cuts": [
-    [
-     0.3,
-     1.1
-    ],
-    [
-     1.5,
-     3.2
-    ]
-   ],
+   "job": "t-carl",
+   "rec": 92.9,
    "cam": {
     "hud": false,
     "clear": true,
@@ -470,20 +410,20 @@
      {
       "t0": 0,
       "t1": 0.8333333333333334,
-      "subject": "person:9",
+      "subject": "carl",
       "rel": true,
       "ease": true,
       "a": {
-       "d": 2.4,
-       "h": 0.7,
+       "d": 3.0,
+       "h": 1.0,
        "az": 180,
        "look": 1.0,
        "fov": 45,
        "side": 0
       },
       "b": {
-       "d": 3.4,
-       "h": 1.3,
+       "d": 3.6,
+       "h": 1.4,
        "az": 180,
        "look": 1.0,
        "fov": 45,
@@ -493,46 +433,46 @@
      {
       "t0": 0.8333333333333334,
       "t1": 1.6666666666666667,
-      "subject": "pt:3.445,-4.31",
+      "subject": "pt:-7.5,2.0",
       "rel": false,
       "ease": true,
       "a": {
-       "d": 3.5,
-       "h": 0.25,
-       "az": -100,
-       "look": 1.6,
-       "fov": 60,
+       "d": 4.2,
+       "h": 0.45,
+       "az": 90,
+       "look": 1.5,
+       "fov": 58,
        "side": 0
       },
       "b": {
-       "d": 3.5,
-       "h": 0.25,
-       "az": -100,
-       "look": 1.6,
-       "fov": 60,
+       "d": 4.2,
+       "h": 0.45,
+       "az": 90,
+       "look": 1.5,
+       "fov": 58,
        "side": 0
       }
      },
      {
       "t0": 1.6666666666666667,
       "t1": 2.5,
-      "subject": "pt:3.445,-4.31",
+      "subject": "pt:-7.0,2.0",
       "rel": false,
       "ease": true,
       "a": {
-       "d": 3.0,
-       "h": 0.3,
-       "az": -90,
-       "look": 1.0,
-       "fov": 55,
+       "d": 4.5,
+       "h": 1.0,
+       "az": 72,
+       "look": 0.9,
+       "fov": 52,
        "side": 0
       },
       "b": {
-       "d": 3.4,
-       "h": 0.3,
-       "az": -90,
-       "look": 1.0,
-       "fov": 55,
+       "d": 5.2,
+       "h": 1.0,
+       "az": 72,
+       "look": 0.9,
+       "fov": 52,
        "side": 0
       }
      }
@@ -551,14 +491,8 @@
    "id": "dog",
    "beat": 34,
    "beats": 6,
-   "job": "t-club3",
-   "rec": 25.2,
-   "cuts": [
-    [
-     0.65,
-     3.15
-    ]
-   ],
+   "job": "t-dog",
+   "rec": 62.5,
    "cam": {
     "hud": false,
     "clear": true,
@@ -625,7 +559,7 @@
    "beat": 42,
    "beats": 2,
    "job": "t-fish",
-   "rec": 36.1,
+   "rec": 35.0,
    "cam": {
     "hud": false,
     "clear": true,
@@ -662,7 +596,7 @@
    "beat": 44,
    "beats": 2,
    "job": "t-fish",
-   "rec": 38.0,
+   "rec": 38.4,
    "cam": {
     "hud": false,
     "clear": true,
@@ -699,7 +633,7 @@
    "beat": 46,
    "beats": 2,
    "job": "t-fish",
-   "rec": 51.0,
+   "rec": 49.4,
    "cam": {
     "hud": false,
     "clear": true,
@@ -743,7 +677,7 @@
    "beat": 50,
    "beats": 2,
    "job": "t-poo",
-   "rec": 59.3,
+   "rec": 61.2,
    "cam": {
     "hud": false,
     "clear": false,
@@ -780,7 +714,7 @@
    "beat": 52,
    "beats": 2,
    "job": "t-poo",
-   "rec": 60.55,
+   "rec": 62.4,
    "cam": {
     "hud": false,
     "clear": false,
@@ -817,7 +751,7 @@
    "beat": 54,
    "beats": 2,
    "job": "t-poo",
-   "rec": 61.7,
+   "rec": 66.5,
    "cam": {
     "hud": false,
     "clear": false,
@@ -861,7 +795,7 @@
    "beat": 58,
    "beats": 6,
    "job": "t-karen",
-   "rec": 12.2,
+   "rec": 62.1,
    "cam": {
     "hud": false,
     "clear": true,
@@ -928,7 +862,7 @@
    "beat": 66,
    "beats": 6,
    "job": "t-beach",
-   "rec": 25.9,
+   "rec": 22.2,
    "cam": {
     "hud": false,
     "clear": true,
@@ -1186,7 +1120,7 @@
    "beat": 90,
    "beats": 3,
    "job": "t-aq",
-   "rec": 12.9
+   "rec": 19.5
   },
   {
    "type": "shot",
@@ -1194,7 +1128,7 @@
    "beat": 93,
    "beats": 3,
    "job": "t-aq",
-   "rec": 23.0
+   "rec": 28.0
   },
   {
    "type": "shot",
@@ -1202,36 +1136,7 @@
    "beat": 96,
    "beats": 4,
    "job": "t-glow",
-   "rec": 90.0,
-   "cam": {
-    "hud": true,
-    "clear": true,
-    "segs": [
-     {
-      "t0": 0,
-      "t1": 1.6666666666666667,
-      "subject": "coach",
-      "rel": false,
-      "ease": true,
-      "a": {
-       "d": 9,
-       "h": 6.5,
-       "az": -90,
-       "look": 0.3,
-       "fov": 36,
-       "side": 0
-      },
-      "b": {
-       "d": 7.5,
-       "h": 6.5,
-       "az": -90,
-       "look": 0.3,
-       "fov": 36,
-       "side": 0
-      }
-     }
-    ]
-   }
+   "rec": 88.0
   },
   {
    "type": "card",
@@ -1289,8 +1194,8 @@
    "id": "rescue",
    "beat": 111,
    "beats": 3,
-   "job": "t-dive",
-   "rec": 32.3,
+   "job": "t-rescue",
+   "rec": 94.9,
    "cam": {
     "hud": false,
     "clear": true,
@@ -1298,22 +1203,22 @@
      {
       "t0": 0,
       "t1": 1.25,
-      "subject": "coach+rescue",
+      "subject": "coach",
       "rel": false,
       "ease": true,
       "a": {
        "d": 4.0,
-       "h": 0.9,
+       "h": 1.4,
        "az": -90,
-       "look": 0.6,
+       "look": 0.3,
        "fov": 42,
        "side": 0
       },
       "b": {
        "d": 3.2,
-       "h": 0.9,
+       "h": 1.4,
        "az": -90,
-       "look": 0.6,
+       "look": 0.3,
        "fov": 42,
        "side": 0
       }
@@ -1552,9 +1457,15 @@
   },
   {
    "shot": "net",
-   "at": 0.3,
+   "at": 0.45,
    "file": "net-swish-1",
    "gain": -6
+  },
+  {
+   "shot": "sprint",
+   "at": 1.1,
+   "file": "whistle-2",
+   "gain": -5
   },
   {
    "shot": "poo",
@@ -1672,13 +1583,13 @@
   },
   {
    "shot": "hammer",
-   "at": 0.3,
+   "at": 0.2,
    "file": "hammer-hit-1",
    "gain": -4
   },
   {
    "shot": "hammer",
-   "at": 1.0,
+   "at": 0.9,
    "file": "hammer-hit-2",
    "gain": -4
   },
