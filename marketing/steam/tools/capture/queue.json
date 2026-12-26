@@ -12,335 +12,72 @@
     {
       "pool": "club",
       "seed": 39,
-      "force": "dog@60",
+      "force": "karen@60",
       "clear": 8,
-      "id": "t-dog",
+      "id": "t-karen",
       "ranges": [
         {
-          "name": "dog",
-          "from": 62.35,
-          "to": 67.16666666666667
+          "name": "karen",
+          "from": 61.95,
+          "to": 67.25
         }
       ],
       "cams": {
-        "dog": {
+        "karen": {
           "hud": false,
           "clear": true,
           "segs": [
             {
-              "t0": 62.5,
-              "t1": 64.58333333333333,
-              "subject": "dog",
-              "rel": true,
+              "t0": 62.1,
+              "t1": 63.6,
+              "subject": "karen",
+              "rel": false,
               "ease": true,
               "a": {
-                "d": 2.3,
-                "h": 0.55,
-                "az": -35,
-                "look": 0.45,
-                "fov": 45,
+                "d": 3.3,
+                "h": 1.65,
+                "az": -28,
+                "look": 1.35,
+                "fov": 36,
                 "side": 0
               },
               "b": {
-                "d": 3,
-                "h": 0.55,
-                "az": -35,
-                "look": 0.45,
-                "fov": 45,
+                "d": 2.9,
+                "h": 1.65,
+                "az": -28,
+                "look": 1.35,
+                "fov": 36,
                 "side": 0
               }
             },
             {
-              "t0": 64.58333333333333,
-              "t1": 65,
+              "t0": 63.6,
+              "t1": 64.6,
               "subject": "coach",
               "rel": true,
-              "ease": true,
-              "a": {
-                "d": 2,
-                "h": 1.4,
-                "az": 0,
-                "look": 1.4,
-                "fov": 34,
-                "side": 0
-              },
-              "b": {
-                "d": 2,
-                "h": 1.4,
-                "az": 0,
-                "look": 1.4,
-                "fov": 34,
-                "side": 0
-              }
-            }
-          ]
-        }
-      },
-      "group": "g0"
-    },
-    {
-      "pool": "club",
-      "seed": 3,
-      "bot": "glow",
-      "env": {
-        "POO": "1",
-        "GLOW": "0"
-      },
-      "id": "t-poo2",
-      "ranges": [
-        {
-          "name": "poo4",
-          "from": 60.75,
-          "to": 63.88333333333333
-        }
-      ],
-      "cams": {
-        "poo4": {
-          "hud": false,
-          "clear": false,
-          "segs": [
-            {
-              "t0": 60.9,
-              "t1": 61.733333333333334,
-              "subject": "coach",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 2.3,
-                "h": 1.4,
-                "az": 0,
-                "look": 1.35,
-                "fov": 36,
-                "side": 0
-              },
-              "b": {
-                "d": 1.9,
-                "h": 1.4,
-                "az": 0,
-                "look": 1.35,
-                "fov": 36,
-                "side": 0
-              }
-            }
-          ]
-        }
-      },
-      "group": "g0"
-    },
-    {
-      "pool": "club",
-      "seed": 50,
-      "force": "outage@75",
-      "clear": 8,
-      "id": "t-outage",
-      "ranges": [
-        {
-          "name": "blackout",
-          "from": 81.43333333333334,
-          "to": 84.25
-        },
-        {
-          "name": "freak",
-          "from": 84.35,
-          "to": 85.91666666666666
-        }
-      ],
-      "cams": {
-        "freak": {
-          "hud": false,
-          "clear": true,
-          "segs": [
-            {
-              "t0": 84.5,
-              "t1": 85.75,
-              "subject": "coach",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 2.6,
-                "h": 1.4,
-                "az": 0,
-                "look": 1.4,
-                "fov": 36,
-                "side": 0
-              },
-              "b": {
-                "d": 2,
-                "h": 1.4,
-                "az": 0,
-                "look": 1.4,
-                "fov": 36,
-                "side": 0
-              }
-            }
-          ]
-        }
-      },
-      "group": "g0"
-    },
-    {
-      "pool": "club",
-      "seed": 41,
-      "force": "fish@30",
-      "clear": 8,
-      "id": "t-fish",
-      "ranges": [
-        {
-          "name": "kid",
-          "from": 34.45,
-          "to": 35.583333333333336
-        },
-        {
-          "name": "fish",
-          "from": 38.25,
-          "to": 39.38333333333333
-        }
-      ],
-      "cams": {
-        "kid": {
-          "hud": false,
-          "clear": true,
-          "segs": [
-            {
-              "t0": 34.6,
-              "t1": 35.43333333333334,
-              "subject": "kid",
-              "rel": false,
               "ease": true,
               "a": {
                 "d": 2.4,
-                "h": 1.1,
-                "az": -60,
-                "look": 0.95,
-                "fov": 38,
+                "h": 1.3,
+                "az": -40,
+                "look": 1.3,
+                "fov": 36,
                 "side": 0
               },
               "b": {
-                "d": 2.1,
-                "h": 1.1,
-                "az": -60,
-                "look": 0.95,
-                "fov": 38,
-                "side": 0
-              }
-            }
-          ]
-        },
-        "fish": {
-          "hud": false,
-          "clear": true,
-          "segs": [
-            {
-              "t0": 38.4,
-              "t1": 39.233333333333334,
-              "subject": "fish",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 2.6,
-                "h": 0.8,
-                "az": 45,
-                "look": 0.2,
-                "fov": 45,
-                "side": 0
-              },
-              "b": {
-                "d": 2.2,
-                "h": 0.8,
-                "az": 45,
-                "look": 0.2,
-                "fov": 45,
+                "d": 2,
+                "h": 1.3,
+                "az": -40,
+                "look": 1.3,
+                "fov": 36,
                 "side": 0
               }
             }
           ]
         }
       },
-      "group": "g1"
-    },
-    {
-      "pool": "club",
-      "seed": 3,
-      "bot": "glow",
-      "env": {
-        "POO": "1",
-        "GLOW": "0"
-      },
-      "id": "t-poo",
-      "ranges": [
-        {
-          "name": "poo",
-          "from": 61.05,
-          "to": 62.199999999999996
-        },
-        {
-          "name": "poo3",
-          "from": 62.25,
-          "to": 63.38333333333333
-        }
-      ],
-      "cams": {
-        "poo": {
-          "hud": false,
-          "clear": false,
-          "segs": [
-            {
-              "t0": 61.2,
-              "t1": 62.03333333333334,
-              "subject": "poo",
-              "rel": false,
-              "ease": true,
-              "a": {
-                "d": 2.2,
-                "h": 0.35,
-                "az": -12,
-                "look": 0.35,
-                "fov": 40,
-                "side": 0
-              },
-              "b": {
-                "d": 1.95,
-                "h": 0.35,
-                "az": -12,
-                "look": 0.35,
-                "fov": 40,
-                "side": 0
-              }
-            }
-          ]
-        },
-        "poo3": {
-          "hud": false,
-          "clear": false,
-          "segs": [
-            {
-              "t0": 62.4,
-              "t1": 63.233333333333334,
-              "subject": "pt:-2,3",
-              "rel": false,
-              "ease": true,
-              "a": {
-                "d": 9.5,
-                "h": 6.5,
-                "az": -90,
-                "look": 0,
-                "fov": 42,
-                "side": 0
-              },
-              "b": {
-                "d": 9,
-                "h": 6.5,
-                "az": -90,
-                "look": 0,
-                "fov": 42,
-                "side": 0
-              }
-            }
-          ]
-        }
-      },
-      "group": "g1"
+      "group": "k"
     }
   ],
-  "requested": "2026-12-26T14:48:08.321Z"
+  "requested": "2026-12-26T14:49:24.947Z"
 }
