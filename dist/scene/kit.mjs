@@ -86,6 +86,12 @@ function paintMark(c, mark, x, base, cap) {
       [0.8, 0.78],
       [0.45, 0.14],
     ]);
+  else if (mark === "▲")
+    path([
+      [0.1, 0.16],
+      [0.8, 0.16],
+      [0.45, 0.8],
+    ]);
   else if (mark === "⇩")
     path([
       [0.3, 1],
@@ -120,7 +126,7 @@ function paintMark(c, mark, x, base, cap) {
   c.closePath();
   c.fill();
 }
-const MARKS = /([★●◈▼⇩⚡♪])/;
+const MARKS = /([★●◈▲▼⇩⚡♪])/;
 
 // Words laid out at `size`: their runs, where the ink starts and ends from the pen, and the capitals' height.
 function setting(c, text, { size, weight, italic, spacing }) {

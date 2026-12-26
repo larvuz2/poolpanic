@@ -79,6 +79,7 @@ for (const words of [
   "1",
   "⚡ FUSES",
   "◈ TEMPLE RAPIDS ◈",
+  "▲ 57 · SKY POOL",
   "★★★",
   "SURF’S UP!",
 ])
@@ -140,6 +141,12 @@ for (const id of Object.keys(VENUES)) {
   words += said.length;
   for (const s of said) {
     assert.match(s.font, /Barlow Condensed/, `${id}: “${s.text}” is lettered in ${s.font}`);
+    // (a symbol our font has no glyph for would be another machine's: it is painted instead, kit.mjs MARKS)
+    assert.match(
+      s.text,
+      /^[\x20-\x7e\xa0-\xff–—‘’“”]*$/,
+      `${id}: “${s.text}” has a letter our font does not`,
+    );
     if (s.turned) continue; // (Karen's shouted letters, each turned about its own place)
     assert.ok(
       s.left >= -2 && s.right <= s.canvas.width + 2 && s.top >= -2 && s.bottom <= s.canvas.height + 2,

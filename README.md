@@ -1198,6 +1198,15 @@ listed in `docs/art/notes/plants.md` (pictured in `plants-sheet.webp`). At most 
 about half the leaf cards, Medium three quarters. The Community Pool, the Aquatic Centre, the Aqua Disco and the Gala keep their
 own pots. Check: `plants-check.mjs` (budgets, floats, nothing in the pool or on the walking floor).
 
+### One sign painter (26 December 2026)
+
+Every word the game letters itself, on a plate, a board, a scoreboard or a neon, is in its own **Barlow Condensed**
+(`scene/kit.mjs`): `letterPlate(ctx, words, x, y, width, height)` fits them to the plate, as large as it allows, with a little
+letter-spacing, centred by their ink (`textPlane`, `placeSign` and `signTexture` use it, so a new sign only names its words). The
+symbols the font has no glyph for (★ ● ◈ ▲ ▼ ⇩ ⚡ ♪) are painted, the same on every machine. `loadLettering` asks for the font at
+launch and the first pool waits for it, 2.5 s at most. A readout's figures share one step, a point its own. Never set a canvas
+font by hand: `lettering-check.mjs` fails on it, builds all the pools and measures that nothing spills off its picture.
+
 ### Props and stations
 
 The shared things are one file, `dist/assets/things/atlas.glb`, drawn as **one BatchedMesh a pool** (`dist/scene/things.mjs`), the
