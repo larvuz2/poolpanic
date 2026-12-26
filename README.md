@@ -1223,6 +1223,11 @@ parasol's fringe, a crown's coconuts) is in `LEFTOVERS` (`furniture.mjs`), and t
 onto our boards (`onsenclub.mjs` `snowRoofs`). `hanging-check.mjs` builds every dressed venue with its real model and fails on any
 piece near a station that hangs in the air and is not named there as meant (a sign on posts, the DJ's truss).
 
+**Behind the changing rooms' doors** (the Community Pool, Splash Park, the Sunset Lagoon, the Aquatic Centre, the Gala, the Aqua
+Disco) is a room, not flat black: `scene/doorways.mjs` puts one piece on the doorway's black panel whose shader looks into a
+box (tiled walls in the venue's colours, towels on hooks, a bench, a lamp), so it has depth from every camera; one picture for
+all (`tools/art/things/changing_room.py`), one draw a pool, dimmed with the venue's lights, covered by the leaves when shut.
+
 ### Effects
 
 `dist/scene/effects.mjs`: every splash, puff, star, heart and puddle is a painted sprite from one atlas (`dist/assets/fx/`), drawn
