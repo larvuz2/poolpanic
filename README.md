@@ -1205,7 +1205,8 @@ signs' lettering as one mesh: water care, eye care, bin, treats table, fuse cabi
 cabinet, the fin station with its goggles box, starting block, bench, lounger, parasol, lifeguard chair, bunting pole, massage
 table. Each pool paints them (`PALETTES`) and lights them with its lamps. `stations.mjs` places stations and boards and
 `furniture.mjs` the rest, on the plan's places, taking the model's baked one out (`w.clearBaked`), and only where it had one. Floats,
-pennants and loose props are one draw each. To make one: `tools/art/things/` (`concept.py`, `make.py`, `atlas.py`; an old model is
+pennants and loose props are one draw each. The Cruise Ship's lounger (a prop of its own) is painted from its shape, clean
+stripes on both cushions (`tools/art/things/lounger_paint.py`; run it again after any repaint of that model). To make one: `tools/art/things/` (`concept.py`, `make.py`, `atlas.py`; an old model is
 repainted by `retexture.py`; thin things are built, never decimated). Still the venues' own: ladders, rails, the trampoline tower
 and the venue models' own furniture.
 
