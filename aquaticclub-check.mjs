@@ -10,6 +10,7 @@ import { readFileSync, statSync, readdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import * as THREE from "./dist/assets/three.module.js";
 import { GLTFLoader } from "./dist/assets/GLTFLoader.js";
+import { useDoorways } from "./dist/scene/doorways.mjs";
 import { PoolWorld } from "./dist/scene.mjs";
 import { PoolSimulation } from "./dist/sim.mjs";
 import { VENUES } from "./dist/spatial.mjs";
@@ -154,6 +155,7 @@ for (const o of OFFICIALS) {
 primeOfficials(officials);
 
 // ---- with the model: the same pool to play -------------------------------------------------------------------------------------
+useDoorways(new THREE.Texture());
 const world = new PoolWorld(container, () => {}, { headless: true, venue: aquatic });
 const root = world.scene.getObjectByName("aquaticclub");
 assert.ok(root, "the Aquatic Centre takes the model once it is in");
@@ -253,6 +255,33 @@ for (const [name, side] of [
   sim.doors[side] = 0;
   world.sync(sim, 4.2);
 }
+// the room behind them (scene/doorways.mjs): one piece for both doors, within the shut leaves, so nothing shows when shut
+const rooms = world.scene.getObjectByName("doorways");
+assert.ok(rooms, "a room behind the doors");
+rooms.geometry.computeBoundingBox();
+for (const [name, side] of [
+  ["Door_A", -1],
+  ["Door_B", 1],
+]) {
+  const leaf = new THREE.Box3().setFromObject(root.getObjectByName(name)),
+    at = rooms.geometry.attributes.position,
+    first = side < 0 ? 0 : 4;
+  for (let i = first; i < first + 4; i++) {
+    assert.ok(
+      at.getX(i) > leaf.min.x && at.getX(i) < leaf.max.x && at.getY(i) < leaf.max.y,
+      "within " + name,
+    );
+    assert.ok(at.getZ(i) < leaf.max.z - 0.008, "behind " + name + "'s face");
+  }
+}
+// the centre's name: its letters off the wall and onto their lit board, out past the window frames
+const sign = root.getObjectByName("name-board");
+assert.ok(sign, "the name's board");
+const at = sign.geometry.attributes.position,
+  white = sign.geometry.attributes.color;
+let letters = 0;
+for (let i = 48; i < at.count; i++) letters += white.getX(i) > 0.8 && at.getZ(i) < 24.25 ? 1 : 0; // (48: the two boxes')
+assert.ok(letters > 100, `the name's faces in white, in front of its board (${letters})`);
 const drawn = (w) => {
   let n = 0;
   w.scene.traverse((o) => {
