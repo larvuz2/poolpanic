@@ -433,3 +433,21 @@ console.log(
     STICKERS.length +
     " stickers with their pictures, each made by the tool from the game's own characters; a sticker and one line for every sting; one card an incident pending (three at once, the rescue first), a name and one short line that never names a key, in bot-played shifts in all 14 venues; the page with the stickers' row and card and no banner, status box or steps; no lane buttons, the chips that are left, and in every venue a place to click that glows softly while a waiting guest is selected and answers the mouse.",
 );
+
+// The HUD's controls are drawn, never characters a font may change (26 December 2026: the pause button's two bars were one square on a Mac).
+{
+  const html = readFileSync(new URL("./dist/index.html", import.meta.url), "utf8");
+  for (const id of [
+    'id="pause-btn"',
+    'id="return-item"',
+    'data-move="0,-1"',
+    'data-move="-1,0"',
+    'data-move="1,0"',
+    'data-move="0,1"',
+  ]) {
+    const from = html.indexOf(id),
+      button = html.slice(from, html.indexOf("</button", from));
+    assert.ok(from > 0 && button.includes('<svg class="ico"'), `${id} is drawn`);
+    assert.ok(!/[\u2190-\u2BFF]/.test(button), `${id} has no symbol character`);
+  }
+}
