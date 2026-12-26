@@ -440,7 +440,6 @@ void waterFlow(inout vec2 q, float t) {
 const DRESS = `
 void waterDress(inout vec3 col, inout float foam, inout float alpha, float down, float edge) {
   vec2 q = vec2(vRiver.x - uPhase, vRiver.y), p = vWorld.xz;
-  float lace = texture2D(tSurface, vec2(q.x * 0.13, q.y * 0.55)).b;
   float fine = texture2D(tSurface, vec2(q.x * 0.31 + 0.4, q.y * 0.9)).b;
   float clean = 1.0 - max(max(uDirty, uBrown), uYellow);
   // under the banks the water lies in their deep green shade, with one clean line of foam along the stone: what the dark wall
@@ -450,8 +449,11 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
   foam *= 1.0 - bank;
   float wob = 0.035 * sin(q.x * 3.1 + q.y * 2.0 - uTime * 0.7) + 0.02 * sin(q.x * 7.3 + uTime * 1.3);
   foam += (1.0 - smoothstep(0.03, 0.075, abs(vEx.z - 0.1 - wob))) * 0.75;
-  // long streaks drifting downstream
-  foam += smoothstep(0.62, 1.0, lace) * 0.4 * clean * (1.0 - bank);
+  // long streaks drifting downstream: thin threads of foam that come and go along the current (drawn from the lace less stretched,
+  // its knots lay on the water like torn paper, seen from the deck)
+  float thread = texture2D(tSurface, vec2(q.x * 0.045 + 0.02 * sin(q.y * 1.3), q.y * 0.62)).b;
+  float some = texture2D(tSurface, vec2(q.x * 0.05 + 0.3, q.y * 0.16 + 0.6)).b;
+  foam += smoothstep(0.5, 0.95, thread) * smoothstep(0.12, 0.5, some) * 0.4 * clean * (1.0 - bank);
   for (int i = 0; i < 2; i++) {
     float r = length(p - uStones[i].xy) - uStones[i].z;
     foam += (1.0 - smoothstep(0.0, 0.55, r)) * (0.45 + 0.7 * smoothstep(0.1, 0.6, fine));
