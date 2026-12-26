@@ -253,6 +253,15 @@ const cam = world.coachCam;
     !cover.covers(760, top + 20, 840, top + 60, 0, -0.4),
     "somebody well in front of her keeps theirs",
   );
+  // (where she stands in this frame, not where the last drawn one left her)
+  const late = new THREE.Group();
+  late.position.set(0, 0, -1.6);
+  new THREE.Group().add(late);
+  cover.fill(camera, 1600, 900, new Map(), new Map([[1, late]]), [], 0);
+  assert.ok(cover.covers(760, top + 20, 840, top + 60, 0, -8), "somebody just come covers those behind them");
+  // (and with their hair: a tag at the side of a head is on it)
+  const side = cover.boxes[0];
+  assert.ok(800 - side > 0.24 * 800, "as wide as a head with its hair");
   // (a tag in its own place is never taken from its owner: a swimmer's and an injured guest's float low, inside a standing body's box)
   for (const [away, up] of [
     [1.7, 0.8],

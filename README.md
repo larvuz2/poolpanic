@@ -1268,7 +1268,7 @@ all (`tools/art/things/changing_room.py`), one draw a pool, dimmed with the venu
 
 `dist/scene/effects.mjs`: every splash, puff, star, heart and puddle is a painted sprite from one atlas (`dist/assets/fx/`), drawn
 by two instanced meshes from fixed buffers (900 particles, nothing made in play; fewer at Low and with Reduce motion). The floor
-ring, the light that stands behind a chosen guest (never in front: it bleached them) and the places to click (added light with a golden edge, `placeFill`, `placeRim`) are there too.
+ring, the light that stands behind a chosen guest (never in front: it bleached them) and the places to click (added light with a golden edge, `placeFill`, `placeRim`) are there too. A rectangle's light thins out to its edges: a zone of the Aqua Disco, with no lane rope round it, looked like a pane of glass laid on the water.
 Use `w.splash`, `bigSplash`, `sparkle`, `confetti`, `burst` as before; `w.fx.sprite` for one frame. The shift's warm-up draws one of
 each unseen, then empties the buffers and stills the water, so none is left in the first picture shown. Check: `effects-check.mjs`.
 
@@ -1288,7 +1288,8 @@ The locker's portraits (`dist/assets/coach-<name>.webp`) are of the new models.
 **A new or rebuilt character is looked at running, from the side, not only standing**: a straight limb reduced to its budget loses every
 ring and breaks into shards at the knee (Coach Waters did, in the old models too). `people.py` has the cures: `remesh`, `even` (the reducer
 keeps limbs evenly cut), `joints` (a knee and an elbow bend by one curve); `mend.py` closes small holes, `collar.py` builds a torn collar anew.
-On a finished file: `joints.py` eases a torn elbow or knee (weights only), `touchups.py` repaints a named flaw, `mend_shards.py`
+On a finished file: `joints.py` eases a torn elbow or knee (weights only), `touchups.py` repaints a named flaw (the torn edge of
+Karen's top, now one smooth curve with a hem), `mend_shards.py`
 makes a mesh of loose shards (the dog, the macaws) one skin again. A fold shallower than a finger's width casts no contact shadow
 (`picture.mjs`): darkened facet by facet, a low-polygon arm read as carved wood.
 
@@ -1318,7 +1319,9 @@ lie far out (`horizon.islands`, in the ring's own mesh: no draw call), and the W
 
 Seen from the water a crest was a ruled cut in a pane of glass. The waves' shader (`dist/scene/wave.mjs`, `vCrest`) lays a thin
 ragged thread of spray on each crest, broken along its length, with lace behind it: strong on a big wave, nothing on a gentle
-swell, and quiet from the player's camera. No new draw call; the simulation is not touched.
+swell, and quiet from the player's camera. No new draw call; the simulation is not touched. Halfway between two crests the nearest
+one changes from one row of the mesh to the next, and the distance to it ran through nought there: a hairline of lip straight across
+the pool, until the shader knew that row by its steepness (`whole`).
 
 ### The round hot tubs (26 December 2026)
 
@@ -1391,7 +1394,7 @@ A switch on the welcome panel turns shifts into a physical first-person view, an
 
 **At arm's length of the eye nothing is drawn** (26 December 2026, `dist/scene/near-eye.mjs`): at Sharkfin Beach a guest's swim tube filled the screen. A body standing in the eye's own space goes whole, so it is never seen from inside; any rigid thing worn or carried that comes within 0.55 m of the eye goes by itself. It is hidden for the drawing of the frame alone.
 
-**A tag stands aside** (the same day: "Senior" was written across Karen's forehead). Each frame the screen boxes of the people within 5.5 m of the eye are worked out (`TagCover`, numbers written into one array: nothing is read from the page); a tag that would lie on somebody much nearer than its owner, or on a near person's face, fades out and comes back as they move on. Its owner's own hold-E wheel is never faded.
+**A tag stands aside** (the same day: "Senior" was written across Karen's forehead). Each frame the screen boxes of the people within 5.5 m of the eye are worked out, as wide and tall as their heads with the hair (`TagCover`, numbers written into one array: nothing is read from the page); a tag that would lie on somebody much nearer than its owner, or on a near person's face, fades out and comes back as they move on. Its owner's own hold-E wheel is never faded.
 
 ## Coach Waters — the coach's model
 

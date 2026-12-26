@@ -2,6 +2,8 @@
 #   fish-kid         the pale crumbs round the open ends of his armbands: on each band every texel that is not orange is its orange
 #   coach-brooks     orange dashes on his navy cap and its peak
 #   official-judge   a grey ring painted on the back of her shirt (no one asked for it) and pale scratches down her trousers
+#   karen            the torn orange edge of her top (its neckline and armholes, held a metre from the Coach Cam for eight seconds) and the
+#                    yellow smears on her chest: one smooth line, with a hem
 #   /usr/bin/python3 tools/art/people/touchups.py NAME [FILE.glb]
 import io, os, sys
 import numpy as np
@@ -14,7 +16,7 @@ sys.path.insert(0, HERE)
 from glb import GLB
 
 name = sys.argv[1]
-FILES = {"fish-kid": "fish-kid.glb", "official-judge": "models/official-judge.glb", "coach-brooks": "coach-brooks.glb"}
+FILES = {"fish-kid": "fish-kid.glb", "official-judge": "models/official-judge.glb", "coach-brooks": "coach-brooks.glb", "karen": "models/karen.glb"}
 path = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "../../../dist/assets", FILES[name])
 g = GLB(path)
 prim = g.body()
@@ -28,6 +30,9 @@ pic = np.asarray(g.image(image), np.float32) / 255
 H, W = pic.shape[:2]
 where = np.zeros((H, W, 3))
 mask = np.zeros((H, W), bool)
+bone = np.zeros((H, W), int)  # (the joint that moves each texel most)
+J, V = g.array(prim["attributes"]["JOINTS_0"]).astype(int), g.array(prim["attributes"]["WEIGHTS_0"]).astype(float)
+MOST = J[np.arange(len(J)), V.argmax(1)]
 for f in F:
     t = UV[f] * [W, H]
     x0, y0 = np.floor(t.min(0) - 1).astype(int).clip(0, [W - 1, H - 1])
@@ -44,6 +49,7 @@ for f in F:
     ys, xs = (Y[inside] - 0.5).astype(int), (X[inside] - 0.5).astype(int)
     where[ys, xs] = B[inside] @ P[f]
     mask[ys, xs] = True
+    bone[ys, xs] = MOST[f[0]]
 T, C = where[mask], pic[mask]
 new = C.copy()
 total = 0
@@ -77,6 +83,44 @@ elif name == "coach-brooks":
     warm = (C[:, 0] > 0.2) & (C[:, 0] > C[:, 2] * 1.25)
     # (from the top of his forehead up there is only cap: nothing there is warm but a dash or a red smear)
     repaint(warm & (T[:, 1] > at[names.index("Head")][1] + 0.19), navy)
+elif name == "karen":
+    from scipy.interpolate import CubicSpline
+
+    def curve(points):
+        """A smooth closed curve through (degrees round, metres out)."""
+        turn_, out_ = np.array(points, float).T
+        return CubicSpline(np.append(turn_, turn_[0] + 360), np.append(out_, out_[0]), bc_type="periodic")
+
+    # Where her top ends, as it was painted, each half a little torn: the neckline goes round her neck (0 in front, 180 behind, both sides
+    # the same), the armholes round her arms (0 up, 90 in front, 180 down); how far out along her skin, in metres
+    half = [(0, 0.195), (14, 0.195), (27, 0.184), (36, 0.157), (46, 0.125), (56, 0.095), (68, 0.068), (80, 0.049), (100, 0.045), (115, 0.055), (130, 0.074), (145, 0.086), (160, 0.091), (172, 0.093)]
+    neckline = curve(half + [(180, 0.093)] + [(360 - d, v) for d, v in half[:0:-1]])
+    armhole = curve([(0, 0.064), (25, 0.063), (56, 0.06), (79, 0.061), (101, 0.068), (124, 0.088), (146, 0.101), (169, 0.104), (191, 0.1), (214, 0.08), (236, 0.061), (259, 0.041), (281, 0.027), (304, 0.028), (335, 0.052)])
+    x, y, z = np.abs(T[:, 0]), T[:, 1], T[:, 2]
+    from_neck = np.hypot(x, z) - (y - 1.2)
+    from_arm = x - np.hypot(z, y - 1.16)
+    inside = np.minimum(
+        from_neck - neckline(np.degrees(np.arctan2(x, z)) % 360), armhole(np.degrees(np.arctan2(z, y - 1.16)) % 360) - from_arm
+    ) / 1.25  # (metres inside the cloth; minus: on her skin)
+    r, gr, b = C.T
+    luma = C @ np.array([0.3, 0.55, 0.15])
+    joint = np.array([n.split(".")[0] for n in names])[bone[mask]]
+    pink = (r > 0.5) & (r - gr > 0.3) & (b > gr + 0.06)
+    warm = ~pink & (luma > 0.36) & (b < r * 0.56)  # (her skin and what is torn on it; not her strap, her shorts, her bag's checks)
+    trunk = np.isin(joint, ["spine", "chest", "neck", "shoulder", "upper_arm"]) & (y > 1.0) & (y < 1.26)
+    trunk |= (joint == "head") & (y < 1.255) & (np.hypot(x, z) < 0.17)
+    trunk &= (T[:, 0] > -0.2) & ((T[:, 0] > -0.165) | (y > 1.1))
+    PINK, SKIN = np.median(C[pink & trunk & (inside > 0.03)], 0), np.median(C[warm & trunk & (inside < -0.03)], 0)
+    wrong = np.where(inside > 0, warm, np.abs(C - SKIN).max(1) > 0.05)
+    these = trunk & (pink | warm) & ((np.abs(inside) < 0.02) | (wrong & (np.abs(inside) < 0.1)))
+    d = inside[these][:, None]
+    on = np.clip(d / 0.0035 + 0.5, 0, 1)
+    hem = 1 - 0.22 * np.clip((0.0125 - d) / 0.002, 0, 1)
+    new[these] = SKIN * (1 - on) + PINK * hem * on
+    # (and as dull as the rest of it: a strap shone white)
+    even = [trunk & (pink | warm) & (inside > 0), trunk & (pink | warm) & (inside <= 0) & (inside > -0.09)]
+    total = int(these.sum())
+    print("  as painted, this far from the curve lay:", (np.median(np.abs(inside[trunk & (pink | warm) & (np.abs(inside) < 0.02) & wrong])) * 1000).round(1), "mm")
 else:
     luma = C @ np.array([0.3, 0.55, 0.15])
     hips, neck = at[names.index("Hips")][1], at[names.index("neck")][1]
@@ -114,6 +158,15 @@ def source(holder):
 
 views = dict([rewritten(pic, new, image)])
 j = g.json
+if name == "karen":
+    k = source(j["materials"][prim["material"]]["pbrMetallicRoughness"]["metallicRoughnessTexture"])
+    other = np.asarray(g.image(k), np.float32) / 255
+    values = (np.asarray(Image.fromarray((other * 255).astype(np.uint8)).resize((W, H), Image.LANCZOS), np.float32) / 255)[mask]
+    for some in even:
+        print("  roughness", np.percentile(values[some, 1], [1, 10, 50, 90]).round(2))
+        values[some, 1] = np.maximum(values[some, 1], np.median(values[some, 1]))
+    view, data = rewritten(other, values, k)
+    views[view] = data
 if name == "official-judge":
     # (the ring on her back stands out of the shirt too, and the scratches are in the relief and the shade: there the relief is flat,
     # the shade even, and the back's shape eased)

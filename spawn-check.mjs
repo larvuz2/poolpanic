@@ -545,16 +545,28 @@ if (!WORKER) {
     assert.match(app, /setTimeout\(r, 10000\)/, "and waits for them 10 s at most");
     assert.match(app, /world\.holdWarmUp\(shiftLoads\(sim\)\)/, "the warm-up still holds for them, the net");
     const { onsenRoute, ONSEN, SPRINGS, springSteps } = await import("./dist/onsen-plan.mjs");
-    const t0 = performance.now();
-    let n = 0;
-    for (const f of ONSEN.forest)
-      for (const sp of SPRINGS)
-        for (let k = 0; k < 8; k++, n++)
-          onsenRoute(
-            { x: f.from.x + (f.to.x - f.from.x) * (k / 8), z: f.from.z + (f.to.z - f.from.z) * (k / 8) },
-            springSteps(sp).deck,
-          );
-    assert.ok((performance.now() - t0) / n < 1, "a monkey's walk is planned in under a millisecond");
+    // (this process's own time, the best of three rounds: a busy machine, a build's, must not fail it)
+    const spent = () => {
+      const { user, system } = process.cpuUsage();
+      return (user + system) / 1000;
+    };
+    let best = Infinity;
+    for (let round = 0; round < 3; round++) {
+      const t0 = spent();
+      let n = 0;
+      for (const f of ONSEN.forest)
+        for (const sp of SPRINGS)
+          for (let k = 0; k < 8; k++, n++)
+            onsenRoute(
+              {
+                x: f.from.x + (f.to.x - f.from.x) * (k / 8),
+                z: f.from.z + (f.to.z - f.from.z) * (k / 8),
+              },
+              springSteps(sp).deck,
+            );
+      best = Math.min(best, (spent() - t0) / n);
+    }
+    assert.ok(best < 1, `a monkey's walk is planned in under a millisecond (${best.toFixed(2)} ms)`);
   }
   // 2) Particles are made once: they are records from a fixed pool (scene/effects.mjs, 26 December 2026: painted sprites in two
   // instanced meshes), so a second burst, a splash and a firework take the faded ones and add nothing to the scene.

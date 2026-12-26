@@ -979,6 +979,7 @@ export class PoolWorld extends SceneKit {
               this,
               new THREE.PlaneGeometry(spot.w, spot.l).rotateX(-Math.PI / 2),
               -spot.l / 2,
+              [spot.x, spot.w / 2, spot.l / 2],
             );
             m.position.set(spot.x, -0.12, 0);
             this.scene.add(m);
