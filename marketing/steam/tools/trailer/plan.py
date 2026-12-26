@@ -97,7 +97,7 @@ POOLSHOTS = {   # a director's camera where the pool's own intro camera has nobo
     "river": ("t-river", 108.3, cam(seg(0, D(2), "pt:-2.3,1", 6.0, 1.2, -50, 0.5, 46, d2=5.5))),
     "arena": ("t-arena", 103.5, cam(seg(0, D(2), "pt:0,0", 10.5, 1.6, -90, 1.9, 54, d2=10.0))),
 }
-CINE = {"roof": (3.6, 4.4), "onsen": (4.0, 4.7), "disco": (4.15, 4.85), "wave": (2.2, 3.0), "senior": (1.9, 2.7)}
+CINE = {"roof": (3.6, 4.4), "onsen": (4.25, 4.95), "disco": (4.15, 4.85), "wave": (2.55, 3.25), "senior": (1.9, 2.7)}
 for pool in ["cruise", "roof", "onsen", "disco", "wave", "river", "senior", "arena"]:
     if pool in POOLSHOTS: j, r, c = POOLSHOTS[pool]
     else: j, r, c = "t-cine-" + pool, 70.0, cine(0, D(2), *CINE[pool])
@@ -122,7 +122,7 @@ q("slip", 0.7, "vo-m-yelp-1", -8); q("slip", 1.0, "bonk-1", -6)
 q("glow", 1.4, "clink-1", -10)
 q("carl", 1.0, "bomb-whistle-1", -8); q("carl", 1.9, "cannonball-1", -3); q("carl", 1.95, "splash-2", -8)
 q("dog", 0.3, "dog-bark-1", -6); q("dog", 1.4, "dog-bark-2", -8); q("dog", 2.1, "vo-m-oof-1", -9)
-q("kid", 0.2, "kid-giggle-1", -5); q("fish", 0.15, "fish-flop-1", -6); q("fish", 0.6, "plop-1", -5); q("net", 0.7, "net-swish-1", -6); q("sprint", 0.1, "kid-giggle-1", -7); q("sprint", 0.95, "whistle-2", -4)
+q("kid", 0.2, "kid-giggle-1", -5); q("fish", 0.15, "fish-flop-1", -6); q("fish", 0.6, "plop-1", -5); q("net", 0.7, "net-swish-1", -6); q("sprint", 0.1, "kid-giggle-1", -7); q("sprint", 0.2, "whistle-2", -9); q("sprint", 0.95, "whistle-2", -4)
 q("poo", 0.1, "plop-2", -5); q("poo", 0.5, "ooh-1", -6); q("poo3", 0.05, "crowd-eww-1", -5); q("poo3", 0.2, "crowd-rush-1", -10); q("poo4", 0.3, "vo-m-huff-1", -9)
 q("karen", 0.2, "karen-gasp-1", -4); q("karen", 1.7, "vo-m-panic-1", -10)
 q("shark", 0.8, "splash-3", -9); q("shark", 1.0, "vo-f-scream-1", -8); q("shark", 1.55, "ship-bell-1", -5)
