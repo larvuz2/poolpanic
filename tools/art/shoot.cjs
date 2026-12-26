@@ -284,19 +284,31 @@ function stationSheet() {
       }
     });
     if (dump) fs.writeFileSync(`${OUT}-${pool}-dump.png`, Buffer.from(dump.split(",")[1], "base64"));
+    // The near wall, the ceiling and the sky, which the player's camera leaves out, are up for a camera that stands inside the room (as for the
+    // Coach Cam), and a moment for the sky to come up.
+    let up = false;
+    const room = async (on) => {
+      if (on === up) return;
+      up = on;
+      await page.evaluate((on) => {
+        const w = window.__pool.world;
+        w.hall?.setCoach(on);
+        w.sky?.setVisible(on && w.venue.id !== "onsen"); // (the springs have their own painted sky)
+      }, on);
+      if (on) await page.waitForTimeout(800);
+    };
+    const inRoom = (from) =>
+      page.evaluate(([x, y, z]) => {
+        const d = window.__pool.sim.venue.deck;
+        return y < 4.2 && x > d.minX && x < d.maxX && z > d.minZ && z < d.maxZ;
+      }, from);
     for (const view of VIEWS) {
       const [name, custom] = view.split("=");
+      await room(
+        name === "stations" || (!!custom && (await inRoom(custom.split(">")[0].split(",").map(Number)))),
+      );
       if (name === "stations") {
-        // (the near wall, the ceiling and the sky, which the player's camera leaves out, and a moment for the sky to come up)
-        const room = (up) => {
-          const w = window.__pool.world;
-          w.hall?.setCoach(up);
-          w.sky?.setVisible(up);
-        };
-        await page.evaluate(room, true);
-        await page.waitForTimeout(800);
         const sheet = await page.evaluate(stationSheet);
-        await page.evaluate(room, false);
         fs.writeFileSync(`${OUT}-${pool}-stations.jpg`, Buffer.from(sheet.split(",")[1], "base64"));
         console.log(`${OUT}-${pool}-stations.jpg`);
         continue;
@@ -333,6 +345,7 @@ function stationSheet() {
             for (let i = 0; i < 8; i++) w.followCoach(c, 10);
           } else if (custom) {
             const [, from, to, fov] = custom.match(/^([^>]+)>([^@]+)(?:@(.+))?$/);
+            cam.near = 0.06; // (as close as the Coach Cam's: what stands by the lens is in the picture)
             aim(from.split(",").map(Number), to.split(",").map(Number), Number(fov || 40));
           } else if (name === "low") {
             const b = s.venue.pool || { minX: -8, maxX: 8, minZ: -6, maxZ: 6 };
@@ -366,6 +379,7 @@ function stationSheet() {
           cam.position.copy(keep.p);
           cam.quaternion.copy(keep.q);
           cam.fov = keep.fov;
+          cam.near = keep.near;
           cam.updateProjectionMatrix();
           const i = w.renderer.info;
           return {

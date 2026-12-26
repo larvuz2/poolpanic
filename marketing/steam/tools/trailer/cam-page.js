@@ -81,6 +81,16 @@
   }
   w.__directed = false;
   const orig = w.render.bind(w);
+  // (the first frame the rig draws is the game's warm-up: everything made ahead for the incidents is drawn once, unseen by a player. Drawn twice,
+  // so that the picture taken is the second, the clean one)
+  let drawn = false;
+  const draw = () => {
+    if (!drawn) {
+      drawn = true;
+      orig();
+    }
+    return orig();
+  };
   w.render = function () {
     const spec = window.__camSpec;
     try { checkStandins(); } catch (e) { console.error("standin check", e); }
@@ -134,11 +144,11 @@
         const deck = w.venue.deck,
           inside = w.venue.id !== "cruise" && cam.position.y < 4.2 && px > deck.minX && px < deck.maxX && pz > deck.minZ && pz < deck.maxZ;
         roomUp(seg.room ?? inside);
-        return orig();
+        return draw();
       }
     }
     roomUp(null);
-    return orig();
+    return draw();
   };
   window.__camReady = true;
 })();
