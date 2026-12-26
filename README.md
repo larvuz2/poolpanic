@@ -1247,7 +1247,9 @@ prints' material wins by a polygon offset too. Check: `coplanar-check.mjs`.
 **Nothing is left in the air** where an old thing was taken out: what stood outside the box it cleared (a thatched hut's roof, a
 parasol's fringe, a crown's coconuts) is in `LEFTOVERS` (`furniture.mjs`), and the Mountain Hot Springs' old snowy roofs come down
 onto our boards (`onsenclub.mjs` `snowRoofs`). `hanging-check.mjs` builds every dressed venue with its real model and fails on any
-piece near a station that hangs in the air and is not named there as meant (a sign on posts, the DJ's truss).
+piece near a station that hangs in the air and is not named there as meant (a sign on posts, the DJ's truss). It
+builds them planted, as a shift has them (the planting rewrites a model's triangles, and a cut must be worked out after it), and
+where a board stands in the open nothing of the model's may fit inside the board's space (an old board left behind ours).
 
 **Behind the changing rooms' doors** (the Community Pool, Splash Park, the Sunset Lagoon, the Aquatic Centre, the Gala, the Aqua
 Disco) is a room, not flat black: `scene/doorways.mjs` puts one piece on the doorway's black panel whose shader looks into a
