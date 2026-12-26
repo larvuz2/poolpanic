@@ -40,7 +40,10 @@ def emit(path_or_img, n=1):
     for _ in range(n):
         dst = os.path.join(seq, "%05d.jpg" % out)
         if isinstance(path_or_img, str):
-            im = Image.open(path_or_img).convert("RGB")
+            im = Image.open(path_or_img)
+            if im.size == (W, H) and path_or_img.endswith(".jpg") and os.path.lexists(path_or_img):  # a chunk's own frame: linked, not written again (no second loss, a third of the disk)
+                os.link(path_or_img, dst); out += 1; continue
+            im = im.convert("RGB")
             if im.size != (W, H): im = im.resize((W, H), Image.LANCZOS)
             im.save(dst, quality=97, subsampling=0)
         else:
