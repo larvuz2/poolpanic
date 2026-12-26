@@ -68,7 +68,9 @@
   }
   let room = null; // (what roomUp last asked for: null, the game's own)
   function roomUp(up) {
-    if (up === room) return;
+    // (every frame, not only on a change: the game puts them back down of its own, after the room's reflections are taken and when the dressed
+    // venue's model arrives)
+    if (up === null && room === null) return;
     room = up;
     if (up === null) return void w.closeRoom?.();
     w.hall?.setCoach(up);

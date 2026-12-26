@@ -1147,7 +1147,12 @@ export class PoolWorld extends SceneKit {
       const at = m.geometry.attributes.position;
       if (!at || at.isInterleavedBufferAttribute || !(at.array instanceof Float32Array)) return;
       for (let p = m; p; p = p.parent) if (live.has(p) || p.userData?.prop) return;
-      const key = ownerOf(m).uuid + ":" + m.material.uuid + ":" + m.castShadow + ":" + m.receiveShadow;
+      // What does not show as the pool is built is not furniture: something made ahead and parked, which its own code shows later (joined, it
+      // would show from now on, for good: the spare snow monkeys' stand-ins stood in the middle of the Hot Springs, a monkey made of balls, in
+      // every shift from 24 to 26 December 2026).
+      const owner = ownerOf(m);
+      for (let p = m; p && p !== owner; p = p.parent) if (!p.visible) return;
+      const key = owner.uuid + ":" + m.material.uuid + ":" + m.castShadow + ":" + m.receiveShadow;
       if (!batches.has(key)) batches.set(key, []);
       batches.get(key).push(m);
     });

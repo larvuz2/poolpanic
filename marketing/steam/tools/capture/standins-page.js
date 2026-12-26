@@ -33,6 +33,9 @@
     if (s.fish && s.fish.stage && s.fish.stage !== "prevented" && !fm?.fishModelReady()) bad.push("fish");
     // the snow monkeys: `stand` is the monkey of balls, shown until the model on the same group is ready
     w.scene.traverseVisible((o) => { const u = o.userData; if (u.stand && "model" in u && u.stand.visible && shown(o)) bad.push("monkey"); });
+    // (and a stand-in baked into the venue's still geometry, scene.mjs batchStatic: the stand has then lost its meshes, and a ball monkey
+    // stands frozen on the terrace whatever the groups show)
+    w.scene.traverse((o) => { const u = o.userData; if (u.stand && "model" in u && u.stand.children.length < 9 && !bad.includes("monkey (baked)")) bad.push("monkey (baked)"); });
     if (bad.length) { window.__standins.n++; if (window.__standins.first.length < 4) window.__standins.first.push(bad[0] + " @" + (window.__rig.ticks / 60).toFixed(1)); }
   };
 })();

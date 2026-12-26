@@ -629,6 +629,17 @@ const monkey = (s, until) => {
   // (a monkey that has gone is not thrown away: it goes back to the pool of monkeys made with the venue, hidden, 24 December 2026)
   assert.equal(drawn.visible, false, "gone when it has gone");
   assert.ok(drawn.parent, "and kept for the next, nothing is made when a monkey comes");
+  // (every monkey made ahead keeps its stand-in whole: baked in with the terrace's furniture, the stand-ins' fur stood in the middle of the
+  // springs, a monkey made of balls, in every shift from 24 to 26 December 2026: `batchStatic`)
+  const stands = [];
+  w.scene.traverse((o) => o.userData?.stand && stands.push(o.userData.stand));
+  assert.ok(stands.length >= 4, stands.length + " monkeys made ahead");
+  for (const s of stands)
+    assert.equal(
+      s.children.length,
+      9,
+      "a parked monkey's stand-in is in one piece, none of it left on the terrace",
+    );
 }
 
 console.log(

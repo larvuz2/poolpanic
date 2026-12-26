@@ -1,7 +1,7 @@
 // Plays one free-play shift in Node with the coach bot (check-bot.mjs) and records it the way the game's own recorder does,
 // so the page can play the very same shift again (film.cjs). Also keeps every event of the shift with its tick.
 //
-//   node bot-run.mjs --pool club --level hard --seed 7 [--force kind@seconds,…] [--man carl|leopard] [--clear 10] [--out run.json] [--stop SECONDS]   (also: import { playShift })
+//   node bot-run.mjs --pool club --level hard --seed 7 [--stalk METRES] [--force kind@seconds,…] [--man carl|leopard] [--clear 10] [--out run.json] [--stop SECONDS]   (also: import { playShift })
 //
 // The record is { v, level, seed, week:{config, perks}, ticks, vecs, inputs, checks } (dist/replay.mjs) plus:
 //   meta     {pool, levelId, seed, known}  how to start the same shift in the page
@@ -35,7 +35,7 @@ export function makeShift(pool, levelId, seed, known = []) {
   return shift;
 }
 
-export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {}, force = null, man = null, clear = 0, line = 0 }) {
+export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop = Infinity, bot: botOptions = {}, force = null, man = null, clear = 0, line = 0, stalk = 0 }) {
   const shift = makeShift(pool, levelId, seed, known);
   // (man: "carl" or "leopard": which cannonball man comes; the page is given ?cannonball= the same, as the DEV tools do)
   if (man) shift.config = { ...shift.config, cannonball: man };
@@ -89,6 +89,26 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
       },
     };
   };
+  // --stalk M (the store's shark picture): while the shark comes in, the coach does not run for the bell; the player walks him to M metres
+  // short of the shark and stands facing it. The same setMovement inputs a player's keys give, recorded like the bot's own.
+  if (stalk) {
+    const move = s.setMovement,
+      step = s.tick;
+    let on = false;
+    s.setMovement = (...a) => (on ? undefined : move.apply(s, a));
+    s.tick = (dt) => {
+      const k = s.shark;
+      const was = on;
+      on = !!k && !k.retreat;
+      if (on) {
+        const dx = k.x - s.coach.x,
+          dz = k.z - s.coach.z,
+          d = Math.hypot(dx, dz);
+        move.call(s, d > stalk ? dx / d : 0, d > stalk ? dz / d : 0);
+      } else if (was) move.call(s, 0, 0);
+      return step(dt);
+    };
+  }
   // (the page counts down 3 s before the shift; the bot's own s.start() must not restart it)
   s.start({ countdown: true });
   s.start = () => {};
@@ -129,7 +149,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     seed = Number(arg("seed", 1)),
     out = arg("out", `run-${pool}-${levelId}-${seed}.json`);
   const t0 = Date.now();
-  const r = playShift({ pool, levelId, seed, force: arg("force", null), man: arg("man", null), clear: Number(arg("clear", 0)), line: Number(arg("line", 0)), stop: Number(arg("stop", Infinity)) });
+  const r = playShift({ pool, levelId, seed, force: arg("force", null), man: arg("man", null), clear: Number(arg("clear", 0)), line: Number(arg("line", 0)), stalk: Number(arg("stalk", 0)), stop: Number(arg("stop", Infinity)) });
   writeFileSync(out, JSON.stringify({ ...r.record, events: r.events, trace: r.trace }));
   console.log(
     `${out}: ${pool}/${levelId} seed ${seed}: ${r.record.ticks} ticks (${(r.record.ticks / 60).toFixed(1)} s), ${r.record.inputs.length} inputs, ${r.events.length} events, score ${Math.round(r.sim.score)}, ${((Date.now() - t0) / 1000).toFixed(1)} s to play`,
