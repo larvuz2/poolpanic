@@ -1413,7 +1413,7 @@
   },
   {
    "shot": "carl",
-   "at": 0.45,
+   "at": 1.0,
    "file": "bomb-whistle-1",
    "gain": -8
   },
@@ -1467,15 +1467,21 @@
   },
   {
    "shot": "net",
-   "at": 0.45,
+   "at": 0.7,
    "file": "net-swish-1",
    "gain": -6
   },
   {
    "shot": "sprint",
+   "at": 0.1,
+   "file": "kid-giggle-1",
+   "gain": -7
+  },
+  {
+   "shot": "sprint",
    "at": 1.1,
    "file": "whistle-2",
-   "gain": -5
+   "gain": -4
   },
   {
    "shot": "poo",
@@ -1533,7 +1539,7 @@
   },
   {
    "shot": "shark",
-   "at": 2.45,
+   "at": 1.6,
    "file": "ship-bell-1",
    "gain": -5
   },
@@ -1602,12 +1608,6 @@
    "at": 0.9,
    "file": "hammer-hit-2",
    "gain": -4
-  },
-  {
-   "shot": "hammer",
-   "at": 1.6,
-   "file": "hammer-hit-1",
-   "gain": -5
   },
   {
    "shot": "streak",
