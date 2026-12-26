@@ -74,7 +74,7 @@ card("r3")
 shot("dog", "t-dog", 62.5, 6, cam(seg(0, D(5), "dog", 2.3, 0.55, -35, 0.45, 45, d2=3.0, rel=True), seg(D(5), D(6), "coach", 2.0, 1.4, 0, 1.4, 34, rel=True)), extra=2.0)
 card("r4")
 shot("kid", "t-fish", 34.6, 2, cam(seg(0, D(2), "kid", 2.4, 1.1, -60, 0.95, 38, d2=2.1)))
-shot("fish", "t-fish", 38.4, 2, cam(seg(0, D(2), "fish", 2.6, 0.8, 45, 0.2, 45, d2=2.2, rel=True)))
+shot("fish", "t-fish", 38.4, 2, cam(seg(0, D(2), "fish", 2.3, 1.5, 35, 0.1, 45, d2=1.9, h2=1.3, rel=True)))
 shot("net", "t-fish", 49.2, 2, cam(seg(0, D(2), "coach", 3.2, 1.3, -90, 0.6, 40, d2=2.7)), extra=2.0)
 card("r5")
 # 5 KEEP IT CLEAN: the mess low over the water, everybody out, the coach's face
