@@ -1317,6 +1317,8 @@ A switch on the welcome panel turns shifts into a physical first-person view, an
 
 **At arm's length of the eye nothing is drawn** (26 December 2026, `dist/scene/near-eye.mjs`): at Sharkfin Beach a guest's swim tube filled the screen. A body standing in the eye's own space goes whole, so it is never seen from inside; any rigid thing worn or carried that comes within 0.55 m of the eye goes by itself. It is hidden for the drawing of the frame alone.
 
+**A tag stands aside** (the same day: "Senior" was written across Karen's forehead). Each frame the screen boxes of the people within 5.5 m of the eye are worked out (`TagCover`, numbers written into one array: nothing is read from the page); a tag that would lie on somebody much nearer than its owner, or on a near person's face, fades out and comes back as they move on. Its owner's own hold-E wheel is never faded.
+
 ## Coach Waters — the coach's model
 
 The coach is Coach Waters, a Meshy-generated character (24 bones; repainted by the art pass, [People and skin](#people-and-skin)) with ten clips made in Blender (`tools/blender/README.md`): **Run**, **Walk**, **IdleScan** (head scanning left and right), **IdleScratch** (the same, then a head scratch), **Swim** (a freestyle crawl), **SwimRing** (his own: swimming with the life ring) and **Panic** (jumping without a pause with the hands up, which only the swimmers play); and since 29 November 2026 **CarryUp** (the arms raised over the head to hold up what he carries, laid over the other clips' arms: below). They can be previewed in the Anim Bench artifact (`tools/viewer/README.md`).

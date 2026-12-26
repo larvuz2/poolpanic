@@ -4181,7 +4181,9 @@ function tagWatch() {
 }
 // The tags to place this frame (shown ones only), with where their guest is on screen.
 const tagQueue = [];
-function queueTag(b, screen) {
+function queueTag(b, screen, x, z) {
+  b._wx = x;
+  b._wz = z;
   b._sx = screen.x;
   b._sy = screen.y;
   tagQueue.push(b);
@@ -4202,7 +4204,9 @@ function placeTags(tagTop) {
   }
   const view = windowSize(),
     width = view.w,
-    boxes = hudBoxes();
+    boxes = hudBoxes(),
+    // (the Coach Cam: the people near the eye, whose faces and fronts no tag of somebody else may cover)
+    cover = world.tagCover?.() || null;
   for (let i = 0; i < tagQueue.length; i++) {
     const b = tagQueue[i],
       left = Math.round(Math.max(b._w / 2 + 8, Math.min(width - b._w / 2 - 8, b._sx)));
@@ -4238,6 +4242,14 @@ function placeTags(tagTop) {
         }
       }
       if (!moved) break;
+    }
+    // (faded out, not removed: it comes back as the person in front walks on)
+    const behind =
+      !!cover &&
+      cover.covers(left - b._w / 2, top - b._h, left + b._w / 2, top, b._wx, b._wz, !b._p.ring?.hidden);
+    if (b._behind !== behind) {
+      b._behind = behind;
+      b.classList.toggle("behind", behind);
     }
     if (b._hide !== hide) {
       b._hide = hide;
@@ -4532,7 +4544,7 @@ function updateBubbles() {
       parts.name.hidden = !selected;
       parts.resize = true;
     }
-    queueTag(b, screen);
+    queueTag(b, screen, p.x, p.z);
   }
   for (const v of sim.visitors || []) {
     const tag = sim.visitorTag(v);
@@ -4583,7 +4595,7 @@ function updateBubbles() {
         tag.meter > 0.7 ? "#eb7754" : tag.meter > 0.4 ? "#e6b445" : "#73b65b",
       );
     }
-    queueTag(b, screen);
+    queueTag(b, screen, v.x, v.z);
   }
   // An incident's wheel over a place rather than a person (the leaking tank, incidents/leak.mjs `wheel`): the same hold-E wheel.
   for (const system of sim.systems || []) {
@@ -4619,7 +4631,7 @@ function updateBubbles() {
     tagClass(parts, "cHolding", ring, "holding", holding);
     tagText(parts, "ringText", parts.ringText, holding ? "✋" : "E");
     teamWheel(ring, tag.team || []);
-    queueTag(b, screen);
+    queueTag(b, screen, tag.x, tag.z);
   }
   placeTags(tagTop);
   if (bubbles.size !== ids.size)

@@ -108,7 +108,7 @@ import { annoyPose } from "./scene/karen-view.mjs";
 import { readTuning } from "./tuning.mjs";
 import { coachInfo } from "./crew.mjs";
 import { CoachCam, COACH_CAM } from "./scene/coach-cam.mjs";
-import { NearEye } from "./scene/near-eye.mjs";
+import { NearEye, TagCover } from "./scene/near-eye.mjs";
 import { waitingInWater, heldInWater } from "./rescue.mjs";
 import { bumpLean } from "./deck-physics.mjs";
 import { CLUB, doorOpening } from "./spatial.mjs";
@@ -3012,6 +3012,20 @@ export class PoolWorld extends SceneKit {
   }
   // Screen position of a world point, whether it is behind the camera (the Coach Cam can face away), and how far
   // it sits to the right (1) or left (-1) of the camera's back.
+  // Who is near the Coach Cam's eye, as boxes on the screen, for the tags (near-eye.mjs); nothing in the overview.
+  tagCover() {
+    if (this.viewMode !== "coach" || this.belowCam || this.cinematic) return null;
+    const { w, h } = this.viewSize();
+    return (this.cover ||= new TagCover()).fill(
+      this.camera,
+      w,
+      h,
+      this.people,
+      this.incidentView?.visitors,
+      this.coachGroups,
+      this.meIndex,
+    );
+  }
   screenPoint(x, y, z) {
     const v = SCREEN_A.set(x, y, z).applyMatrix4(this.scene.matrixWorld),
       local = SCREEN_B.copy(v).applyMatrix4(this.camera.matrixWorldInverse),

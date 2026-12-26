@@ -25,7 +25,7 @@ globalThis.window = {
 };
 const { PoolWorld } = await import("./dist/scene.mjs");
 const { COACH_CAM } = await import("./dist/scene/coach-cam.mjs");
-const { NearEye } = await import("./dist/scene/near-eye.mjs");
+const { NearEye, TagCover } = await import("./dist/scene/near-eye.mjs");
 
 const tick = (s, n = 1) => {
   for (let i = 0; i < n; i++) s.tick(1 / 60);
@@ -212,7 +212,7 @@ const cam = world.coachCam;
       return { g, body, tube };
     },
     far = person(8, 0),
-    beside = person(-1.1, 0),
+    beside = person(-1.3, 0),
     inside = person(0.2, 0.1),
     hidden = person(0.1, 0.1);
   hidden.g.visible = false;
@@ -231,6 +231,29 @@ const cam = world.coachCam;
   assert.ok(inside.g.visible && beside.tube.visible && !hidden.g.visible, "given back as they were");
   assert.equal(near.count, 0);
   assert.match(readFileSync("dist/scene.mjs", "utf8"), /mine\.hide\(this\.camera, this\.people/);
+}
+// A tag stands aside from a person nearer than its owner, and from a near face (26 December 2026: "Senior" on Karen's forehead).
+{
+  const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.06, 100);
+  camera.position.set(0, 1.52, 0);
+  camera.lookAt(0, 1.52, -10);
+  camera.updateMatrixWorld();
+  const karen = new THREE.Group();
+  karen.position.set(0, 0, -1.6);
+  karen.updateMatrixWorld();
+  const cover = new TagCover().fill(camera, 1600, 900, new Map(), new Map([[1, karen]]), [], 0);
+  assert.equal(cover.count, 1);
+  const top = cover.boxes[1];
+  assert.ok(cover.covers(760, top + 20, 840, top + 60, 0, -8), "somebody behind her: aside");
+  assert.ok(!cover.covers(40, top + 20, 120, top + 60, -6, -8), "not on her: it stays");
+  assert.ok(cover.covers(760, top + 20, 840, top + 60, 0, -1.6), "her own tag on her face: aside");
+  assert.ok(!cover.covers(760, top + 20, 840, top + 60, 0, -1.6, true), "but never her hold-E wheel");
+  assert.ok(!cover.covers(760, top - 90, 840, top - 40, 0, -1.6), "over her head: it stays");
+  assert.ok(
+    !cover.covers(760, top + 20, 840, top + 60, 0, -0.4),
+    "somebody well in front of her keeps theirs",
+  );
+  assert.match(readFileSync("dist/app.mjs", "utf8"), /cover\.covers\(/);
 }
 console.log(
   "Coach Cam checks passed: facing follows the look, E prefers what is in view, view-relative movement, eye-height and water-level camera with the body hidden, hands trail and settle, subtle bob (off with reduced motion), landing dip, carried items in hand, sane field of view, crosshair targets.",
