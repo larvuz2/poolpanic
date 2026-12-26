@@ -25,6 +25,8 @@ VP="-vpf"
 [ -n "${VENUE_VP:-}" ] && VP="-vp $VENUE_VP"
 npx --yes gltfpack@1.3.0 -i "$WORK/out/$NAME.raw.glb" -o "$OUT/$NAME.glb" -kn -km -kv -vtf $VP
 cp "$WORK/out/$NAME.json" "$OUT/$NAME.json"
+# (a print on its board, a band on its wall: lifted off what they lie on, or the two fight for the pixels; coplanar-check.mjs)
+node "$HERE/settle.mjs" "$OUT/$NAME.glb"
 
 webp() { # webp <in> <max size> <quality> <out> [extra convert options]
   local in="$1" size="$2" q="$3" out="$4"

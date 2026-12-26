@@ -204,6 +204,13 @@ root.traverse(
   (o) => o.isMesh && (/^C_/.test(o.name) || /^C_/.test(o.parent?.name || "")) && roofParts.push(o),
 );
 assert.ok(roofParts.length > 0 && roofParts.every((m) => !m.visible), "the roof hidden over the overview");
+// and the near side's frame, the player's camera's, with it (26 December 2026: the roof's ribs ended in the air there)
+const nearWall = new THREE.Box3();
+for (const m of roofParts.filter((o) => /^C_near/.test(o.name))) nearWall.expandByObject(m);
+assert.ok(
+  Math.abs(nearWall.min.x - senior.room.minX) < 0.4 && Math.abs(nearWall.max.x - senior.room.minX) < 0.4,
+);
+assert.ok(nearWall.min.y < 0.9 && nearWall.max.y > 4.5, "columns from the low wall to the eave");
 world.hall.setCoach(true);
 assert.ok(
   roofParts.every((m) => m.visible),

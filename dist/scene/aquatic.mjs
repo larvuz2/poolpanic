@@ -4,7 +4,7 @@
 // shift does and a big pace clock; blue grandstands with a crowd line two sides, a victory podium stands where Splash Park's tower
 // was, and the snack kiosk is the officials' table. The hall above (glass walls, a white steel roof, flags of the clubs, banners) is
 // for the Coach Cam only, like every indoor hall.
-import { THREE } from "./kit.mjs";
+import { THREE, letterPlate, letterFont } from "./kit.mjs";
 import { Readout, scoreText } from "./readout.mjs";
 import { buildPool, buildDeck } from "./pool.mjs";
 import { checkerTextures } from "./textures.mjs";
@@ -217,20 +217,15 @@ export function timingWall(ctx, { wall = true } = {}) {
     c2.fillStyle = "#1f5fd1";
     c2.fillRect(0, 0, W, 74);
     c2.fillStyle = "#ffffff";
-    c2.font = "900 50px Arial";
-    c2.textBaseline = "middle";
-    c2.textAlign = "left";
-    c2.fillText("AQUATIC CENTRE", 24, 38);
+    letterPlate(c2, "AQUATIC CENTRE", 24, 37, W - 48, 44, { align: "left" });
     LANE_NAMES.forEach((name, i) => {
       const y = row(i);
       c2.fillStyle = i % 2 ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.08)";
       c2.fillRect(14, y - 30, W - 28, 60);
       c2.fillStyle = "#ffd76a";
-      c2.font = "900 44px monospace";
-      c2.fillText(String(i + 1), 34, y);
+      letterPlate(c2, String(i + 1), 46, y, 50, 36);
       c2.fillStyle = name === "MARCO" ? "#ff8a6a" : "#ffffff";
-      c2.font = "800 42px Arial";
-      c2.fillText(name, 110, y);
+      letterPlate(c2, name, 110, y, 560, 36, { weight: 800, align: "left" });
     });
   });
   const face = new THREE.MeshBasicMaterial({ map: texture });
@@ -243,8 +238,8 @@ export function timingWall(ctx, { wall = true } = {}) {
       height: H,
       size: [9.6, 4.2],
       styles: {
-        time: { font: "800 42px monospace", chars: "0123456789." },
-        score: { font: "800 44px monospace", chars: "-0123456789PTS" },
+        time: { font: letterFont(54, 800), chars: "0123456789." },
+        score: { font: letterFont(56, 800), chars: "-0123456789PTS" },
       },
     }),
     total = numbers.field({ x: W - 24, y: 38, align: "right", length: 10, style: "score", color: "#ffd76a" }),
@@ -488,10 +483,9 @@ function ribbonTexture(w) {
   const { texture } = canvasTexture(w, 1024, 64, (c, W, H) => {
     c.fillStyle = "#0b1a30";
     c.fillRect(0, 0, W, H);
-    c.font = "900 42px Arial";
-    c.textBaseline = "middle";
     c.fillStyle = "#ffffff";
-    c.fillText("AQUATIC CENTRE  ●  CLUB CHAMPIONSHIPS  ●  GO MARCO!  ●", 10, H / 2);
+    const words = "AQUATIC CENTRE  ●  CLUB CHAMPIONSHIPS  ●  GO MARCO!  ●";
+    letterPlate(c, words, 10, H / 2, W - 34, 36, { align: "left", spread: true });
     c.fillStyle = "#e03a3a";
     c.fillRect(0, 0, W, 5);
     c.fillStyle = "#1f5fd1";

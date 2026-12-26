@@ -227,6 +227,10 @@ assert.equal(
 assert.equal(world.flags.length, classic.flags.length, "the club's flag");
 for (const u of world.updaters) u(3.7, 0.016, world, null);
 
+// its own horizon all round, and none of the general sky's flat hills behind it
+assert.ok(world.dressedHorizon && world.ringLand === "full", "the club's grounds all round");
+assert.ok(world.sky && !world.sky.hills.length, "no flat hills past the hedge");
+
 const drawn = (w) => {
   let n = 0;
   w.scene.traverse((o) => {
@@ -239,6 +243,40 @@ assert.ok(
   `${drawn(world)} draw calls against the classic pool's ${drawn(classic)}`,
 );
 assert.ok(classes.size <= 30, classes.size + " material classes");
+// no parasol through a palm (26 December 2026): the canopies keep clear of the planters' palms
+world.scene.updateMatrixWorld(true);
+world.scene.traverse((o) => {
+  if (!o.isMesh || !/tile_awning/.test(o.name)) return;
+  const at = o.geometry.attributes.position,
+    index = o.geometry.index.array,
+    p = new THREE.Vector3();
+  for (const i of index) {
+    p.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld);
+    for (const f of VENUES.dive.furniture.filter((q) => q.kind === "planter"))
+      assert.ok(
+        p.y < 1.8 || Math.hypot(p.x - f.x, p.z - f.z) > 1.2,
+        `a canopy at the palm of ${f.x}, ${f.z}`,
+      );
+  }
+});
+// the planters' palms are barked (planting.mjs barkPalms): none left in the model's flat brown, nor with the black band the
+// parasol that stood through one left on its trunk (diveclub.mjs moveParasol)
+let flat = 0,
+  banded = 0;
+const tone = new THREE.Color();
+world.scene.getObjectByName("diveclub").traverse((o) => {
+  const c = o.isMesh && o.geometry.attributes.color,
+    p = c && o.geometry.attributes.position;
+  for (let i = 0; c && i < c.count; i++)
+    for (const f of VENUES.dive.furniture.filter((q) => q.kind === "planter")) {
+      const near = Math.hypot(p.getX(i) - f.x, p.getZ(i) - f.z);
+      if (near < 2 && tone.setRGB(c.getX(i), c.getY(i), c.getZ(i)).getHexString() === "6a4932") flat++;
+      if (near < 0.4 && p.getY(i) > 1.9 && p.getY(i) < 2.7 && c.itemSize === 4 && c.getW(i) < 0.5) banded++;
+    }
+});
+assert.equal(flat, 0, "no trunk left as a brown pipe");
+assert.equal(banded, 0, "no black band round a trunk");
+
 console.warn = quiet;
 console.log(
   `Jumping Pool checks passed: the model (${(glbBytes / 1e6).toFixed(1)} MB, ${Math.round(triangles / 1000)}k triangles, ${classes.size} materials) and its photographic pictures (${(pictureBytes / 1e6).toFixed(2)} MB); the classic pool till it is in; the same hit boxes and labels, springboards, gates and flag; nothing in the way at the queue, the ${venue.evacSpots.length} evacuation spots, the gates, the boards' lines, the walks along the pool and ${walked} points of the deck; open water at ${open} points of the pool; the anchors for the rings and the torch; ${drawn(world)} draw calls against ${drawn(classic)}.`,

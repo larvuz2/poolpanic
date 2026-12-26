@@ -240,6 +240,43 @@ for (const [id, during] of [
   assert.ok(up.hall && up.sky, id + ": up for the Coach Cam");
 }
 
+// 3c) A pool that opens without its intro (from the second time in a run, the DEV menu, co-op, a replay) has never shown its sky: its
+// reflections are taken under the hour's sky all the same (26 December 2026: they had a white one, with a balloon's basket over the water).
+for (const id of ["resort", "lagoon", "wave", "kids", "dive", "cruise"]) {
+  const world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, { headless: true });
+  const sim = new PoolSimulation(3, 1, { config: { ...SHIFTS[2], venue: id } });
+  world.setVenue(sim.venue);
+  world.resize();
+  sim.start({ countdown: true });
+  world.closeRoom(); // (the player's camera: no sky)
+  const sky = world.sky;
+  assert.ok(sky && !sky.group.visible, id + ": its sky is not in the player's picture");
+  let taken = 0;
+  world.picture = {
+    settings: () => ({ probe: 64 }),
+    prepare() {},
+    capture() {
+      taken++;
+      assert.ok(sky.group.visible, id + ": the sky is in its reflections");
+      assert.ok(sky.uniforms.uZenith.value.equals(world.look.dome.zenith), id + ": in the hour's colours");
+      for (const g of sky.balloons)
+        assert.ok(Math.hypot(g.position.x, g.position.z) > 60, id + ": a balloon far off");
+      for (const c of sky.clouds)
+        assert.ok(c.position.length() > 20 || !c.visible, id + ": no cloud in the pool");
+      return { texture: {}, dispose() {} };
+    },
+    good: () => true,
+  };
+  world.probedVersion = -1;
+  world.captureRoom();
+  assert.equal(taken, 1);
+  assert.ok(!sky.group.visible, id + ": and out of the picture again");
+  // (and the first picture of the Coach Cam has it whole, before a frame has gone by)
+  for (const g of sky.balloons) g.position.set(0, 0, 0);
+  world.setViewMode("coach");
+  assert.ok(sky.group.visible && sky.balloons.every((g) => g.position.length() > 60), id + ": whole at once");
+}
+
 // 4) The game around it: the shift waits, a key or a click skips, Settings has the switch, never in co-op, the Coach Cam or a replay.
 {
   const app = readFileSync("dist/app.mjs", "utf8"),

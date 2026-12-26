@@ -1,4 +1,5 @@
 // Sharkfin Beach: both outcomes of the patrol, through the same controls the player uses.
+import { BANANAS } from "./dist/scene/beach-sea.mjs";
 import assert from "node:assert/strict";
 import { createCanvas } from "@napi-rs/canvas";
 import { CoachBot } from "./check-bot.mjs";
@@ -171,4 +172,12 @@ const { PoolWorld } = await import("./dist/scene.mjs");
   assert.ok(w.floaters.some((f) => f.name === "shark-wake" && f.userData.wake > 1));
   useSharkTemplate(null);
 }
+// no banana leaf through the Surf Shack's roof
+for (const shack of VENUES.beach.furniture.filter((f) => f.kind === "surf-shack"))
+  for (const [x, z, size] of BANANAS)
+    assert.ok(
+      Math.hypot(x - shack.x, z - shack.z) > 2.2 * size,
+      `the banana at ${x}, ${z} keeps off the shack`,
+    );
+
 console.log("Sharkfin Beach passed all difficulties, bell, life-ring rescue, wave and rendering checks.");

@@ -37,7 +37,19 @@ const LAGOON = dressedVenue({
   dir: "lagoon",
   file: "lagoon",
   label: "The Sunset Lagoon",
-  horizon: { radius: 60, copies: 3, aspect: 667 / 4096, base: -2.5, arc: [5.68, 4.36] },
+  horizon: {
+    radius: 60,
+    copies: 3,
+    aspect: 667 / 4096,
+    base: -2.5,
+    arc: [5.68, 4.36],
+    // (the islands out on the lagoon: its own peaks and hills, cut out of the picture)
+    islands: [
+      { at: [-112, -40], wide: 40, high: 15, cut: [0.585, 0.83, 0.02, 0.6] },
+      { at: [-118, 30], wide: 30, high: 8, cut: [0.36, 0.56, 0.36, 0.62] },
+      { at: [-92, 72], wide: 20, high: 9, cut: [0.66, 0.82, 0.02, 0.6] },
+    ],
+  },
 });
 export const lagoonClubReady = LAGOON.ready;
 export const lagoonClubModel = LAGOON.model;

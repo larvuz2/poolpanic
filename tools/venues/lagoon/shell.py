@@ -610,7 +610,8 @@ parts.append(sand)
 
 # ---- what is painted on the deck (baked by the exporter into the floor's picture) ---------------------------------------------------
 floor = []
-floor.append(plane("SplashZonePaint", 4.6, 1.15, g(12.35, 0.006, -9.4), signmat("splash_zone", 0.6), rot=(0, 0, PI / 2)))
+# (turned to read from the player's camera, which looks from -x)
+floor.append(plane("SplashZonePaint", 4.6, 1.15, g(12.35, 0.006, -9.4), signmat("splash_zone", 0.6), rot=(0, 0, -PI / 2)))
 for i, x in enumerate(LANES):
     floor.append(flat_text("LaneNumber", "%02d" % (i + 1), 0.42, sm("deck_paint_white", "#f7f3e8", 0.6), g(x, 0.006, -HZ - 1.65), PI, 0.002, "BarlowCondensed-Black", rx=0))
 floor.append(flat_text("NoRunning", "NO RUNNING", 0.5, M["coral"], g(0, 0.006, HZ + 2.35), 0, 0.002, "BarlowCondensed-Black", rx=0))

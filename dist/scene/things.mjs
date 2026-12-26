@@ -2,7 +2,7 @@
 // (dist/assets/things/atlas.glb, tools/art/things/atlas.py), drawn as one BatchedMesh per pool, and every sign's lettering as one
 // mesh on one picture. Each pool paints them its own way (PALETTES: the atlas's tint mask; what carries a meaning, a red cross or
 // chlorine's yellow, is not masked), and they take the venue's lamps after dusk as its own model does (scene/dressed.mjs).
-import { THREE } from "./kit.mjs";
+import { THREE, letterPlate } from "./kit.mjs";
 
 export const THINGS_FILE = "things/atlas.glb";
 
@@ -256,10 +256,7 @@ export function placeSign(w, place, { x = 0, y, z, width, height, words, ink, fa
   ctx.fillStyle = paper;
   ctx.fillRect(cx, cy, wide, high);
   ctx.fillStyle = ink;
-  ctx.font = "900 " + Math.round(high * 0.66) + "px Arial";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(words, cx + wide / 2, cy + high / 2 + high * 0.03, wide * 0.92);
+  letterPlate(ctx, words, cx + wide / 2, cy + high / 2, wide * 0.9, high * 0.64);
   board.texture.needsUpdate = true;
   const position = board.mesh.geometry.attributes.position,
     uv = board.mesh.geometry.attributes.uv;

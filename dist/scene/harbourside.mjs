@@ -21,7 +21,7 @@ import { buildPool } from "./pool.mjs";
 import { mergeGeos, paint, placed } from "./geom.mjs";
 import { addCaustics } from "./water.mjs";
 import { CAUSTIC_BOX_GLSL, causticBoxes } from "./dressed.mjs";
-import { cutBaked } from "./dressed.mjs";
+import { cutBaked, roundModelLadders } from "./dressed.mjs";
 import { whenThings } from "./things.mjs";
 import { sharedStation } from "./fin-station.mjs";
 import {
@@ -244,7 +244,15 @@ function makeMaterials(w) {
       );
     } else if (base === "signs")
       m = venueShader(
-        new THREE.MeshStandardMaterial({ map: T.atlas_signs, roughness: 0.62, vertexColors: true }),
+        // (a print wins over the board it is pasted on, at any distance and on any card)
+        new THREE.MeshStandardMaterial({
+          map: T.atlas_signs,
+          roughness: 0.62,
+          vertexColors: true,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -4,
+        }),
         w,
       );
     else if (base === "cut")
@@ -352,6 +360,7 @@ export function buildHarbourside(w, venue) {
     if (base === "shadow") o.castShadow = true;
     if (base === "glass") glass.push(o);
   });
+  roundModelLadders(root);
   w.windowGlass = glass; // (darkened in a storm: incident-view.mjs)
   // the mural on the far wall, its picture lights' wash painted in
   const M = info.mural;

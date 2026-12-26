@@ -140,14 +140,20 @@ for (const k of ["fishNetRack", "flashlightRack", "fuseLever", "water", "sky"])
 
 // the painted horizon: an arc round the land sides, never over the game's sea (x < -38)
 const ring = world.dressedHorizon;
-assert.ok(
-  ring && ring.geometry.parameters.thetaLength < Math.PI * 2 - 1,
-  "the horizon leaves the sea side open",
-);
+assert.ok(ring && ring.geometry.userData.arc < Math.PI * 2 - 1, "the horizon leaves the sea side open");
 const p = ring.geometry.attributes.position;
 let minX = Infinity;
-for (let i = 0; i < p.count; i++) minX = Math.min(minX, p.getX(i));
+const ringCount = ring.geometry.userData.ringVertices;
+for (let i = 0; i < ringCount; i++) minX = Math.min(minX, p.getX(i));
 assert.ok(minX > -38, `the horizon's ends stop at the shore (x ${minX.toFixed(1)})`);
+// (and nothing of the general sky's own land beside it: the sea ends in the painting's own islands, far out)
+const rgba = ring.geometry.attributes.color;
+assert.ok(rgba.itemSize === 4 && rgba.getW(0) === 0, "the painting's end melts into the haze");
+assert.ok(p.count > ringCount, "islands on the open sea");
+assert.ok(
+  !world.sky.hills.length && !world.sky.lighthouse && world.sky.sea,
+  "no hills or lighthouse, the sea",
+);
 
 // the hour: no lamps in the golden light, all lit at dusk, dark in a power cut; the horizon dims with the light
 const step = (t, storm = 0) => {

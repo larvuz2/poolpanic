@@ -6,6 +6,8 @@
 // banners drain a fuse for timed threats, and the off-screen arrow points the right way (including "behind you" in
 // the Coach Cam). The overview camera briefly makes room for a new incident; the Coach Cam never turns your head.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { StampBoard, stampSize, stampsOverlap } from "./dist/stamps.mjs";
 import { pathToFileURL } from "node:url";
 import { PoolSimulation } from "./dist/sim.mjs";
 import {
@@ -603,3 +605,42 @@ function diveAt(s, z) {
 console.log(
   "Moment checks passed: stings and saves for cramps, stomach trouble, spills, the fish kid, loose fish, dogs, Carl, flickers, blackouts, the tower, crashes, landings and first aid; loud alerts point at the next step; first sightings teach once; stings queue; slow motion and hit-stops return; fuse timers drain; edge arrows (and behind-you) point right; the camera nudge stays out of the Coach Cam.",
 );
+
+// Two stamps never lie on each other (26 December 2026: two runners caught at once drew NO RUNNING! over NO RUNNING!).
+{
+  const board = new StampBoard(),
+    room = { left: 100, right: 1500, top: 100, bottom: 800 },
+    make = (kind, tier, title, detail, x, y) => {
+      const s = stampSize(kind, tier, title, detail);
+      return { kind, title, cx: x, cy: y - s.lift, w: s.w, h: s.h, until: 1000 };
+    };
+  const first = board.place(make("runner", 1, SAVES.runner.stamp, "+100", 800, 500), room);
+  assert.equal(
+    board.twin(make("runner", 1, SAVES.runner.stamp, "+50", 810, 480), 0),
+    first,
+    "one stamp, added up",
+  );
+  assert.equal(
+    board.twin(make("runner", 1, SAVES.runner.stamp, "+50", 200, 200), 0),
+    undefined,
+    "far apart: two",
+  );
+  for (const [kind, tier, title, at] of [
+    ["cleanup", 2, "ALL CLEAN!", 0],
+    ["healed", 1, "PATCHED UP!", 0],
+    ["rescue", 2, "RESCUED!", 30],
+    ["shark", 2, "SAFE IN THE SHALLOWS!", -40],
+  ])
+    board.place(make(kind, tier, title, "+80", 800 + at, 470), room);
+  for (const a of board.live)
+    for (const b of board.live) assert.ok(a === b || !stampsOverlap(a, b), `${a.title} over ${b.title}`);
+  assert.equal(
+    board.twin(make("runner", 1, SAVES.runner.stamp, "+50", 800, 500), 2000),
+    undefined,
+    "gone: a new one",
+  );
+  assert.equal(board.live.length, 0);
+  const app = readFileSync(new URL("./dist/app.mjs", import.meta.url), "utf8");
+  assert.match(app, /stamps\.twin\(next, now\)/);
+  assert.match(app, /stamps\.place\(next, /);
+}

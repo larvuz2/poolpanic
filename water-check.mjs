@@ -74,6 +74,24 @@ for (const file of files("dist")) {
   assert.ok(!/causticLayer/.test(text), `${file}: the old net of light`);
   assert.ok(!/caustic\([^)]*\.xz/.test(text), `${file}: light sampled by x and z alone`);
 }
+// The plant room's flood reads every picture at a soft level: the pools' fine ripples and lace down there read as wet gravel.
+{
+  const art = readFileSync("dist/scene/leak-art.mjs", "utf8"),
+    dress = art.slice(art.indexOf("function floodDress"), art.indexOf("function buildFlood"));
+  assert.ok(dress.includes("textureLod(tSurface"), "the flood's swells");
+  assert.ok(
+    !/texture(2D)?\((tSurface|tCaustic)/.test(dress),
+    "the flood reads a picture sharp: speckle again",
+  );
+}
+// The round hot tubs wear the shared water, not a flat disc with beads on it.
+for (const file of ["dist/scene/cruise.mjs", "dist/scene/senior.mjs"])
+  assert.ok(readFileSync(file, "utf8").includes("hotTubWater("), `${file}: the tub's water`);
+// A wave's crest carries a torn lip of foam, as strong as the wave is tall: bare, it was a ruled cut seen from the water.
+assert.ok(
+  readFileSync("dist/scene/wave.mjs", "utf8").includes("smoothstep(0.22, 0.75, vCrest)"),
+  "the crest's lip",
+);
 for (const picture of ["caustics", "surface"])
   assert.ok(statSync(`dist/assets/water/${picture}.webp`).size < 200_000, picture);
 console.log(

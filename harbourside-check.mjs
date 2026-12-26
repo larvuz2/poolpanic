@@ -95,6 +95,18 @@ assert.equal(
 );
 const root = world.scene.getObjectByName("harbourside");
 assert.ok(root, "the model is in the scene");
+{
+  // (the model's eight-sided ladder rails are bent again, round: scene/ladders.mjs)
+  const rails = root.getObjectByName("ladder-rails");
+  assert.ok(rails, "the ladders' rails are round ones");
+  rails.geometry.computeBoundingBox();
+  const { min, max } = rails.geometry.boundingBox;
+  assert.ok(
+    min.x < -5.3 && max.x > 5.3 && min.y < -1.2 && max.y > 0.8,
+    "both ladders, from the water to the deck",
+  );
+  assert.ok(rails.geometry.index.count / 3 >= 4 * 1000, "four rails, many steps to a bend");
+}
 const hooks = (w) => w.clickables.map((c) => JSON.stringify({ ...c.userData })).sort();
 assert.deepEqual(hooks(world), hooks(classic), "the same hit boxes as the classic pool");
 const labels = (w) => w.labels.map((l) => l.text).sort();

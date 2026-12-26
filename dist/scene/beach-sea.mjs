@@ -7,7 +7,7 @@ import { WAVE, surfaceAt } from "../waves.mjs";
 import { plants, plantsReady } from "./plants.mjs";
 import { plantIsland, plantShore } from "./beach-planting.mjs";
 import { swayPalm } from "./lagoon.mjs";
-import { ropeFloatGeometry } from "./props.mjs";
+import { ropeFloatClose } from "./props.mjs";
 import { rope, turned } from "./beach-kit.mjs";
 import { stamp } from "./beach-things.mjs";
 
@@ -82,6 +82,18 @@ function island(bins, ctx, x, z, radius, height) {
       swayPalm(ctx, x - radius * 0.55, z + radius * (i - 1) * 0.38, 2.6 + rand() * 2.2, 23 + i + x, -0.53);
 }
 
+// The banana plants at the near corners: [x, z, size].
+export const BANANAS = [
+  [-10.9, -16.6, 1.5],
+  [-12.3, -17.1, 1.9],
+  [-13.9, -16.4, 1.4],
+  // (well back from the Surf Shack, whose roof their leaves went through, 26 December 2026)
+  [-9.6, 14.6, 1.6],
+  [-12.0, 15.7, 1.7],
+  [-15.6, -8.5, 1.5],
+  [-15.7, 5.5, 1.6],
+];
+
 export function buildCoast(bins, ctx) {
   const { w, rand } = ctx;
   island(bins, ctx, 21, -18, 4.9, 0);
@@ -149,15 +161,7 @@ export function buildCoast(bins, ctx) {
       });
     plants.place(w, "beachGrass", tufts);
     // Banana leaves and ferns leaning in at the near corners, all from past the walking floor (z -15.2 and 12.65, x -14.6).
-    const spots = [
-      [-10.9, -16.6, 1.5],
-      [-12.3, -17.1, 1.9],
-      [-13.9, -16.4, 1.4],
-      [-10.4, 13.6, 1.6],
-      [-12.1, 13.9, 1.9],
-      [-15.6, -8.5, 1.5],
-      [-15.7, 5.5, 1.6],
-    ];
+    const spots = BANANAS;
     plants.place(
       w,
       "paradise",
@@ -312,7 +316,7 @@ export function buildFloats(bins, ctx) {
   const g = new THREE.Group();
   g.position.set(7.1, WAVE.water, 0);
   live.add(g);
-  const float = w.geo("rope-float", ropeFloatGeometry);
+  const float = w.geo("rope-float-close", ropeFloatClose);
   const material = new THREE.MeshStandardMaterial({ roughness: 0.32, vertexColors: true });
   const floats = new THREE.InstancedMesh(float, material, 33);
   const m = new THREE.Matrix4(),

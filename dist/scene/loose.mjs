@@ -64,6 +64,14 @@ export const VENUE_KITS = {
   dive: ["ball", "ball", "kick", "kick", "cone", "pot", "pot", "noodle"],
   arena: ["bottle", "bottle", "bottle", "bottle", "pot", "pot", "cone", "chair"],
 };
+// The garden chairs' colours (a white one shone like a lamp in the dark rooms).
+const CHAIRS = {
+  other: [0xf3f1ea, 0x2bb3a6, 0xff8a5c],
+  disco: [0x7d4be0, 0x1fa7b8, 0xd8488f],
+  roof: [0xd9a441, 0x3f6f78, 0xd9a441],
+  arena: [0x8f2533, 0xc9983a, 0x8f2533],
+  senior: [0x2f7d5a, 0xefe4cb, 0x2f7d5a],
+};
 // The pools a ball may roll into and float in (a plain rectangle of water in the middle); elsewhere the water's edge is a wall.
 // (not on foot: no pushing a ball about)
 const OFF_FOOT = new Set(["gone", "swim", "trampoline", "lounge"]);
@@ -224,18 +232,60 @@ function makeKit(venueId) {
       return g;
     },
     chair(i) {
-      const g = new THREE.Group(),
-        m = mat([0xf3f1ea, 0x2bb3a6, 0xff8a5c][i % 3], { roughness: 0.45 }),
-        leg = new THREE.BoxGeometry(0.035, 0.42, 0.035);
-      g.add(mesh(new THREE.BoxGeometry(0.42, 0.04, 0.42), m, 0, 0.42, 0));
-      g.add(mesh(new THREE.BoxGeometry(0.42, 0.38, 0.035), m, 0, 0.63, -0.19));
-      for (const [x, z] of [
-        [-0.18, -0.18],
-        [0.18, -0.18],
-        [-0.18, 0.18],
-        [0.18, 0.18],
-      ])
-        g.add(mesh(leg, m, x, 0.21, z));
+      // a moulded garden chair: a seat with rounded edges, a bowed top rail over five slats, and each side one pipe that runs from
+      // the rail along the arm and down into the front leg
+      const m = mat((CHAIRS[venueId] || CHAIRS.other)[i % 3], { roughness: 0.42 }),
+        at = (x, y, z) => new THREE.Vector3(x, y, z),
+        pipe = (points, r, steps = 14, sides = 8) =>
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), steps, r, sides, false),
+        bow = (x) => -0.215 + 0.9 * x * x, // (how far back the rail is at x)
+        parts = [];
+      const seat = new THREE.Shape(),
+        [h, r] = [0.2, 0.06];
+      seat
+        .moveTo(r - h, -h)
+        .lineTo(h - r, -h)
+        .quadraticCurveTo(h, -h, h, r - h);
+      seat.lineTo(h, h - r).quadraticCurveTo(h, h, h - r, h);
+      seat.lineTo(r - h, h).quadraticCurveTo(-h, h, -h, h - r);
+      seat.lineTo(-h, r - h).quadraticCurveTo(-h, -h, r - h, -h);
+      parts.push(
+        new THREE.ExtrudeGeometry(seat, {
+          depth: 0.018,
+          bevelSize: 0.014,
+          bevelThickness: 0.013,
+          bevelSegments: 3,
+          curveSegments: 6,
+        })
+          .rotateX(-Math.PI / 2)
+          .translate(0, 0.41, 0),
+      );
+      const rail = [-0.21, -0.11, 0, 0.11, 0.21].map((x) => at(x, 0, bow(x)));
+      parts.push(pipe(rail, 0.022, 16, 10).scale(1, 1.9, 1).translate(0, 0.79, 0));
+      for (const x of [-0.13, -0.065, 0, 0.065, 0.13]) {
+        const slat = new THREE.CapsuleGeometry(0.021, 0.33, 3, 8).scale(1, 1, 0.5);
+        slat.rotateX(-0.1).translate(x, 0.59, bow(x) + 0.022);
+        parts.push(slat);
+      }
+      for (const s of [-1, 1]) {
+        parts.push(
+          pipe(
+            [
+              at(s * 0.2, 0.8, bow(0.2)),
+              at(s * 0.232, 0.7, -0.1),
+              at(s * 0.236, 0.655, 0.06),
+              at(s * 0.228, 0.6, 0.17),
+              at(s * 0.216, 0.42, 0.198),
+              at(s * 0.232, 0.012, 0.232),
+            ],
+            0.019,
+            22,
+          ),
+          pipe([at(s * 0.2, 0.8, bow(0.2)), at(s * 0.2, 0.42, -0.185), at(s * 0.215, 0.012, -0.25)], 0.019),
+        );
+      }
+      const g = new THREE.Group();
+      g.add(mesh(joined(parts), m));
       return g;
     },
     pot(i) {

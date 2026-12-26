@@ -17,6 +17,7 @@
 // glow, the gates' picket leaves (they swing), the club's flag, the boards' and the tub's pick volumes, highlights and rims, the
 // landing rings, the steam and the divers (scene/dive-view.mjs), the massage beds (scene/massage-view.mjs). It loads behind the
 // menu after the Rooftop Pool (`loadDiveClub`, app.mjs); until it has, and with ?nomodels, the pool is the classic one.
+import { THREE } from "./kit.mjs";
 import {
   station,
   rescueStations,
@@ -26,12 +27,12 @@ import {
   fuseBox,
   treatsTable,
 } from "./props.mjs";
-import { dressedVenue, dressModel, ringsFromModel } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, movePieces } from "./dressed.mjs";
 import { buildDiveCast } from "./dive-view.mjs";
 import { diveContext, diveWater, stations, hotTub, clubhouse, gates, pickVolumes } from "./dive.mjs";
 import { DIVE } from "../dive-plan.mjs";
 import { plantDiveClub } from "./dive-planting.mjs";
-import { plantsReady } from "./plants.mjs";
+import { barkPalms, plantsReady } from "./planting.mjs";
 import { whenThings } from "./things.mjs";
 
 // Its light (over LIGHTING.dive, scene.mjs `withDome`): the classic's bright summer day, a little cloud shade drifting over.
@@ -42,7 +43,14 @@ export const DIVE_LOOKS = {
   },
 };
 
-const DIVE_CLUB = dressedVenue({ dir: "dive-club", file: "dive", label: "The Jumping Pool" });
+// The model and its horizon: the club's grounds all round, 60 m out (the golf course with its bunkers and flags, the lake and its
+// boathouse, the avenues, the cricket pavilion, the steeple, blue hills; tools/venues/dive/horizon.sh), its foot on the lawn.
+const DIVE_CLUB = dressedVenue({
+  dir: "dive-club",
+  file: "dive",
+  label: "The Jumping Pool",
+  horizon: { radius: 60, copies: 4, aspect: 444 / 4096, base: -0.85 },
+});
 export const diveClubReady = DIVE_CLUB.ready;
 export const diveClubModel = DIVE_CLUB.model;
 export const primeDiveClub = DIVE_CLUB.prime;
@@ -74,6 +82,35 @@ export function buildDiveClub(w, venue) {
   pickVolumes(ctx);
   buildDiveCast(w, ctx);
   plantDiveClub(w, root, ctx.spots);
+  barkPalms(
+    root,
+    venue.furniture.filter((f) => f.kind === "planter"),
+    "6a4932",
+  );
+  moveParasol(root);
+}
+
+// The model's parasol behind the far diving station stood where a palm grows through it (26 December 2026): 2.9 m along, between
+// that side's two loungers. Its shade was baked into the trunk (the vertex colours' alpha), a black band once it had gone: wiped.
+export function moveParasol(root) {
+  const v = new THREE.Vector3();
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    const { position, color } = (o.isMesh && o.geometry.attributes) || {};
+    if (color?.itemSize !== 4) return;
+    for (let i = 0; i < color.count; i++) {
+      v.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld);
+      if (v.y > 1.1 && v.y < 2.7 && Math.hypot(v.x - 7, v.z + 13.6) < 0.5)
+        color.setW(i, Math.max(color.getW(i), 0.94));
+    }
+    color.needsUpdate = true;
+  });
+  return movePieces(
+    root,
+    { x: 6.9, z: -14.1, hx: 0.2, hz: 0.2 },
+    { minY: -0.05, classes: ["tile_awning", "satin", "tile_concrete", "metal"] },
+    (p) => (p.x += 2.9),
+  );
 }
 
 // What the game moves or asks for: the stations' hit boxes and labels, the rings on their boards, the skimmer on its pegs, the

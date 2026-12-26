@@ -42,6 +42,7 @@ import {
   STREAK_TIERS,
 } from "./sim.mjs";
 import { PoolWorld } from "./scene.mjs";
+import { loadLettering } from "./scene/kit.mjs";
 import {
   activeChoice,
   chooseCoach,
@@ -81,6 +82,7 @@ import { cannonballMan } from "./incidents/carl.mjs";
 import { PoolAudio } from "./audio.mjs";
 import { CoachInput } from "./input.mjs";
 import { MomentDirector, edgeArrow } from "./moments.mjs";
+import { StampBoard, stampSize } from "./stamps.mjs";
 import { dotted, starRow } from "./stars.mjs";
 import { FrameLimit, Pacer, Smoother, STEP } from "./pace.mjs";
 import { installCrashLog, describeGpu } from "./crashlog-hooks.mjs";
@@ -124,6 +126,7 @@ import { loadDog } from "./scene/dog-model.mjs";
 import { loadKaren } from "./scene/karen-view.mjs";
 import { loadFinStation } from "./scene/fin-station.mjs";
 import { loadThings } from "./scene/things.mjs";
+import { loadDoorways } from "./scene/doorways.mjs";
 import { loadMacaws } from "./scene/macaws.mjs";
 import { pendingInvite } from "./steam-net.mjs";
 import { COACH_TUNING } from "./spatial.mjs";
@@ -591,9 +594,12 @@ function hideMoments() {
   document.body.classList.remove("sting-on");
   $("alert-marker").hidden = $("alert-arrow").hidden = true;
   $("stamps").replaceChildren();
+  stamps.clear();
   alertKey = "";
 }
+const stamps = new StampBoard();
 // A save: confetti and a cheer, and a rubber stamp slammed onto the spot (a hit-stop too, in the director, when its switch is on).
+// Two stamps never lie on each other (stamps.mjs): two of a kind are one with their sum, another stands clear.
 function showPayoff(pay) {
   if (!pay) return;
   const big = pay.tier > 1,
@@ -607,23 +613,39 @@ function showPayoff(pay) {
     b = world.cameraBounds(),
     x = p.behind ? (b.left + b.right) / 2 : Math.max(b.left + 90, Math.min(b.right - 90, p.x)),
     y = p.behind ? (b.top + b.bottom) / 2 - 40 : Math.max(b.top + 70, Math.min(b.bottom - 40, p.y));
+  const ms = big ? 1500 : 1150,
+    now = performance.now(),
+    words = (value) => (value > 0 ? "+" + value : pay.name),
+    size = stampSize(pay.kind, pay.tier, pay.stamp, words(pay.value), windowSize().w <= 620),
+    next = { kind: pay.kind, title: pay.stamp, cx: x, cy: y - size.lift, w: size.w, h: size.h },
+    twin = stamps.twin(next, now);
+  if (twin) {
+    // (the same stamp again: its number grows and it is slammed down again)
+    twin.value += pay.value;
+    twin.until = now + ms - 80;
+    twin.detail.textContent = words(twin.value);
+    twin.animation.currentTime = 0;
+    twin.animation.play();
+    return;
+  }
+  stamps.place(next, { left: b.left + 90, right: b.right - 90, top: b.top + 40, bottom: b.bottom - 40 });
   const el = document.createElement("div"),
     title = document.createElement("span"),
     detail = document.createElement("small");
   el.className = `stamp tier${pay.tier} ${pay.kind}`;
   title.textContent = pay.stamp;
-  detail.textContent = pay.value > 0 ? "+" + pay.value : pay.name;
+  detail.textContent = words(pay.value);
   el.append(title, detail);
-  el.style.left = x + "px";
-  el.style.top = y + "px";
+  el.style.left = next.cx + "px";
+  el.style.top = next.cy + size.lift + "px";
   $("stamps").appendChild(el);
-  const ms = big ? 1500 : 1150,
-    at = (s, turn, y = -50, opacity = 1, offset) => ({
-      transform: `translate(-50%, ${y}%) scale(${s}) rotate(${turn}deg)`,
-      opacity,
-      offset,
-    });
-  el.animate(
+  Object.assign(next, { value: pay.value, detail, until: now + ms - 80 });
+  const at = (s, turn, y = -50, opacity = 1, offset) => ({
+    transform: `translate(-50%, ${y}%) scale(${s}) rotate(${turn}deg)`,
+    opacity,
+    offset,
+  });
+  next.animation = el.animate(
     reduced
       ? [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
       : [
@@ -634,7 +656,8 @@ function showPayoff(pay) {
           at(0.9, -8, -95, 0, 1),
         ],
     { duration: ms, easing: "ease-out" },
-  ).onfinish = () => el.remove();
+  );
+  next.animation.onfinish = () => el.remove();
 }
 // The loud alert: the most urgent problem gets a marker over its next target, or an arrow at the edge of the safe
 // area when that target is off screen (or behind the Coach Cam).
@@ -2036,6 +2059,7 @@ function shiftLoads(s) {
           loadFinStation(),
           loadArms(),
           loadThings(),
+          loadDoorways(),
           ...CARRY_PROPS.map((name) => loadProp(name)),
         ]),
   ];
@@ -4160,7 +4184,9 @@ function tagWatch() {
 }
 // The tags to place this frame (shown ones only), with where their guest is on screen.
 const tagQueue = [];
-function queueTag(b, screen) {
+function queueTag(b, screen, x, z) {
+  b._wx = x;
+  b._wz = z;
   b._sx = screen.x;
   b._sy = screen.y;
   tagQueue.push(b);
@@ -4181,7 +4207,9 @@ function placeTags(tagTop) {
   }
   const view = windowSize(),
     width = view.w,
-    boxes = hudBoxes();
+    boxes = hudBoxes(),
+    // (the Coach Cam: the people near the eye, whose faces and fronts no tag of somebody else may cover)
+    cover = world.tagCover?.() || null;
   for (let i = 0; i < tagQueue.length; i++) {
     const b = tagQueue[i],
       left = Math.round(Math.max(b._w / 2 + 8, Math.min(width - b._w / 2 - 8, b._sx)));
@@ -4217,6 +4245,14 @@ function placeTags(tagTop) {
         }
       }
       if (!moved) break;
+    }
+    // (faded out, not removed: it comes back as the person in front walks on)
+    const behind =
+      !!cover &&
+      cover.covers(left - b._w / 2, top - b._h, left + b._w / 2, top, b._wx, b._wz, !b._p.ring?.hidden);
+    if (b._behind !== behind) {
+      b._behind = behind;
+      b.classList.toggle("behind", behind);
     }
     if (b._hide !== hide) {
       b._hide = hide;
@@ -4511,7 +4547,7 @@ function updateBubbles() {
       parts.name.hidden = !selected;
       parts.resize = true;
     }
-    queueTag(b, screen);
+    queueTag(b, screen, p.x, p.z);
   }
   for (const v of sim.visitors || []) {
     const tag = sim.visitorTag(v);
@@ -4562,7 +4598,7 @@ function updateBubbles() {
         tag.meter > 0.7 ? "#eb7754" : tag.meter > 0.4 ? "#e6b445" : "#73b65b",
       );
     }
-    queueTag(b, screen);
+    queueTag(b, screen, v.x, v.z);
   }
   // An incident's wheel over a place rather than a person (the leaking tank, incidents/leak.mjs `wheel`): the same hold-E wheel.
   for (const system of sim.systems || []) {
@@ -4598,7 +4634,7 @@ function updateBubbles() {
     tagClass(parts, "cHolding", ring, "holding", holding);
     tagText(parts, "ringText", parts.ringText, holding ? "✋" : "E");
     teamWheel(ring, tag.team || []);
-    queueTag(b, screen);
+    queueTag(b, screen, tag.x, tag.z);
   }
   placeTags(tagTop);
   if (bubbles.size !== ids.size)
@@ -6070,6 +6106,8 @@ try {
   // coach and swimmers play, and a swimmer model that arrives later is used from the next swimmer on).
   const began = performance.now();
   launchCrumb("the page's scripts have run, the boot begins");
+  // (our lettering, before the first pool letters its signs: a few files of the game's own, 2.5 s at most, scene/kit.mjs)
+  const lettering = loadLettering();
   const fetching = [];
   if (activeChoice() === "panic") fetching.push(loadCoachModel());
   // The swimmers load behind the menu (START says LOADING % until they are in), except for a trial or a hunt, which wait for
@@ -6088,6 +6126,7 @@ try {
   // (what the coaches carry, behind the menu too: thirteen small Meshy models, scene/prop-models.mjs CARRY_PROPS; the code-built
   // items stand in until they are in, and for ?nomodels)
   if (!tuning.has("nomodels")) behind(() => loadThings());
+  if (!tuning.has("nomodels")) behind(() => loadDoorways()); // (the rooms behind the changing doors)
   if (!tuning.has("nomodels")) {
     expectProps(CARRY_PROPS); // (the first pool is built before they are fetched)
     for (const name of CARRY_PROPS) behind(() => loadProp(name));
@@ -6139,6 +6178,7 @@ try {
   launchCrumb(
     "models fetched (the coach" + (swimmersLoading && waitForSwimmers ? ", the swimmers" : "") + ")",
   );
+  if (!(await lettering)) crashlog.crumb("venue", "the signs' font is not in: a stand-in letters them");
   world = new PoolWorld($("world"), pick);
   launchCrumb("the 3D world built");
   // (the scene reads Reduce motion from the same place as the page: Settings' switch, or the system's on Auto)

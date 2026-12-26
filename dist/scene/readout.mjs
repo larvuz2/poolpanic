@@ -3,14 +3,15 @@
 // The Aquatic Centre's timing board drew its picture of 1024 × 448 again and sent it to the graphics card, with all its smaller copies, four to six
 // times a second, the Gala's scoreboard its own once a second. A canvas sent to the card holds the page up for a moment, on a weak PC a few
 // milliseconds: one frame in ten late, all shift long. Here each letter is drawn once, in its cell of one picture made with the venue, and a number is
-// a row of panes that say which cell they show: a change is a few hundred bytes, so a running clock can really run.
+// a row of panes that say which cell they show: a change is a few hundred bytes, so a running clock can really run. Every figure takes the same
+// step (the widest one's: nothing jumps as it counts), and a point or a colon only its own width.
 //
 // A sign is laid out in the pixels of the picture it stands on (`width` × `height`, y down, as on the canvas), `size` metres wide and high:
-//   const numbers = new Readout(w, { width: 1024, height: 448, size: [9.6, 4.2], styles: { time: { font: "800 42px monospace", chars: "0123456789." } } });
+//   const numbers = new Readout(w, { width: 1024, height: 448, size: [9.6, 4.2], styles: { time: { font: letterFont(54, 800), chars: "0123456789." } } });
 //   const lane1 = numbers.field({ x: 874, y: 112, align: "right", length: 5, style: "time", color: "#79e0a0" });
 //   sign.add(numbers.mesh());   // on the sign's own pane, a hair in front of it; one a face, all saying the same
 //   numbers.set(lane1, "24.07");
-import { THREE } from "./kit.mjs";
+import { THREE, letterPlate } from "./kit.mjs";
 
 const PAD = 10; // pixels round each letter in the picture, so its neighbours stay out of the smaller copies
 const LIFT = 0.012; // metres the panes stand in front of the sign
@@ -33,10 +34,16 @@ export class Readout {
       c.font = font;
       const letters = [...new Set(" " + chars)],
         px = parseFloat(font.match(/([\d.]+)px/)[1]),
-        advance = Math.max(...letters.map((l) => c.measureText(l).width || 0)) || px * 0.6,
+        wide = letters.map((l) => (l === "★" ? px * 0.72 : c.measureText(l).width || px * 0.6)),
+        figure = Math.max(0, ...letters.map((l, i) => (/\d/.test(l) ? wide[i] : 0))),
+        // (how far each letter moves the next one on; the figures and the space before them all alike)
+        steps = new Map(
+          letters.map((l, i) => [l.codePointAt(0), figure && /[\d ]/.test(l) ? figure : wide[i]]),
+        ),
+        advance = Math.max(...steps.values()),
         cell = Math.ceil(advance) + PAD * 2,
         row = Math.ceil(px * 1.1) + PAD * 2;
-      this.styles[name] = { font, letters, advance, cell, row, top: down, at: new Map() };
+      this.styles[name] = { font, px, letters, steps, advance, cell, row, top: down, at: new Map() };
       across = Math.max(across, cell * letters.length);
       down += row;
     }
@@ -50,7 +57,11 @@ export class Readout {
     for (const s of Object.values(this.styles)) {
       c.font = s.font;
       s.letters.forEach((letter, i) => {
-        c.fillText(letter, s.cell * (i + 0.5), s.top + s.row / 2);
+        const x = s.cell * (i + 0.5),
+          y = s.top + s.row / 2;
+        // (the star is painted: our font has none, scene/kit.mjs)
+        if (letter === "★") letterPlate(c, letter, x, y, s.cell, s.px * 0.72, { size: s.px });
+        else c.fillText(letter, x, y);
         s.at.set(letter.codePointAt(0), [
           (s.cell * i) / across,
           1 - (s.top + s.row) / down,
@@ -98,7 +109,6 @@ export class Readout {
     this.fields.forEach((f, i) => {
       const text = f.text ?? ""; // (what it was told before there were panes)
       f.text = null;
-      this.place(f, f.length);
       this.set(i, text);
     });
     // (the panes move only within the sign: its own size is their bounds)
@@ -109,27 +119,37 @@ export class Readout {
     );
   }
 
-  // Where a field's panes stand for a text of `n` letters (only one in the middle of its place moves with it).
-  place(f, n) {
-    const { advance, cell, row } = f.style,
-      left =
-        f.align === "left" ? f.x : f.align === "right" ? f.x - advance * f.length : f.x - (advance * n) / 2,
-      s = this.toMetres,
+  // Where a field's panes stand: each pane in the middle of its letter's step, the letters run from the field's left, to its
+  // right, or about its middle (`skip`: the panes left empty before a shorter number on the right).
+  place(f, text) {
+    const { steps, advance, cell, row } = f.style,
+      n = Math.min(text.length, f.length),
+      skip = f.align === "right" ? f.length - n : 0,
+      step = (k) => {
+        const c = k - skip;
+        return (c >= 0 && c < n ? steps.get(text.charCodeAt(c)) : steps.get(SPACE)) ?? advance;
+      };
+    let wide = 0;
+    for (let k = skip; k < skip + n; k++) wide += step(k);
+    let at = f.align === "left" ? f.x : f.align === "right" ? f.x - wide : f.x - wide / 2;
+    for (let k = 0; k < skip; k++) at -= step(k);
+    const s = this.toMetres,
       [mx, my] = this.middle,
       top = (my - f.y + row / 2) * s,
       bottom = (my - f.y - row / 2) * s;
     for (let k = 0; k < f.length; k++) {
-      const centre = left + advance * (k + 0.5) - mx,
+      const centre = at + step(k) / 2 - mx,
         a = (centre - cell / 2) * s,
         b = (centre + cell / 2) * s,
         v = (f.first + k) * 4;
+      at += step(k);
+      if (this.position.getX(v) === Math.fround(a) && this.position.getX(v + 1) === Math.fround(b)) continue;
       this.position.setXYZ(v, a, bottom, 0);
       this.position.setXYZ(v + 1, b, bottom, 0);
       this.position.setXYZ(v + 2, a, top, 0);
       this.position.setXYZ(v + 3, b, top, 0);
+      this.position.needsUpdate = true;
     }
-    f.placed = n;
-    this.position.needsUpdate = true;
   }
 
   // What a field says. Nothing is written for a letter that stays, and nothing sent when none changes.
@@ -139,7 +159,7 @@ export class Readout {
     f.text = text;
     if (!this.shown) return; // (said before the panes are made: `build` writes it)
     const n = Math.min(text.length, f.length);
-    if (f.align === "center" && f.placed !== n) this.place(f, n);
+    this.place(f, text);
     const skip = f.align === "right" ? f.length - n : 0; // (panes left empty before a shorter number)
     let changed = false;
     for (let k = 0; k < f.length; k++) {

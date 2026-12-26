@@ -178,6 +178,18 @@ const drawn = (w) => {
   return n;
 };
 
+// The mosaic mirror ball in the middle of the floor, over the model's disc (which read as a drain under the water).
+{
+  const floor = world.scene.getObjectByName("disco:mirror-floor"),
+    glints = world.scene.getObjectByName("disco:mirror-glints");
+  assert.ok(floor && glints, "the mirror ball laid in the pool's floor");
+  assert.ok(floor.position.y > -1.41 && floor.position.y < -1.3, "just over the model's disc");
+  const { data } = floor.material.map.image;
+  let pale = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i] > 180 && data[i + 2] > 200) pale++;
+  assert.ok(pale > 10000, "bright facets, not a dark disc");
+}
+
 // ---- cheaper to draw than the classic Aqua Disco ----------------------------------------------------------------------------------
 assert.ok(
   drawn(world) < drawn(classic),
