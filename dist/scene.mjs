@@ -2506,7 +2506,19 @@ export class PoolWorld extends SceneKit {
     const k = this.cinematic,
       coach = this.viewMode === "coach";
     this.hall?.setCoach(k ? k.kind !== "crane" : coach);
-    this.sky?.setVisible(k ? this.venue.id !== "onsen" : coach); // (the springs have their own painted sky round them)
+    this.showSky(k ? this.venue.id !== "onsen" : coach); // (the springs have their own painted sky round them)
+  }
+  // The sky, up or down. Its colours, clouds and balloons follow the hour only while it is up, so they are brought up to date as it comes: the
+  // first picture with it had a white sky, and a balloon's basket in the middle of the pool (26 December 2026).
+  showSky(on) {
+    const sky = this.sky;
+    sky?.setVisible(on);
+    if (on)
+      sky?.update(sky.time || 0, 0, this.look, {
+        camera: this.camera,
+        storm: sky.storm || 0,
+        reduced: this.reducedMotion?.matches,
+      });
   }
   // Switch between the overview camera and the first-person Coach Cam (hands, head bob, mouse look).
   setViewMode(mode, sim = null) {
@@ -3218,14 +3230,7 @@ export class PoolWorld extends SceneKit {
     for (const o of [this.water, ...this.coachGroups, this.coachHalo, this.actionHalo, this.selection])
       hide(o);
     this.hall?.setCoach(true);
-    this.sky?.setVisible(this.venue.id !== "onsen"); // (the springs have their own painted sky round them)
-    // The sky's colours, clouds and balloons follow the hour only while it is seen, which the player's camera never does: a pool that opened
-    // without its intro had its reflections taken under a white sky, with a balloon's basket over the water (26 December 2026).
-    this.sky?.update(this.sky.time || 0, 0, this.look, {
-      camera: this.camera,
-      storm: this.sky.storm || 0,
-      reduced: this.reducedMotion?.matches,
-    });
+    this.showSky(this.venue.id !== "onsen"); // (a pool that opens without its intro has never shown its sky; the springs have their own)
     const colour = (hex) => "#" + new THREE.Color(hex).getHexString(),
       stops = this.look.sky || [
         [0, colour(this.look.background)],

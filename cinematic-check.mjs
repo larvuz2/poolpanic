@@ -271,6 +271,10 @@ for (const id of ["resort", "lagoon", "wave", "kids", "dive", "cruise"]) {
   world.captureRoom();
   assert.equal(taken, 1);
   assert.ok(!sky.group.visible, id + ": and out of the picture again");
+  // (and the first picture of the Coach Cam has it whole, before a frame has gone by)
+  for (const g of sky.balloons) g.position.set(0, 0, 0);
+  world.setViewMode("coach");
+  assert.ok(sky.group.visible && sky.balloons.every((g) => g.position.length() > 60), id + ": whole at once");
 }
 
 // 4) The game around it: the shift waits, a key or a click skips, Settings has the switch, never in co-op, the Coach Cam or a replay.
