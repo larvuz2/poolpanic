@@ -1436,7 +1436,7 @@ The coach is Coach Waters, a Meshy-generated character (24 bones; repainted by t
   glow. The models load behind the menu (app.mjs) and a shift's warm-up draws one of each (incident-view.mjs `warmCast`), so the
   first pickup sends nothing to the graphics card. The same model is the item wherever it is handled: in the coach's hands and
   the Coach Cam's (the net turned to reach away), on its rack (the flashlight, the medkit, the fish net, the skimmer, the mop in
-  its bucket), the life rings on their mounts, thrown and hauled, the fins and goggles a guest left on the deck, the fins
+  its bucket; since 26 December 2026 the treats on every bar and kiosk too, which kept the old plain box), the life rings on their mounts, thrown and hauled, the fins and goggles a guest left on the deck, the fins
   flying to a guest, and what the dog runs off with. Since the art pass they are repainted, with normal and roughness maps (WebP, under 600 KB each), and have 1024 px copies for the Coach Cam's hands. Not changed: the fin station's own fins (its model), the guests' tubes at
   the river and the waves (their colours tell them apart), the treats on Senior Aqua Fit's and the resort's tables. The
   **Coach Carry Bench** artifact holds these models over each coach's head for the creator to place them coach by coach; what
@@ -1695,7 +1695,8 @@ same way, three.js only, its assets made by `tools/venues/disco/` with the share
 - **The stage end**: a mirror arch with a gold sunburst behind Valentina, velvet drapes, the AQUA DISCO crest; the stage drum
   (chrome band, violet top, uplights round its foot), two truss towers with a crossbar of moving heads and strobes; the four
   speaker stacks turned to the pool (the game's cones pump in them), a moving head on each; palms in deco urns, gold floor lamps.
-- **The DJ and the bar**: the DJ's riser with its cyan edge and a mirror booth (the game's panel glows in its window, its records
+- **The DJ and the bar**: the DJ's riser with its cyan edge and a mirror booth (the game's panel in its window, an equaliser of
+  little round lights that shows a new picture with each beat, `equaliser` in discoclub.mjs; its records
   spin on the model's turntables; mixer, laptop, headphones, a microphone, crates of records, the DJ BOOTH board), and the juice
   bar (a mirror counter with lime neon carrying the game's treats, a back bar of glowing bottles, the Juice Bar sign and menu, a
   blender, fruit, smoothies). The DJ and the bartender are the Rooftop Pool's dancing models (`buildCast` with `djAngle`, `djY`).
@@ -3071,7 +3072,7 @@ off. That doesn't affect the point system… all of the venues have physics and 
 - **On screen only.** Nothing of it is the simulation's: the score, the replays and co-op's hashes never see a prop, and a prop
   never blocks anyone (the coach and the guests walk where the simulation says; the props are pushed out of their way).
 - **Every venue has a kit of its own kind** (`VENUE_KITS`, 6 to 13 things): beach balls, kickboards, pool noodles, rubber ducks,
-  plastic chairs, potted plants, traffic cones, buckets (wooden ones at the Mountain Hot Springs), bottles (champagne green at the
+  garden chairs (moulded, with arms; in the dark rooms in the room's own colours, `CHAIRS`), potted plants, traffic cones, buckets (wooden ones at the Mountain Hot Springs), bottles (champagne green at the
   Gala, the Rooftop Pool and the Aqua Disco). Each is a few low-poly meshes made in code. They stand on free deck by the walls
   (`homeSpots`: a grid of the deck where two to five of eight directions a metre away are blocked, at least 2.2 m from every
   station, fixture, ring, door, place in the line and lane's way in, 2.4 m apart; seeded by the venue, so always the same places),
