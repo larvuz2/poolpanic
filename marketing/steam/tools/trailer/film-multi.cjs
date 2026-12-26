@@ -55,7 +55,11 @@ const log = (...a) => !quiet && console.error(...a);
 
 (async () => {
   const server = spawn("python3", ["-m", "http.server", String(PORT), "--directory", path.join(ROOT, "dist"), "--bind", "127.0.0.1"], { stdio: "ignore" });
-  await new Promise((r) => setTimeout(r, 800));
+  // (until it answers: on a Mac runner python's server can take many seconds to listen, it looks its own name up first)
+  for (let i = 0; i < 600; i++) {
+    if (await fetch(`http://127.0.0.1:${PORT}/version.mjs`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false)) break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
   const b = await chromium.launch(LAUNCH);
   const closeAll = async () => {
     if (!flag("keep-open")) {
@@ -205,7 +209,8 @@ const log = (...a) => !quiet && console.error(...a);
     // --coachcam: the Coach Cam (Settings; the player's own eyes, HUD on). The view's yaw is the script's: --aim "v:karen" (a visitor kind), "p:vip"
     // (nearest guest with that type or tag), "xz:12,-3" (a place), "swim" (the nearest swimmer) turns the look to it every frame; --pitch radians.
     // (The page's frame copies the look into the coach (`lookAngle`); the script puts it back to null after each frame, so the shift is the recorded one.)
-    if (flag("coachcam")) await p.evaluate(() => window.__pool.coachCam(true));
+    // (as for a player who has clicked into the view: without it the crosshair says "Click the pool to look around")
+    if (flag("coachcam")) await p.evaluate(() => { window.__pool.coachCam(true); Object.defineProperty(document, "pointerLockElement", { get: () => document.querySelector("canvas"), configurable: true }); });
     // the player's own zoom (the + key, Settings' zoom buttons: world.zoomBy), kept for the whole film
     if (val("aim")) await p.evaluate(([a, pt]) => { window.__aim = a; if (pt !== null) window.__pitch = pt; }, [val("aim"), val("pitch") !== undefined ? Number(val("pitch")) : null]);
     if (val("zoom")) await p.evaluate((z) => window.__pool.world.zoomBy(z), Number(val("zoom")));
