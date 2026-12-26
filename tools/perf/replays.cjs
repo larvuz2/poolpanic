@@ -227,6 +227,7 @@ async function compare() {
     pool: rec.sim.venue.id,
     ticks: record.ticks,
     inputs: record.inputs.length,
+    looks: record.inputs.filter((e) => e[1] === "look" && e[2] !== null).length,
     stray,
     paused,
     said,
@@ -298,7 +299,8 @@ async function compare() {
       if (!seen || !over || refused) bad++;
       drifts = await page.evaluate(drifted);
     }
-    const ok = !r.differ && r.drift === null && !r.broken;
+    // (asked for the Coach Cam, a shift with no look in its record was not played in it)
+    const ok = !r.differ && r.drift === null && !r.broken && (!coachcam || r.looks > 0);
     if (!ok) bad++;
     const caught = await page.evaluate(() =>
         __pool.crashlog.session.errors.map(
@@ -315,7 +317,7 @@ async function compare() {
       r.first += ` | kept in ${file}`;
     }
     console.log(
-      `${ok ? "same  " : "DRIFTS"} ${name.padEnd(9)} ${String(r.ticks).padStart(5)} ticks, ${r.inputs} inputs (${r.stray} stray, ${r.paused} pause) · ${clip}` +
+      `${ok ? "same  " : "DRIFTS"} ${name.padEnd(9)} ${String(r.ticks).padStart(5)} ticks, ${r.inputs} inputs (${r.stray} stray, ${r.paused} pause${r.looks ? `, ${r.looks} looks` : ""}) · ${clip}` +
         (r.begun.length ? ` · ${r.begun.join(" ")}` : "") +
         (r.said ? ` · the bot stopped: ${r.said}` : "") +
         (r.broken ? ` · ${r.broken}` : "") +
