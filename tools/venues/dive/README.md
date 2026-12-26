@@ -19,6 +19,10 @@ them seamless the Rooftop Pool's way: a thin blending band at the edges; the law
 whole, its shading taken out row by row; the majolica's one tile cut whole from the picture's row of four (a tile a repeat, its
 band on the pool's walls aligned to the tiles' grid); the teak's boards staggered. Each gets a normal map from its own relief.
 
+**The horizon** (26 December 2026): past the rose hedge there were only the sky's flat green hills. `horizon.sh` makes the
+club's grounds from one picture painted on fal (the golf course, the lake and its boathouse, the avenues, the pavilion, the
+steeple, blue hills; its prompt is in the script), wrapped all round 60 m out (`scene/diveclub.mjs` `horizon`).
+
 | Step | Script | Makes |
 | --- | --- | --- |
 | Plan | `plan.mjs` (Node) | `plan.json`: the game's plan, every place the scripts use |

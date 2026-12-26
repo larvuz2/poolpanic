@@ -227,6 +227,10 @@ assert.equal(
 assert.equal(world.flags.length, classic.flags.length, "the club's flag");
 for (const u of world.updaters) u(3.7, 0.016, world, null);
 
+// its own horizon all round, and none of the general sky's flat hills behind it
+assert.ok(world.dressedHorizon && world.ringLand === "full", "the club's grounds all round");
+assert.ok(world.sky && !world.sky.hills.length, "no flat hills past the hedge");
+
 const drawn = (w) => {
   let n = 0;
   w.scene.traverse((o) => {

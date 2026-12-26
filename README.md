@@ -1292,7 +1292,7 @@ No longer code shapes: `dist/scene/beach.mjs` is the build order, with `beach-ki
 
 ### One horizon (26 December 2026)
 
-A venue that paints its horizon keeps none of the general sky's land behind it (`w.ringLand`, scene/dressed.mjs `horizonRing`,
+The Jumping Pool's is its country club's grounds (`assets/dive-club/horizon.webp`, `tools/venues/dive/horizon.sh`). A venue that paints its horizon keeps none of the general sky's land behind it (`w.ringLand`, scene/dressed.mjs `horizonRing`,
 read by scene/sky.mjs): all round (Splash Park, the Kids Pool, the river), no hills, sea or lighthouse; on the land sides only
 (the Sunset Lagoon, the Wave Pool), the painting's ends melt into the haze (`openEnds`), a few islands cut from the same painting
 lie far out (`horizon.islands`, in the ring's own mesh: no draw call), and the Wave Pool's sand ends at the shore (`endSand`).
