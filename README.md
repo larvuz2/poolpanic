@@ -2965,6 +2965,8 @@ by itself or skipped; the jolt and the freak-out cued; the simulation held; the 
 Chromium with software drawing in all 14 venues (a frame of each shot of each), and the four venues' own beats again on 6 November. Not yet seen on the creator's machines; the Coach
 Cam, co-op and replays go straight to the countdown.
 
+**No confetti across the lens** (26 December 2026): the room is cleared of particles as a cinematic starts, and no paper within 4.5 m of its camera is drawn (`CLEAR_LENS`, `scene/effects.mjs`).
+
 ### Carl on the signs (6 November 2026)
 
 The creator: "the slippery sign… the stickman… it's not good… a slippery man like falling off, but choose Carl as the model… if you

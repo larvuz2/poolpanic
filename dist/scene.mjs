@@ -2705,6 +2705,7 @@ export class PoolWorld extends SceneKit {
       coach: {},
       hold, // (the page holds the clock while it comes up from black: app.mjs)
     };
+    this.fx?.clear(); // (confetti of the last shift's win still in the air would pass across the lens: 26 December 2026)
     this.updateCinematic(0);
     return this.cinematic.plan.total;
   }
