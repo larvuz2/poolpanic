@@ -337,6 +337,7 @@ function stationSheet() {
             cam.updateProjectionMatrix();
             cam.lookAt(...to);
             cam.updateMatrixWorld(true);
+            w.sky?.dome.position.copy(cam.position); // (the sky goes with the eye, as in play: left behind, the far plane cuts a disc out of it)
           };
           const lens = { target: w.target.clone(), auto: w.autoZoom, goal: w.zoomGoal };
           if (name === "wide" && !custom) {

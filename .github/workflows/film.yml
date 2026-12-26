@@ -4,7 +4,12 @@
 # The queue is a list of jobs (marketing/steam/tools/trailer/film-job.mjs says the format): each job is one recorded shift of the game and the ranges of it to film.
 # A job plays the shift with the coach bot, films every range with the game's own camera and HUD in a real Chromium (Playwright, software drawing, the same rig
 # as marketing/steam/tools/capture/film.cjs), checks the frames, and uploads each range as a near-lossless H.264 chunk (4:4:4, BT.709) with the simulation's
-# events. At most 20 jobs run at once, 5 of them on Macs. It publishes nothing and touches no release.
+# events. At most 20 jobs run at once. It publishes nothing and touches no release.
+#
+# A run never ends as failed (26 December 2026, the creator: "I'm getting lots of email alerts… fix!"): GitHub writes to the creator for every failed run, and
+# a take that has to be filmed again is no news to them. A job whose film goes wrong leaves <id>.FAILED.txt (the end of its log) in its artifact, and whoever
+# ordered it reads that. For the same reason only GitHub's ordinary machines are used: a Mac that is not free within 15 minutes ends the run as failed, and
+# they are seldom free. Drawing in software takes 10 to 25 s a frame and looks the same as the card's (within a level or two): split a long film in many jobs.
 name: Film (real play)
 
 on:
@@ -22,35 +27,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      linux: ${{ steps.m.outputs.linux }}
-      linuxn: ${{ steps.m.outputs.linuxn }}
-      mac: ${{ steps.m.outputs.mac }}
-      macn: ${{ steps.m.outputs.macn }}
+      jobs: ${{ steps.m.outputs.jobs }}
+      n: ${{ steps.m.outputs.n }}
     steps:
       - uses: actions/checkout@v4
       - id: m
         run: |
           node -e '
-            const q = JSON.parse(require("fs").readFileSync("marketing/steam/tools/capture/queue.json", "utf8"));
-            if (!q.jobs.length || q.jobs.length > 20) { console.error("the queue has " + q.jobs.length + " jobs (1 to 20)"); process.exit(1); }
-            const mac = (j) => String(j.runner || q.defaults?.runner || "").startsWith("macos");
-            const out = (name, ids) => require("fs").appendFileSync(process.env.GITHUB_OUTPUT, name + "=" + JSON.stringify({ id: ids }) + "\n" + name + "n=" + ids.length + "\n");
-            out("linux", q.jobs.filter((j) => !mac(j)).map((j) => j.id));
-            // (Macs are scarce: a job not picked up in 15 minutes is dropped. Jobs with the same "group" share one runner, one after another.)
-            const macs = {};
-            for (const j of q.jobs.filter(mac)) (macs[j.group || j.id] ||= { group: j.group || j.id, runner: j.runner || q.defaults.runner, ids: [] }).ids.push(j.id);
-            const groups = Object.values(macs).map((g) => ({ ...g, ids: g.ids.join(" ") }));
-            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, "mac=" + JSON.stringify({ include: groups }) + "\nmacn=" + groups.length + "\n");
+            const fs = require("fs");
+            let ids = [];
+            try {
+              ids = JSON.parse(fs.readFileSync("marketing/steam/tools/capture/queue.json", "utf8")).jobs.map((j) => j.id);
+              if (!ids.length || ids.length > 20) throw new Error("the queue has " + ids.length + " jobs (1 to 20)");
+            } catch (e) {
+              console.log("::warning::Nothing filmed: " + e.message);
+              ids = [];
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "jobs=" + JSON.stringify({ id: ids }) + "\nn=" + ids.length + "\n");
           '
   film:
     needs: plan
-    if: needs.plan.outputs.linuxn != '0'
+    if: needs.plan.outputs.n != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    continue-on-error: true
     strategy:
       fail-fast: false
       max-parallel: 20
-      matrix: ${{ fromJSON(needs.plan.outputs.linux) }}
+      matrix: ${{ fromJSON(needs.plan.outputs.jobs) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -76,7 +80,13 @@ jobs:
           echo '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><selectfont><rejectfont><glob>*/dejavu/*</glob></rejectfont></selectfont></fontconfig>' > ~/.config/fontconfig/fonts.conf
           fc-cache -f >/dev/null && fc-match "emoji" && fc-list | grep -ci emoji
       - name: Film
-        run: node marketing/steam/tools/trailer/film-job.mjs marketing/steam/tools/capture/queue.json "${{ matrix.id }}" "$RUNNER_TEMP/out"
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          if ! node marketing/steam/tools/trailer/film-job.mjs marketing/steam/tools/capture/queue.json "${{ matrix.id }}" "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/film.log"; then
+            tail -60 "$RUNNER_TEMP/film.log" > "$RUNNER_TEMP/out/${{ matrix.id }}.FAILED.txt"
+            echo "::warning::${{ matrix.id }} has to be filmed again: see its artifact"
+          fi
       - name: Chunks
         if: always()
         run: ls -la "$RUNNER_TEMP/out" || true
@@ -89,53 +99,7 @@ jobs:
             ${{ runner.temp }}/out/*.png
             ${{ runner.temp }}/out/*.json
             ${{ runner.temp }}/out/*.jpg
-          if-no-files-found: warn
-          retention-days: 7
-          compression-level: 0
-  # The same jobs on a real graphics card (26 December 2026: the new look takes 10 to 25 s a frame in software). A queue job (or the queue's defaults) says
-  # "runner": "macos-15" (or another macos-NN label); the film scripts then draw in a headed Chromium on the Mac's card (Metal) and stop if the browser says it draws in software.
-  film-mac:
-    needs: plan
-    if: needs.plan.outputs.macn != '0'
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      max-parallel: 5
-      matrix: ${{ fromJSON(needs.plan.outputs.mac) }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Playwright's Chromium (the version the rig is made with)
-        run: |
-          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.63.0
-          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
-          echo "PW_DIR=$RUNNER_TEMP/pw" >> "$GITHUB_ENV"
-      - name: Install the browser
-        run: cd "$PW_DIR" && npx playwright install chromium
-      - name: ffmpeg
-        run: command -v ffmpeg || brew install ffmpeg
-      - name: Film
-        run: |
-          failed=0
-          for id in ${{ matrix.ids }}; do
-            node marketing/steam/tools/trailer/film-job.mjs marketing/steam/tools/capture/queue.json "$id" "$RUNNER_TEMP/out" || failed=1
-          done
-          exit $failed
-      - name: Chunks
-        if: always()
-        run: ls -la "$RUNNER_TEMP/out" || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: film-${{ matrix.group }}
-          path: |
-            ${{ runner.temp }}/out/*.mkv
-            ${{ runner.temp }}/out/*.png
-            ${{ runner.temp }}/out/*.json
-            ${{ runner.temp }}/out/*.jpg
+            ${{ runner.temp }}/out/*.txt
           if-no-files-found: warn
           retention-days: 7
           compression-level: 0
