@@ -1,5 +1,6 @@
 # Small repairs to the paint of a finished model, by where a thing is on the body (26 December 2026); only the colour picture is rewritten.
 #   fish-kid         the pale crumbs round the open ends of his armbands: on each band every texel that is not orange is its orange
+#   coach-brooks     orange dashes on his navy cap and its peak
 #   official-judge   a grey ring painted on the back of her shirt (no one asked for it) and pale scratches down her trousers
 #   /usr/bin/python3 tools/art/people/touchups.py NAME [FILE.glb]
 import io, os, sys
@@ -13,7 +14,7 @@ sys.path.insert(0, HERE)
 from glb import GLB
 
 name = sys.argv[1]
-FILES = {"fish-kid": "fish-kid.glb", "official-judge": "models/official-judge.glb"}
+FILES = {"fish-kid": "fish-kid.glb", "official-judge": "models/official-judge.glb", "coach-brooks": "coach-brooks.glb"}
 path = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "../../../dist/assets", FILES[name])
 g = GLB(path)
 prim = g.body()
@@ -70,6 +71,12 @@ if name == "fish-kid":
         out_at = np.percentile(off[band_like], 4)
         band = (along > lo) & (along < hi) & (off > max(out_at, 0.043)) & (off < 0.11)
         repaint(band & ~orange, band & orange)
+elif name == "coach-brooks":
+    luma = C @ np.array([0.3, 0.55, 0.15])
+    navy = (luma < 0.22) & (C[:, 2] > C[:, 0] * 0.85)
+    warm = (C[:, 0] > 0.2) & (C[:, 0] > C[:, 2] * 1.25)
+    # (from the top of his forehead up there is only cap: nothing there is warm but a dash or a red smear)
+    repaint(warm & (T[:, 1] > at[names.index("Head")][1] + 0.19), navy)
 else:
     luma = C @ np.array([0.3, 0.55, 0.15])
     hips, neck = at[names.index("Hips")][1], at[names.index("neck")][1]
