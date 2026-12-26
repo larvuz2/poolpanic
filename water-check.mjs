@@ -74,6 +74,13 @@ for (const file of files("dist")) {
   assert.ok(!/causticLayer/.test(text), `${file}: the old net of light`);
   assert.ok(!/caustic\([^)]*\.xz/.test(text), `${file}: light sampled by x and z alone`);
 }
+// The plant room's flood reads every picture at a soft level: the pools' fine ripples and lace down there read as wet gravel.
+{
+  const art = readFileSync("dist/scene/leak-art.mjs", "utf8"),
+    dress = art.slice(art.indexOf("function floodDress"), art.indexOf("function buildFlood"));
+  assert.ok(dress.includes("textureLod(tSurface"), "the flood's swells");
+  assert.ok(!/texture(2D)?\((tSurface|tCaustic)/.test(dress), "the flood reads a picture sharp: speckle again");
+}
 for (const picture of ["caustics", "surface"])
   assert.ok(statSync(`dist/assets/water/${picture}.webp`).size < 200_000, picture);
 console.log(
