@@ -1,5 +1,5 @@
 {
-  "note": "trailer play-view stills",
+  "note": "trailer play-view stills 2",
   "defaults": {
     "level": "hard",
     "fps": 60,
@@ -10,215 +10,180 @@
   },
   "jobs": [
     {
-      "id": "t-ga",
+      "id": "t-gh",
       "pool": "club",
       "seed": 11,
       "level": "easy",
       "bot": "glow",
       "env": {
         "GLOW": "1",
-        "GLOW_FROM": "14",
+        "GLOW_FROM": "8",
         "GLOW_HOLD": "66"
       },
-      "zoom": 1.6,
+      "zoom": 1.45,
       "stills": [
         {
-          "name": "ga-0",
-          "t": 13.77,
+          "name": "gh-0",
+          "t": 7.93,
           "cam": null
         },
         {
-          "name": "ga-1",
-          "t": 14.62,
+          "name": "gh-1",
+          "t": 8.78,
           "cam": null
         },
         {
-          "name": "ga-2",
-          "t": 15.77,
+          "name": "gh-2",
+          "t": 9.68,
           "cam": null
         },
         {
-          "name": "ga-3",
-          "t": 16.22,
+          "name": "gh-3",
+          "t": 10.13,
           "cam": null
         }
       ]
     },
     {
-      "id": "t-gb",
+      "id": "t-gi",
+      "pool": "club",
+      "seed": 11,
+      "level": "easy",
+      "bot": "glow",
+      "env": {
+        "GLOW": "1",
+        "GLOW_FROM": "8",
+        "GLOW_HOLD": "66"
+      },
+      "zoom": 1.65,
+      "stills": [
+        {
+          "name": "gi-0",
+          "t": 7.93,
+          "cam": null
+        },
+        {
+          "name": "gi-1",
+          "t": 8.78,
+          "cam": null
+        },
+        {
+          "name": "gi-2",
+          "t": 9.68,
+          "cam": null
+        },
+        {
+          "name": "gi-3",
+          "t": 10.13,
+          "cam": null
+        }
+      ]
+    },
+    {
+      "id": "t-gj",
       "pool": "club",
       "seed": 6,
       "level": "normal",
       "bot": "glow",
       "env": {
         "GLOW": "1",
-        "GLOW_FROM": "20",
+        "GLOW_FROM": "21",
         "GLOW_HOLD": "66"
       },
-      "zoom": 1.6,
+      "zoom": 1.5,
       "stills": [
         {
-          "name": "gb-0",
+          "name": "gj-0",
           "t": 28.33,
           "cam": null
         },
         {
-          "name": "gb-1",
+          "name": "gj-1",
           "t": 29.18,
           "cam": null
         },
         {
-          "name": "gb-2",
-          "t": 30.33,
+          "name": "gj-2",
+          "t": 30.08,
           "cam": null
         },
         {
-          "name": "gb-3",
-          "t": 30.78,
+          "name": "gj-3",
+          "t": 30.53,
           "cam": null
         }
       ]
     },
     {
-      "id": "t-gc",
+      "id": "t-gk",
       "pool": "club",
-      "seed": 4,
+      "seed": 21,
       "level": "easy",
       "bot": "glow",
       "env": {
         "GLOW": "1",
-        "GLOW_FROM": "46",
+        "GLOW_FROM": "21",
         "GLOW_HOLD": "66"
       },
-      "zoom": 1.6,
+      "zoom": 1.5,
       "stills": [
         {
-          "name": "gc-0",
-          "t": 53.13,
+          "name": "gk-0",
+          "t": 31.63,
           "cam": null
         },
         {
-          "name": "gc-1",
-          "t": 53.98,
+          "name": "gk-1",
+          "t": 32.48,
           "cam": null
         },
         {
-          "name": "gc-2",
-          "t": 55.13,
+          "name": "gk-2",
+          "t": 33.38,
           "cam": null
         },
         {
-          "name": "gc-3",
-          "t": 55.58,
+          "name": "gk-3",
+          "t": 33.83,
           "cam": null
         }
       ]
     },
     {
-      "id": "t-gd",
+      "id": "t-gl",
       "pool": "club",
-      "seed": 7,
+      "seed": 44,
       "level": "easy",
       "bot": "glow",
       "env": {
         "GLOW": "1",
-        "GLOW_FROM": "14",
+        "GLOW_FROM": "8",
         "GLOW_HOLD": "66"
       },
-      "zoom": 1.6,
+      "zoom": 1.5,
       "stills": [
         {
-          "name": "gd-0",
-          "t": 16.87,
+          "name": "gl-0",
+          "t": 7.93,
           "cam": null
         },
         {
-          "name": "gd-1",
-          "t": 17.72,
+          "name": "gl-1",
+          "t": 8.78,
           "cam": null
         },
         {
-          "name": "gd-2",
-          "t": 18.87,
+          "name": "gl-2",
+          "t": 9.68,
           "cam": null
         },
         {
-          "name": "gd-3",
-          "t": 19.32,
-          "cam": null
-        }
-      ]
-    },
-    {
-      "id": "t-ge",
-      "pool": "club",
-      "seed": 13,
-      "level": "easy",
-      "bot": "glow",
-      "env": {
-        "GLOW": "1",
-        "GLOW_FROM": "36",
-        "GLOW_HOLD": "66"
-      },
-      "zoom": 1.6,
-      "stills": [
-        {
-          "name": "ge-0",
-          "t": 36.12,
-          "cam": null
-        },
-        {
-          "name": "ge-1",
-          "t": 36.97,
-          "cam": null
-        },
-        {
-          "name": "ge-2",
-          "t": 38.12,
-          "cam": null
-        },
-        {
-          "name": "ge-3",
-          "t": 38.57,
-          "cam": null
-        }
-      ]
-    },
-    {
-      "id": "t-gf",
-      "pool": "club",
-      "seed": 11,
-      "level": "easy",
-      "bot": "glow",
-      "env": {
-        "GLOW": "1",
-        "GLOW_FROM": "14",
-        "GLOW_HOLD": "66"
-      },
-      "zoom": 1.35,
-      "stills": [
-        {
-          "name": "gf-0",
-          "t": 13.77,
-          "cam": null
-        },
-        {
-          "name": "gf-1",
-          "t": 14.62,
-          "cam": null
-        },
-        {
-          "name": "gf-2",
-          "t": 15.77,
-          "cam": null
-        },
-        {
-          "name": "gf-3",
-          "t": 16.22,
+          "name": "gl-3",
+          "t": 10.13,
           "cam": null
         }
       ]
     }
   ],
-  "requested": "2026-12-26T17:53:02.311Z"
+  "requested": "2026-12-26T17:59:34.728Z"
 }
