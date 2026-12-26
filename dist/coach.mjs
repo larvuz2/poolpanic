@@ -92,6 +92,10 @@ export class CoachController {
     }
     return 0;
   }
+  // Let go of the guest picked. No key does this; the test players do (check-bot.mjs), and it is an input so their shifts replay.
+  unselect() {
+    this.selected = null;
+  }
   // A guest is gone: no coach keeps them picked.
   deselect(id) {
     for (const c of this.coaches) if (c.selected === id) c.selected = null;

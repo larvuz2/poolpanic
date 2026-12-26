@@ -5,8 +5,9 @@
 // else's iPad can be watched, stopped and debugged here.
 //
 // The hashes say how faithful the replay is: it should match at every one, and when it stops matching it says at which tick it drifted.
-// (Two JavaScript engines may disagree about the last digit of a sine or a hypotenuse, so a shift recorded in Safari can drift from one
-// replayed in Node after a while, while one recorded in Chrome or Node does not.)
+// (Two JavaScript engines may disagree about the last digit of a sine or an arc tangent, so a shift recorded in one can drift from its
+// replay in another after a while. The desktop app and a current Chrome agree with each other and not with Node 22: replay what they
+// recorded with the app's own engine (tools/replay.mjs says how). On one engine a shift replays to the last bit.)
 //
 // Pure, no DOM. It wraps the simulation's input methods on the instance and logs only the outermost call of each, so what an input does
 // inside the simulation (calling other methods of it) is not recorded twice.
@@ -28,6 +29,9 @@ export const INPUTS = [
   "tidy",
   "scoop",
   "select",
+  "unselect",
+  // (E's own doing when a player presses it, so never logged from the game; the test players call it by hand)
+  "dropCarriedFins",
   "deliver",
   "tendInjured",
   "useFixture",

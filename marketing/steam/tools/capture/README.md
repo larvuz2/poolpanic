@@ -79,6 +79,12 @@ A film costs about a minute before its first frame (the page, the venue's models
   and turn `undefined` into `null`; the record is now passed as text. The page's own frame also sets the walk and the hold every frame; only the rig's
   ticks may (the rig replaces `setMovement` and `clearInput`). No film has drifted since. A `DRIFT at tick N` line still means the frames after N
   are not the recorded shift.
+* DRIFT (found and fixed on 26 December): the bot put spare fins down and let go of its pick by writing on the shift, not through an input, so
+  even `verify.mjs` drifted (Wave Pool, seed 1); and the Coach Cam's `--aim monkey` sorted the shift's own list of monkeys (Hot Springs, seed 8).
+  Both are mended, but a run made before has to be made again (`bot-run.mjs`, the same options: the same shift, with the missing inputs in it).
+* Node's sines are not the page's: `bot-run.mjs` plays in Node 22 and the film in Chromium, and about one shift in thirty drifts for that alone.
+  A film that drifts is recorded again with the desktop app's engine, which agrees with Chromium (it plays a slightly different shift from the
+  same seed): `ELECTRON_RUN_AS_NODE=1 desktop/node_modules/.bin/electron marketing/steam/tools/capture/bot-run.mjs …`.
 * No co-op: a co-op shift needs a session (Steam), which a page without one cannot start. The co-op pictures are not made here.
 * CSS transitions of the HUD (the coin counter) run on the real clock: a still waits 0.6 s for them to settle.
 * Chosen by eye on a sheet only: nothing here says a picture is good; look at every one at full size (a card cut at the screen's edge, a tag over

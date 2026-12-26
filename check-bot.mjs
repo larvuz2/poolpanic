@@ -216,14 +216,14 @@ export class CoachBot {
           ),
         );
     }
-    s.selected = null;
+    s.unselect();
     this.clearRaceLane();
     const j = tr && this.clearSplash && s.get(s.jumper);
     if (j && ["toStairs", "waiting"].includes(j.jumpStage) && !s.rescue && !s.closed)
       for (const p of s.people.filter((p) => p.lane === tr.lane && p.status === "swim" && !p.problem)) {
         s.select(p.id);
         s.assign(tr.lane - 1);
-        s.selected = null;
+        s.unselect();
       }
   }
 
@@ -246,7 +246,7 @@ export class CoachBot {
     )) {
       s.select(p.id);
       s.assign(this.openLane(B.lane));
-      s.selected = null;
+      s.unselect();
     }
   }
   // …and the coach blows the whistle at the blocks once the racers stand there and the lane is clear.
@@ -275,7 +275,7 @@ export class CoachBot {
       s.select(p.id);
       s.assign(v && v.good ? want : want === 2 && seatVerdict(s, p, 1)?.good !== false ? 1 : 0);
     }
-    s.selected = null;
+    s.unselect();
   }
   // The Jumping Pool (dive.mjs): each guest to the height they can take, the hot tub's own guests to the tub. A proactive coach
   // checks a show-off first (the `check` task walks over); a reactive one believes them (HIGH). A height not open yet is waited for,
@@ -301,7 +301,7 @@ export class CoachBot {
       if (chooseBoard(s, p, h) < 0) continue;
       s.assign(h);
     }
-    s.selected = null;
+    s.unselect();
   }
   // The hot springs: everyone waiting goes to the spring with the most room (none with a monkey in it), the coldest first.
   manageSprings() {
@@ -324,7 +324,7 @@ export class CoachBot {
       s.select(p.id);
       s.assign(k);
     }
-    s.selected = null;
+    s.unselect();
   }
 
   // The Wave Pool's machine, from the WAVES button (wave-pool.mjs): stop it when a monster is coming and someone is already seeing

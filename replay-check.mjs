@@ -10,9 +10,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PoolSimulation } from "./dist/sim.mjs";
 import { DRILLS } from "./dist/drills.mjs";
+import { VENUES, withLanes } from "./dist/spatial.mjs";
+import { roamSpots } from "./dist/incidents/dog.mjs";
 import { CrashLog } from "./dist/crashlog.mjs";
 import { Recorder, INPUTS, REPLAY_LIMITS, stateHash } from "./dist/replay.mjs";
 import { replay, makeSim, readRecords, apply } from "./tools/replay.mjs";
+import { playShift } from "./marketing/steam/tools/capture/bot-run.mjs";
+import { verify } from "./marketing/steam/tools/capture/verify.mjs";
 
 const TOOL = fileURLToPath(new URL("./tools/replay.mjs", import.meta.url)); // (run with the node that is running this, from wherever it is run)
 const random = (seed) => {
@@ -496,6 +500,32 @@ const viaJson = (record) => JSON.parse(JSON.stringify(record));
   assert.equal(recorder.look(2.5), 2.5, "a recorder that has stopped lets the camera have its way");
 }
 
+// 13) What a test player does to a shift is in its record too (26 December 2026). The coach bot put spare fins down and let go of its pick by
+// writing on the shift, so a filmed shift did not replay (Wave Pool, seed 1: from tick 5527); and the film rig's Coach Cam, looking for the
+// nearest snow monkey, sorted the shift's own list of them (Mountain Hot Springs, seed 8: the page drifted at tick 7080).
+{
+  const { record } = playShift({ pool: "wave", levelId: "expert", seed: 1, clear: 8 });
+  assert.ok(
+    record.inputs.some((e) => e[1] === "dropCarriedFins"),
+    "the case: fins put down by hand",
+  );
+  assert.equal(verify(record), null, "the bot's shift replays at every checkpoint");
+  const source = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
+  assert.doesNotMatch(source("./check-bot.mjs"), /\.selected = /, "the bot lets go with `unselect`");
+  assert.doesNotMatch(
+    source("./marketing/steam/tools/capture/film.cjs"),
+    /(monkeys|people|visitors)( \|\| \[\])?\)*\.sort\(/,
+    "the film rig sorts a copy, never the shift's own list",
+  );
+}
+
+// 14) A venue's copy (fewer lanes) works out its own deck: what one venue keeps is not carried into another, whatever was played before.
+{
+  const venue = VENUES.club;
+  const full = roamSpots({ venue }).length;
+  assert.ok(roamSpots({ venue: withLanes(venue, 1) }).length > full, "a narrower pool has more deck to roam");
+}
+
 console.log(
-  "Replay checks passed: shifts of every kind (levels, a booking, a drill, incidents and a cramp started by hand) recorded while a bot gave every input and replayed to the very same state at every checkpoint, only outermost inputs recorded, movement kept as a table of vectors, paused ticks left out, a cut-short record, a recorder that breaks without breaking the shift, a tampered one that says where it drifts, the record carried by the crash log and read back out of a report, the command line replayer, nothing on the page moving a shift behind its recorder's back, and the Coach Cam's turns the same in the shift and in its record.",
+  "Replay checks passed: shifts of every kind (levels, a booking, a drill, incidents and a cramp started by hand) recorded while a bot gave every input and replayed to the very same state at every checkpoint, only outermost inputs recorded, movement kept as a table of vectors, paused ticks left out, a cut-short record, a recorder that breaks without breaking the shift, a tampered one that says where it drifts, the record carried by the crash log and read back out of a report, the command line replayer, nothing on the page moving a shift behind its recorder's back, the Coach Cam's turns the same in the shift and in its record, and a test player's shift replaying like any other.",
 );
