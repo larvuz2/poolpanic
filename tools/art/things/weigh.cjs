@@ -16,10 +16,24 @@ console.log("SHADER THINGS "+draws+" "+Math.round(tris/1000))`;
 for (const pool of pools.split(",")) {
   const out = execFileSync(
     "node",
-    [path.resolve(__dirname, "../shoot.cjs"), "--pools", pool, "--views", "wide", "--size", "1280x720", "--out", path.join(require("os").tmpdir(), "weigh"), "--js", LIST],
+    [
+      path.resolve(__dirname, "../shoot.cjs"),
+      "--pools",
+      pool,
+      "--views",
+      "wide",
+      "--size",
+      "1280x720",
+      "--out",
+      path.join(require("os").tmpdir(), "weigh"),
+      "--js",
+      LIST,
+    ],
     { encoding: "utf8" },
   );
   const [, draws, tris] = out.match(/THINGS (\d+) (\d+)/),
     [, all, allTris] = out.match(/(\d+) calls, (\d+)k/);
-  console.log(`${pool}: things ${draws} draws ${tris}k triangles (shadows included); the whole picture ${all} draws ${allTris}k`);
+  console.log(
+    `${pool}: things ${draws} draws ${tris}k triangles (shadows included); the whole picture ${all} draws ${allTris}k`,
+  );
 }

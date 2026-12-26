@@ -13,7 +13,11 @@ document.body.append(box);
 
 window.bench = async function (cells, { cols = 3, w = 640, h = 360, fov = 56, side = null } = {}) {
   if (!window.__world) {
-    await Promise.all([...["waters", "brooks", "rivers", "storm", "fontaine", "marsh"].map((w) => loadArms(w)), loadProp("mop"), ...CARRY_PROPS.map((n) => loadProp(n))]);
+    await Promise.all([
+      ...["waters", "brooks", "rivers", "storm", "fontaine", "marsh"].map((w) => loadArms(w)),
+      loadProp("mop"),
+      ...CARRY_PROPS.map((n) => loadProp(n)),
+    ]);
     window.__world = new PoolWorld(box, () => {}, { headless: true });
   }
   const world = window.__world,
@@ -62,7 +66,11 @@ window.bench = async function (cells, { cols = 3, w = 640, h = 360, fov = 56, si
     cam.bob.phase = 0;
     // (another rest to try: {pose: {rest: {p, f, b}, restOther: …}})
     for (const k of ["rest", "restOther"])
-      Object.assign(HAND_POSES[k], ((window.__keep ||= {})[k] ||= { ...HAND_POSES[k] }), (cell.pose || {})[k]);
+      Object.assign(
+        HAND_POSES[k],
+        ((window.__keep ||= {})[k] ||= { ...HAND_POSES[k] }),
+        (cell.pose || {})[k],
+      );
     cam.restHands();
     const frames = cell.frames || 90;
     for (let f = 0; f < frames; f++) {
@@ -110,7 +118,11 @@ window.benchReady = true;
 // Each carried item alone, from the side (z right, y up), from behind (x right) and from above, on a grid of 0.1: where its
 // handle is, in the item's own frame (HOLDS' `grip`).
 window.items = async function (kinds) {
-  await Promise.all([...["waters", "brooks", "rivers", "storm", "fontaine", "marsh"].map((w) => loadArms(w)), loadProp("mop"), ...CARRY_PROPS.map((n) => loadProp(n))]);
+  await Promise.all([
+    ...["waters", "brooks", "rivers", "storm", "fontaine", "marsh"].map((w) => loadArms(w)),
+    loadProp("mop"),
+    ...CARRY_PROPS.map((n) => loadProp(n)),
+  ]);
   const world = (window.__world ||= new PoolWorld(box, () => {}, { headless: true }));
   const cell = 300;
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
