@@ -1,101 +1,101 @@
 {
- "note": "the picked frame of each store screenshot (the coordinator's order of 24 December): job id, range, frame of that range (f0000-f0002 are the neighbours). Change a pick and run pick-shots.py again.",
+ "note": "The picked frame of each store screenshot (26 December 2026, the new look): job id of store-queue.json, range (the moment, in hundredths of a second), frame. 01 and 09 were drawn on the agent's own machine with film.cjs (the same shift, software, quality ultra): the runners' fonts had left a mood face in outline. Change a pick and run pick-shots.py again.",
  "picks": [
   {
-   "out": "08-sharkfin-beach-coach-cam.jpg",
-   "job": "c-z-shark6cc",
-   "range": "b556",
-   "frame": 2
-  },
-  {
-   "out": "06-the-leak.jpg",
-   "job": "c-leak-aquatic2",
-   "range": "d598",
-   "frame": 1
-  },
-  {
-   "out": "07-karen-in-your-face-coach-cam.jpg",
-   "job": "c-f-karen-sen5cc",
-   "range": "b695",
-   "frame": 1
-  },
-  {
    "out": "01-community-pool-the-line.jpg",
-   "job": "c-g-line9",
-   "range": "b1081",
-   "frame": 1
-  },
-  {
-   "out": "04-cannonball-carl-in-the-air.jpg",
-   "job": "c-g-carl-aq1",
-   "range": "b382",
-   "frame": 1
+   "job": "c-f26-club5",
+   "range": "t05600",
+   "frame": 0
   },
   {
    "out": "02-aqua-disco.jpg",
-   "job": "c-g-disco6",
-   "range": "b1095",
-   "frame": 1
+   "job": "c-f26-disco4",
+   "range": "t12790",
+   "frame": 0
   },
   {
    "out": "03-hot-springs-monkey.jpg",
-   "job": "c-f-onsen8",
-   "range": "b629",
-   "frame": 1
+   "job": "c-f26-onsen14",
+   "range": "t10800",
+   "frame": 0
   },
   {
-   "out": "09-wave-pool-the-coach-slips.jpg",
-   "job": "c-g-wave2",
-   "range": "c775",
-   "frame": 1
-  },
-  {
-   "out": "10-kids-pool.jpg",
-   "job": "c-f-kids2",
-   "range": "b1168",
-   "frame": 1
+   "out": "04-cannonball-carl-in-the-air.jpg",
+   "job": "c-f26-carlcc",
+   "range": "t06690",
+   "frame": 0
   },
   {
    "out": "05-cruise-ship.jpg",
-   "job": "c-g-cruise4",
-   "range": "b886",
-   "frame": 1
+   "job": "c-f26-cruise5",
+   "range": "t06300",
+   "frame": 0
+  },
+  {
+   "out": "06-the-leak.jpg",
+   "job": "c-f26-leak",
+   "range": "t04100",
+   "frame": 0
+  },
+  {
+   "out": "07-karen-in-your-face-coach-cam.jpg",
+   "job": "c-f26-karen",
+   "range": "t07050",
+   "frame": 0
+  },
+  {
+   "out": "08-sharkfin-beach-coach-cam.jpg",
+   "job": "c-f26-shark",
+   "range": "t05525",
+   "frame": 0
+  },
+  {
+   "out": "09-wave-pool-the-coach-slips.jpg",
+   "job": "c-f26-wave19",
+   "range": "t14300",
+   "frame": 0
+  },
+  {
+   "out": "10-kids-pool.jpg",
+   "job": "c-f26-kids1",
+   "range": "t10500",
+   "frame": 0
   },
   {
    "out": "spare-hot-springs-coach-cam-monkey.jpg",
-   "job": "c-f-onsen8cc",
-   "range": "b642",
-   "frame": 1
+   "job": "c-f26-onsencc",
+   "range": "t07500",
+   "frame": 0
   },
   {
    "out": "spare-dog-resort.jpg",
-   "job": "c-f-dog-resort8",
-   "range": "a611",
-   "frame": 1
+   "job": "c-f26-dog",
+   "range": "t04660",
+   "frame": 0
   },
   {
    "out": "spare-rooftop.jpg",
-   "job": "c-f-roof10",
-   "range": "a1233",
-   "frame": 1
+   "job": "c-f26-roof4",
+   "range": "t10550",
+   "frame": 0
   },
   {
    "out": "spare-jumping-pool.jpg",
-   "job": "c-f-dive6",
-   "range": "a1108",
-   "frame": 1
+   "job": "c-f26-dive15",
+   "range": "t12140",
+   "frame": 0
   },
   {
    "out": "spare-disco-neighbour.jpg",
-   "job": "c-f-disco4",
-   "range": "b1111",
-   "frame": 1
+   "job": "c-f26-discon",
+   "range": "t08100",
+   "frame": 0
   },
   {
    "out": "spare-gala-lights.jpg",
-   "job": "c-power-arena4",
-   "range": "a475",
-   "frame": 1
+   "job": "c-f26-arena",
+   "range": "t04700",
+   "frame": 0
   }
  ]
 }

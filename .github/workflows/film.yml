@@ -69,6 +69,12 @@ jobs:
         run: cd "$PW_DIR" && npx playwright install --with-deps chromium
       - name: ffmpeg
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      # (DejaVu has its own black-and-white faces for some emoji and wins over the colour font: a guest's mood would be an outline no player sees)
+      - name: Emoji in colour
+        run: |
+          mkdir -p ~/.config/fontconfig
+          echo '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><selectfont><rejectfont><glob>*/dejavu/*</glob></rejectfont></selectfont></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          fc-cache -f >/dev/null && fc-match "emoji" && fc-list | grep -ci emoji
       - name: Film
         run: node marketing/steam/tools/trailer/film-job.mjs marketing/steam/tools/capture/queue.json "${{ matrix.id }}" "$RUNNER_TEMP/out"
       - name: Chunks
