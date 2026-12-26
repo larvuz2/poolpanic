@@ -28,7 +28,7 @@ import {
   treatsObject,
   woodMaterial,
 } from "./props.mjs";
-import { propModel } from "./prop-models.mjs";
+import { propModel, carriedModel } from "./prop-models.mjs";
 import { seniorClubReady, buildSeniorClub } from "./seniorclub.mjs";
 import { hotTubWater } from "./tub.mjs";
 
@@ -808,10 +808,11 @@ export function teaTrolley(ctx, f, { body = true } = {}) {
       }),
     );
   }
-  const tin = treatsObject(w);
+  const tin = carriedModel("carry-treats", treatsObject(w)); // (as the coach will hold it)
   tin.scale.setScalar(0.7);
   tin.position.set(f.x - 0.18, 1.05, f.z + 0.3);
   w.scene.add(tin);
+  w.liveProps.push(tin);
   stationHit(w, { kind: "fixture", item: "treats" }, f, 1.3, 1.6);
   w.labels.push({
     text: "E · DOG TREATS",

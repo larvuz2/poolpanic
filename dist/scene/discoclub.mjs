@@ -25,6 +25,7 @@ import {
 import { kioskTreats } from "./resort.mjs";
 import { dressedVenue, dressModel, ringsFromModel, dressedFinStation } from "./dressed.mjs";
 import {
+  canvasTexture,
   onTheBeat,
   backWall,
   stage,
@@ -103,10 +104,36 @@ export function buildDiscoClub(w, venue) {
   w.hall = coachView(w, root);
 }
 
+// The booth's panel is a wall of little lights: an equaliser in round cells, white on black (the beat gives them their colour),
+// eight pictures of it one above the other on one texture, the next one shown with each beat (nothing is drawn again).
+const CELLS = { across: 26, up: 8, pictures: 8, size: 14 };
+function equaliser(w) {
+  const { across, up, pictures, size } = CELLS,
+    { texture } = canvasTexture(w, across * size, up * size * pictures, (c, width, height) => {
+      c.fillStyle = "#050505";
+      c.fillRect(0, 0, width, height);
+      for (let n = 0; n < pictures; n++)
+        for (let k = 0; k < across; k++) {
+          const out = Math.abs(k - (across - 1) / 2) / (across / 2),
+            wave = 0.5 + 0.5 * Math.sin(k * 0.95 + n * 2.1) * Math.cos(k * 0.37 - n * 1.3),
+            tall = 1 + Math.round((up - 1) * (0.25 + 0.75 * wave) * (1 - 0.45 * out * out));
+          for (let j = 0; j < up; j++) {
+            c.fillStyle = j < tall ? (j === tall - 1 ? "#ffffff" : "#d0d0d0") : "#1c1c1c";
+            c.beginPath();
+            c.arc((k + 0.5) * size, ((n + 1) * up - j - 0.5) * size, size * 0.36, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+    });
+  texture.repeat.set(1, 1 / pictures);
+  return texture;
+}
+
 // The DJ's decks: the booth's panel glowing to the beat and the two records spinning on the model's turntables.
 function djDecks(ctx) {
   const { w } = ctx;
   const panel = glowMaterial(0xff3fb4);
+  panel.map = equaliser(w);
   const front = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.7), panel);
   front.position.set(BOOTH.front + 0.012, BOOTH.panelY, DJ.z);
   front.rotation.y = Math.PI / 2;
@@ -128,7 +155,8 @@ function djDecks(ctx) {
   });
   ctx.beats.push((t, d, p, lit, dt) => {
     for (const r of records) r.rotation.y += dt * 3.5;
-    panel.color.setHSL((0.85 + d.beat * 0.05) % 1, 1, 0.5).multiplyScalar(lit * (0.6 + 0.4 * p));
+    panel.color.setHSL((0.85 + d.beat * 0.05) % 1, 1, 0.55).multiplyScalar(lit * (0.8 + 0.5 * p));
+    if (dt) panel.map.offset.y = (Math.floor(d.beat) % CELLS.pictures) / CELLS.pictures;
   });
 }
 

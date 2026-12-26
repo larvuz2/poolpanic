@@ -170,7 +170,7 @@ export function onTheBeat(ctx) {
   w.dimmers.push((k) => (w.incidentLight = Math.min(1, k)));
 }
 
-const canvasTexture = (w, width, height, draw) => {
+export const canvasTexture = (w, width, height, draw) => {
   const c = document.createElement("canvas");
   c.width = width;
   c.height = height;
