@@ -88,7 +88,7 @@ shot("poo", "t-poo", 61.2, 2, cam(seg(0, D(2), "poo", 2.2, 0.35, -12, 0.35, 40, 
 shot("poo3", "t-flee", 71.4, 2, cam(seg(0, D(2), "pt:6.7,0.6", 4.8, 1.4, -68, 1.0, 46, d2=4.2), clear=False))
 shot("poo4", "t-poo2", 60.9, 2, cam(seg(0, D(2), "coach", 2.3, 1.4, 0, 1.35, 36, d2=1.9, rel=True), clear=False), extra=2.0)
 card("r6")
-shot("karen", "t-karen", 62.1, 6, cam(seg(0, 1.5, "karen", 4.2, 1.4, 45, 2.1, 44, d2=3.9), seg(1.5, D(6), "coach", 2.4, 1.3, -40, 1.3, 36, d2=2.0, rel=True)), extra=2.5)
+shot("karen", "t-karen", 62.1, 6, cam(seg(0, 1.5, "karen", 4.2, 1.4, 45, 2.1, 44, d2=3.9), seg(1.5, D(6), "coach", 2.4, 1.3, 40, 1.3, 36, d2=2.0, rel=True)), extra=2.5)
 card("r7")
 shot("shark", "t-beach", 22.2, 6, cam(seg(0, 0.65, "shark", 3.4, 0.5, -90, 0.2, 45), seg(0.65, 1.45, "shark", 3.0, 0.4, 0, 0.3, 45, rel=True), seg(1.45, 2.05, "pt:-10.6,-0.6", 4.4, 1.7, -84, 1.5, 44, d2=4.0), seg(2.05, D(6), "shark", 4.5, 1.2, -90, 0.3, 45)), extra=2.0)
 card("pools")
