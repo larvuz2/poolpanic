@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { PoolSimulation, LANES } from "./dist/sim.mjs";
 import { SANITATION as S, isDeckPosition } from "./dist/spatial.mjs";
 import { PoolAudio } from "./dist/audio.mjs";
+import { pooCoilGeometry } from "./dist/scene/props.mjs";
 const tick = (s, seconds) => {
   for (let i = 0; i < Math.ceil(seconds * 60); i++) s.tick(1 / 60);
 };
@@ -253,3 +254,15 @@ console.log(
   assert.equal(isDeckPosition(S.bin.x, S.bin.z, 3), false);
 }
 console.log("Cleanup inventory and station access checks passed.");
+
+// The poo is one round swirl (26 December 2026; a stack of low balls before), the trailer's close shot: enough triangles to read
+// round a metre from the lens, few enough for a toy, and the size it was (the skimmer's net holds it).
+{
+  const g = pooCoilGeometry(),
+    triangles = g.index.count / 3;
+  assert.ok(triangles > 3000 && triangles < 6000, "a smooth coil: " + triangles + " triangles");
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox;
+  assert.ok(max.x - min.x < 0.8 && max.z - min.z < 0.8 && max.y < 0.9 && min.y > -0.15, "its old size");
+}
+console.log("Poo check passed: one smooth swirl.");

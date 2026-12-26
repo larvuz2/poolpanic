@@ -381,13 +381,110 @@ export function skimmerObject(w) {
   return g;
 }
 
+// A soft-serve swirl (26 December 2026; it was a stack of low balls): one tube wound three times up a narrowing coil, its tip
+// curled over, painted darker underneath. About 4,600 triangles (the trailer has it a metre from the lens), made once a pool; the floating one and the skimmer's share it.
+const COIL = { turns: 2.9, rings: 128, sides: 18, coil: 0.86 }; // (the share of its length that is wound; the rest the tip)
+export function pooCoilGeometry() {
+  const { turns, rings, sides, coil } = COIL,
+    smooth = (a, b, x) => THREE.MathUtils.smoothstep(x, a, b);
+  const wound = (s) => {
+    const a = s * turns * Math.PI * 2 - 0.6,
+      ring = 0.235 * (1 - s) ** 0.8 + 0.012;
+    return new THREE.Vector3(Math.sin(a) * ring, 0.02 + 0.6 * s, Math.cos(a) * ring);
+  };
+  const end = wound(1),
+    before = wound(0.985),
+    ahead = end.clone().sub(before).normalize(),
+    tip = new THREE.CubicBezierCurve3(
+      end,
+      end.clone().addScaledVector(ahead, 0.06).setY(0.69),
+      new THREE.Vector3(-0.03, 0.86, 0),
+      new THREE.Vector3(0.11, 0.83, 0.02),
+    );
+  const centre = (t) => (t < coil ? wound(t / coil) : tip.getPoint((t - coil) / (1 - coil)));
+  const thick = (t) =>
+    // (round at its tail, a point at the curl)
+    (t < coil ? 0.168 - 0.096 * (t / coil) : 0.06 * (1 - (t - coil) / (1 - coil)) ** 0.7 + 0.014) *
+    (0.35 + 0.65 * Math.sqrt(smooth(0, 0.07, t)));
+  const at = [],
+    colour = [],
+    index = [],
+    up = new THREE.Vector3(),
+    side = new THREE.Vector3(),
+    T = new THREE.Vector3(),
+    point = new THREE.Vector3();
+  for (let i = 0; i <= rings; i++) {
+    const t = i / rings,
+      c = centre(t),
+      r = thick(t);
+    T.copy(centre(Math.min(1, t + 0.002)))
+      .sub(centre(Math.max(0, t - 0.002)))
+      .normalize();
+    side.set(c.x, 0, c.z);
+    if (side.lengthSq() < 1e-5) side.set(1, 0, 0);
+    side.addScaledVector(T, -side.dot(T)).normalize();
+    up.crossVectors(T, side).normalize();
+    if (up.y < 0) up.negate();
+    for (let j = 0; j < sides; j++) {
+      const a = (j / sides) * Math.PI * 2,
+        flip = new THREE.Vector3().crossVectors(side, up).dot(T) < 0 ? -1 : 1;
+      point
+        .copy(c)
+        .addScaledVector(side, Math.cos(a) * r)
+        .addScaledVector(up, Math.sin(a) * flip * r);
+      at.push(point.x, point.y, point.z);
+      // (the crease under each turn a shade darker, the top of it a shade lighter)
+      const lift = Math.sin(a) * flip,
+        shade = 0.9 + 0.16 * lift - 0.14 * Math.max(0, -lift) * (1 - Math.abs(Math.cos(a)));
+      colour.push(shade, shade, shade);
+    }
+  }
+  for (let i = 0; i < rings; i++)
+    for (let j = 0; j < sides; j++) {
+      const a = i * sides + j,
+        b = i * sides + ((j + 1) % sides);
+      index.push(a, b, a + sides, b, b + sides, a + sides);
+    }
+  // (both ends closed)
+  for (const [ring, t, turn] of [
+    [0, 0, 1],
+    [rings * sides, 1, -1],
+  ]) {
+    const c = centre(t),
+      middle = at.length / 3;
+    at.push(c.x, c.y, c.z);
+    colour.push(0.85, 0.85, 0.85);
+    for (let j = 0; j < sides; j++) {
+      const a = ring + j,
+        b = ring + ((j + 1) % sides);
+      index.push(...(turn > 0 ? [middle, b, a] : [middle, a, b]));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setIndex(index);
+  g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(colour, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 export function pooObject(w) {
   const g = new THREE.Group();
-  for (let i = 0; i < 3; i++) w.ball(0.37 - i * 0.08, 0x986442, 0, 0.12 + i * 0.2, 0, g, [1, 0.7, 1]);
-  w.ball(0.13, 0x986442, 0.06, 0.65, 0, g, [0.7, 1.4, 0.7]);
-  for (const x of [-0.12, 0.12]) {
-    w.ball(0.073, 0xfff2cc, x, 0.31, 0.265, g);
-    w.ball(0.036, 0x23434a, x, 0.31, 0.33, g);
+  w.mesh(
+    w.geo("poo-coil", pooCoilGeometry),
+    w.mat(0x986442, { roughness: 0.26, vertexColors: true }),
+    0,
+    0,
+    0,
+    g,
+  );
+  const eye = w.geo("poo-eye", () => new THREE.SphereGeometry(1, 20, 14));
+  for (const x of [-0.105, 0.105]) {
+    for (const [r, color, y, z, roughness] of [
+      [0.088, 0xfff2cc, 0.33, 0.29, 0.3],
+      [0.043, 0x23434a, 0.325, 0.368, 0.15],
+    ])
+      w.mesh(eye, w.mat(color, { roughness }), x, y, z, g).scale.setScalar(r);
   }
   return g;
 }
