@@ -57,7 +57,7 @@
 body {
   margin: 0;
   overflow: hidden;
-  background: #8c755c;
+  background: #103b48;
 }
 button,
 a {
@@ -105,7 +105,7 @@ kbd {
 #game:fullscreen {
   width: 100vw;
   height: 100dvh;
-  background: #8c755c;
+  background: #103b48;
 }
 #world {
   position: absolute;
@@ -2386,10 +2386,10 @@ body.touchpad-off .touch-controls {
 
 /* Keep the closer room continuous behind the edge HUD instead of exposing empty margins. */
 #game {
-  background: #8c755c;
+  background: #103b48;
 }
 #world {
-  background: #8c755c;
+  background: #103b48;
 }
 
 #game #world {
