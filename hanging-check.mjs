@@ -5,11 +5,14 @@
 // within 1.5 m of a station or a piece of furniture may be wholly above 2.4 m and touch nothing that reaches down.
 import assert from "node:assert/strict";
 import { DRESSED, dressedWorld } from "./venues-kit.mjs";
-import { hanging } from "./hanging-kit.mjs";
+import { hanging, behind } from "./hanging-kit.mjs";
 
 // What does hang, looked at in pictures and meant to: [the place it is near, the model's mesh] and what it is.
 const MEANT = {
-  resort: [["treats", "S_matte"]], // the Snack Shack's sign, on its posts
+  resort: [
+    ["treats", "S_matte"], // the Snack Shack's sign, on its posts
+    ["ring", "S_matte"], // the hotel's roof along the back, 8 m up
+  ],
   lagoon: [["treats", "S_satin_n"]], // the bulbs along the tiki bar's front
   aquatic: [],
   disco: [
@@ -37,6 +40,9 @@ const MEANT = {
     ["fuseBox", "S_cut"], // a single leaf over the wall
   ],
 };
+// Where our boards stand in the open: nothing of the model's may fit inside a board's space (elsewhere a wall, the palm house's
+// iron or the Hot Springs' own snow roofs are there).
+const OPEN = ["kids", "resort", "dive", "roof", "arena"];
 const quiet = console.warn;
 console.warn = () => {};
 const found = [];
@@ -45,6 +51,7 @@ for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(D
   assert.ok(built.root, id + ": its model");
   const meant = (h) => (MEANT[id] || []).some(([place, mesh]) => h.startsWith(`${place}: ${mesh} `));
   const list = hanging(built).filter((h) => !meant(h));
+  if (OPEN.includes(id)) list.push(...behind(built));
   for (const h of list) found.push(id + " " + h);
   if (process.env.LIST) console.log(id, list.length + "\n  " + list.join("\n  "));
 }

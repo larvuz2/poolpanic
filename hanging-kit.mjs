@@ -161,3 +161,34 @@ export function hanging({ world, venue, root, info }) {
   }
   return out;
 }
+
+// Old boards left standing behind ours (the Kids Pool's, 26 December 2026: a panel, its posts and its header, all of them on the
+// ground or on something that is, so none of them "hangs"): a piece of the model that fits inside the space of one of our boards,
+// a hand or two round it, and rises above a fence.
+export function behind({ world, root }) {
+  const pieces = piecesOf(root),
+    out = [];
+  for (const b of world.boards || []) {
+    const nx = Math.sin(b.angle),
+      nz = Math.cos(b.angle),
+      across = Math.abs(nx) > 0.5,
+      own = shapeOf(b.name).boundingBox,
+      half = own.max.x + 0.3;
+    const box = new THREE.Box3();
+    for (const [along, depth] of [
+      [-half, -0.65],
+      [half, 0.45],
+    ])
+      box.expandByPoint(
+        new THREE.Vector3(b.x + (across ? nx * depth : along), 0, b.z + (across ? along : nz * depth)),
+      );
+    box.min.y = -0.1;
+    box.max.y = 3.6;
+    for (const p of pieces) {
+      if (p.box.max.y < 1.15 || !box.containsBox(p.box)) continue;
+      const f = (v) => [v.x, v.y, v.z].map((n) => n.toFixed(2)).join(",");
+      out.push(`${b.kind}: ${p.name} ${p.triangles.length} tris ${f(p.box.min)} .. ${f(p.box.max)}`);
+    }
+  }
+  return out;
+}

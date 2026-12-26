@@ -8,6 +8,7 @@ import { PoolWorld } from "./dist/scene.mjs";
 import { VENUES } from "./dist/spatial.mjs";
 import { useThings, THINGS_FILE } from "./dist/scene/things.mjs";
 import { primeFinStation } from "./fin-station-kit.mjs";
+import { primePlants } from "./dist/scene/plants.mjs";
 
 const runtime = process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;
 const { createCanvas } = runtime
@@ -67,6 +68,8 @@ export async function dressedWorld(id) {
   if (!things) {
     useThings((await parse("dist/assets/" + THINGS_FILE)).scene);
     await primeFinStation();
+    // (planted as a shift is: the planting rewrites the model's triangles before and between the cuts)
+    primePlants(new THREE.Texture());
     things = true;
   }
   const [dir, file, module, prime] = DRESSED[id],
