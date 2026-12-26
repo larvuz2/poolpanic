@@ -17,6 +17,20 @@ const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
+// On a Mac (GitHub's macos-15 runners have a real card, Metal): a headed Chromium on the card, as tools/perf/gpu-cost.mjs does; anywhere else,
+// software drawing. --force-color-profile=srgb keeps a Mac's display profile out of the picture, so both draw the same colours.
+const MAC = process.platform === "darwin";
+const LAUNCH = {
+  headless: !MAC,
+  args: [
+    ...(MAC
+      ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--mute-audio", "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "--force-color-profile=srgb"]
+      : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]),
+    "--autoplay-policy=no-user-gesture-required",
+    "--hide-scrollbars",
+    ...(process.env.FILM_ARGS ? process.env.FILM_ARGS.split(" ") : []),
+  ],
+};
 const A = process.argv.slice(2);
 const flag = (n) => A.includes("--" + n);
 const val = (n, d) => (A.indexOf("--" + n) >= 0 ? A[A.indexOf("--" + n) + 1] : d);
@@ -42,10 +56,7 @@ const log = (...a) => !quiet && console.error(...a);
 (async () => {
   const server = spawn("python3", ["-m", "http.server", String(PORT), "--directory", path.join(ROOT, "dist"), "--bind", "127.0.0.1"], { stdio: "ignore" });
   await new Promise((r) => setTimeout(r, 800));
-  const b = await chromium.launch({
-    headless: true,
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--hide-scrollbars"],
-  });
+  const b = await chromium.launch(LAUNCH);
   const closeAll = async () => {
     if (!flag("keep-open")) {
       await b.close().catch(() => {});
@@ -90,6 +101,14 @@ const log = (...a) => !quiet && console.error(...a);
       console.error("THE PAGE DID NOT OPEN", JSON.stringify({ loading: await p.evaluate(() => document.getElementById("loading")?.innerText?.slice(0, 300)), pool: await p.evaluate(() => !!window.__pool), errs: errs.slice(0, 5), console: cons.slice(0, 12) }));
       throw e;
     }
+    // (which card draws: a Mac that fell back to software is void, it would take the hour it was sent to save)
+    const gpu = await p.evaluate(() => {
+      const g = document.createElement("canvas").getContext("webgl2"),
+        e = g?.getExtension("WEBGL_debug_renderer_info");
+      return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "none";
+    });
+    console.log("drawn by: " + gpu);
+    if (MAC && /swiftshader|software|llvmpipe|none/i.test(gpu)) throw new Error("VOID: no card, " + gpu);
     // START says LOADING while the swimmers and the Community Pool's Harbourside come in behind the menu: a shift started before has the
     // classic stand-ins (balls, the old pool). (The polling is by interval: requestAnimationFrame is held later, not yet.)
     await p.waitForFunction(() => !document.getElementById("wk-go")?.classList.contains("loading"), null, { timeout: 300000, polling: 500 });
