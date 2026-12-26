@@ -121,7 +121,19 @@ const WAVE_CLUB = dressedVenue({
   dir: "wave-club",
   file: "wave",
   label: "The Wave Pool",
-  horizon: { radius: 60, copies: 3, aspect: 872 / 4096, base: -2.5, arc: [5.68, 4.36] },
+  horizon: {
+    radius: 60,
+    copies: 3,
+    aspect: 872 / 4096,
+    base: -2.5,
+    arc: [5.68, 4.36],
+    // (the islands out to sea: its own volcanoes and hills, cut out of the picture)
+    islands: [
+      { at: [-112, 36], wide: 40, high: 14, cut: [0.58, 0.8, 0.0, 0.57] },
+      { at: [-116, -28], wide: 28, high: 9, cut: [0.62, 0.74, 0.02, 0.55] },
+      { at: [-94, -74], wide: 20, high: 6, cut: [0.5, 0.6, 0.4, 0.6] },
+    ],
+  },
 });
 export const waveClubReady = WAVE_CLUB.ready;
 export const waveClubModel = WAVE_CLUB.model;
@@ -148,6 +160,7 @@ export function buildWaveClub(w, venue) {
   for (const [x, z] of NEAR_CROWNS) cutBaked(root, { x, z, r: 4.4 }, { minY: 2.5, classes: ["cut"] });
   for (const [x, z, r] of NEAR_TRUNKS) cutBaked(root, { x, z, r }, { minY: 0.3, classes: ["matte"] });
   openBeach(root);
+  endSand(root);
   // (its own deck chairs' cloth has one side: from the pool they were bare frames; the beach's chairs in their places)
   for (const f of venue.furniture.filter((q) => q.kind === "deck-chair")) {
     cutBaked(root, { x: f.x, z: f.z, hx: 0.55, hz: 0.45, maxY: 1.2 }, { whole: 0.3 });
@@ -166,6 +179,30 @@ export function buildWaveClub(w, venue) {
   pickVolume(ctx);
   plantWave(w, root, venue);
   waveLife(w);
+}
+
+// The model's sand runs 70 m out on the sea's side, over the game's sea: nobody saw water there, only a flat tan plain to the
+// horizon (26 December 2026). Its far corners are brought in to the shore, where the sky's beach takes it down into the sea.
+export const SHORE_X = -36.6; // (scene/sky.mjs: the surf park's `shoreX` + 3.4)
+export function endSand(root) {
+  const v = new THREE.Vector3();
+  let moved = 0;
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    const p = o.isMesh && o.geometry?.attributes.position;
+    if (!p || !(p.array instanceof Float32Array) || p.isInterleavedBufferAttribute) return;
+    const back = o.matrixWorld.clone().invert();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+      if (v.x > -69.5 || v.y > 0.01 || v.y < -0.05) continue;
+      v.x = SHORE_X;
+      v.applyMatrix4(back);
+      p.setXYZ(i, v.x, v.y, v.z);
+      moved++;
+    }
+    p.needsUpdate = true;
+  });
+  return moved;
 }
 
 // The model has a flat slab of sand under the top of the beach (tools/venues/wave/shell.py `BeachUnder`, 1 cm under the deck),

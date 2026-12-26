@@ -1258,6 +1258,13 @@ No longer code shapes: `dist/scene/beach.mjs` is the build order, with `beach-ki
 `beach-jetty.mjs`, `beach-shore.mjs` (sand, tide line, towels; flat wherever anybody walks), `beach-things.mjs` (generated models,
 `dist/assets/props/beach-*.glb`, instanced), `beach-sea.mjs` (islands, boats, painted clouds) and `beach-planting.mjs`.
 
+### One horizon (26 December 2026)
+
+A venue that paints its horizon keeps none of the general sky's land behind it (`w.ringLand`, scene/dressed.mjs `horizonRing`,
+read by scene/sky.mjs): all round (Splash Park, the Kids Pool, the river), no hills, sea or lighthouse; on the land sides only
+(the Sunset Lagoon, the Wave Pool), the painting's ends melt into the haze (`openEnds`), a few islands cut from the same painting
+lie far out (`horizon.islands`, in the ring's own mesh: no draw call), and the Wave Pool's sand ends at the shore (`endSand`).
+
 ### The plant room, the main menu, the venues' walls and views
 
 - **The leak's plant room** (`leak-art.mjs`, `leak-light.mjs`): tiled walls, pipes, caged lamps and the shared water as the flood,

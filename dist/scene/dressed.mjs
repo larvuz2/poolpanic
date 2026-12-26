@@ -777,10 +777,64 @@ function horizonRing(w, model, look, name) {
   ring.rotation.y = H.turn || 0;
   // (the general sky keeps none of its own land behind a painted one: scene/sky.mjs)
   w.ringLand = H.arc ? "sides" : "full";
+  if (H.arc) openEnds(ring, H, arc);
   ring.renderOrder = -10; // (first of the see-through things: everything nearer is drawn over it)
   w.scene.add(ring);
   w.dressedHorizon = ring;
   return ring;
+}
+
+// A painting on the land sides only (26 December 2026: it ended in a ruled line, with flat bright hills past it): its two ends melt
+// into the haze, and far out on the open sea lie a few islands cut from the same painting, small, blue and pale. `H.islands`: each
+// {at: [x, z], wide, high, cut: [u0, u1, top, bottom]} (the piece of the picture, in fractions, `top` from its top). All in the
+// ring's own mesh, so in its one draw call and under the hour's light with it. (The ring is not turned: `H.turn` is 0 here.)
+const END_FADE = 0.55; // radians of the arc at each end
+const SEA_Y = -2.45; // the general sky's sea (scene/sky.mjs)
+function openEnds(ring, H, arc) {
+  const g = ring.geometry,
+    uv = g.attributes.uv,
+    position = [...g.attributes.position.array],
+    texel = [...uv.array],
+    colour = [],
+    index = [...g.index.array];
+  const smooth = (t) => {
+    const k = Math.max(0, Math.min(1, t));
+    return k * k * (3 - 2 * k);
+  };
+  for (let i = 0; i < uv.count; i++)
+    colour.push(1, 1, 1, smooth((Math.min(uv.getX(i), 1 - uv.getX(i)) * arc) / END_FADE));
+  const columns = 14;
+  for (const { at, wide, high, cut } of H.islands || []) {
+    const far = Math.hypot(at[0], at[1]),
+      right = [-at[1] / far, at[0] / far],
+      first = position.length / 3;
+    for (let i = 0; i <= columns; i++) {
+      const s = i / columns,
+        // (its two ends run down into the sea)
+        k = smooth(s / 0.3) * smooth((1 - s) / 0.3),
+        x = at[0] + right[0] * (s - 0.5) * wide,
+        z = at[1] + right[1] * (s - 0.5) * wide,
+        u = (cut[0] + (cut[1] - cut[0]) * s) / H.copies;
+      position.push(x, SEA_Y - ring.position.y, z, x, SEA_Y + high * (0.12 + 0.88 * k) - ring.position.y, z);
+      texel.push(u, 1 - cut[3], u, 1 - cut[2]);
+      for (let v = 0; v < 2; v++) colour.push(0.7, 0.82, 1, 0.86 * Math.min(1, k * 2.5));
+    }
+    for (let i = 0; i < columns; i++) {
+      const b = first + i * 2;
+      // (wound to be seen from the middle, as the ring is)
+      index.push(b, b + 1, b + 2, b + 2, b + 1, b + 3);
+    }
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  merged.setAttribute("uv", new THREE.Float32BufferAttribute(texel, 2));
+  merged.setAttribute("color", new THREE.Float32BufferAttribute(colour, 4));
+  merged.setIndex(index);
+  merged.userData = { ringVertices: uv.count, arc };
+  g.dispose();
+  ring.geometry = merged;
+  ring.material.vertexColors = true;
+  ring.frustumCulled = false;
 }
 
 // The lamps by kind: the size of their glow (points), its colour, and how much light each pours on what is near it after dusk.
