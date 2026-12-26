@@ -33,6 +33,9 @@ jobs = [
   job("t-fish", "club", 41, force="fish@30"),
   job("t-poo", "club", 3, clear=0, bot="glow", env={"POO": "1", "GLOW": "0"}),
   job("t-karen", "club", 39, force="karen@60"),
+  # (the two teasers of Karen are takes of their own, so that they film on their own machines)
+  job("t-karen-o0", "club", 39, force="karen@60"),
+  job("t-karen-o3", "club", 39, force="karen@60"),
   job("t-poo2", "club", 3, clear=0, bot="glow", env={"POO": "1", "GLOW": "0"}),
   job("t-beach", "beach", 13, force="shark@8"),
   job("t-aq", "aquatic", 4, force="leak@8"),
@@ -60,11 +63,14 @@ def shot(id, job, rec, beats, camspec=None, kind="shot", extra=0.0, use=None, cu
     if use: t["use"] = use   # {"shot": id, "rec": record second}: more frames of another shot's range (a teaser cut)
     T.append(t); b += beats
 D = lambda beats: beats * BEAT
+def later(camspec, d):   # the same camera for a take that starts d seconds after the shot it is written for
+    return dict(camspec, segs=[dict(g, t0=round(g["t0"] - d, 6), t1=round(g["t1"] - d, 6)) for g in camspec["segs"]])
+KAREN = cam(seg(0, 1.5, "karen", 4.2, 1.4, 45, 2.1, 44, d2=3.9), seg(1.5, D(6), "coach", 2.4, 1.3, 40, 1.3, 36, d2=2.0, rel=True))
 # the teaser: the coach's face in full panic, then four disasters a beat each
-shot("open0", "t-karen", 64.8, 2, None, use={"shot": "karen", "rec": 64.8})
+shot("open0", "t-karen-o0", 64.8, 2, later(KAREN, 64.8 - 62.1))
 shot("open1", "t-dog", 63.6, 1, None, use={"shot": "dog", "rec": 63.6})
 shot("open2", "t-carl", 94.9, 1, None, use={"shot": "carl", "rec": 94.9})
-shot("open3", "t-karen", 62.6, 1, None, use={"shot": "karen", "rec": 62.6})
+shot("open3", "t-karen-o3", 62.6, 1, later(KAREN, 62.6 - 62.1))
 shot("open4", "t-beach", 23.0, 1, None, use={"shot": "shark", "rec": 23.0})
 card("rules"); card("r1")
 # 1 NO RUNNING: two kids tear round the deck, the coach meets them and blows the whistle (the game's title, as play)
@@ -88,7 +94,7 @@ shot("poo", "t-poo", 61.2, 2, cam(seg(0, D(2), "poo", 2.2, 0.35, -12, 0.35, 40, 
 shot("poo3", "t-flee", 71.4, 2, cam(seg(0, D(2), "pt:6.7,0.6", 4.8, 1.4, -68, 1.0, 46, d2=4.2), clear=False))
 shot("poo4", "t-poo2", 60.9, 2, cam(seg(0, D(2), "coach", 2.3, 1.4, 0, 1.35, 36, d2=1.9, rel=True), clear=False), extra=2.0)
 card("r6")
-shot("karen", "t-karen", 62.1, 6, cam(seg(0, 1.5, "karen", 4.2, 1.4, 45, 2.1, 44, d2=3.9), seg(1.5, D(6), "coach", 2.4, 1.3, 40, 1.3, 36, d2=2.0, rel=True)), extra=2.5)
+shot("karen", "t-karen", 62.1, 6, KAREN)
 card("r7")
 shot("shark", "t-beach", 22.2, 6, cam(seg(0, 0.65, "shark", 3.4, 0.5, -90, 0.2, 45), seg(0.65, 1.45, "shark", 3.0, 0.4, 0, 0.3, 45, rel=True), seg(1.45, 2.05, "pt:-10.6,-0.6", 4.4, 1.7, -84, 1.5, 44, d2=4.0), seg(2.05, D(6), "shark", 4.5, 1.2, -90, 0.3, 45)), extra=2.0)
 card("pools")
