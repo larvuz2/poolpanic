@@ -1215,7 +1215,9 @@ cabinet, the fin station with its goggles box, starting block, bench, lounger, p
 table. Each pool paints them (`PALETTES`) and lights them with its lamps. `stations.mjs` places stations and boards and
 `furniture.mjs` the rest, on the plan's places, taking the model's baked one out (`w.clearBaked`), and only where it had one. Floats,
 pennants and loose props are one draw each (the lane floats have a round second shape, 280 triangles each, drawn only for a
-camera below 6.5 m: the Coach Cam and the intro's low shots). To make one: `tools/art/things/` (`concept.py`, `make.py`, `atlas.py`; an old model is
+camera below 6.5 m: the Coach Cam and the intro's low shots). The Cruise Ship's lounger (a prop of its own) is painted from its
+shape, clean stripes on both cushions (`tools/art/things/lounger_paint.py`; run it again after any repaint of that model). To make
+one: `tools/art/things/` (`concept.py`, `make.py`, `atlas.py`; an old model is
 repainted by `retexture.py`; thin things are built, never decimated). Still the venues' own: ladders, rails, the trampoline tower
 and the venue models' own furniture.
 The ladders' rails are bent again as each model loads, round (`dist/scene/ladders.mjs`).
@@ -1233,6 +1235,16 @@ Check: `clearance-check.mjs`.
 the Community Pool's whiteboard showed plain brown, its NOTICES half black). `tools/venues/common/settle.mjs` lifts what was laid
 on the other (a print, else the smaller piece) 1.2 mm off it, wherever a camera can see it; the packing scripts run it, and the
 prints' material wins by a polygon offset too. Check: `coplanar-check.mjs`.
+
+**Nothing is left in the air** where an old thing was taken out: what stood outside the box it cleared (a thatched hut's roof, a
+parasol's fringe, a crown's coconuts) is in `LEFTOVERS` (`furniture.mjs`), and the Mountain Hot Springs' old snowy roofs come down
+onto our boards (`onsenclub.mjs` `snowRoofs`). `hanging-check.mjs` builds every dressed venue with its real model and fails on any
+piece near a station that hangs in the air and is not named there as meant (a sign on posts, the DJ's truss).
+
+**Behind the changing rooms' doors** (the Community Pool, Splash Park, the Sunset Lagoon, the Aquatic Centre, the Gala, the Aqua
+Disco) is a room, not flat black: `scene/doorways.mjs` puts one piece on the doorway's black panel whose shader looks into a
+box (tiled walls in the venue's colours, towels on hooks, a bench, a lamp), so it has depth from every camera; one picture for
+all (`tools/art/things/changing_room.py`), one draw a pool, dimmed with the venue's lights, covered by the leaves when shut.
 
 ### Effects
 

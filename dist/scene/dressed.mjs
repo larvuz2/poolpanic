@@ -339,7 +339,15 @@ export function dressedFinStation(w, root, venue) {
 export function cutBaked(
   root,
   area,
-  { minY = 0.004, maxY = area.maxY ?? Infinity, classes = null, names = [], whole = 0, probe = false } = {},
+  {
+    minY = 0.004,
+    maxY = area.maxY ?? Infinity,
+    classes = null,
+    names = [],
+    whole = 0,
+    probe = false,
+    fresh = false,
+  } = {},
 ) {
   for (const n of names) {
     const o = root.getObjectByName(n);
@@ -365,6 +373,8 @@ export function cutBaked(
     const before = cut;
     done.set(key, 0);
     m.multiplyMatrices(toRoot, o.matrixWorld);
+    // (`fresh`: the pieces as they are now, after what was cut before: a board's head left when the board under it went)
+    if (fresh) PIECES.delete(g);
     if (whole) {
       const n = cutPieces(g, m, { ...area, minY, maxY, reach: whole });
       done.set(key, n);
@@ -452,6 +462,7 @@ function piecesOf(g) {
     boxes = new Map();
   for (let t = 0; t < of.length; t++) {
     const k = (of[t] = top(same[index[t * 3]]));
+    if (index[t * 3] === index[t * 3 + 1] && index[t * 3] === index[t * 3 + 2]) continue; // (cut away before)
     let b = boxes.get(k);
     if (!b) boxes.set(k, (b = new THREE.Box3()));
     for (let c = 0; c < 3; c++) {
@@ -494,6 +505,62 @@ function cutPieces(g, m, { x, z, hx, hz, minY, maxY, reach }) {
   }
   if (cut) g.index.needsUpdate = true;
   return cut;
+}
+
+// Whole pieces of a dressed model moved: the pieces that lie wholly above `minY` with their middle in the box `area` (x, z, hx,
+// hz, as cutBaked's) are taken together and every corner of theirs handed to `move(point, round)`, in the model's frame (`round`:
+// the box round all of them, as they were). Once a shape, which a venue played again shares. Returns how many pieces went.
+export function movePieces(root, area, { minY, classes }, move) {
+  root.updateMatrixWorld(true);
+  const key = JSON.stringify([area.x, area.z, area.hx, area.hz, minY, classes]),
+    toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert(),
+    round = new THREE.Box3(),
+    found = [];
+  let moved = 0;
+  root.traverse((o) => {
+    const g = o.isMesh && o.geometry;
+    if (!g?.index || !g.attributes.position) return;
+    const cls = (o.material?.name || "").replace(/^(H_|dressed:)/, "").replace(/_n$/, "");
+    if (!classes.includes(cls)) return;
+    const done = (g.userData.movedBaked ||= new Map());
+    if (done.has(key)) return void (moved += done.get(key));
+    const m = new THREE.Matrix4().multiplyMatrices(toRoot, o.matrixWorld),
+      { of, boxes } = piecesOf(g),
+      go = new Set();
+    for (const [k, box] of boxes) {
+      const b = box.clone().applyMatrix4(m);
+      if (b.min.y <= minY) continue;
+      if (Math.abs((b.min.x + b.max.x) / 2 - area.x) >= area.hx) continue;
+      if (Math.abs((b.min.z + b.max.z) / 2 - area.z) >= area.hz) continue;
+      go.add(k);
+      round.union(b);
+    }
+    done.set(key, go.size);
+    moved += go.size;
+    if (go.size) found.push({ g, m, of, go });
+  });
+  const v = new THREE.Vector3();
+  for (const { g, m, of, go } of found) {
+    const back = m.clone().invert(),
+      pos = g.attributes.position,
+      index = g.index.array,
+      taken = new Set();
+    for (let t = 0; t < of.length; t++) {
+      if (!go.has(of[t])) continue;
+      for (let c = 0; c < 3; c++) {
+        const i = index[t * 3 + c];
+        if (taken.has(i)) continue;
+        taken.add(i);
+        move(v.fromBufferAttribute(pos, i).applyMatrix4(m), round);
+        v.applyMatrix4(back);
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
+    pos.needsUpdate = true;
+    g.boundingBox = g.boundingSphere = null;
+    PIECES.delete(g);
+  }
+  return moved;
 }
 
 // How lit the lamps are for the hour's glow (dayLook: 0 at noon, 0.05 at golden hour, 0.2 at sunset, 0.7 at dusk, 1 at night).

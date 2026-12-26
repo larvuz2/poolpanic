@@ -126,6 +126,7 @@ import { loadDog } from "./scene/dog-model.mjs";
 import { loadKaren } from "./scene/karen-view.mjs";
 import { loadFinStation } from "./scene/fin-station.mjs";
 import { loadThings } from "./scene/things.mjs";
+import { loadDoorways } from "./scene/doorways.mjs";
 import { loadMacaws } from "./scene/macaws.mjs";
 import { pendingInvite } from "./steam-net.mjs";
 import { COACH_TUNING } from "./spatial.mjs";
@@ -2058,6 +2059,7 @@ function shiftLoads(s) {
           loadFinStation(),
           loadArms(),
           loadThings(),
+          loadDoorways(),
           ...CARRY_PROPS.map((name) => loadProp(name)),
         ]),
   ];
@@ -6124,6 +6126,7 @@ try {
   // (what the coaches carry, behind the menu too: thirteen small Meshy models, scene/prop-models.mjs CARRY_PROPS; the code-built
   // items stand in until they are in, and for ?nomodels)
   if (!tuning.has("nomodels")) behind(() => loadThings());
+  if (!tuning.has("nomodels")) behind(() => loadDoorways()); // (the rooms behind the changing doors)
   if (!tuning.has("nomodels")) {
     expectProps(CARRY_PROPS); // (the first pool is built before they are fetched)
     for (const name of CARRY_PROPS) behind(() => loadProp(name));

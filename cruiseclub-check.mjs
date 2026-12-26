@@ -212,6 +212,15 @@ for (const k of ["fishNetRack", "flashlightRack", "fuseLever", "skimmerRack", "m
   assert.ok(world[k], k + " is there, as in the classic ship");
 // (its fin station the shared one, by the pool's lower-left corner; the model's own rack cut out: 18 November 2026)
 assertFinStation(world, venue, root);
+// the loungers' stripes are painted from their shape (tools/art/things/lounger_paint.py): one picture, none of the smeared maps
+const lounger = readFileSync("dist/assets/props/cruise-lounger.glb");
+const painted = JSON.parse(lounger.subarray(20, 20 + lounger.readUInt32LE(12)).toString("utf8"));
+assert.equal(
+  painted.images.length,
+  1,
+  "the lounger's clean stripes (a repaint needs lounger_paint.py after it)",
+);
+
 console.log(
   `Cruise Ship checks passed: the model (${(glbBytes / 1e6).toFixed(1)} MB, ${Math.round(triangles / 1000)}k triangles, ${classes.size} materials) and its photographic pictures (${(pictureBytes / 1e6).toFixed(2)} MB); the classic ship till it is in; the same hit boxes and labels; nothing in the way at the queue, the ${venue.evacSpots.length} evacuation spots, the far walk, the lobbies' doors and ${walked} points of the deck; open water at ${open} points of the pool; the anchors for the rings and the torch; ${drawn(world)} draw calls against ${drawn(classic)}.`,
 );

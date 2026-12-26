@@ -64,6 +64,7 @@ import { onsenPose } from "./scene/onsen-view.mjs";
 import { SOAK } from "./onsen.mjs";
 import { carriedModel, propModel, propReady, loadProp, propAsked, CARRY_HD } from "./scene/prop-models.mjs";
 import { furnish } from "./scene/furniture.mjs";
+import { buildDoorways } from "./scene/doorways.mjs";
 import { itemGlow, GLOW } from "./scene/item-glow.mjs";
 import { roofPose, roofFloorAt } from "./scene/roof-view.mjs";
 import { surfaceAt } from "./waves.mjs";
@@ -895,6 +896,7 @@ export class PoolWorld extends SceneKit {
     this.staticBackground = null;
     this.resetKit();
     this.clearBaked = null; // (a dressed pool sets it: scene/dressed.mjs)
+    this.boards = null; // (the hanging boards placed: scene/stations.mjs)
     this.thingLamps = null;
     this.bunting = false;
     this.things = null; // (the shared things of this pool, one batch: scene/things.mjs)
@@ -934,6 +936,7 @@ export class PoolWorld extends SceneKit {
     this.ringLand = null; // (set by a venue that paints its horizon: scene/dressed.mjs)
     (BUILDERS[venue.id] || buildClub)(this, venue, lighting);
     furnish(this, venue); // (benches, loungers, blocks: scene/furniture.mjs)
+    buildDoorways(this, venue); // (the rooms behind the changing doors: scene/doorways.mjs)
     this.loose.populate();
     buildMopStation(this, venue); // (every pool has the mop: incidents/wet.mjs)
     buildMassageTable(this, venue); // (only where the venue has one: incidents/massage.mjs)
