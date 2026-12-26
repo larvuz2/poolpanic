@@ -1961,6 +1961,10 @@ hour**, a 1930s ocean liner's glamour on a modern cruise ship.
   model is built in the ship's frame and rolls with the scene, and the shared venue shader now works in an object's own frame when
   asked (`dressModel`'s `frame`, here the scene): the floor's paint, the lamps' pools and the pool's caustics stay put on the deck
   as it tips. The caustics stay in the pool's box (the lower deck aft and the hull lie below the water's level).
+- **The sea** (`OCEAN_FRAGMENT` in scene/cruise.mjs, drawn again on 26 December 2026: it read as purple marble): two trains of long
+  swell with a lit line along each crest, small wavelets for a near camera, the sun's warm strokes lying along the swells to
+  starboard, and the ship's white water (a wash and lace along her sides, the two waves off her bow, her road astern). Everything in
+  it is long and soft; fine noise in the sunset's colours is what made the marble.
 - **Its materials are photographs**: eight painted once on fal (honey teak with black caulking, white riveted steel, blue-grey
   non-skid, iridescent glass mosaic, the hull's balconies, the superstructure's window bands holding the sunset, navy-and-cream
   canvas, deco mahogany), made seamless by `tools/venues/cruise/cruise_textures.py`: their repeats measured and cropped to whole
