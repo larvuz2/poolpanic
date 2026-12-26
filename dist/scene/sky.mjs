@@ -572,7 +572,7 @@ export class Sky {
 
   // Are the sky's clouds the painted strip (and not the old blobs)? Not where a venue paints its own (the beach, the cruise).
   get painted() {
-    // (the hot springs' painted panorama hides the dome: its clouds stay the drifting ones; the rooftop's city needs none)
+    // (the ship's and the hot springs' paintings hide the dome; the rooftop's city needs none)
     return !this.w.paintedSky && !["cruise", "onsen"].includes(this.w.venue?.id);
   }
   paint() {
@@ -830,7 +830,8 @@ export class Sky {
       };
     if (this.w.paintedSky) return; // (the venue paints its own: beach-sea.mjs)
     if (this.painted) return; // (the painted strip in the dome: paint)
-    for (let i = 0; i < 15; i++) make(false);
+    // (left are the ship and the hot springs, each under a painted sky of its own: only a storm's dark clouds, no fair-weather blobs over the
+    // painting, 26 December 2026)
     for (let i = 0; i < 9; i++) make(true);
   }
 
