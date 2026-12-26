@@ -240,6 +240,17 @@ export const WATER_LOOKS = {
     rim: 0.45,
   },
   tub: { absorb: [0.3, 0.05, 0.05], haze: 0.35, size: 1.4, speed: 1.6, ripple: 0.09, caustic: 2 },
+  // (the round hot tubs of the ship and of Senior Aqua Fit, scene/tub.mjs: milky enough that nothing under it shows)
+  spa: {
+    absorb: [0.3, 0.05, 0.05],
+    haze: 0.35,
+    size: 1.1,
+    speed: 1.7,
+    ripple: 0.11,
+    caustic: 1.6,
+    murk: 0.72,
+    foam: 0.07,
+  },
   river: {
     absorb: [1.1, 0.13, 0.17],
     haze: 0.62,

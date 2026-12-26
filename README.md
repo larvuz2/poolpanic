@@ -1265,6 +1265,12 @@ read by scene/sky.mjs): all round (Splash Park, the Kids Pool, the river), no hi
 (the Sunset Lagoon, the Wave Pool), the painting's ends melt into the haze (`openEnds`), a few islands cut from the same painting
 lie far out (`horizon.islands`, in the ring's own mesh: no draw call), and the Wave Pool's sand ends at the shore (`endSand`).
 
+### The round hot tubs (26 December 2026)
+
+The Cruise Ship's and Senior Aqua Fit's (`dist/scene/tub.mjs` `hotTubWater`): the shared water in its `spa` look, with round soft
+bubbles that swell out of it and pop (moved on the card: nothing written in a frame but the time). Each takes two draw calls, as
+the flat disc and its beads did.
+
 ### The plant room, the main menu, the venues' walls and views
 
 - **The leak's plant room** (`leak-art.mjs`, `leak-light.mjs`): tiled walls, pipes, caged lamps and the shared water as the flood,

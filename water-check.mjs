@@ -84,6 +84,9 @@ for (const file of files("dist")) {
     "the flood reads a picture sharp: speckle again",
   );
 }
+// The round hot tubs wear the shared water, not a flat disc with beads on it.
+for (const file of ["dist/scene/cruise.mjs", "dist/scene/senior.mjs"])
+  assert.ok(readFileSync(file, "utf8").includes("hotTubWater("), `${file}: the tub's water`);
 for (const picture of ["caustics", "surface"])
   assert.ok(statSync(`dist/assets/water/${picture}.webp`).size < 200_000, picture);
 console.log(

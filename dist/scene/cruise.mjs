@@ -34,6 +34,7 @@ import { propModel } from "./prop-models.mjs";
 import { roofPicture } from "./city.mjs";
 import { buildCast, syncCast } from "./roof-view.mjs";
 import { doorOpening } from "../spatial.mjs";
+import { hotTubWater } from "./tub.mjs";
 import { cruiseClubReady, buildCruiseClub } from "./cruiseclub.mjs";
 
 const TAU = Math.PI * 2;
@@ -1105,29 +1106,14 @@ export function hotTub(ctx, { shell = true } = {}) {
       w.cyl(t.r, t.r + 0.05, 0.55, ctx.teak, t.x, 0.27, t.z, w.scene, 32);
       w.cyl(t.r + 0.06, t.r + 0.06, 0.06, ctx.white, t.x, 0.56, t.z, w.scene, 32);
     }
-    const tub = new THREE.Mesh(
-      new THREE.CircleGeometry(t.r - 0.12, 32),
-      new THREE.MeshStandardMaterial({
-        color: 0x7fe3f0,
-        roughness: 0.1,
-        metalness: 0.2,
-        emissive: 0x1b8ea3,
-        emissiveIntensity: 0.35,
-      }),
-    );
-    tub.rotation.x = -Math.PI / 2;
-    tub.position.set(t.x, 0.5, t.z);
-    live.add(tub);
-    ctx.tubWater = tub;
-    // Bubbles.
-    const bubbles = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.05, 6, 4),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }),
-      40,
-    );
-    bubbles.frustumCulled = false;
-    live.add(bubbles);
-    ctx.bubbles = { mesh: bubbles, t };
+    ctx.tubWater = hotTubWater(w, live, {
+      x: t.x,
+      z: t.z,
+      y: 0.5,
+      r: t.r - 0.12,
+      shallow: [0.45, 0.93, 0.95],
+      deep: [0.12, 0.74, 0.82],
+    }).water;
   }
 }
 // The ship's bell (it swings when the bell rings a swell: syncCruise).
@@ -1319,23 +1305,6 @@ export function syncCruise(w, sim, time, dt, ctx) {
     if (S?.phase === "warn") ctx.bellSwing = 1;
     ctx.bellSwing = Math.max(0, (ctx.bellSwing || 0) - dt * 0.5);
     ctx.bell.rotation.z = Math.sin(time * 9) * 0.25 * ctx.bellSwing * motion;
-  }
-  // The screen glows; the hot tub bubbles.
-  if (ctx.bubbles) {
-    const { mesh, t } = ctx.bubbles,
-      m = new THREE.Matrix4();
-    for (let i = 0; i < 40; i++) {
-      const a = i * 2.4,
-        r = ((i * 0.37) % 1) * (t.r - 0.25),
-        k = (time * 0.9 + i * 0.13) % 1;
-      m.makeTranslation(
-        t.x + Math.cos(a + time * 0.3) * r,
-        0.5 + k * 0.08 * motion,
-        t.z + Math.sin(a + time * 0.3) * r,
-      );
-      mesh.setMatrixAt(i, m);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
   }
   // Loose things slide (and the balls roll) downhill, on screen only: the slope's pull for the deck's loose props (scene/loose.mjs,
   // which also lets the coach and the guests knock them about).
