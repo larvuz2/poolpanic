@@ -1,476 +1,395 @@
 {
- "note": "THE STORE SCREENSHOTS (recipes, 24 December 2026): each job is one recorded shift (pool, seed, difficulty, forced incident, the player's zoom, clearWater 8 = the water kept clear as an attentive player does, line 14 = guests wait in a line, args --coachcam --aim = the Coach Cam turned to the subject) and the moments to film (3 frames each, 1920x1080). Run: film-remote.sh '<note>' this-file; fetch-artifacts.sh RUN DIR; pick-shots.py DIR (the picks: store-picks.json). Format: marketing/steam/tools/trailer/film-job.mjs",
+ "note": "The store screenshots of 26 December 2026 (the new look): the picked moments as 3 PNG frames each (picks: store-picks.json). Run: film-remote.sh '<note>' this-file; fetch-artifacts.sh RUN DIR; pick-shots.py DIR.",
  "defaults": {
-  "level": "expert",
   "fps": 10,
   "size": "1920x1080",
-  "warm": 2.5
+  "warm": 2.0,
+  "quality": "ultra",
+  "runner": "macos-26"
  },
  "jobs": [
   {
+   "id": "c-f26-club5",
+   "pool": "club",
+   "seed": 5,
    "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-z-shark6cc",
-   "pool": "beach",
-   "seed": 6,
    "zoom": 1.5,
+   "clear": 8,
+   "line": 14,
    "ranges": [
     {
-     "name": "b556",
-     "from": 55.6,
-     "to": 55.9,
+     "name": "t05580",
+     "from": 55.8,
+     "to": 56.1,
+     "still": true
+    },
+    {
+     "name": "t05620",
+     "from": 56.2,
+     "to": 56.5,
+     "still": true
+    },
+    {
+     "name": "t05660",
+     "from": 56.6,
+     "to": 56.9,
+     "still": true
+    },
+    {
+     "name": "t05700",
+     "from": 57.0,
+     "to": 57.3,
+     "still": true
+    },
+    {
+     "name": "t05740",
+     "from": 57.4,
+     "to": 57.7,
+     "still": true
+    },
+    {
+     "name": "t11700",
+     "from": 117.0,
+     "to": 117.3,
      "still": true
     }
    ],
-   "clear": 8,
-   "force": "shark@55",
-   "args": "--coachcam --aim shark"
+   "group": "c-fin0"
   },
   {
-   "level": "hard",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-leak-aquatic2",
-   "pool": "aquatic",
-   "seed": 2,
-   "force": "leak@30",
+   "id": "c-f26-disco4",
+   "pool": "disco",
+   "seed": 4,
+   "level": "expert",
    "zoom": 1.0,
+   "clear": 8,
    "ranges": [
     {
-     "name": "a340",
-     "from": 34.0,
-     "to": 34.3,
-     "still": true
-    },
-    {
-     "name": "b400",
-     "from": 40.0,
-     "to": 40.3,
-     "still": true
-    },
-    {
-     "name": "c594",
-     "from": 59.4,
-     "to": 59.7,
-     "still": true
-    },
-    {
-     "name": "d598",
-     "from": 59.8,
-     "to": 60.1,
-     "still": true
-    },
-    {
-     "name": "e602",
-     "from": 60.2,
-     "to": 60.5,
-     "still": true
-    },
-    {
-     "name": "f606",
-     "from": 60.6,
-     "to": 60.9,
+     "name": "t12790",
+     "from": 127.9,
+     "to": 128.2,
      "still": true
     }
-   ]
+   ],
+   "group": "c-fin1"
   },
   {
+   "id": "c-f26-onsen14",
+   "pool": "onsen",
+   "seed": 14,
    "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-f-karen-sen5cc",
-   "pool": "senior",
+   "zoom": 2.3,
+   "clear": 8,
+   "ranges": [
+    {
+     "name": "t10800",
+     "from": 108.0,
+     "to": 108.3,
+     "still": true
+    }
+   ],
+   "group": "c-fin0"
+  },
+  {
+   "id": "c-f26-carlcc",
+   "pool": "lagoon",
+   "seed": 6,
+   "level": "expert",
+   "clear": 8,
+   "force": "carl@55",
+   "man": "carl",
+   "args": "--coachcam --aim v:carl",
+   "ranges": [
+    {
+     "name": "t06690",
+     "from": 66.9,
+     "to": 67.2,
+     "still": true
+    },
+    {
+     "name": "t06705",
+     "from": 67.05,
+     "to": 67.35,
+     "still": true
+    },
+    {
+     "name": "t06715",
+     "from": 67.15,
+     "to": 67.45,
+     "still": true
+    }
+   ],
+   "group": "c-fin1"
+  },
+  {
+   "id": "c-f26-cruise5",
+   "pool": "cruise",
    "seed": 5,
+   "level": "expert",
    "zoom": 1.5,
    "clear": 8,
    "ranges": [
     {
-     "name": "a686",
-     "from": 68.6,
-     "to": 68.9,
+     "name": "t06300",
+     "from": 63.0,
+     "to": 63.3,
+     "still": true
+    }
+   ],
+   "group": "c-fin0"
+  },
+  {
+   "id": "c-f26-leak",
+   "pool": "aquatic",
+   "seed": 2,
+   "level": "hard",
+   "zoom": 1.0,
+   "force": "leak@30",
+   "ranges": [
+    {
+     "name": "t04100",
+     "from": 41.0,
+     "to": 41.3,
      "still": true
     },
     {
-     "name": "b695",
+     "name": "t05900",
+     "from": 59.0,
+     "to": 59.3,
+     "still": true
+    }
+   ],
+   "group": "c-fin1"
+  },
+  {
+   "id": "c-f26-karen",
+   "pool": "senior",
+   "seed": 5,
+   "level": "expert",
+   "zoom": 1.5,
+   "clear": 8,
+   "force": "karen@65",
+   "args": "--coachcam --aim v:karen",
+   "ranges": [
+    {
+     "name": "t06950",
      "from": 69.5,
      "to": 69.8,
      "still": true
-    }
-   ],
-   "force": "karen@65",
-   "args": "--coachcam --aim v:karen"
-  },
-  {
-   "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-g-line9",
-   "pool": "club",
-   "seed": 9,
-   "zoom": 1.5,
-   "ranges": [
+    },
     {
-     "name": "a1076",
-     "from": 107.6,
-     "to": 107.9,
+     "name": "t07050",
+     "from": 70.5,
+     "to": 70.8,
      "still": true
     },
     {
-     "name": "b1081",
-     "from": 108.1,
-     "to": 108.4,
-     "still": true
-    }
-   ],
-   "clear": 8,
-   "line": 14,
-   "edits": [
-    "107.0:const q = s.people.find((p) => p.status === 'queue' && p.type !== 'daredevil'); if (q) s.select(q.id); return 1"
-   ]
-  },
-  {
-   "level": "hard",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-g-carl-aq1",
-   "pool": "aquatic",
-   "seed": 1,
-   "zoom": 1.4,
-   "ranges": [
-    {
-     "name": "a379",
-     "from": 37.9,
-     "to": 38.2,
+     "name": "t07200",
+     "from": 72.0,
+     "to": 72.3,
      "still": true
     },
     {
-     "name": "b382",
-     "from": 38.2,
-     "to": 38.5,
-     "still": true
-    },
-    {
-     "name": "c385",
-     "from": 38.5,
-     "to": 38.8,
+     "name": "t07350",
+     "from": 73.5,
+     "to": 73.8,
      "still": true
     }
    ],
-   "force": "carl@30",
-   "man": "carl"
+   "group": "c-fin0"
   },
   {
-   "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-g-disco6",
-   "pool": "disco",
+   "id": "c-f26-shark",
+   "pool": "beach",
    "seed": 6,
+   "level": "expert",
    "zoom": 1.5,
+   "clear": 8,
+   "force": "shark@55",
+   "args": "--coachcam --aim shark",
    "ranges": [
     {
-     "name": "a1089",
-     "from": 108.9,
-     "to": 109.2,
+     "name": "t05525",
+     "from": 55.25,
+     "to": 55.55,
      "still": true
     },
     {
-     "name": "b1095",
-     "from": 109.5,
-     "to": 109.8,
-     "still": true
-    },
-    {
-     "name": "c1102",
-     "from": 110.2,
-     "to": 110.5,
+     "name": "t05540",
+     "from": 55.4,
+     "to": 55.7,
      "still": true
     }
    ],
-   "clear": 8
+   "group": "c-fin1"
   },
   {
-   "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-f-onsen8",
-   "pool": "onsen",
-   "seed": 8,
-   "zoom": 1.7,
-   "clear": 8,
-   "ranges": [
-    {
-     "name": "a622",
-     "from": 62.2,
-     "to": 62.5,
-     "still": true
-    },
-    {
-     "name": "b629",
-     "from": 62.9,
-     "to": 63.2,
-     "still": true
-    }
-   ]
-  },
-  {
-   "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-g-wave2",
+   "id": "c-f26-wave19",
    "pool": "wave",
-   "seed": 1,
-   "zoom": 1.3,
-   "ranges": [
-    {
-     "name": "a768",
-     "from": 76.8,
-     "to": 77.1,
-     "still": true
-    },
-    {
-     "name": "b772",
-     "from": 77.2,
-     "to": 77.5,
-     "still": true
-    },
-    {
-     "name": "c775",
-     "from": 77.5,
-     "to": 77.8,
-     "still": true
-    },
-    {
-     "name": "d779",
-     "from": 77.9,
-     "to": 78.2,
-     "still": true
-    }
-   ],
-   "clear": 8
-  },
-  {
+   "seed": 19,
    "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-f-kids2",
-   "pool": "kids",
-   "seed": 2,
-   "zoom": 1.7,
+   "zoom": 1.5,
    "clear": 8,
    "ranges": [
     {
-     "name": "a1164",
-     "from": 116.4,
-     "to": 116.7,
-     "still": true
-    },
-    {
-     "name": "b1168",
-     "from": 116.8,
-     "to": 117.1,
-     "still": true
-    }
-   ]
-  },
-  {
-   "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-g-cruise4",
-   "pool": "cruise",
-   "seed": 4,
-   "zoom": 1.5,
-   "ranges": [
-    {
-     "name": "a880",
-     "from": 88.0,
-     "to": 88.3,
-     "still": true
-    },
-    {
-     "name": "b886",
-     "from": 88.6,
-     "to": 88.9,
-     "still": true
-    },
-    {
-     "name": "c894",
-     "from": 89.4,
-     "to": 89.7,
+     "name": "t14300",
+     "from": 143.0,
+     "to": 143.3,
      "still": true
     }
    ],
-   "clear": 8
+   "group": "c-fin0"
   },
   {
+   "id": "c-f26-kids1",
+   "pool": "kids",
+   "seed": 1,
    "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-f-onsen8cc",
+   "zoom": 1.6,
+   "clear": 8,
+   "ranges": [
+    {
+     "name": "t10490",
+     "from": 104.9,
+     "to": 105.2,
+     "still": true
+    },
+    {
+     "name": "t10500",
+     "from": 105.0,
+     "to": 105.3,
+     "still": true
+    }
+   ],
+   "group": "c-fin1"
+  },
+  {
+   "id": "c-f26-roof4",
+   "pool": "roof",
+   "seed": 4,
+   "level": "expert",
+   "zoom": 1.6,
+   "clear": 8,
+   "ranges": [
+    {
+     "name": "t10550",
+     "from": 105.5,
+     "to": 105.8,
+     "still": true
+    }
+   ],
+   "group": "c-fin0"
+  },
+  {
+   "id": "c-f26-dive15",
+   "pool": "dive",
+   "seed": 15,
+   "level": "expert",
+   "zoom": 1.5,
+   "clear": 8,
+   "ranges": [
+    {
+     "name": "t12140",
+     "from": 121.4,
+     "to": 121.7,
+     "still": true
+    },
+    {
+     "name": "t12170",
+     "from": 121.7,
+     "to": 122.0,
+     "still": true
+    }
+   ],
+   "group": "c-fin1"
+  },
+  {
+   "id": "c-f26-onsencc",
    "pool": "onsen",
    "seed": 8,
+   "level": "expert",
+   "zoom": 1.5,
+   "clear": 8,
+   "args": "--coachcam --aim monkey",
+   "ranges": [
+    {
+     "name": "t07500",
+     "from": 75.0,
+     "to": 75.3,
+     "still": true
+    },
+    {
+     "name": "t08250",
+     "from": 82.5,
+     "to": 82.8,
+     "still": true
+    }
+   ],
+   "group": "c-fin0"
+  },
+  {
+   "id": "c-f26-discon",
+   "pool": "disco",
+   "seed": 4,
+   "level": "expert",
    "zoom": 1.5,
    "clear": 8,
    "ranges": [
     {
-     "name": "a636",
-     "from": 63.6,
-     "to": 63.9,
-     "still": true
-    },
-    {
-     "name": "b642",
-     "from": 64.2,
-     "to": 64.5,
+     "name": "t08100",
+     "from": 81.0,
+     "to": 81.3,
      "still": true
     }
    ],
-   "args": "--coachcam --aim monkey"
+   "group": "c-fin1"
   },
   {
-   "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-f-dog-resort8",
-   "pool": "resort",
-   "seed": 8,
-   "zoom": 1.7,
-   "clear": 8,
-   "ranges": [
-    {
-     "name": "a611",
-     "from": 61.1,
-     "to": 61.4,
-     "still": true
-    },
-    {
-     "name": "b615",
-     "from": 61.5,
-     "to": 61.8,
-     "still": true
-    }
-   ],
-   "force": "dog@50"
-  },
-  {
-   "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-f-roof10",
-   "pool": "roof",
-   "seed": 10,
-   "zoom": 1.7,
-   "clear": 8,
-   "ranges": [
-    {
-     "name": "a1233",
-     "from": 123.3,
-     "to": 123.6,
-     "still": true
-    },
-    {
-     "name": "b1237",
-     "from": 123.7,
-     "to": 124.0,
-     "still": true
-    }
-   ]
-  },
-  {
-   "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-f-dive6",
-   "pool": "dive",
-   "seed": 6,
-   "zoom": 1.7,
-   "clear": 8,
-   "ranges": [
-    {
-     "name": "a1108",
-     "from": 110.8,
-     "to": 111.1,
-     "still": true
-    },
-    {
-     "name": "b1112",
-     "from": 111.2,
-     "to": 111.5,
-     "still": true
-    }
-   ]
-  },
-  {
-   "level": "expert",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-f-disco4",
-   "pool": "disco",
-   "seed": 4,
-   "zoom": 1.7,
-   "clear": 8,
-   "ranges": [
-    {
-     "name": "a1107",
-     "from": 110.7,
-     "to": 111.0,
-     "still": true
-    },
-    {
-     "name": "b1111",
-     "from": 111.1,
-     "to": 111.4,
-     "still": true
-    }
-   ]
-  },
-  {
-   "level": "hard",
-   "fps": 10,
-   "size": "1920x1080",
-   "warm": 2.5,
-   "id": "c-power-arena4",
+   "id": "c-f26-arena",
    "pool": "arena",
    "seed": 4,
+   "level": "hard",
+   "zoom": 1.3,
    "force": "outage@40",
    "ranges": [
     {
-     "name": "a475",
-     "from": 47.5,
-     "to": 47.8,
-     "still": true
-    },
-    {
-     "name": "b485",
-     "from": 48.5,
-     "to": 48.8,
-     "still": true
-    },
-    {
-     "name": "c500",
-     "from": 50.0,
-     "to": 50.3,
+     "name": "t04700",
+     "from": 47.0,
+     "to": 47.3,
      "still": true
     }
    ],
-   "zoom": 1.3
+   "group": "c-fin0"
+  },
+  {
+   "id": "c-f26-dog",
+   "pool": "resort",
+   "seed": 8,
+   "level": "easy",
+   "zoom": 1.7,
+   "clear": 8,
+   "force": "dog@40",
+   "ranges": [
+    {
+     "name": "t04550",
+     "from": 45.5,
+     "to": 45.8,
+     "still": true
+    },
+    {
+     "name": "t04660",
+     "from": 46.6,
+     "to": 46.9,
+     "still": true
+    },
+    {
+     "name": "t04800",
+     "from": 48.0,
+     "to": 48.3,
+     "still": true
+    }
+   ],
+   "group": "c-fin1"
   }
  ]
 }
