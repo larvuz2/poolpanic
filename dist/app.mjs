@@ -81,6 +81,7 @@ import { cannonballMan } from "./incidents/carl.mjs";
 import { PoolAudio } from "./audio.mjs";
 import { CoachInput } from "./input.mjs";
 import { MomentDirector, edgeArrow } from "./moments.mjs";
+import { StampBoard, stampSize } from "./stamps.mjs";
 import { dotted, starRow } from "./stars.mjs";
 import { FrameLimit, Pacer, Smoother, STEP } from "./pace.mjs";
 import { installCrashLog, describeGpu } from "./crashlog-hooks.mjs";
@@ -591,9 +592,12 @@ function hideMoments() {
   document.body.classList.remove("sting-on");
   $("alert-marker").hidden = $("alert-arrow").hidden = true;
   $("stamps").replaceChildren();
+  stamps.clear();
   alertKey = "";
 }
+const stamps = new StampBoard();
 // A save: confetti and a cheer, and a rubber stamp slammed onto the spot (a hit-stop too, in the director, when its switch is on).
+// Two stamps never lie on each other (stamps.mjs): two of a kind are one with their sum, another stands clear.
 function showPayoff(pay) {
   if (!pay) return;
   const big = pay.tier > 1,
@@ -607,23 +611,39 @@ function showPayoff(pay) {
     b = world.cameraBounds(),
     x = p.behind ? (b.left + b.right) / 2 : Math.max(b.left + 90, Math.min(b.right - 90, p.x)),
     y = p.behind ? (b.top + b.bottom) / 2 - 40 : Math.max(b.top + 70, Math.min(b.bottom - 40, p.y));
+  const ms = big ? 1500 : 1150,
+    now = performance.now(),
+    words = (value) => (value > 0 ? "+" + value : pay.name),
+    size = stampSize(pay.kind, pay.tier, pay.stamp, words(pay.value), windowSize().w <= 620),
+    next = { kind: pay.kind, title: pay.stamp, cx: x, cy: y - size.lift, w: size.w, h: size.h },
+    twin = stamps.twin(next, now);
+  if (twin) {
+    // (the same stamp again: its number grows and it is slammed down again)
+    twin.value += pay.value;
+    twin.until = now + ms - 80;
+    twin.detail.textContent = words(twin.value);
+    twin.animation.currentTime = 0;
+    twin.animation.play();
+    return;
+  }
+  stamps.place(next, { left: b.left + 90, right: b.right - 90, top: b.top + 40, bottom: b.bottom - 40 });
   const el = document.createElement("div"),
     title = document.createElement("span"),
     detail = document.createElement("small");
   el.className = `stamp tier${pay.tier} ${pay.kind}`;
   title.textContent = pay.stamp;
-  detail.textContent = pay.value > 0 ? "+" + pay.value : pay.name;
+  detail.textContent = words(pay.value);
   el.append(title, detail);
-  el.style.left = x + "px";
-  el.style.top = y + "px";
+  el.style.left = next.cx + "px";
+  el.style.top = next.cy + size.lift + "px";
   $("stamps").appendChild(el);
-  const ms = big ? 1500 : 1150,
-    at = (s, turn, y = -50, opacity = 1, offset) => ({
-      transform: `translate(-50%, ${y}%) scale(${s}) rotate(${turn}deg)`,
-      opacity,
-      offset,
-    });
-  el.animate(
+  Object.assign(next, { value: pay.value, detail, until: now + ms - 80 });
+  const at = (s, turn, y = -50, opacity = 1, offset) => ({
+    transform: `translate(-50%, ${y}%) scale(${s}) rotate(${turn}deg)`,
+    opacity,
+    offset,
+  });
+  next.animation = el.animate(
     reduced
       ? [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
       : [
@@ -634,7 +654,8 @@ function showPayoff(pay) {
           at(0.9, -8, -95, 0, 1),
         ],
     { duration: ms, easing: "ease-out" },
-  ).onfinish = () => el.remove();
+  );
+  next.animation.onfinish = () => el.remove();
 }
 // The loud alert: the most urgent problem gets a marker over its next target, or an arrow at the edge of the safe
 // area when that target is off screen (or behind the Coach Cam).
