@@ -9,6 +9,8 @@
 //                    guest   the nearest waiting guest, close                  coach  Coach Waters, close, from the front
 //                    stations  every station, board and rack from its left and its right at eye height, on one sheet (what a thing that was
 //                            placed, moved or taken out is looked at with; --size 800x450 is enough)
+//                    walk    twenty from the deck at eye height, out at every wall and along every walk, on one sheet (what a pool is looked at with
+//                            after any change to its room, its views or its light; --size 800x450 is enough)
 //                    or a camera of your own:  name=x,y,z>x,y,z@fov  (metres; the pool's middle is 0,0,0; the player's camera looks from -x to +x… see `wide`)
 //   --carry mop      what the coach holds (mop, lifering, chlorine, fins, medkit, relief, goggles, skimmer, fishnet, flashlight, treats…)
 //   --look waters    which coach (waters, brooks, rivers, storm, fontaine, marsh)
@@ -77,49 +79,90 @@ const server = http.createServer((q, r) => {
   r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" });
   fs.createReadStream(p).pipe(r);
 });
-// (runs in the page) The pool's things that a coach walks up to, each from two sides, eight to a row.
-function stationSheet() {
+// (runs in the page) Many small pictures on one sheet. `stations`: the pool's things that a coach walks up to, each from two sides, eight to a row.
+// `walk`: twenty from the deck at eye height, four to a row: out at every wall from the pool's edge (three places a side), then along each
+// walk, both ways.
+function sheetOf(kind) {
   const w = window.__pool.world,
-    v = w.venue,
+    v = window.__pool.sim.venue,
     cam = w.camera,
-    places = [];
-  const add = (name, p) => Number.isFinite(p?.x) && Number.isFinite(p?.z) && places.push([name, p.x, p.z]);
-  for (const group of [v.stations, v.fixtures, v.sanitation])
-    for (const [k, p] of Object.entries(group || {}))
-      if (Array.isArray(p)) p.forEach((q, i) => add(k + i, q));
-      else add(k, p);
-  (w.ringAt || v.ringMounts || []).forEach((p, i) => add("ring" + i, p || v.ringMounts[i]));
-  const CW = 320,
-    CH = 240,
+    shots = []; // [name or "", from, to, fov, column, row]
+  if (kind === "stations") {
+    const places = [],
+      add = (name, p) => Number.isFinite(p?.x) && Number.isFinite(p?.z) && places.push([name, p.x, p.z]);
+    for (const group of [v.stations, v.fixtures, v.sanitation])
+      for (const [k, p] of Object.entries(group || {}))
+        if (Array.isArray(p)) p.forEach((q, i) => add(k + i, q));
+        else add(k, p);
+    (w.ringAt || v.ringMounts || []).forEach((p, i) => add("ring" + i, p || v.ringMounts[i]));
+    places.forEach(([name, x, z], i) => {
+      const far = Math.hypot(x, z) || 1;
+      for (const side of [-1, 1]) {
+        const a = Math.atan2(-z / far, -x / far) + side * 0.75,
+          from = [x + Math.cos(a) * 3, 1.75, z + Math.sin(a) * 3];
+        shots.push([side < 0 ? name : "", from, [x, 1, z], 48, i % 8, Math.floor(i / 8) * 2 + (side > 0)]);
+      }
+    });
+  } else {
+    const d = v.deck,
+      p = v.pool || {},
+      x0 = p.minX ?? -8,
+      x1 = p.maxX ?? 8,
+      z0 = p.minZ ?? -10,
+      z1 = p.maxZ ?? 10,
+      Y = 1.62,
+      along = (a, b, t) => a + (b - a) * t,
+      add = (name, a, b, fov) =>
+        shots.push([name, a, b, fov, shots.length % 4, Math.floor(shots.length / 4)]);
+    for (const t of [0.12, 0.5, 0.88]) {
+      const x = along(d.minX, d.maxX, t),
+        z = along(d.minZ, d.maxZ, t);
+      add("out, near side", [x0 + 0.6, Y, z], [d.minX - 1, Y, z], 72);
+      add("out, far side", [x1 - 0.6, Y, z], [d.maxX + 1, Y, z], 72);
+      add("out, left end", [x, Y, z0 + 0.6], [x, Y, d.minZ - 1], 72);
+      add("out, right end", [x, Y, z1 - 0.6], [x, Y, d.maxZ + 1], 72);
+    }
+    for (const [side, x] of [
+      ["near", (d.minX + x0) / 2],
+      ["far", (x1 + d.maxX) / 2],
+    ]) {
+      add(side + " walk, to the right", [x, Y, d.minZ + 1], [x, Y - 0.25, d.maxZ], 66);
+      add(side + " walk, to the left", [x, Y, d.maxZ - 1], [x, Y - 0.25, d.minZ], 66);
+    }
+    for (const [side, z] of [
+      ["left", (d.minZ + z0) / 2],
+      ["right", (z1 + d.maxZ) / 2],
+    ]) {
+      add(side + " walk, away", [d.minX + 1, Y, z], [d.maxX, Y - 0.25, z], 66);
+      add(side + " walk, back", [d.maxX - 1, Y, z], [d.minX, Y - 0.25, z], 66);
+    }
+  }
+  const [CW, CH] = kind === "stations" ? [320, 240] : [640, 360],
     sheet = document.createElement("canvas"),
     ctx = sheet.getContext("2d");
-  sheet.width = CW * 8;
-  sheet.height = CH * 2 * Math.ceil(places.length / 8);
+  sheet.width = CW * (1 + Math.max(...shots.map((s) => s[4])));
+  sheet.height = CH * (1 + Math.max(...shots.map((s) => +s[5])));
   ctx.font = "13px sans-serif";
   const keep = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov, near: cam.near };
   w.coachGroups?.forEach((g) => g && (g.visible = false));
   window.__draw = true;
   try {
-    places.forEach(([name, x, z], i) => {
-      const far = Math.hypot(x, z) || 1;
-      for (const side of [-1, 1]) {
-        const a = Math.atan2(-z / far, -x / far) + side * 0.75;
-        cam.position.set(x + Math.cos(a) * 3, 1.75, z + Math.sin(a) * 3);
-        cam.fov = 48;
-        cam.near = 0.05;
-        cam.lookAt(x, 1, z);
-        cam.updateProjectionMatrix();
-        cam.updateMatrixWorld(true);
-        if (w.picture?.shadows) w.picture.shadows.key = null;
-        w.render();
-        const c = w.renderer.domElement,
-          cw = Math.min(c.width, (c.height * CW) / CH),
-          at = [(i % 8) * CW, (Math.floor(i / 8) * 2 + (side > 0)) * CH];
-        ctx.drawImage(c, (c.width - cw) / 2, 0, cw, c.height, at[0], at[1], CW - 2, CH - 2);
-      }
+    for (const [name, from, to, fov, column, row] of shots) {
+      cam.position.set(...from);
+      cam.fov = fov;
+      cam.near = 0.05;
+      cam.lookAt(...to);
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld(true);
+      w.sky?.dome.position.copy(cam.position);
+      if (w.picture?.shadows) w.picture.shadows.key = null;
+      w.render();
+      const c = w.renderer.domElement,
+        cw = Math.min(c.width, (c.height * CW) / CH);
+      ctx.drawImage(c, (c.width - cw) / 2, 0, cw, c.height, column * CW, row * CH, CW - 2, CH - 2);
       ctx.fillStyle = "#fd3";
-      ctx.fillText(name, (i % 8) * CW + 6, Math.floor(i / 8) * 2 * CH + 16);
-    });
+      ctx.fillText(name, column * CW + 6, row * CH + 16);
+    }
   } finally {
     window.__draw = false;
     cam.position.copy(keep.p);
@@ -304,13 +347,12 @@ function stationSheet() {
       }, from);
     for (const view of VIEWS) {
       const [name, custom] = view.split("=");
-      await room(
-        name === "stations" || (!!custom && (await inRoom(custom.split(">")[0].split(",").map(Number)))),
-      );
-      if (name === "stations") {
-        const sheet = await page.evaluate(stationSheet);
-        fs.writeFileSync(`${OUT}-${pool}-stations.jpg`, Buffer.from(sheet.split(",")[1], "base64"));
-        console.log(`${OUT}-${pool}-stations.jpg`);
+      const many = name === "stations" || name === "walk";
+      await room(many || (!!custom && (await inRoom(custom.split(">")[0].split(",").map(Number)))));
+      if (many) {
+        const sheet = await page.evaluate(sheetOf, name);
+        fs.writeFileSync(`${OUT}-${pool}-${name}.jpg`, Buffer.from(sheet.split(",")[1], "base64"));
+        console.log(`${OUT}-${pool}-${name}.jpg`);
         continue;
       }
       if (name === "eye")

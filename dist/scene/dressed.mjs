@@ -524,6 +524,8 @@ export function movePieces(root, area, { minY, classes }, move) {
     if (!classes.includes(cls)) return;
     const done = (g.userData.movedBaked ||= new Map());
     if (done.has(key)) return void (moved += done.get(key));
+    // (the pieces as they are now: the ladders' rails were looked for before the old boards were cut from under these)
+    if (!done.size) PIECES.delete(g);
     const m = new THREE.Matrix4().multiplyMatrices(toRoot, o.matrixWorld),
       { of, boxes } = piecesOf(g),
       go = new Set();
