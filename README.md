@@ -3653,7 +3653,8 @@ with Coach Waters' picture as the reference for the style (the same glossy toy-l
 with Meshy 7 on fal, and rigged and animated in Blender by scripts of their own (tools/blender/README.md, "A dog and a bird of their
 own"):
 
-- **The loose dog** (`dist/assets/models/dog.glb`, 12k triangles, 1 MB; `dist/scene/dog-model.mjs`): a golden mutt with a cream
+- **The loose dog** (`dist/assets/models/dog.glb`, 12k triangles, 0.65 MB; one closed skin painted in flat colours, `tools/art/people/mend_shards.py`: Meshy's
+  mesh had come apart into shards, seen as dark flecks and holes; `dist/scene/dog-model.mjs`): a golden mutt with a cream
   chest, floppy brown ears and a red collar with a yellow tag, the colours of the classic dog he replaces. His own skeleton (23
   bones: the back, the neck and head, an ear each side, a tail of three, three on each leg) and his clips: Idle (looking about, tail
   wagging), Walk, Run (a trot), Sniff, Swim (paddling, head up), Shake and Leap. What he does picks the clip (`dogClip`: zooming,
