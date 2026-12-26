@@ -55,7 +55,8 @@ const { freePlayShift } = await import("./dist/week.mjs");
     figure = step("0"),
     centre = (pane) => (p.getX(pane * 4) + p.getX(pane * 4 + 1)) / 2;
   const close = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-4, `${m}: ${a} ${b}`);
-  for (const d of "123456789") assert.equal(step(d), figure, "every figure takes the same step: nothing jumps");
+  for (const d of "123456789")
+    assert.equal(step(d), figure, "every figure takes the same step: nothing jumps");
   assert.ok(step(".") <= figure, "a point takes no more than a figure");
   close(centre(4) + figure / 2, 4, "right: its last figure ends at x");
   close(centre(5) - step("-") / 2, -4, "left: its first begins at x");
