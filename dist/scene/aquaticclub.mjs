@@ -122,7 +122,18 @@ function liveParts(w, venue, root, info) {
 // The centre's name across the far end's top was navy, a hand's width behind the navy window frames: nobody could read it
 // (26 December 2026). It is a lit sign now: a navy board out past the frames with a red line under it, the model's own letters
 // taken off the wall and set on it in white. One piece, its colours unlit (a lamp's own), dimming with the hall's power.
-const NAME = { x: 0.4, y: 11.9, z: 24.5, wide: 10.4, high: 1.6, larger: 1.25 };
+// (the window heads reach 24.14 and up to 11.6 m: the board and its letters stand out past them, the letters clear above)
+const NAME = {
+  x: 0.4,
+  y: 12.32,
+  z: 24.5,
+  wide: 10.4,
+  high: 1.55,
+  larger: 1.2,
+  lift: 0.42,
+  out: 0.35,
+  deep: 0.43,
+};
 const LETTERS = { x0: -3.4, x1: 4.2, y0: 11.4, y1: 12.45, z0: 24.36, z1: 24.51 };
 // (the letters' triangles, out of the model once a shape, which a hall played again shares)
 function takeLetters(root) {
@@ -135,10 +146,12 @@ function takeLetters(root) {
     if (!g.userData.letters) {
       const out = (g.userData.letters = []),
         index = g.index.array,
-        { position, normal } = g.attributes,
+        { position, normal, color } = g.attributes,
         inside = (i) => {
           v.fromBufferAttribute(position, i);
           const L = LETTERS;
+          // (only the navy ones: a ventilation grille hangs in the same place, and was taken and painted white)
+          if (color.getZ(i) < color.getX(i) * 2) return false;
           return v.x > L.x0 && v.x < L.x1 && v.y > L.y0 && v.y < L.y1 && v.z > L.z0 && v.z < L.z1;
         };
       for (let t = 0; t + 2 < index.length; t += 3) {
@@ -147,7 +160,7 @@ function takeLetters(root) {
         for (const i of corners) {
           v.fromBufferAttribute(position, i);
           n.fromBufferAttribute(normal, i).normalize();
-          out.push([v.x, v.y, v.z - 0.17, n.z < -0.5]);
+          out.push([v.x, v.y, v.z, n.z < -0.5]);
         }
         index[t + 1] = index[t + 2] = index[t];
         g.index.needsUpdate = true;
@@ -162,8 +175,8 @@ export function nameBand(w, root) {
     colour = [],
     index = [];
   for (const [y, high, deep, rgb] of [
-    [NAME.y, NAME.high, 0.25, [0.012, 0.035, 0.095]],
-    [NAME.y - NAME.high / 2 - 0.08, 0.12, 0.27, [0.55, 0.03, 0.04]],
+    [NAME.y, NAME.high, NAME.deep, [0.012, 0.035, 0.095]],
+    [NAME.y - NAME.high / 2 - 0.06, 0.12, NAME.deep + 0.02, [0.55, 0.03, 0.04]],
   ]) {
     const g = new THREE.BoxGeometry(NAME.wide, high, deep).translate(NAME.x, y, NAME.z - deep / 2),
       from = position.length / 3;
@@ -174,7 +187,8 @@ export function nameBand(w, root) {
   const letters = takeLetters(root);
   for (const [x, y, z, front] of letters) {
     index.push(position.length / 3);
-    position.push(NAME.x + (x - NAME.x) * NAME.larger, NAME.y + (y - NAME.y) * NAME.larger, z);
+    const middle = NAME.y - NAME.lift; // (where the model has them)
+    position.push(NAME.x + (x - NAME.x) * NAME.larger, NAME.y + (y - middle) * NAME.larger, z - NAME.out);
     colour.push(...(front ? [0.85, 0.83, 0.76] : [0.2, 0.22, 0.28])); // (their faces white, their sides in shade)
   }
   const g = new THREE.BufferGeometry();

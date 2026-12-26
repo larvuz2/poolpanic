@@ -417,7 +417,9 @@ export const roundModelLadders = (root) => roundLadders(root, piecesOf);
 const PIECES = new WeakMap();
 function piecesOf(g) {
   let made = PIECES.get(g);
-  if (made) return made;
+  // (the planting rewrites a model's list of triangles, scene/plants.mjs `uproot`: what was worked out for the old list points
+  // at other triangles now, and cut those, the Kids Pool's old boards left standing)
+  if (made && made.index === g.index) return made;
   const pos = g.attributes.position,
     index = g.index.array,
     n = pos.count,
@@ -475,7 +477,7 @@ function piecesOf(g) {
       b.max.z = Math.max(b.max.z, P[i + 2]);
     }
   }
-  PIECES.set(g, (made = { of, boxes }));
+  PIECES.set(g, (made = { of, boxes, index: g.index }));
   return made;
 }
 // Whole pieces of a shape out of an area (cutBaked `whole`): how many triangles went. `m`: the shape's frame in the model's.
