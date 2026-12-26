@@ -1,258 +1,171 @@
 {
-  "note": "format: marketing/steam/tools/trailer/film-job.mjs (a job = one recorded shift + the ranges of it to film; ids prefixed t- trailer, c- clips)",
   "defaults": {
-    "level": "hard",
-    "fps": 60,
-    "size": "1920x1080",
-    "quality": "ultra",
+    "fps": 10,
     "warm": 6,
-    "runner": "ubuntu-latest"
+    "quality": "ultra"
   },
   "jobs": [
     {
-      "pool": "beach",
-      "seed": 13,
-      "force": "shark@8",
-      "clear": 8,
-      "id": "t-beach",
-      "ranges": [
-        {
-          "name": "shark",
-          "from": 22.05,
-          "to": 26.85
-        }
-      ],
-      "cams": {
-        "shark": {
-          "hud": false,
-          "clear": true,
-          "segs": [
-            {
-              "t0": 22.2,
-              "t1": 22.849999999999998,
-              "subject": "shark",
-              "rel": false,
-              "ease": true,
-              "a": {
-                "d": 3.4,
-                "h": 0.5,
-                "az": -90,
-                "look": 0.2,
-                "fov": 45,
-                "side": 0
-              },
-              "b": {
-                "d": 3.4,
-                "h": 0.5,
-                "az": -90,
-                "look": 0.2,
-                "fov": 45,
-                "side": 0
-              }
-            },
-            {
-              "t0": 22.849999999999998,
-              "t1": 23.65,
-              "subject": "shark",
-              "rel": true,
-              "ease": true,
-              "a": {
-                "d": 3,
-                "h": 0.4,
-                "az": 0,
-                "look": 0.3,
-                "fov": 45,
-                "side": 0
-              },
-              "b": {
-                "d": 3,
-                "h": 0.4,
-                "az": 0,
-                "look": 0.3,
-                "fov": 45,
-                "side": 0
-              }
-            },
-            {
-              "t0": 23.65,
-              "t1": 24.25,
-              "subject": "pt:-10.6,-0.6",
-              "rel": false,
-              "ease": true,
-              "a": {
-                "d": 4.4,
-                "h": 1.7,
-                "az": -84,
-                "look": 1.5,
-                "fov": 44,
-                "side": 0
-              },
-              "b": {
-                "d": 4,
-                "h": 1.7,
-                "az": -84,
-                "look": 1.5,
-                "fov": 44,
-                "side": 0
-              }
-            },
-            {
-              "t0": 24.25,
-              "t1": 24.7,
-              "subject": "shark",
-              "rel": false,
-              "ease": true,
-              "a": {
-                "d": 4.5,
-                "h": 1.2,
-                "az": -90,
-                "look": 0.3,
-                "fov": 45,
-                "side": 0
-              },
-              "b": {
-                "d": 4.5,
-                "h": 1.2,
-                "az": -90,
-                "look": 0.3,
-                "fov": 45,
-                "side": 0
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "pool": "wave",
-      "seed": 6,
+      "id": "f-dive",
+      "pool": "dive",
+      "seed": 15,
       "level": "expert",
-      "id": "t-cine-wave",
-      "ranges": [
+      "size": "1920x1080",
+      "stills": [
         {
-          "name": "pool-wave",
-          "from": 69.85,
-          "to": 71
+          "name": "t11755",
+          "t": 117.55
         }
       ],
-      "cams": {
-        "pool-wave": {
-          "hud": false,
-          "segs": [
-            {
-              "t0": 70,
-              "t1": 70.83333333333333,
-              "cine": [
-                2.2,
-                3
-              ]
-            }
-          ]
-        }
-      }
+      "zoom": 1.6,
+      "clear": 8
     },
     {
-      "pool": "river",
-      "seed": 11,
+      "id": "f-disco",
+      "pool": "disco",
+      "seed": 4,
       "level": "expert",
-      "clear": 8,
-      "id": "t-river",
-      "ranges": [
+      "size": "1920x1080",
+      "stills": [
         {
-          "name": "pool-river",
-          "from": 108.13333333333334,
-          "to": 109.28333333333335
+          "name": "t12790",
+          "t": 127.9
         }
       ],
-      "cams": {
-        "pool-river": {
-          "hud": false,
-          "clear": true,
-          "segs": [
-            {
-              "t0": 108.3,
-              "t1": 109.13333333333333,
-              "subject": "pt:-2.3,1",
-              "rel": false,
-              "ease": true,
-              "a": {
-                "d": 6,
-                "h": 1.2,
-                "az": -50,
-                "look": 0.5,
-                "fov": 46,
-                "side": 0
-              },
-              "b": {
-                "d": 5.5,
-                "h": 1.2,
-                "az": -50,
-                "look": 0.5,
-                "fov": 46,
-                "side": 0
-              }
-            }
-          ]
-        }
-      }
+      "zoom": 1,
+      "clear": 8
     },
     {
-      "pool": "kids",
-      "seed": 29,
-      "clear": 8,
-      "id": "t-streak",
-      "ranges": [
+      "id": "f-monkey",
+      "pool": "onsen",
+      "seed": 4,
+      "level": "expert",
+      "size": "1920x1080",
+      "stills": [
         {
-          "name": "streak",
-          "from": 37.15,
-          "to": 39.11666666666667
+          "name": "t04500",
+          "t": 45
         }
+      ],
+      "clear": 8,
+      "args": "--coachcam --aim monkey --pitch -0.5",
+      "meet": "20-140:1.7",
+      "edits": [
+        "40:for(let i=0;i<4;i++)P.world.zoomBy(1.035)"
       ]
     },
     {
-      "pool": "dive",
-      "seed": 2,
-      "clear": 8,
-      "id": "t-rescue",
-      "ranges": [
+      "id": "f-carl",
+      "pool": "lagoon",
+      "seed": 6,
+      "level": "expert",
+      "size": "1920x1080",
+      "stills": [
         {
-          "name": "rescue",
-          "from": 95.38333333333334,
-          "to": 96.95
+          "name": "t06690",
+          "t": 66.9
         }
       ],
-      "cams": {
-        "rescue": {
-          "hud": false,
-          "clear": true,
-          "segs": [
-            {
-              "t0": 95.55,
-              "t1": 96.8,
-              "subject": "pt:-0.4,-4.8",
-              "rel": false,
-              "ease": true,
-              "a": {
-                "d": 3.3,
-                "h": 1,
-                "az": -30,
-                "look": 0.4,
-                "fov": 46,
-                "side": 0
-              },
-              "b": {
-                "d": 3,
-                "h": 1,
-                "az": -30,
-                "look": 0.4,
-                "fov": 46,
-                "side": 0
-              }
-            }
-          ]
+      "clear": 8,
+      "force": "carl@55",
+      "man": "carl",
+      "args": "--coachcam --aim v:carl"
+    },
+    {
+      "id": "f-roof",
+      "pool": "roof",
+      "seed": 4,
+      "level": "expert",
+      "size": "1920x1080",
+      "stills": [
+        {
+          "name": "t10550",
+          "t": 105.5
         }
-      }
+      ],
+      "zoom": 1.6,
+      "clear": 8
+    },
+    {
+      "id": "f-leak",
+      "pool": "aquatic",
+      "seed": 2,
+      "level": "hard",
+      "size": "1920x1080",
+      "stills": [
+        {
+          "name": "t04800",
+          "t": 48
+        }
+      ],
+      "zoom": 1,
+      "force": "leak@30"
+    },
+    {
+      "id": "f-karen",
+      "pool": "senior",
+      "seed": 5,
+      "level": "expert",
+      "size": "1920x1080",
+      "stills": [
+        {
+          "name": "t07050",
+          "t": 70.5
+        }
+      ],
+      "zoom": 1.5,
+      "clear": 8,
+      "force": "karen@65",
+      "args": "--coachcam --aim v:karen",
+      "engine": "app"
+    },
+    {
+      "id": "f-shark",
+      "pool": "beach",
+      "seed": 2,
+      "level": "expert",
+      "size": "1920x1080",
+      "stills": [
+        {
+          "name": "t02700",
+          "t": 27
+        }
+      ],
+      "clear": 8,
+      "force": "shark@20",
+      "stalk": 2.5,
+      "args": "--coachcam --aim shark --pitch -0.04"
+    },
+    {
+      "id": "f-wave",
+      "pool": "wave",
+      "seed": 19,
+      "level": "expert",
+      "size": "1920x1080",
+      "stills": [
+        {
+          "name": "t14300",
+          "t": 143
+        }
+      ],
+      "zoom": 1.5,
+      "clear": 8
+    },
+    {
+      "id": "f-kids",
+      "pool": "kids",
+      "seed": 1,
+      "level": "expert",
+      "size": "1920x1080",
+      "stills": [
+        {
+          "name": "t10500",
+          "t": 105
+        }
+      ],
+      "zoom": 1.6,
+      "clear": 8
     }
   ],
-  "requested": "2026-12-26T21:09:42.474Z"
+  "requested": "2026-12-26T21:13:11.072Z"
 }
