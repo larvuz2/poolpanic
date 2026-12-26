@@ -1209,6 +1209,7 @@ pennants and loose props are one draw each (the lane floats have a round second 
 camera below 6.5 m: the Coach Cam and the intro's low shots). To make one: `tools/art/things/` (`concept.py`, `make.py`, `atlas.py`; an old model is
 repainted by `retexture.py`; thin things are built, never decimated). Still the venues' own: ladders, rails, the trampoline tower
 and the venue models' own furniture.
+The ladders' rails are bent again as each model loads, round (`dist/scene/ladders.mjs`).
 
 **A thing that takes a baked one's place is looked at from beside it, not only from the player's camera** (26 December 2026: the Coach
 Cam and the intro's low shots had shown halves of old props, signs left in the air, boards sunk in a hedge or a brick wall, black

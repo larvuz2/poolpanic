@@ -21,7 +21,7 @@ import { buildPool } from "./pool.mjs";
 import { mergeGeos, paint, placed } from "./geom.mjs";
 import { addCaustics } from "./water.mjs";
 import { CAUSTIC_BOX_GLSL, causticBoxes } from "./dressed.mjs";
-import { cutBaked } from "./dressed.mjs";
+import { cutBaked, roundModelLadders } from "./dressed.mjs";
 import { whenThings } from "./things.mjs";
 import { sharedStation } from "./fin-station.mjs";
 import {
@@ -360,6 +360,7 @@ export function buildHarbourside(w, venue) {
     if (base === "shadow") o.castShadow = true;
     if (base === "glass") glass.push(o);
   });
+  roundModelLadders(root);
   w.windowGlass = glass; // (darkened in a storm: incident-view.mjs)
   // the mural on the far wall, its picture lights' wash painted in
   const M = info.mural;

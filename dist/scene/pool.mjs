@@ -337,7 +337,7 @@ export function buildPool(
         new THREE.Vector3(x + out * 0.7, 0.03, zz),
       ]);
       w.mesh(
-        new THREE.TubeGeometry(curve, 16, 0.047, 7, false),
+        new THREE.TubeGeometry(curve, 48, 0.047, 14, false),
         w.mat(ladders.color, { roughness: 0.25, metalness: ladders.metalness }),
       );
     }
