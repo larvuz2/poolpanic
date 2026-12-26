@@ -1,303 +1,170 @@
 {
- "note": "The store screenshots of 26 December 2026 (the new look): the picked moments as 3 PNG frames each (picks: store-picks.json). Run: film-remote.sh '<note>' this-file; fetch-artifacts.sh RUN DIR; pick-shots.py DIR.",
  "defaults": {
   "fps": 10,
-  "size": "1920x1080",
   "warm": 6.0,
   "quality": "ultra"
  },
  "jobs": [
   {
-   "id": "c-f26-disco4",
+   "id": "f-dive",
+   "pool": "dive",
+   "seed": 15,
+   "level": "expert",
+   "size": "1920x1080",
+   "stills": [
+    {
+     "name": "t11755",
+     "t": 117.55
+    }
+   ],
+   "zoom": 1.6,
+   "clear": 8
+  },
+  {
+   "id": "f-disco",
    "pool": "disco",
    "seed": 4,
    "level": "expert",
-   "zoom": 1.0,
-   "clear": 8,
-   "ranges": [
+   "size": "1920x1080",
+   "stills": [
     {
      "name": "t12790",
-     "from": 127.9,
-     "to": 128.2,
-     "still": true
+     "t": 127.9
     }
-   ]
+   ],
+   "zoom": 1.0,
+   "clear": 8
   },
   {
-   "id": "c-f26-onsen14",
+   "id": "f-monkey",
    "pool": "onsen",
-   "seed": 14,
+   "seed": 4,
    "level": "expert",
-   "zoom": 2.3,
-   "clear": 8,
-   "ranges": [
+   "size": "1920x1080",
+   "stills": [
     {
-     "name": "t10800",
-     "from": 108.0,
-     "to": 108.1,
-     "still": true
+     "name": "t04500",
+     "t": 45.0
     }
+   ],
+   "clear": 8,
+   "args": "--coachcam --aim monkey --pitch -0.5",
+   "meet": "20-140:1.7",
+   "edits": [
+    "40:for(let i=0;i<4;i++)P.world.zoomBy(1.035)"
    ]
   },
   {
-   "id": "c-f26-carlcc",
+   "id": "f-carl",
    "pool": "lagoon",
    "seed": 6,
    "level": "expert",
+   "size": "1920x1080",
+   "stills": [
+    {
+     "name": "t06690",
+     "t": 66.9
+    }
+   ],
    "clear": 8,
    "force": "carl@55",
    "man": "carl",
-   "args": "--coachcam --aim v:carl",
-   "ranges": [
-    {
-     "name": "t06690",
-     "from": 66.9,
-     "to": 67.2,
-     "still": true
-    },
-    {
-     "name": "t06705",
-     "from": 67.05,
-     "to": 67.35,
-     "still": true
-    },
-    {
-     "name": "t06715",
-     "from": 67.15,
-     "to": 67.45,
-     "still": true
-    }
-   ]
+   "args": "--coachcam --aim v:carl"
   },
   {
-   "id": "c-f26-cruise5",
-   "pool": "cruise",
-   "seed": 5,
+   "id": "f-roof",
+   "pool": "roof",
+   "seed": 4,
    "level": "expert",
-   "zoom": 1.5,
-   "clear": 8,
-   "ranges": [
+   "size": "1920x1080",
+   "stills": [
     {
-     "name": "t06300",
-     "from": 63.0,
-     "to": 63.3,
-     "still": true
+     "name": "t10550",
+     "t": 105.5
     }
-   ]
+   ],
+   "zoom": 1.6,
+   "clear": 8
   },
   {
-   "id": "c-f26-leak",
+   "id": "f-leak",
    "pool": "aquatic",
    "seed": 2,
    "level": "hard",
-   "zoom": 1.0,
-   "force": "leak@30",
-   "ranges": [
-    {
-     "name": "t04100",
-     "from": 41.0,
-     "to": 41.3,
-     "still": true
-    },
-    {
-     "name": "t05900",
-     "from": 59.0,
-     "to": 59.3,
-     "still": true
-    },
+   "size": "1920x1080",
+   "stills": [
     {
      "name": "t04800",
-     "from": 48.0,
-     "to": 48.1,
-     "still": true
+     "t": 48.0
     }
-   ]
+   ],
+   "zoom": 1.0,
+   "force": "leak@30"
   },
   {
-   "id": "c-f26-karen",
+   "id": "f-karen",
    "pool": "senior",
    "seed": 5,
    "level": "expert",
+   "size": "1920x1080",
+   "stills": [
+    {
+     "name": "t07050",
+     "t": 70.5
+    }
+   ],
    "zoom": 1.5,
    "clear": 8,
    "force": "karen@65",
    "args": "--coachcam --aim v:karen",
-   "ranges": [
-    {
-     "name": "t06950",
-     "from": 69.5,
-     "to": 69.8,
-     "still": true
-    },
-    {
-     "name": "t07050",
-     "from": 70.5,
-     "to": 70.8,
-     "still": true
-    },
-    {
-     "name": "t07200",
-     "from": 72.0,
-     "to": 72.3,
-     "still": true
-    },
-    {
-     "name": "t07350",
-     "from": 73.5,
-     "to": 73.8,
-     "still": true
-    }
-   ]
+   "engine": "app"
   },
   {
-   "id": "c-f26-shark",
+   "id": "f-shark",
    "pool": "beach",
    "seed": 2,
    "level": "expert",
-   "zoom": 1.0,
-   "clear": 8,
-   "ranges": [
+   "size": "1920x1080",
+   "stills": [
     {
-     "name": "t02650",
-     "from": 26.5,
-     "to": 26.6,
-     "still": true
+     "name": "t02700",
+     "t": 27.0
     }
    ],
+   "clear": 8,
    "force": "shark@20",
    "stalk": 2.5,
    "args": "--coachcam --aim shark --pitch -0.04"
   },
   {
-   "id": "c-f26-wave19",
+   "id": "f-wave",
    "pool": "wave",
    "seed": 19,
    "level": "expert",
-   "zoom": 1.5,
-   "clear": 8,
-   "ranges": [
+   "size": "1920x1080",
+   "stills": [
     {
      "name": "t14300",
-     "from": 143.0,
-     "to": 143.3,
-     "still": true
+     "t": 143.0
     }
-   ]
+   ],
+   "zoom": 1.5,
+   "clear": 8
   },
   {
-   "id": "c-f26-kids1",
+   "id": "f-kids",
    "pool": "kids",
    "seed": 1,
    "level": "expert",
-   "zoom": 1.6,
-   "clear": 8,
-   "ranges": [
-    {
-     "name": "t10490",
-     "from": 104.9,
-     "to": 105.2,
-     "still": true
-    },
+   "size": "1920x1080",
+   "stills": [
     {
      "name": "t10500",
-     "from": 105.0,
-     "to": 105.3,
-     "still": true
+     "t": 105.0
     }
-   ]
-  },
-  {
-   "id": "c-f26-roof4",
-   "pool": "roof",
-   "seed": 4,
-   "level": "expert",
+   ],
    "zoom": 1.6,
-   "clear": 8,
-   "ranges": [
-    {
-     "name": "t10550",
-     "from": 105.5,
-     "to": 105.8,
-     "still": true
-    }
-   ]
-  },
-  {
-   "id": "c-f26-discon",
-   "pool": "disco",
-   "seed": 4,
-   "level": "expert",
-   "zoom": 1.5,
-   "clear": 8,
-   "ranges": [
-    {
-     "name": "t08100",
-     "from": 81.0,
-     "to": 81.3,
-     "still": true
-    }
-   ]
-  },
-  {
-   "id": "c-f26-arena",
-   "pool": "arena",
-   "seed": 4,
-   "level": "hard",
-   "zoom": 1.3,
-   "force": "outage@40",
-   "ranges": [
-    {
-     "name": "t04198",
-     "from": 41.98,
-     "to": 42.08,
-     "still": true
-    }
-   ]
-  },
-  {
-   "id": "c-f26-dog",
-   "pool": "resort",
-   "seed": 8,
-   "level": "easy",
-   "zoom": 1.7,
-   "clear": 8,
-   "force": "dog@40",
-   "ranges": [
-    {
-     "name": "t04550",
-     "from": 45.5,
-     "to": 45.8,
-     "still": true
-    },
-    {
-     "name": "t04660",
-     "from": 46.6,
-     "to": 46.9,
-     "still": true
-    },
-    {
-     "name": "t04800",
-     "from": 48.0,
-     "to": 48.3,
-     "still": true
-    }
-   ]
-  },
-  {
-   "id": "c-f26-dive2",
-   "pool": "dive",
-   "seed": 2,
-   "level": "expert",
-   "zoom": 1.4,
-   "clear": 8,
-   "ranges": [
-    {
-     "name": "t09540",
-     "from": 95.4,
-     "to": 95.5,
-     "still": true
-    }
-   ]
+   "clear": 8
   }
  ]
 }
