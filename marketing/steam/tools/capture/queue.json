@@ -4,98 +4,197 @@
     "size": "1920x1080",
     "warm": 5,
     "quality": "ultra",
-    "runner": "macos-26"
+    "runner": "macos-15"
   },
   "jobs": [
     {
-      "id": "c-on14",
-      "pool": "onsen",
-      "seed": 14,
-      "level": "expert",
-      "zoom": 2.3,
+      "id": "c-r4n-a",
+      "pool": "resort",
+      "seed": 4,
+      "level": "normal",
+      "zoom": 1,
       "clear": 8,
-      "group": "c-on",
+      "line": 14,
+      "group": "c-full",
       "stills": [
         {
-          "name": "t10800",
-          "t": 108
+          "name": "t09945",
+          "t": 99.45
         },
         {
-          "name": "t10820",
-          "t": 108.2
+          "name": "t09980",
+          "t": 99.8
+        },
+        {
+          "name": "t10020",
+          "t": 100.2
         }
       ]
     },
     {
-      "id": "c-on14b",
-      "pool": "onsen",
-      "seed": 14,
+      "id": "c-r4d-a",
+      "pool": "resort",
+      "seed": 4,
       "level": "expert",
-      "zoom": 1.7,
+      "zoom": 1,
       "clear": 8,
-      "group": "c-on",
+      "line": 14,
+      "group": "c-full",
       "stills": [
         {
-          "name": "t06600",
-          "t": 66
+          "name": "t11195",
+          "t": 111.95
         },
         {
-          "name": "t06660",
-          "t": 66.6
+          "name": "t11230",
+          "t": 112.3
         },
         {
-          "name": "t08250",
-          "t": 82.5
+          "name": "t11305",
+          "t": 113.05
         },
         {
-          "name": "t08700",
-          "t": 87
+          "name": "t11330",
+          "t": 113.3
+        }
+      ],
+      "force": "dog@50"
+    },
+    {
+      "id": "c-l13-a",
+      "pool": "lagoon",
+      "seed": 13,
+      "level": "expert",
+      "zoom": 1,
+      "clear": 8,
+      "line": 14,
+      "group": "c-full",
+      "stills": [
+        {
+          "name": "t10880",
+          "t": 108.8
         },
         {
-          "name": "t10715",
-          "t": 107.15
-        },
-        {
-          "name": "t10760",
-          "t": 107.6
-        },
-        {
-          "name": "t11800",
-          "t": 118
+          "name": "t10920",
+          "t": 109.2
         }
       ]
     },
     {
-      "id": "c-on8b",
-      "pool": "onsen",
-      "seed": 8,
-      "level": "expert",
-      "zoom": 1.8,
+      "id": "c-c4-a",
+      "pool": "club",
+      "seed": 4,
+      "level": "normal",
+      "zoom": 1,
       "clear": 8,
-      "group": "c-on",
+      "line": 14,
+      "group": "c-full",
       "stills": [
         {
-          "name": "t07500",
-          "t": 75
+          "name": "t10090",
+          "t": 100.9
         },
         {
-          "name": "t08250",
-          "t": 82.5
+          "name": "t10130",
+          "t": 101.3
+        }
+      ],
+      "force": "carl@50"
+    },
+    {
+      "id": "c-r4n-b",
+      "pool": "resort",
+      "seed": 4,
+      "level": "normal",
+      "zoom": 1.5,
+      "clear": 8,
+      "line": 14,
+      "group": "c-full",
+      "stills": [
+        {
+          "name": "t09945",
+          "t": 99.45
         },
         {
-          "name": "t12175",
-          "t": 121.75
+          "name": "t09980",
+          "t": 99.8
         },
         {
-          "name": "t12240",
-          "t": 122.4
-        },
-        {
-          "name": "t12320",
-          "t": 123.2
+          "name": "t10020",
+          "t": 100.2
         }
       ]
+    },
+    {
+      "id": "c-r4d-b",
+      "pool": "resort",
+      "seed": 4,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "line": 14,
+      "group": "c-full",
+      "stills": [
+        {
+          "name": "t11195",
+          "t": 111.95
+        },
+        {
+          "name": "t11230",
+          "t": 112.3
+        },
+        {
+          "name": "t11305",
+          "t": 113.05
+        },
+        {
+          "name": "t11330",
+          "t": 113.3
+        }
+      ],
+      "force": "dog@50"
+    },
+    {
+      "id": "c-l13-b",
+      "pool": "lagoon",
+      "seed": 13,
+      "level": "expert",
+      "zoom": 1.5,
+      "clear": 8,
+      "line": 14,
+      "group": "c-full",
+      "stills": [
+        {
+          "name": "t10880",
+          "t": 108.8
+        },
+        {
+          "name": "t10920",
+          "t": 109.2
+        }
+      ]
+    },
+    {
+      "id": "c-c4-b",
+      "pool": "club",
+      "seed": 4,
+      "level": "normal",
+      "zoom": 1.5,
+      "clear": 8,
+      "line": 14,
+      "group": "c-full",
+      "stills": [
+        {
+          "name": "t10090",
+          "t": 100.9
+        },
+        {
+          "name": "t10130",
+          "t": 101.3
+        }
+      ],
+      "force": "carl@50"
     }
   ],
-  "requested": "2026-12-26T16:52:52.684Z"
+  "requested": "2026-12-26T17:00:35.182Z"
 }
