@@ -41,19 +41,35 @@ for (let i = 0; i < pairs; i++) {
 assert.ok(walls > pairs / 10, "walks that bend were compared (" + walls + ")");
 
 // The budget: a walk from the forest's edge to a spring's steps, asked fresh (a new place each time), costs a fraction of a millisecond.
-const t0 = performance.now();
-let n = 0;
-for (const f of NEW.ONSEN.forest)
-  for (let k = 0; k < 40; k++, n++)
-    NEW.onsenRoute(
-      { x: f.from.x + (f.to.x - f.from.x) * (k / 40), z: f.from.z + (f.to.z - f.from.z) * (k / 40) },
-      NEW.springSteps(NEW.SPRINGS[k % 4]).deck,
-    );
-const ms = (performance.now() - t0) / n;
-const t1 = performance.now();
-for (let k = 0; k < 40; k++)
-  OLD.onsenRoute({ x: 15.6, z: -13 + k * 0.6 }, NEW.springSteps(NEW.SPRINGS[k % 4]).deck);
-const was = (performance.now() - t1) / 40;
+// (this process's own time, the best of three rounds: a busy machine, a build's, must not fail it)
+const spent = () => {
+  const { user, system } = process.cpuUsage();
+  return (user + system) / 1000;
+};
+const best = (round) => {
+  let least = Infinity;
+  for (let i = 0; i < 3; i++) {
+    const t0 = spent(),
+      n = round();
+    least = Math.min(least, (spent() - t0) / n);
+  }
+  return least;
+};
+const ms = best(() => {
+  let n = 0;
+  for (const f of NEW.ONSEN.forest)
+    for (let k = 0; k < 40; k++, n++)
+      NEW.onsenRoute(
+        { x: f.from.x + (f.to.x - f.from.x) * (k / 40), z: f.from.z + (f.to.z - f.from.z) * (k / 40) },
+        NEW.springSteps(NEW.SPRINGS[k % 4]).deck,
+      );
+  return n;
+});
+const was = best(() => {
+  for (let k = 0; k < 40; k++)
+    OLD.onsenRoute({ x: 15.6, z: -13 + k * 0.6 }, NEW.springSteps(NEW.SPRINGS[k % 4]).deck);
+  return 40;
+});
 assert.ok(ms < 1.5, `a walk costs ${ms.toFixed(2)} ms (it was ${was.toFixed(2)})`);
 console.log(
   `Onsen route checks passed: ${pairs} pairs of places give the very same walk as the old planner (${walls} of them bend round something), a walk costs ${ms.toFixed(2)} ms against ${was.toFixed(2)}.`,
