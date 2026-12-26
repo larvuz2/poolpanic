@@ -4,7 +4,7 @@
   "level": "expert",
   "fps": 30,
   "size": "1920x1080",
-  "warm": 2.0,
+  "warm": 6.0,
   "quality": "ultra",
   "runner": "macos-26"
  },
