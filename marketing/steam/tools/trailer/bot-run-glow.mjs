@@ -99,7 +99,10 @@ export function playShift({ pool, levelId = "hard", seed = 1, known = [], stop =
   // GLOW_AFTER=ticks: after the send the bot waits that long, the view holds still while the guest walks off.
   const realSelect = s.select.bind(s), SHOW = Math.round(Number(process.env.GLOW_SHOW || 0) * 60), AFTER = Number(process.env.GLOW_AFTER || 0);
   let held = null, heldOnce = false, idleUntil = 0;
-  s.select = (id) => { if (SHOW && !heldOnce && rec.ticks >= Number(process.env.GLOW_FROM || 0) * 60 && rec.ticks < SHOW && s.get(id)?.status === "queue") { heldOnce = true; held = id; return; } return realSelect(id); };
+  s.select = (id) => { if (SHOW && !heldOnce && rec.ticks >= Number(process.env.GLOW_FROM || 0) * 60 && rec.ticks < SHOW && s.get(id)?.status === "queue") { heldOnce = true; held = id; return; } return pending ? undefined : realSelect(id); };
+  // (letting go of a pick is an input of its own since 26 December: while a pick is held for the camera the bot's does not happen)
+  const realUnselect = s.unselect.bind(s);
+  s.unselect = () => (pending || held != null ? undefined : realUnselect());
   const [bA, bB] = String(process.env.GLOW_BLOCK || '0-0').split('-').map((x) => Number(x) * 60);
   s.assign = (...a) => { if (rec.ticks >= bA && rec.ticks < bB) return true; if (pending) return true; if (count < GLOW && rec.ticks > Math.max(400, Number(process.env.GLOW_FROM || 0) * 60) && s.people.filter((q) => q.status === "queue").length >= Number(process.env.GLOW_QUEUE || 0)) { pending = { at: Math.max(rec.ticks, held != null ? SHOW : 0) + HOLD, from: rec.ticks, a }; count++; const g = s.people.find((q) => q.id === s.coach.selected); events.push([rec.ticks, { type: "glow-pick", skill: g?.type, nervous: !!g?.nervous, vip: !!g?.vip, lane: a[0], coach: [s.coach.x, s.coach.z], guest: g && [g.x, g.z], status: g?.status, incidents: (s.visitors || []).length, queue: s.people.filter((q) => q.status === "queue").length, crowd: s.people.filter((q) => q.status !== "gone").length }]); return true; } return realAssign(...a); };
   // (the page counts down 3 s before the shift; the bot's own s.start() must not restart it)
