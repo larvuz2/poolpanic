@@ -21,7 +21,7 @@ import { buildPool } from "./pool.mjs";
 import { mergeGeos, paint, placed } from "./geom.mjs";
 import { addCaustics } from "./water.mjs";
 import { CAUSTIC_BOX_GLSL, causticBoxes } from "./dressed.mjs";
-import { cutBaked, roundModelLadders } from "./dressed.mjs";
+import { cutBaked, movePieces, roundModelLadders } from "./dressed.mjs";
 import { whenThings } from "./things.mjs";
 import { sharedStation } from "./fin-station.mjs";
 import {
@@ -334,6 +334,14 @@ export function buildHarbourside(w, venue) {
   const root = H.scene.clone(true);
   root.name = "harbourside";
   moveFinRack(root, venue.stations.fins);
+  // (two shower notices lay wholly inside the far wall's tiles: brought out, 26 December 2026)
+  for (const x of [-8.75, 8.75])
+    movePieces(
+      root,
+      { x, z: -16.69, hx: 0.05, hz: 0.02 },
+      { minY: 1, under: 1.45, classes: ["signs", "matte", "satin"] },
+      (p) => (p.z += 0.09),
+    );
   w.clearBaked = (area, how) => cutBaked(root, area, how); // (the shared things take the old ones out: scene/stations.mjs)
   if (narrow) warpBasin(root, built, venue.pool.halfX);
   w.scene.add(root);

@@ -28,7 +28,7 @@ import {
   medkitCabinet,
 } from "./props.mjs";
 import { kioskTreats } from "./resort.mjs";
-import { dressedVenue, dressModel, ringsFromModel, dressedFinStation } from "./dressed.mjs";
+import { dressedVenue, dressModel, ringsFromModel, dressedFinStation, movePieces } from "./dressed.mjs";
 import { timingWall, stands, crowdLife } from "./aquatic.mjs";
 import { rngOf } from "./geom.mjs";
 import { seatOfficials } from "./officials.mjs";
@@ -75,6 +75,15 @@ export function buildAquaticClub(w, venue) {
   const P = venue.pool,
     box = [-P.halfX - 0.05, P.halfX + 0.05, -P.halfZ - 0.05, P.halfZ + 0.05];
   const root = dressModel(w, A, { look, name: "aquaticclub", deckSet: "deck", caustics: box });
+  // (the three plates under the trophies lay behind the shelf's lip and a rail: brought in front of both)
+  movePieces(
+    root,
+    { x: -14.6, z: -15.645, hx: 1, hz: 0.02 },
+    { minY: 0.04, under: 0.1, classes: ["signs"] },
+    (p) => {
+      p.z += 0.03;
+    },
+  );
   liveParts(w, venue, root, info);
   // the near stand (the Coach Cam's) and its crowd live in a group of their own, shown with the ceiling
   const near = new THREE.Group();

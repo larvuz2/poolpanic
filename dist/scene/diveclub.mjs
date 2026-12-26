@@ -81,6 +81,7 @@ export function buildDiveClub(w, venue) {
   liveParts(w, venue, info);
   pickVolumes(ctx);
   buildDiveCast(w, ctx);
+  endPosts(root);
   plantDiveClub(w, root, ctx.spots);
   barkPalms(
     root,
@@ -88,6 +89,25 @@ export function buildDiveClub(w, venue) {
     "6a4932",
   );
   moveParasol(root);
+}
+
+// The posts of the heights' signs (LOW 1, MID 2, HIGH 3) ran up through their thin boards and stood out of both faces, over the
+// words: each now ends at its board's lower edge (26 December 2026; tools/venues/dive/props_towers.py).
+function endPosts(root) {
+  for (const x of [-2.78, 0.62, 4.02])
+    for (const z of [-11.95, 11.95])
+      movePieces(root, { x, z, hx: 0.04, hz: 0.04 }, { minY: -0.05, under: 0.5, classes: ["satin"] }, (p) => {
+        p.y = Math.min(p.y, 1.545);
+      });
+  // (and the posts of the CHICKEN-OUT ZONE's two boards and of HOT TUB · MAX 6 go behind theirs)
+  for (const [x, z, by, under] of [
+    [5.6, 12.9, 0.05, 0.5],
+    [5.6, -12.9, -0.05, 0.5],
+    [-8.4, -5.1, 0.045, 0.5],
+  ])
+    movePieces(root, { x, z, hx: 0.03, hz: 0.03 }, { minY: -0.05, under, classes: ["satin"] }, (p) => {
+      p.z += by;
+    });
 }
 
 // The model's parasol behind the far diving station stood where a palm grows through it (26 December 2026): 2.9 m along, between

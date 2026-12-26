@@ -218,6 +218,138 @@ for (const dir of readdirSync("dist/assets", { withFileTypes: true })) {
 }
 assert.ok(printed > 3000, "the models' printed signs were looked at: " + printed);
 
+// ---- no sign in a venue's room is covered, or faces the wall it lies against --------------------------------------------------
+// Rays from the middle of every printed face of the model, as the pool is built (with its run-time mends): a solid piece of the
+// model within 0.2 m in front of the words is a post through them, a board over them or, when it takes them all, a sign turned to
+// the wall. (Plants, cut-outs and glass are not solid: what grows in front of a sign is looked at by eye.)
+const { dressedWorld, DRESSED } = await import("./venues-kit.mjs");
+const { piecesOf } = await import("./hanging-kit.mjs");
+const REACH = 0.2,
+  MIDDLE = [0.3, 0.5, 0.7];
+// (looked at, and as they should be: what stands before them belongs to them)
+const AS_MEANT = {
+  club: [
+    [5.0, -16.43], // the team photograph in the glazed trophy cabinet, behind its doors' frame
+    [4.6, 13.43], // the picture seen on the stairs through the glass doors
+  ],
+  wave: [
+    [0.0, -16.58], // SURF GATE: the gate's painted wave under the words stands out of it
+    [0.0, -16.71],
+  ],
+  cruise: [[17.17, 9.2]], // the ship's telegraph: its lever lies over its dial
+  arena: [[-13.5, -15.25]], // the portrait on its easel
+};
+const covered = [];
+let faces = 0;
+for (const id of Object.keys(DRESSED)) {
+  const { world, venue, root } = await dressedWorld(id),
+    room = venue.room;
+  const signs = [],
+    solid = [];
+  for (const piece of piecesOf(root)) {
+    if (!/signs/.test(piece.name)) continue;
+    const by = new Map();
+    for (const t of piece.triangles) {
+      const n = t.getNormal(new THREE.Vector3()),
+        key = [n.x, n.y, n.z].map((c) => Math.round(c * 5)).join();
+      if (!by.has(key)) by.set(key, { n, box: new THREE.Box3(), triangles: [], near: [] });
+      const face = by.get(key);
+      face.triangles.push(t);
+      face.box.expandByPoint(t.a).expandByPoint(t.b).expandByPoint(t.c);
+    }
+    for (const face of by.values()) {
+      const c = face.box.getCenter(new THREE.Vector3()),
+        size = face.box.getSize(new THREE.Vector3());
+      // (standing faces a player can read, inside the room)
+      if (Math.abs(face.n.y) > 0.8 || size.length() < 0.25 || c.y > 4 || c.y < 0.1) continue;
+      if (c.x < room.minX - 0.5 || c.x > room.maxX + 0.5 || c.z < room.minZ - 0.5 || c.z > room.maxZ + 0.5)
+        continue;
+      face.centre = c;
+      face.reach = face.box.clone().union(face.box.clone().translate(face.n.clone().multiplyScalar(REACH)));
+      signs.push(face);
+    }
+  }
+  faces += signs.length;
+  // (every solid triangle goes to the faces it could stand in front of, found by the metre)
+  const cells = new Map(),
+    cellsOf = (box, each) => {
+      for (let x = Math.floor(box.min.x); x <= Math.floor(box.max.x); x++)
+        for (let z = Math.floor(box.min.z); z <= Math.floor(box.max.z); z++) each(x * 1000 + z);
+    };
+  for (const face of signs) cellsOf(face.reach, (k) => (cells.get(k) || cells.set(k, []).get(k)).push(face));
+  const v = new THREE.Vector3(),
+    box = new THREE.Box3();
+  root.traverse((o) => {
+    const cls = (o.material?.name || "").replace(/^(dressed|harbourside):/, "");
+    if (!o.isMesh || cls === o.material.name || /^(cut|glass|leaf|signs|shadow|nightglow|glow)/.test(cls))
+      return;
+    if (/^C_/.test(o.name)) return;
+    const { position } = o.geometry.attributes,
+      index = o.geometry.index;
+    const at = new Float32Array(position.count * 3);
+    for (let i = 0; i < position.count; i++)
+      v.fromBufferAttribute(position, i)
+        .applyMatrix4(o.matrixWorld)
+        .toArray(at, i * 3);
+    for (let t = 0; t < (index || position).count; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => (index ? index.getX(t + k) : t + k) * 3);
+      box.min.set(Math.min(at[a], at[b], at[c]), Math.min(at[a + 1], at[b + 1], at[c + 1]), Math.min(at[a + 2], at[b + 2], at[c + 2])); // prettier-ignore
+      if (box.min.y > 4.5) continue;
+      box.max.set(Math.max(at[a], at[b], at[c]), Math.max(at[a + 1], at[b + 1], at[c + 1]), Math.max(at[a + 2], at[b + 2], at[c + 2])); // prettier-ignore
+      let tri = null;
+      cellsOf(box, (k) => {
+        for (const face of cells.get(k) || [])
+          if (face.near.at(-1) !== tri || !tri)
+            if (face.reach.intersectsBox(box)) {
+              tri ||= new THREE.Triangle(
+                new THREE.Vector3().fromArray(at, a),
+                new THREE.Vector3().fromArray(at, b),
+                new THREE.Vector3().fromArray(at, c),
+              );
+              face.near.push(tri);
+            }
+      });
+    }
+  });
+  const ray = new THREE.Ray(),
+    hit = new THREE.Vector3();
+  for (const face of signs) {
+    // nine points over the middle of the words: across the face's width and its height
+    const across = new THREE.Vector3(-face.n.z, 0, face.n.x).normalize(),
+      corners = face.triangles.flatMap((t) => [t.a, t.b, t.c]),
+      wide = corners.map((p) => p.dot(across)),
+      x0 = Math.min(...wide),
+      w = Math.max(...wide) - x0,
+      centre = face.centre.dot(across),
+      size = face.box.max.y - face.box.min.y;
+    let blocked = 0;
+    for (const u of MIDDLE)
+      for (const h of MIDDLE) {
+        ray.origin
+          .copy(face.centre)
+          .addScaledVector(across, x0 + w * u - centre)
+          .addScaledVector(face.n, 0.004);
+        ray.origin.y = face.box.min.y + size * h;
+        ray.direction.copy(face.n);
+        if (
+          face.near.some(
+            (t) => ray.intersectTriangle(t.a, t.b, t.c, false, hit) && hit.distanceTo(ray.origin) < REACH,
+          )
+        )
+          blocked++;
+      }
+    if (
+      blocked >= 2 &&
+      !AS_MEANT[id]?.some(([x, z]) => Math.hypot(face.centre.x - x, face.centre.z - z) < 0.1)
+    )
+      covered.push(
+        `${id}: ${face.centre.toArray().map((c) => c.toFixed(2))} (${blocked} of 9${blocked > 7 ? ", turned to the wall or buried" : ""})`,
+      );
+  }
+}
+assert.ok(faces > 200, "the signs in the rooms were looked at: " + faces);
+assert.deepEqual(covered, [], "signs covered in their middle by a solid piece of their model");
+
 // (the floors' painted words are pictures: tools/venues/common/floor_words.py; the shells' stencils must run the letters' rows up)
 for (const venue of ["dive", "roof", "cruise"])
   assert.match(
@@ -227,5 +359,5 @@ for (const venue of ["dive", "roof", "cruise"])
   );
 
 process.stdout.write(
-  `Lettering checks passed: every sign of ${pools} pools in Barlow Condensed (no Arial, Impact, Georgia or monospace of its own), the font asked for before the first pool and never in the way, and the fitted words inside their plates and centred, measured with the game's own font files; no printed sign of a venue's model mirrored.\n`,
+  `Lettering checks passed: every sign of ${pools} pools in Barlow Condensed (no Arial, Impact, Georgia or monospace of its own), the font asked for before the first pool and never in the way, and the fitted words inside their plates and centred, measured with the game's own font files; no printed sign of a venue's model mirrored, covered or turned to a wall.\n`,
 );
