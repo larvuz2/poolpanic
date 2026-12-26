@@ -3851,7 +3851,8 @@ pools: frames with nothing moved 427 to 0, a guest's picture and shapes in their
 1. **Bodies are made ahead** (`makeAhead`, the stocks in swimmer-models.mjs, onsen-view.mjs, senior-view.mjs, scene.mjs's particles): a few
    of each swimmer, kid, senior with their chair, monkey, Karen's words, one at a time in frames with time to spare (judged by what the frame
    has cost so far); an arrival takes one and shows it. A spare is in none of the lists the game picks from: the first version left the
-   warm-up's guests in `clickables`, unseen, taking the clicks of the lanes behind them (found by an independent reading, not by a player).
+   warm-up's guests in `clickables`, unseen, taking the clicks of the lanes behind them (found by an independent reading, not by a player). A model that comes late reaches
+   the monkeys already out too (26 December 2026), one a frame, shown when ready: before, one out ahead of its model stayed a figure of balls.
 2. **A shift's models are in before it starts.** START asks for everything the shift can show (`shiftLoads`: Karen, the dog, the cannonball
    man, the fish kid, the star, the venue's own people, the props, the fin station, what the coach carries) and the doors wait for it, 10 s at
    most. A wait longer than a third of a second says *Filling the pool…* (`#pool-loading`, `whenVenue`): before, a slow disk left the light
