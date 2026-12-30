@@ -112,7 +112,7 @@ shot("swing", "t-aq", 19.5, 3)
 shot("hammer", "t-aq", 28.0, 3)
 shot("streak", "t-streak", 37.3, 4, None)
 card("guard")
-shot("blackout", "t-outage", 81.6, 6, cuts=[[0.15, 13 / 60], [20 / 60, 3.0]])   # the two dim frames of the flicker are cut: 3 flashes a second is the limit
+shot("blackout", "t-outage", 81.6, 6, cuts=[[0.15, 12.999 / 60], [20 / 60, 3.0]])   # the dim frames of the flicker (13 to 19) are cut (just under 13: at 13 one of them slipped in): 3 flashes a second is the limit
 shot("freak", "t-outage2", 83.5, 3, cam(seg(0, D(3), "coach", 2.9, 1.4, 0, 1.5, 46, d2=2.7, rel=True)))
 shot("rescue", "t-rescue", 95.55, 3, cam(seg(0, D(3), "pt:-0.4,-4.8", 3.3, 1.0, -30, 0.4, 46, d2=3.0)))
 T.append({"type": "still", "id": "marina", "beat": b, "beats": 4, "image": "dist/assets/story/marina-ready.webp", "zoom": [1.0, 1.07]}); b += 4

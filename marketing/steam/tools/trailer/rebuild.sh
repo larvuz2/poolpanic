@@ -30,8 +30,9 @@ enc() { # enc AUDIO OUT
     -c:a aac -b:a 320k -ar 48000 -ac 2 -shortest -movflags +faststart "$2"
 }
 enc "$WORK/mix-main.wav" "$OUT/no-running-gameplay-trailer.mp4"
-enc "$WORK/mix-alt.wav" "$OUT/no-running-gameplay-trailer-alt-music.mp4"
 M="$OUT/no-running-gameplay-trailer.mp4"
+# the other music under the same pictures (not encoded a second time)
+ffmpeg -v error -y -i "$M" -i "$WORK/mix-alt.wav" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -ar 48000 -ac 2 -shortest -movflags +faststart "$OUT/no-running-gameplay-trailer-alt-music.mp4"
 DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$M")
 # the poster: a real frame of the film (no text), the shark head on (POSTER_T seconds in)
 ffmpeg -v error -y -ss ${POSTER_T:-28.75} -i "$M" -frames:v 1 -q:v 2 "$OUT/trailer-poster-1920x1080.jpg"
