@@ -13,11 +13,12 @@ WORK = os.environ.get("WORK", "/tmp/trailer-work"); CH = os.environ.get("CHUNKS"
 CMAP = json.load(open(os.environ.get("CHUNKMAP", os.path.join(here, "../capture/clips-chunkmap.json"))))
 OUT = os.environ.get("OUT", os.path.join(ROOT, "marketing/steam/clips")); TMP = os.path.join(WORK, "clips-tmp"); os.makedirs(TMP, exist_ok=True); os.makedirs(OUT, exist_ok=True)
 W, H, LOOP = 1170, 488, 0.35
-# (filmed 30 December 2026 from the final game and rig: store-clips-final.json. Its chunks are 1920x800 already, the clips' own shape: no crop)
+# (filmed 30 December 2026 from the final game and rig: store-clips-final.json. Its chunks are 1920x800 already, the clips' own shape: no crop.
+# The dog is the trailer's own shot, 1080 high.)
 CLIPS = {
  "clip-hero": [("carl", 0.1, 2.8, None), ("monkey", 0.3, 1.1, None), ("disco", 0.25, 1.2, None)],
  "clip-shift": [("shift", 0.0, 5.1, None)],
- "clip-incidents": [("dog", 0.62, 0.75, None), ("karen", 0.2, 1.7, None), ("black", 0.25, 1.75, None)],
+ "clip-incidents": [("dog", 0.3, 1.9, 150), ("karen", 0.2, 1.7, None), ("black", 0.25, 1.75, None)],
  "clip-venues": [("river", 0.2, 1.2, None), ("senior", 0.0, 1.2, None), ("wave", 0.1, 1.2, None), ("roof", 0.1, 1.2, None), ("kids", 0.6, 1.3, None)],
  "clip-shark-leak": [("shark", 0.0, 1.35, None), ("leak1", 0.15, 1.5, None), ("leak2", 0.1, 0.7, None), ("fixed", 0.0, 1.25, None)],
  "clip-dive": [("dive", 0.0, 3.6, None)],
