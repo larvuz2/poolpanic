@@ -1944,5 +1944,13 @@
    122
   ]
  ],
+ "interludes": [
+  {
+   "song": "senior",
+   "beat": 114.5,
+   "beats": 7.5,
+   "gain": 2
+  }
+ ],
  "musicEndBeat": 125.5
 }

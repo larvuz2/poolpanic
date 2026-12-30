@@ -9,6 +9,7 @@ Files (the .mp4 files are ignored by git and handed over as files): `no-running-
 
 Filmed again on 26 December 2026 for the new look and joined on 30 December (the look and the flow director of 25 December changed every seed and
 second). Same structure, length, music and sound design as before. All shots were filmed at the game's Ultra on GitHub's runners, in software drawing.
+Under Marina and the date card the surf rock stops for the game's tea dance (`interludes`), where there had been three seconds of almost nothing.
 In the power cut the seven dim frames of the lights' flicker are cut out (`cuts` in `edit.json`): with one of them left in, a second had four flashes, and
 three is the limit for photosensitive players.
 

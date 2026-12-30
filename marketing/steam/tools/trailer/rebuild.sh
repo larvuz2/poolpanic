@@ -19,6 +19,7 @@ if [ "$1" = "--animatic" ]; then
 fi
 [ -d "$WORK/cards" ] || node "$HERE/cards.cjs" "$WORK/cards"
 [ -f "$WORK/wave.wav" ] || node "$HERE/music.cjs" wave 60 "$WORK/wave.wav"
+[ -f "$WORK/senior.wav" ] || node "$HERE/music.cjs" senior 10 "$WORK/senior.wav"   # (Marina's few seconds: the tea dance)
 [ -f "$WORK/alt.wav" ] || ffmpeg -v error -y -ss 0.026 -i "$ROOT/dist/assets/audio/menu-theme.mp3" -ac 2 -ar 48000 "$WORK/alt.wav"   # the menu theme, 72 BPM: its beats on every second beat of the film's 144
 $PY -I "$HERE/mix.py" "$EDIT" "$WORK/wave.wav" "$WORK/mix-main.wav"
 $PY -I "$HERE/mix.py" "$EDIT" "$WORK/alt.wav" "$WORK/mix-alt.wav"

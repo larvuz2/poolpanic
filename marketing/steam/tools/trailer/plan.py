@@ -139,5 +139,5 @@ q("blackout", 0.33, "power-down-1", -4); q("blackout", 1.2, "vo-f-scream-2", -10
 q("freak", 0.2, "vo-m-argh-1", -8); q("rescue", 0.1, "whistle-2", -8)
 q("marina", 1.2, "plop-3", -12)
 q("end", 0.2, "splash-3", -5); q("end", 0.9, "whistle-2", -6); q("end", 2.0, "cheer-2", -14)
-json.dump({"name": "No Running! gameplay trailer", "bpm": BPM, "fps": 60, "renderFps": 60, "size": [1920, 1080], "musicStartBeat": 0, "totalBeats": b, "cards": cards, "jobs": jobs, "timeline": T, "cues": cues, "ambience": [{"file": "amb-swimmers-1", "beat": 0, "beats": 132, "gain": -26}], "musicHoles": [[114, 122]], "musicEndBeat": 125.5}, open(OUT, "w"), indent=1, ensure_ascii=False)
+json.dump({"name": "No Running! gameplay trailer", "bpm": BPM, "fps": 60, "renderFps": 60, "size": [1920, 1080], "musicStartBeat": 0, "totalBeats": b, "cards": cards, "jobs": jobs, "timeline": T, "cues": cues, "ambience": [{"file": "amb-swimmers-1", "beat": 0, "beats": 132, "gain": -26}], "musicHoles": [[114, 122]], "interludes": [{"song": "senior", "beat": 114.5, "beats": 7.5, "gain": 2}], "musicEndBeat": 125.5}, open(OUT, "w"), indent=1, ensure_ascii=False)
 print("edit.json:", len(T), "entries,", b, "beats")
