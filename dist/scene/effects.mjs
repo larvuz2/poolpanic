@@ -1125,17 +1125,20 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * p;
 }`;
 const FILL_FRAGMENT = `
-uniform vec3 uColor;
+uniform vec3 uColor, uBox;
 uniform float uAlpha, uTime, uEnd;
 varying vec3 vAt;
 void main() {
   if (uAlpha < 0.002) discard;
+  // (a rectangle's light thins out to its edges: where no lane rope bounds it, the disco's zones, it was a pane of glass laid on the water)
+  vec2 inside = uBox.y > 0.0 ? uBox.yz - abs(vAt.xz - vec2(uBox.x, 0.0)) : vec2(9.0);
+  vec2 soft = smoothstep(vec2(0.0), min(vec2(1.1), uBox.y > 0.0 ? uBox.yz * 0.55 : vec2(1.0)), inside);
   float breathe = 0.85 + 0.15 * sin(uTime * 2.2);
   float shimmer = sin(vAt.x * 2.3 + vAt.z * 1.1 + uTime * 0.9) * sin(vAt.z * 1.7 - uTime * 0.7);
   float near = 1.0 + 1.6 * (1.0 - smoothstep(uEnd, uEnd + 4.0, vAt.z));
   // (added light: green and blue with a little gold, so turquoise stays turquoise)
   vec3 light = mix(vec3(0.1, 0.22, 0.17), uColor * 0.22, 0.3);
-  gl_FragColor = vec4(light * uAlpha * breathe * near * (1.0 + 0.25 * shimmer), 1.0);
+  gl_FragColor = vec4(light * uAlpha * soft.x * soft.y * breathe * near * (1.0 + 0.25 * shimmer), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -1165,14 +1168,15 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-// The soft light over a place (any flat shape). `end` is the z of the wall the guest jumps in from (none: -1000).
-export function placeFill(w, geometry, end = -1000) {
+// The soft light over a place (any flat shape). `end` is the z of the wall the guest jumps in from (none: -1000). `box`: a rectangle's
+// middle x and its half sizes in x and z, its light thinning out to them; none, and the shape is lit to its edge.
+export function placeFill(w, geometry, end = -1000, box = null) {
   const material = tinted(
     PLACE_VERTEX,
     FILL_FRAGMENT,
     0xffd84a,
     0,
-    { uEnd: { value: end } },
+    { uEnd: { value: end }, uBox: { value: new THREE.Vector3(...(box || [0, 0, 0])) } },
     { blending: THREE.AdditiveBlending, side: THREE.DoubleSide },
   );
   const mesh = new THREE.Mesh(geometry, material);

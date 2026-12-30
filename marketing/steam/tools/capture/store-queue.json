@@ -1,4 +1,5 @@
 {
+ "note": "The ten store screenshots (30 December 2026), one job a picture: node ../trailer/film-job.mjs this-file f-dive DIR draws DIR/f-dive-01-jumping-pool.jpg (about 3 minutes here, in software), or film-remote.sh for all ten. The names are the files' in shots/gameplay/.",
  "defaults": {
   "fps": 10,
   "warm": 6.0,
@@ -13,7 +14,7 @@
    "size": "1920x1080",
    "stills": [
     {
-     "name": "t11755",
+     "name": "01-jumping-pool",
      "t": 117.55
     }
    ],
@@ -28,8 +29,8 @@
    "size": "1920x1080",
    "stills": [
     {
-     "name": "t12790",
-     "t": 127.9
+     "name": "02-aqua-disco",
+     "t": 127.35
     }
    ],
    "zoom": 1.0,
@@ -43,7 +44,7 @@
    "size": "1920x1080",
    "stills": [
     {
-     "name": "t04500",
+     "name": "03-hot-springs-monkey",
      "t": 45.0
     }
    ],
@@ -62,7 +63,7 @@
    "size": "1920x1080",
    "stills": [
     {
-     "name": "t06690",
+     "name": "04-cannonball-carl-in-the-air",
      "t": 66.9
     }
    ],
@@ -79,8 +80,8 @@
    "size": "1920x1080",
    "stills": [
     {
-     "name": "t10550",
-     "t": 105.5
+     "name": "05-rooftop",
+     "t": 104.3
     }
    ],
    "zoom": 1.6,
@@ -94,7 +95,7 @@
    "size": "1920x1080",
    "stills": [
     {
-     "name": "t04800",
+     "name": "06-the-leak",
      "t": 48.0
     }
    ],
@@ -109,8 +110,8 @@
    "size": "1920x1080",
    "stills": [
     {
-     "name": "t07050",
-     "t": 70.5
+     "name": "07-karen-in-your-face-coach-cam",
+     "t": 72.9
     }
    ],
    "zoom": 1.5,
@@ -127,7 +128,7 @@
    "size": "1920x1080",
    "stills": [
     {
-     "name": "t02700",
+     "name": "08-sharkfin-beach-coach-cam",
      "t": 27.0
     }
    ],
@@ -144,7 +145,7 @@
    "size": "1920x1080",
    "stills": [
     {
-     "name": "t14300",
+     "name": "09-wave-pool-the-coach-slips",
      "t": 143.0
     }
    ],
@@ -159,7 +160,7 @@
    "size": "1920x1080",
    "stills": [
     {
-     "name": "t10500",
+     "name": "10-kids-pool",
      "t": 105.0
     }
    ],

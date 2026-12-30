@@ -27,6 +27,9 @@ jobs:
   pack:
     name: Pack for ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
+    # (GitHub now and then has no Mac machine free: the run is no failure for that, and no alert e-mail goes out, 26 December 2026. The
+    # download page says when its Mac zips are an earlier build, and `gh api …/jobs` whether the pack itself failed)
+    continue-on-error: ${{ matrix.label == 'macOS' }}
     strategy:
       fail-fast: false
       matrix:
@@ -92,8 +95,8 @@ jobs:
     name: Replace the download page
     needs: pack
     # Also when the Mac's pack is missing: GitHub now and then has no Mac machine free for a quarter of an hour (three times on 24 December 2026) and
-    # gives up, and that held back the Windows download too. The page then keeps the Mac zips of the build before and says which one they are; the
-    # run itself still shows the miss. Without Windows and Linux nothing is replaced.
+    # gives up, and that held back the Windows download too. The page then keeps the Mac zips of the build before and says which one they are.
+    # Without Windows and Linux nothing is replaced.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:

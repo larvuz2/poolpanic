@@ -69,7 +69,8 @@ export class NearEye {
 // Who stands in front of whom, for the tags in the Coach Cam (26 December 2026: "Senior" was written across Karen's forehead, a chip on
 // Carl's back: a tag of somebody hidden behind a near person was drawn on that person). The screen boxes of the few people near the eye,
 // as they stand this frame, in CSS pixels. Nothing is read from the page and nothing is made: the numbers are written into one array.
-export const COVER = { near: 5.5, tall: 1.75, wide: 0.4, head: 0.3, behind: 0.8, most: 10 };
+// (as wide and as tall as their heads, hair and all: at 0.4 m a guest's tag still stood on the side of Karen's hair)
+export const COVER = { near: 5.5, tall: 1.84, wide: 0.54, head: 0.3, behind: 0.8, most: 10 };
 
 export class TagCover {
   constructor() {
@@ -81,6 +82,7 @@ export class TagCover {
     this.camera = null;
     this.eye = new THREE.Vector3();
     this.point = new THREE.Vector3();
+    this.stand = new THREE.Vector3();
     this.look = (g) => this.person(g);
   }
   fill(camera, width, height, people, visitors, coaches, mine) {
@@ -96,11 +98,11 @@ export class TagCover {
     return this;
   }
   person(g) {
-    if (!g?.visible || !g.matrixWorld || this.count >= COVER.most) return;
-    const m = g.matrixWorld.elements,
-      x = m[12],
-      y = m[13],
-      z = m[14],
+    if (!g?.visible || !g.position || this.count >= COVER.most) return;
+    // (where they stand in this frame: their own matrix is the last drawn frame's, and somebody just come had none)
+    this.stand.copy(g.position);
+    if (g.parent) this.stand.applyMatrix4(g.parent.matrixWorld);
+    const { x, y, z } = this.stand,
       away = Math.hypot(x - this.eye.x, z - this.eye.z);
     if (away > COVER.near) return;
     // (in front of the eye: the camera looks along -z of its own matrix)

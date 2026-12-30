@@ -89,6 +89,32 @@ const log = (...a) => !quiet && console.error(...a);
       const realNow = Date.now.bind(Date);
       window.__fixedNow = null;
       Date.now = () => (window.__fixedNow !== null ? window.__fixedNow : realNow());
+      // While filming, the page's own timers run on the shift's clock (__vnow, set by each frame): a frame here takes up to half a minute, so
+      // on the real clock a score or a stamp that lives 1.5 s was gone after one frame, and a card from a stretch skipped over (every event of
+      // it reaches the page at once) stood in the picture long after a player would have seen it go.
+      const perfNow = performance.now.bind(performance),
+        later = window.setTimeout.bind(window),
+        drop = window.clearTimeout.bind(window);
+      window.__vnow = null;
+      window.__timers = [];
+      let timerId = 1e9;
+      performance.now = () => window.__vnow ?? perfNow();
+      window.setTimeout = (fn, ms, ...args) => {
+        if (window.__vnow === null || typeof fn !== "function") return later(fn, ms, ...args);
+        window.__timers.push({ id: ++timerId, at: window.__vnow + (ms || 0), fn, args });
+        return timerId;
+      };
+      window.__runTimers = () => {
+        for (const q of window.__timers.filter((x) => x.at <= window.__vnow).sort((a, b) => a.at - b.at)) {
+          window.__timers.splice(window.__timers.indexOf(q), 1);
+          q.fn(...q.args);
+        }
+      };
+      window.clearTimeout = (h) => {
+        const i = window.__timers.findIndex((t) => t.id === h);
+        if (i >= 0) window.__timers.splice(i, 1);
+        else drop(h);
+      };
     });
     if (val("quality"))
       await p.addInitScript((q) => {
@@ -218,14 +244,20 @@ const log = (...a) => !quiet && console.error(...a);
     if (val("aim")) await p.evaluate(([a, pt]) => { window.__aim = a; if (pt !== null) window.__pitch = pt; }, [val("aim"), val("pitch") !== undefined ? Number(val("pitch")) : null]);
     if (val("zoom")) await p.evaluate((z) => window.__pool.world.zoomBy(z), Number(val("zoom")));
     const seconds = (n) => (n - 0.5) / 60;
+    // (the film's clock starts here, at the first frame or fast-forward: from now on performance.now and setTimeout run on the shift's time,
+    // in the skipped stretch too, a tick at a time, so that what it showed there is gone again as it would be in play)
+    const startClock = () => p.evaluate(() => (window.__vnow ??= performance.now()));
     const ffTo = (tick) =>
       p.evaluate(async (tick) => {
         const r = window.__rig;
         while (r.ticks < tick) {
           const n = Math.min(120, tick - r.ticks);
-          window.__pool.step(Math.max(0.0001, (n - 0.5) / 60));
+          window.__pool.step(Math.max(0.0001, (n - 0.5) / 60), () => {
+            window.__vnow += 1000 / 60;
+            window.__runTimers();
+          });
         }
-        return r.ticks;
+        return window.__vnow;
       }, tick);
     // frame: ticks to `tick` (the plan: a frame is `fps` Hz), then the game's own frame function once, dt = 1/fps.
     const frameJs = ([tick, t, render]) => {
@@ -254,6 +286,8 @@ const log = (...a) => !quiet && console.error(...a);
       if (!render) w.render = () => {};
       try {
         // (every callback held: the game's frame loop, and the page's own one-shot users of requestAnimationFrame)
+        window.__vnow = t;
+        window.__runTimers();
         for (const cb of window.__held.splice(0)) cb(t);
         if (render) window.__checkStandins();
         P.sim.coach.lookAngle = null;
@@ -288,9 +322,10 @@ const log = (...a) => !quiet && console.error(...a);
       const warmFrames = Math.round(WARM * FPS);
       const firstWarmTick = Math.max(0, startTick - Math.round(WARM * 60));
       const cur = await p.evaluate(() => window.__rig.ticks);
+      await startClock();
       if (firstWarmTick > cur) {
         const tF = Date.now();
-        await ffTo(firstWarmTick);
+        clock = Math.max(clock, await ffTo(firstWarmTick));
         log(`fast-forward to tick ${firstWarmTick}: ${((Date.now() - tF) / 1000).toFixed(1)} s`);
       }
       for (let k = -warmFrames; k < 0; k++) {

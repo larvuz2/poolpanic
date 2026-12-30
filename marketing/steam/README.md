@@ -35,7 +35,7 @@ work, not what is submitted.
 | `posters/` | Three posters of the whole cast (the party at the Grand Gala Arena, the chaos at the Harbourside, both at once at Splash Park), each as `-hero` and `-group` (1920×1080) and `-portrait` (1440×1800, 4:5 for social posts); the cast stacked on a gradient in three options (`stack-1` the bleachers, `stack-2` the pyramid, `stack-3a`/`3b` the two through GPT Image 2.5; `-clean` without the comic marks); `marina-design.jpg` | Marketing, not the screenshot slots (Steam wants gameplay there) |
 | `store/` | `short.txt` (three short descriptions, ≤ 300 characters), `about.bbcode` (the About section, ready to paste), `tags.txt` (20 tags) | |
 | `brand/` | The logo as the game ships it, and two alternate-name logos in its style (`alt-coach-waters.png`, `alt-pool-patrol.png`), references only: the game is now No Running! (24 December 2026), its logo `logo-no-running.svg` and `logo-master.png` | |
-| `tools/capture/` | **The capture rig** (real play filmed): `bot-run.mjs`, `scan.mjs`, `film.cjs`, `render-set.mjs`, `store-queue.json` + `pick-shots.py` (the screenshots), `store-clips-queue.json` + `make-clips.py` (the clips); README.md there | |
+| `tools/capture/` | **The capture rig** (real play filmed): `bot-run.mjs`, `scan.mjs`, `film.cjs`, `render-set.mjs`, `store-queue.json` (the ten screenshots), `store-clips-final.json` (the clips' shots, cut by `tools/trailer/clips.py`); README.md there | |
 | `tools/` | How every picture was made, to make more: `photo.cjs` (stage a moment in the real game and photograph it, or film it frame by frame), `shots/*.json` and `gifs/*.json` (one file a moment), `mk.sh` (frames to GIF/MP4/WEBM), `compose.py` + `concepts.json` (capsule art + the real logo at Steam's sizes), `queue.sh` (two renders at a time), `poster/` (the cast posters: `make.py`, `poster-lib.js`, Marina's model) | |
 
 ## The picks
@@ -178,9 +178,10 @@ logo top left), carried items, new pools and incidents. **They stay on the site 
 (the player's zoom, or the Coach Cam, a mode of the game) and its HUD, and the picked frame is the picture. Order (26 December 2026, the new look): 01 the Jumping Pool's dive show, 02 the Aqua Disco, 03 the hot springs and a
 monkey, 04 Cannonball Carl taking off at the Sunset Lagoon (Coach Cam), 05 the Rooftop Pool, 06 the leak (the pallets and the leaking tank), 07 Karen in
 your face (Coach Cam), 08 the shark at Sharkfin Beach (Coach Cam), 09 the Wave Pool, 10 the Kids Pool.
-To make the set again after the game or its name changes: `film-remote.sh "<note>" tools/capture/store-queue.json` (the runners, at most 20 jobs a
-push), then `tools/capture/fetch-artifacts.sh <run id> <dir>` and `tools/capture/pick-shots.py <dir>` (the picks: `store-picks.json`).
-The About clips are cut by `tools/trailer/clips.py` from ranges of real play (`tools/capture/store-clips-queue.json` and `store-clips-queue2.json`, named in `clips-chunkmap.json`); Marina's clip is the story's own
+To make the set again after the game or its name changes: `tools/capture/store-queue.json`, one job a picture, here
+(`node tools/trailer/film-job.mjs tools/capture/store-queue.json f-dive <dir>`, about 3 minutes each in software, three at once) or on the runners
+(`film-remote.sh "<note>" tools/capture/store-queue.json`, then `tools/capture/fetch-artifacts.sh <run id> <dir>`). Drawn last on 30 December 2026.
+The About clips are cut by `tools/trailer/clips.py` from ranges of real play (`tools/capture/store-clips-final.json`, named in `clips-chunkmap.json`); Marina's clip is the story's own
 pictures, as before. The 15 pool pictures of the day's screen: `store-pools-queue.json`, then `crop-pool.py`.
 
 **The older staged pictures** (all of them show the right characters and venues, none can be tagged as gameplay: low cameras, no HUD, people

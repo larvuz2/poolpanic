@@ -38,6 +38,11 @@ for h in edit.get("musicHoles", []):
     mus[max(0, a - f):a] *= np.linspace(1, 0, min(f, a))[:, None] if a > 0 else 1
     mus[a:b] = 0
 put("music", mus, m0, mg, fade=0.25)
+# another of the game's songs in the hole ($WORK/<song>.wav, music.cjs): Marina's few seconds, a gentle tune where the surf rock stops
+for it in edit.get("interludes", []):
+    x = load(os.path.join(os.environ.get("WORK", "/tmp/trailer-work"), it["song"] + ".wav"), t=it["beats"] * beat)
+    f = int(0.12 * SR); x = x.copy(); x[:f] *= np.linspace(0, 1, f)[:, None]
+    put("music", x, it["beat"] * beat, it.get("gain", 0), fade=0.3)
 # ambience under the first shots (and a thin bed all through)
 for a in edit.get("ambience", []):
     x = load(os.path.join(ROOT, "dist/assets/sfx", a["file"] + ".mp3"))

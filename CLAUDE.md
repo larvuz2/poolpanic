@@ -266,7 +266,8 @@ the water, hold E at the leaking tank, Karen's times), its own camera; `?leak` i
 2. **Steam readiness.** The desktop app and Steam calls exist (`desktop/`, `dist/platform.mjs`, `dist/achievements.mjs`: 20 achievements), and
    since 24 December 2026 so does **the submission kit**: `marketing/steam/SUBMIT.md` is the whole road for the creator, step by step, with
    the store texts, capsules, screenshots, clips and icons it pastes from, and `.github/workflows/steam-build.yml` makes the release build
-   and the reviewers' variant on Windows and tests them there (`desktop/README.md`, `desktop/scripts/`; `steam-qa.yml` and `tools/qa` play the
+   and the reviewers' variant on Windows and tests them there (`desktop/README.md`, `desktop/scripts/`; the store page's pictures, clips and trailer were filmed again from the new look,
+   30 December 2026, `marketing/steam/README.md`; `steam-qa.yml` and `tools/qa` play the
    packed app). **The first submission is Windows only and single player only** (co-op waits for a test on two machines over Steam). Still to
    do: controller and Steam Deck support, key rebinding (the Settings screen has the rest: volumes, brightness, graphics quality, full screen,
    motion), localisation, and the last pass before release (`desktop/steam/checklist.md`, section E: specs measured on a weak PC, a clean
@@ -344,6 +345,8 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 - **Always merge when the work is finished** (the creator, 16 October 2026: "Always merge when I ask for things! Even when I don't say
   it!"). Push to the branch you were given, run the whole suite, then open a pull request to `main` and merge it, without waiting to be
   told. Never merge with a failing check, and say what you merged (the PR and the commit).
+- **What is finished is pushed at once** (30 December 2026: the machine was replaced overnight, and a finished set of ten store pictures that lay
+  only on it was gone). What is too big for git (films) stays as a GitHub run's artifacts, a week, until it is in the creator's hands.
 - They have asked for, and not yet decided on: the fish kid's walk versus run (CarryWalk normal, CarryRun harder), and whether the kids' random
   names (Timmy, Rosie, Benji, Lola, Arlo, Mina) should match the boy model. The incident ranking is theirs to make before the incident director
   is built.

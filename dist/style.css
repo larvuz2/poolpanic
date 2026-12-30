@@ -195,7 +195,7 @@ kbd {
   border-radius: 12px 4px;
   background: var(--ink);
   color: var(--yellow);
-  font: 900 45px/1 Arial;
+  font: 900 45px/1 var(--display);
 }
 .brand .panic {
   color: var(--yellow);
@@ -646,7 +646,9 @@ kbd {
   border-radius: 50%;
   min-width: 20px;
   height: 20px;
-  font: 900 11px/16px sans-serif;
+  font:
+    900 11px/16px "DM Sans",
+    sans-serif;
 }
 .care-actions kbd {
   position: absolute;
@@ -3024,7 +3026,9 @@ body.coach-cam .coach-prompt {
 .big-result small {
   display: block;
   margin-top: 6px;
-  font: 800 15px var(--body, sans-serif);
+  font:
+    800 15px "DM Sans",
+    sans-serif;
 }
 .big-result.miss {
   background: #5a5f74;

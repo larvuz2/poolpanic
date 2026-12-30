@@ -1,110 +1,70 @@
 {
- "shark": {
-  "chunk": "c-k-shark-shark",
+ "carl": {
+  "chunk": "c-z-carl-a",
   "off": 0.0
  },
- "carlcc": {
-  "chunk": "c-k-carlcc-carl",
+ "monkey": {
+  "chunk": "c-z-monkey-a",
   "off": 0.0
  },
- "jump": {
-  "chunk": "c-k-leak-jump",
+ "disco": {
+  "chunk": "c-z-disco-a",
   "off": 0.0
  },
- "runners": {
-  "chunk": "c-k-onsencc-run",
-  "off": 0.0
- },
- "club": {
-  "chunk": "c-k-club-run",
+ "shift": {
+  "chunk": "c-z-shift-a",
   "off": 0.0
  },
  "dog": {
-  "chunk": "c-k-cruise-dog",
+  "chunk": "t-dog-dog",
   "off": 0.0
  },
  "karen": {
-  "chunk": "c-k-karen-karen",
+  "chunk": "c-z-karen-a",
   "off": 0.0
  },
- "blackout": {
-  "chunk": "c-k-arena-blackout",
+ "black": {
+  "chunk": "c-z-black-a",
   "off": 0.0
  },
- "hammer": {
-  "chunk": "c-k-leak-hammer",
+ "river": {
+  "chunk": "c-z-river-a",
+  "off": 0.0
+ },
+ "senior": {
+  "chunk": "c-z-senior-a",
+  "off": 0.0
+ },
+ "wave": {
+  "chunk": "c-z-wave-a",
+  "off": 0.0
+ },
+ "roof": {
+  "chunk": "c-z-roof-a",
+  "off": 0.0
+ },
+ "kids": {
+  "chunk": "c-z-kids-a",
+  "off": 0.0
+ },
+ "shark": {
+  "chunk": "c-z-shark-a",
+  "off": 0.0
+ },
+ "leak1": {
+  "chunk": "c-z-leak1-a",
+  "off": 0.0
+ },
+ "leak2": {
+  "chunk": "c-z-leak2-a",
   "off": 0.0
  },
  "fixed": {
-  "chunk": "c-k-leak-fixed",
-  "off": 0.0
- },
- "swing": {
-  "chunk": "c-k-leak-swing",
+  "chunk": "c-z-leak2-b",
   "off": 0.0
  },
  "dive": {
-  "chunk": "c-k-dive-show",
-  "off": 0.0
- },
- "pool-cruise": {
-  "chunk": "c-k-cruise-roll",
-  "off": 0.0
- },
- "pool-roof": {
-  "chunk": "c-k-roof-pool",
-  "off": 0.0
- },
- "pool-onsen": {
-  "chunk": "c-k-onsen-pool",
-  "off": 0.0
- },
- "pool-disco": {
-  "chunk": "c-k-disco-pool",
-  "off": 0.0
- },
- "pool-wave": {
-  "chunk": "c-k-wave-pool",
-  "off": 0.0
- },
- "pool-river": {
-  "chunk": "c-k-river-pool",
-  "off": 0.0
- },
- "pool-senior": {
-  "chunk": "c-k-senior-pool",
-  "off": 0.0
- },
- "pool-arena": {
-  "chunk": "c-k-arena3-pool",
-  "off": 0.0
- },
- "core0": {
-  "chunk": "c-k-core0-core0",
-  "off": 0.0
- },
- "core1": {
-  "chunk": "c-k-core1-core1",
-  "off": 0.0
- },
- "core2": {
-  "chunk": "c-k-core2-core2",
-  "off": 0.0
- },
- "shk": {
-  "chunk": "c-k-shk1-shk1",
-  "off": 0.0
- },
- "prev-dive": {
-  "chunk": "prev-clip-dive",
-  "off": 0.0
- },
- "prev-leak": {
-  "chunk": "prev-clip-shark-leak",
-  "off": 0.0
- },
- "prev-venues": {
-  "chunk": "prev-clip-venues",
+  "chunk": "c-z-dive-a",
   "off": 0.0
  }
 }
