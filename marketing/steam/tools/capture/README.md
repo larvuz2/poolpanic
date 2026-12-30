@@ -50,8 +50,8 @@ This machine draws the 3D game in software, and its render slots are shared. The
 (`.github/workflows/film.yml`): `./film-remote.sh "<note>" <queue file>` (here; commit and push the code to be filmed first, then it pushes one commit
 that changes only the queue) starts one runner a job; a job (`marketing/steam/tools/trailer/film-job.mjs`, format in its header) is one recorded
 shift and the ranges of it to film (`still: true` keeps the PNG frames, else a near-lossless MKV). My queues: `store-queue.json` (the ten screenshots and
-their candidates), `store-clips-queue.json` (the About clips). Then `fetch-artifacts.sh <run id> <dir>`, `pick-shots.py <dir>` (the picks are in
-`store-picks.json`) and `make-clips.py <dir>` (crop, join, encode). A job takes 3 to 8 minutes (the page, the venue, 9 frames at 1920×1080
+their candidates), `store-clips-final.json` (the About clips, 1920×800). Then `fetch-artifacts.sh <run id> <dir>`, and `../trailer/clips.py` (join, loop, encode:
+its `CLIPS` say which seconds of which shot). A job takes 3 to 8 minutes (the page, the venue, 9 frames at 1920×1080
 about 10 s each); when other workflows fill GitHub's runners a run can wait an hour.
 Job fields beyond the trailer's: `man`, `zoom`, `edits`, `args` (e.g. `--coachcam --aim v:karen`).
 
