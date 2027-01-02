@@ -7,6 +7,7 @@ import { dressFish } from "./fish-model.mjs";
 import { placeFinStation } from "./fin-station.mjs";
 import { mergeGeometries } from "../assets/BufferGeometryUtils.js";
 import { stationModel, fuseCabinet, hangingBoard, wallInset, standsProud } from "./stations.mjs";
+import { inPart, partOf } from "./parts.mjs";
 
 export function woodMaterial(w, base = "#d7a064", seed = 9) {
   const key = "wood:" + base + seed;
@@ -111,7 +112,10 @@ export function lifeguardTower(w, x, z) {
 
 // Water care / first aid style station. Chlorine is rotated to face the long side. With `body: false` only its hit box and
 // label (the Harbourside's stations are models: scene/harbourside.mjs).
-export function station(w, item, point, color, title, angle = 0, { body = true, face = angle } = {}) {
+export function station(w, item, point, color, title, angle = 0, opts) {
+  return inPart(w, item, () => stationHere(w, item, point, color, title, angle, opts));
+}
+function stationHere(w, item, point, color, title, angle = 0, { body = true, face = angle } = {}) {
   // (the handcrafted station where its model is in: scene/stations.mjs)
   if (
     stationModel(w, item, point, angle, { title: title === "FIRST AID" ? "" : title, later: !body }) ||
@@ -166,7 +170,10 @@ export function stationHit(w, data, p, width, height, angle = 0) {
 // the shared model where it has loaded, with a dressed venue's `material` for its classes; until then (and with ?nomodels) the
 // classic one, a low table of boxes with the three pairs lying in its bays. With `rack: false` only the hit box and label (the
 // Community Pool's rack is the Harbourside model's own, its pairs the model's Fins_1..3: scene/harbourside.mjs).
-export function finRack(w, point, { rack = true, material = null } = {}) {
+export function finRack(w, point, opts) {
+  return inPart(w, "fins", () => finRackHere(w, point, opts));
+}
+function finRackHere(w, point, { rack = true, material = null } = {}) {
   const hit = () => {
     stationHit(w, { kind: "station", item: "fins" }, point, 2.2, 2.3, -Math.PI / 2);
     w.labels.push({ text: "E · FIN RACK", x: point.x, y: 2.55, z: point.z });
@@ -303,58 +310,66 @@ export function rescueStations(w, venue, { mounts = true } = {}) {
   w.ringLights = [];
   const glowMap = w.glowMap;
   for (const [id, p] of venue.ringMounts.entries()) {
-    // (our board where its model is in: the ring then hangs at the plan's place, not where a venue's baked board held it)
-    const ours = hangingBoard(w, "ring", p, {
-      later: !mounts,
-      placed: (dx, dz) => ((w.ringOwn ||= [])[id] = { x: p.x + dx, z: p.z + dz }),
-    });
-    if (mounts && !ours) {
-      const mount = w.group(p.x, 0, p.z, w.scene, p.angle);
-      w.box(1.65, 2.5, 0.13, 0x277982, 0, 1.3, -0.18, 0.09, mount);
-      w.rod([0, 2.3, -0.12], [0, 2.3, 0.13], 0.055, COLORS.navy, mount);
-      w.textPlane("LIFE RING", 1.65, 0.32, "#fff1ce", "#245c63", 0, 2.72, 0.04, mount, 45);
-    }
-    // (the ring the coach takes, throws and hauls back: its model, prop-models.mjs `carriedModel`)
-    const model = carriedModel("carry-lifering", lifeRingObject(w));
-    model.traverse((o) => (o.castShadow = false)); // (flat on its board: nothing to shade)
-    model.position.set(p.x, 1.65, p.z);
-    model.rotation.y = p.angle;
-    w.scene.add(model);
-    w.ringModels.push(model);
-    const hit = new THREE.Mesh(
-      new THREE.SphereGeometry(0.8, 8, 6),
-      new THREE.MeshBasicMaterial({ visible: false }),
-    );
-    hit.userData = { kind: "lifering", ringId: id };
-    w.scene.add(hit);
-    w.clickables.push(hit);
-    w.ringHits.push(hit);
-    const glow = new THREE.Group();
-    const disk = new THREE.Mesh(
-      new THREE.CircleGeometry(1.05, 40),
-      new THREE.MeshBasicMaterial({
-        color: 0xffca49,
-        map: glowMap,
-        transparent: true,
-        opacity: 0.32,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    disk.rotation.x = -Math.PI / 2;
-    glow.add(disk);
-    glow.add(w.ring(1.15, 0xffed8d));
-    glow.visible = false;
-    w.scene.add(glow);
-    w.ringGlows.push(glow);
-    const light = new THREE.PointLight(0xffcf57, 0, 4, 2);
-    w.scene.add(light);
-    w.ringLights.push(light);
-    w.labels.push({ text: "E · LIFE RING", ...p, y: 3.1, minLevel: 2 });
+    // (each ring's board and label go with its station, parts.mjs; the ring itself, its glow and light follow the simulation)
+    inPart(w, "ring" + id, () => ringStation(w, id, p, mounts, glowMap));
   }
   w.lifeRingModel = w.ringModels[0];
   w.lifeRingHit = w.ringHits[0];
+}
+function ringStation(w, id, p, mounts, glowMap) {
+  // (our board where its model is in: the ring then hangs at the plan's place, not where a venue's baked board held it)
+  const ours = hangingBoard(w, "ring", p, {
+    later: !mounts,
+    placed: (dx, dz) => ((w.ringOwn ||= [])[id] = { x: p.x + dx, z: p.z + dz }),
+  });
+  if (mounts && !ours) {
+    const mount = w.group(p.x, 0, p.z, w.scene, p.angle);
+    w.box(1.65, 2.5, 0.13, 0x277982, 0, 1.3, -0.18, 0.09, mount);
+    w.rod([0, 2.3, -0.12], [0, 2.3, 0.13], 0.055, COLORS.navy, mount);
+    w.textPlane("LIFE RING", 1.65, 0.32, "#fff1ce", "#245c63", 0, 2.72, 0.04, mount, 45);
+  }
+  // (the ring the coach takes, throws and hauls back: its model, prop-models.mjs `carriedModel`)
+  const model = carriedModel("carry-lifering", lifeRingObject(w));
+  model.userData.ringPart = true;
+  model.traverse((o) => (o.castShadow = false)); // (flat on its board: nothing to shade)
+  model.position.set(p.x, 1.65, p.z);
+  model.rotation.y = p.angle;
+  w.scene.add(model);
+  w.ringModels.push(model);
+  const hit = new THREE.Mesh(
+    new THREE.SphereGeometry(0.8, 8, 6),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  );
+  hit.userData = { kind: "lifering", ringId: id };
+  hit.userData.ringPart = true;
+  w.scene.add(hit);
+  w.clickables.push(hit);
+  w.ringHits.push(hit);
+  const glow = new THREE.Group();
+  const disk = new THREE.Mesh(
+    new THREE.CircleGeometry(1.05, 40),
+    new THREE.MeshBasicMaterial({
+      color: 0xffca49,
+      map: glowMap,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  disk.rotation.x = -Math.PI / 2;
+  glow.add(disk);
+  glow.add(w.ring(1.15, 0xffed8d));
+  glow.visible = false;
+  glow.userData.ringPart = true;
+  w.scene.add(glow);
+  w.ringGlows.push(glow);
+  const light = new THREE.PointLight(0xffcf57, 0, 4, 2);
+  light.userData.ringPart = true;
+  w.scene.add(light);
+  w.ringLights.push(light);
+  w.labels.push({ text: "E · LIFE RING", ...p, y: 3.1, minLevel: 2 });
 }
 
 export function skimmerObject(w) {
@@ -495,8 +510,20 @@ export function sanitationCorner(w, venue, { board = true, bin = true } = {}) {
   const g = new THREE.Group();
   w.sanitationGroup = g;
   w.scene.add(g);
+  inPart(w, "skimmer", () => skimmerHooks(w, venue, g, board));
+  inPart(w, "bin", () => binCorner(w, venue, g, bin));
+  w.scoopCast = new THREE.Group();
+  w.scene.add(w.scoopCast);
+  w.scoopShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 8), w.mat(0xc3dde3));
+  w.scoopCast.add(w.scoopShaft);
+  w.scoopNet = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 8, 22), w.mat(0xffd447));
+  w.scoopNet.rotation.x = Math.PI / 2;
+  w.scoopCast.add(w.scoopNet);
+  w.scoopCast.visible = false;
+}
+
+function skimmerHooks(w, venue, g, board) {
   const r = venue.sanitation.rack,
-    b = venue.sanitation.bin,
     wallX = venue.deck.minX - 0.45;
   const place = { x: wallX + 0.2, z: r.z, angle: Math.PI / 2 },
     ours = hangingBoard(w, "skimmer", place, { later: !board }),
@@ -513,34 +540,23 @@ export function sanitationCorner(w, venue, { board = true, bin = true } = {}) {
     const title = w.textPlane("POOL SKIMMER", 2.7, 0.4, "#f6daa1", "#245762", wallX - 0.1, 2.65, r.z, g, 42);
     title.rotation.y = -Math.PI / 2;
   }
+  corner(w, g, "skimmer", venue.sanitation.rack, "E · POOL SKIMMER");
+}
+function binCorner(w, venue, g, bin) {
+  const b = venue.sanitation.bin;
   if (!stationModel(w, "waste-bin", b, -Math.PI / 2, { later: !bin }) && bin) wasteBin(w, b, g);
-  for (const [item, point] of [
-    ["skimmer", r],
-    ["waste-bin", b],
-  ]) {
-    const hit = new THREE.Mesh(
-      new THREE.BoxGeometry(1.3, 2, 1.3),
-      new THREE.MeshBasicMaterial({ visible: false }),
-    );
-    hit.position.set(point.x, 1, point.z);
-    hit.userData = { kind: "sanitation", item };
-    g.add(hit);
-    w.clickables.push(hit);
-    w.labels.push({
-      text: item === "skimmer" ? "E · POOL SKIMMER" : "E · WASTE BIN",
-      ...point,
-      y: 2.8,
-      minLevel: 3,
-    });
-  }
-  w.scoopCast = new THREE.Group();
-  w.scene.add(w.scoopCast);
-  w.scoopShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 8), w.mat(0xc3dde3));
-  w.scoopCast.add(w.scoopShaft);
-  w.scoopNet = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 8, 22), w.mat(0xffd447));
-  w.scoopNet.rotation.x = Math.PI / 2;
-  w.scoopCast.add(w.scoopNet);
-  w.scoopCast.visible = false;
+  corner(w, g, "waste-bin", b, "E · WASTE BIN");
+}
+function corner(w, g, item, point, text) {
+  const hit = new THREE.Mesh(
+    new THREE.BoxGeometry(1.3, 2, 1.3),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  );
+  hit.position.set(point.x, 1, point.z);
+  hit.userData = { kind: "sanitation", item };
+  g.add(hit);
+  w.clickables.push(hit);
+  w.labels.push({ text, ...point, y: 2.8, minLevel: 3 });
 }
 
 function wasteBin(w, b, g) {
@@ -628,7 +644,10 @@ export function fishObject(w, scale = 1) {
 }
 
 // (`board: false`: two brass hooks on the Harbourside's wall, no board.)
-export function fishNetHook(w, p, { board = true } = {}) {
+export function fishNetHook(w, p, opts) {
+  return inPart(w, "net", () => fishNetHookHere(w, p, opts));
+}
+function fishNetHookHere(w, p, { board = true } = {}) {
   const ours = hangingBoard(w, "net", p, { later: !board });
   const g = w.group(p.x, 0, p.z, w.scene, p.angle);
   if (ours) board = false;
@@ -667,7 +686,10 @@ export function bone(w, x, y, z, parent, s = 1) {
 }
 
 // (`table: false`: the hit box and label for the Harbourside's model.)
-export function treatsTable(w, p, { table = true } = {}) {
+export function treatsTable(w, p, opts) {
+  return inPart(w, "treats", () => treatsTableHere(w, p, opts));
+}
+function treatsTableHere(w, p, { table = true } = {}) {
   if (stationModel(w, "treats", p, 0, { later: !table }) || !table) return treatsLabel(w, p);
   const g = w.group(p.x, 0, p.z);
   w.cyl(0.36, 0.36, 0.08, 0xf4f1e2, 0, 0.78, 0, g, 18);
@@ -711,16 +733,22 @@ export function flashlightObject(w) {
 }
 
 // (`post: false`: the torch hangs on the Harbourside's lifeguard chair, at `at` if given.)
-export function flashlightHolder(w, p, { post = true, at = null } = {}) {
-  if (post) {
-    const g = w.group(p.x, 0, p.z);
-    w.cyl(0.06, 0.06, 1.1, COLORS.navy, 0, 0.55, 0, g, 8);
-    w.box(0.4, 0.12, 0.3, COLORS.navy, 0, 1.1, 0, 0.03, g);
-  }
+export function flashlightHolder(w, p, opts) {
+  return inPart(w, "flashlight", () => flashlightHolderHere(w, p, opts));
+}
+function flashlightHolderHere(w, p, { post = true, at = null } = {}) {
+  const g = w.group(p.x, 0, p.z);
+  w.cyl(0.06, 0.06, 1.1, COLORS.navy, 0, 0.55, 0, g, 8);
+  w.box(0.4, 0.12, 0.3, COLORS.navy, 0, 1.1, 0, 0.03, g);
+  g.visible = post;
   w.flashlightRack = carriedModel("carry-flashlight", flashlightObject(w)); // (as the coach will hold it)
   w.flashlightRack.position.set(at?.x ?? p.x, at?.y ?? 1.24, at?.z ?? p.z);
   w.flashlightRack.rotation.y = -Math.PI / 2;
   w.scene.add(w.flashlightRack);
+  if (!post) {
+    const part = partOf(w);
+    if (part) part.stand = { item: w.flashlightRack, y: 1.24, show: (on) => (g.visible = on) };
+  }
   stationHit(w, { kind: "fixture", item: "flashlight" }, p, 1, 1.8);
   w.labels.push({
     text: "E · FLASHLIGHT",
@@ -786,7 +814,10 @@ export function medkitObject(w) {
 }
 
 // With `cabinet: false` the kit, its hit box and label only (Splash Park's cabinet is the model's: scene/splashpark.mjs).
-export function medkitCabinet(w, p, { cabinet = true } = {}) {
+export function medkitCabinet(w, p, opts) {
+  return inPart(w, "medkit", () => medkitCabinetHere(w, p, opts));
+}
+function medkitCabinetHere(w, p, { cabinet = true } = {}) {
   const ours = stationModel(w, "medkit", { x: p.x - 0.5, z: p.z }, Math.PI / 2, { later: !cabinet });
   if (cabinet && !ours) {
     const g = w.group(p.x - 0.5, 0, p.z, w.scene, Math.PI / 2);

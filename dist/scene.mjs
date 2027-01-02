@@ -1,5 +1,6 @@
 // Presentation layer: builds a venue with Three.js and mirrors simulation state every frame. Rendering never
 // advances gameplay; cosmetic motion (bobbing, flapping, wagging) never feeds back into the simulation.
+import { arrange, carried } from "./scene/parts.mjs";
 import { LooseProps } from "./scene/loose.mjs";
 import { planCinematic, cinematicAt, COACH_SHOTS, FADE_OUT } from "./scene/intro-cinematic.mjs";
 import { buildMopStation } from "./scene/wet-view.mjs";
@@ -898,6 +899,9 @@ export class PoolWorld extends SceneKit {
     this.clearBaked = null; // (a dressed pool sets it: scene/dressed.mjs)
     this.boards = null; // (the hanging boards placed: scene/stations.mjs)
     this.thingLamps = null;
+    this.parts = null; // (what belongs to each station, and the plan they stand by: scene/parts.mjs)
+    this.partKey = null;
+    this.arranged = null;
     this.bunting = false;
     this.things = null; // (the shared things of this pool, one batch: scene/things.mjs)
     this.signBoard = null;
@@ -1023,12 +1027,24 @@ export class PoolWorld extends SceneKit {
   }
   setVenue(venue, lighting) {
     lighting ||= defaultLighting(venue);
+    // A pool is always built as the venue drew it; stations the player has dragged are then moved to where they are
+    // (scene/parts.mjs), so a move never rebuilds it.
+    const base = venue.base || venue;
     // (the same venue and light, unless a venue's model came in since: Splash Park, scene/splashpark.mjs)
-    if (venue === this.venue && lighting === this.lightingName && this.dressed === dressedFor(venue))
+    if (base === this.venue && lighting === this.lightingName && this.dressed === dressedFor(base)) {
+      if (venue !== this.arranged) this.rearrange(venue);
       return false;
-    this.build(venue, lighting);
+    }
+    this.build(base, lighting);
+    this.rearrange(venue);
     this.resize();
     return true;
+  }
+  // Every station where `venue` (the simulation's plan) has it.
+  rearrange(venue) {
+    if (!arrange(this, venue)) return;
+    this.picture?.shadows.drop();
+    if (this.loose) this.loose.makeRoom(venue);
   }
 
   // Settings' brightness (1 = as made): the exposure of every venue's light.
@@ -1441,6 +1457,9 @@ export class PoolWorld extends SceneKit {
     const began = performance.now();
     this.clock = time;
     this.realDt = realDt;
+    // (a station dragged somewhere else, by this player or a crew mate)
+    if (sim.venue !== this.arranged && (sim.venue.base || sim.venue) === this.venue)
+      this.rearrange(sim.venue);
     if (this.moment) this.moment.left -= realDt;
     this.shake = Math.max(0, (this.shake || 0) - dt * 1.4);
     for (const door of this.lockerDoors)
@@ -2337,8 +2356,15 @@ export class PoolWorld extends SceneKit {
       const needed = !!sim.rescue && sim.rescue.stage === "stranded";
       if (r.state === "wall") {
         // (where the venue's board holds it, when its builder says: scene/harbourside.mjs; else on the classic mount)
-        const at = this.ringOwn?.[r.id] || this.ringAt?.[r.id];
+        // (a board dragged somewhere else takes its ring: parts.mjs)
+        const at = this.ringOwn?.[r.id] || this.ringAt?.[r.id],
+          part = this.parts?.get("ring" + r.id);
         g.position.set(at?.x ?? r.mount.x, at?.y ?? 1.65, at?.z ?? r.mount.z);
+        if (part?.moved) {
+          // (the mount is the board's own point now; the ring keeps its place before the board)
+          const was = this.venue.ringMounts[r.id];
+          carried(part, at?.x ?? was.x, at?.z ?? was.z, g.position);
+        }
         g.rotation.y = r.mount.angle;
         if (needed) g.scale.setScalar(1.04 + pulse * 0.08);
       } else if (r.state === "deck") {

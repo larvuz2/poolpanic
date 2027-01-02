@@ -5,6 +5,7 @@
 // arrived (or ?nomodels, and the checks) leave whatever stood there before: each of these returns false and changes nothing.
 import { THREE } from "./kit.mjs";
 import { whenThings, placeThing, placeSign, shapeOf } from "./things.mjs";
+import { partOf } from "./parts.mjs";
 
 // name; the sign [middle's height, width, height]; half the width and depth of what it replaces; its words
 const THINGS = {
@@ -93,6 +94,8 @@ export function stationModel(w, item, point, angle = 0, { title = "", later = fa
   if (!thing) return false;
   // (a station's doors look at the pool, whatever way the venue's own model was turned)
   if (Math.sin(angle) * point.x + Math.cos(angle) * point.z > 1) angle += Math.PI;
+  // (which way its front is, for when it is dragged somewhere else; the medical cabinet stands beside its point and never turns)
+  if (w.partKey && item !== "medkit") partOf(w).facing = angle;
   return whenThings(
     w,
     () => {
@@ -197,6 +200,8 @@ export function hangingBoard(w, kind, place, { later = false, placed = null } = 
         back = inset + b.face - faceAt(b.name, 1.3);
       const at = { x: place.x + nx * back, z: place.z + nz * back };
       placeThing(w, b.name, { ...at, turn: place.angle });
+      const part = partOf(w);
+      if (part) Object.assign(part, { anchor: at, facing: place.angle });
       (w.boards ||= []).push({ kind, name: b.name, ...at, angle: place.angle }); // (the Hot Springs' snow lies on them)
       signOn(w, { x: place.x, z: place.z, turn: place.angle }, b.name, b.sign, b.words, b.ink, back);
       placed?.(nx * inset, nz * inset);

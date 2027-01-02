@@ -3,6 +3,7 @@
 // mesh on one picture. Each pool paints them its own way (PALETTES: the atlas's tint mask; what carries a meaning, a red cross or
 // chlorine's yellow, is not masked), and they take the venue's lamps after dusk as its own model does (scene/dressed.mjs).
 import { THREE, letterPlate } from "./kit.mjs";
+import { inPart, partOf } from "./parts.mjs";
 
 export const THINGS_FILE = "things/atlas.glb";
 
@@ -62,8 +63,9 @@ export const shapeOf = (name) => atlas?.shapes.get(name) || null;
 export function whenThings(w, place, later = true) {
   if (atlas) return (place(), true);
   if (later && wanted()) {
-    const pool = w.textures; // (a new list for each pool built)
-    loadThings().then((a) => a && w.textures === pool && place());
+    const pool = w.textures, // (a new list for each pool built)
+      key = w.partKey; // (a station's: parts.mjs)
+    loadThings().then((a) => a && w.textures === pool && inPart(w, key, place));
   }
   return false;
 }
@@ -210,6 +212,7 @@ export function placeThing(w, name, { x, y = 0, z, turn = 0, scale = 1, color = 
     id = batch.addInstance(batch.userData.ids.get(name));
   _s.setScalar(scale);
   batch.setMatrixAt(id, _m.compose(_p.set(x, y, z), _q.setFromAxisAngle(_up, turn), _s));
+  partOf(w)?.instances.push({ batch, id, m: null });
   if (color !== null) batch.setColorAt(id, _c.set(color).multiplyScalar(1.5)); // (its grey is mid-toned)
   return { batch, id };
 }
@@ -279,4 +282,5 @@ export function placeSign(w, place, { x = 0, y, z, width, height, words, ink, fa
   });
   position.needsUpdate = uv.needsUpdate = true;
   board.mesh.geometry.setDrawRange(0, board.count * 6);
+  partOf(w)?.signs.push({ n, p: null });
 }
