@@ -184,6 +184,10 @@ export const iceLeft = (sim) =>
 // the furnace room's ice only until the fire is lit.
 export const underfoot = (L) => (!L || (JOBS[L.kind].ice && !active(L)) ? 0 : L.flood);
 
+// The furnace lit, its room's poles are wound up out of the way of whoever runs straight back under them (the view winds them, but never
+// one somebody still hangs from); in the plant rooms they stay where they are.
+export const polesUp = (sim) => roomJob(sim.venue) === "furnace" && !active(sim.leak);
+
 function newLeak(sim, kind) {
   return {
     kind, // which job ("leak", "furnace")
@@ -765,7 +769,7 @@ function scrambleBack(c) {
 
 // A pipe: caught when his hands come within reach of it from under it, near enough across it, within its length.
 function grab(sim, P, c, x, z, feet) {
-  if (c.regrab > 0) return false;
+  if (c.regrab > 0 || polesUp(sim)) return false;
   for (let i = 0; i < P.poles.length; i++) {
     const pole = P.poles[i];
     if (x < pole.minX || x > pole.maxX) continue;

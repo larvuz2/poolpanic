@@ -32,6 +32,7 @@ import {
   furnaceFire,
   iceLeft,
   leakWorld,
+  polesUp,
   roomJob,
   roomJobOn,
   springHeat,
@@ -744,6 +745,22 @@ venue = "aquatic";
   s.setHold(false);
   assert.ok(s.leak.stage === "refill" && furnaceFire(s) === 1 && iceLeft(s) === 0, "lit: no ice left");
   assert.equal(underfoot(s.leak), 0, "and the floor is free at once");
+  // (and the poles out of the way of who runs back under them: a jump there catches nothing)
+  assert.ok(polesUp(s), "the poles wound up");
+  const { x: wasX, z: wasZ, ground: wasGround } = c,
+    pole = plan.poles[0];
+  Object.assign(c, {
+    x: LEAK_BASE.x + (pole.minX + pole.maxX) / 2,
+    z: LEAK_BASE.z + pole.z,
+    ground: 0,
+    carry: null,
+  });
+  s.jump();
+  for (let f = 0; f < 40; f++) {
+    step(s, 1 / 60);
+    assert.ok(!c.pole, "no pole to catch once the furnace is lit");
+  }
+  Object.assign(c, { x: wasX, z: wasZ, ground: wasGround });
   // straight back to the stairs over what was ice a moment ago
   c.carry = null;
   let t = 0;

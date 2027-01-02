@@ -21,6 +21,8 @@
 //             of your own (a textured wall, a floor) by the room's lamps: use it for every material that is not in the kit (an
 //             unlit MeshBasicMaterial glows as it is). Leave a builder out (`null`) and build your own in `extra`.
 //   posts     [x, z] of the standing pipes in the flood; duck [x, z] or null; drips [x, y, z]; puffs(plan) => [x, z, y] of steam
+//   beacon    null for a room without the red lamp that turns beside the leaking tank (its dome, its halo, its light on the wall)
+//   halos     (plan) => [x, y, z, size, r, g, b] soft glows of the room's own, and `wallLamps`, the bench's and the crack's left out
 //   platforms {kind: {model, color, tile, stack, turn, rough, round}} for the plan's boxes (pallet, pallets, crate, bench, tank)
 //   machines  {model: {color, round, at: [[x, z, w, h, d, turn, y]]}}: the machinery in the band round the room. Keep every one
 //             outside the plan's walls (ROOM) or clear of the way, and nothing tall between the camera (at -x) and the way
@@ -569,11 +571,17 @@ function buildAir(live, plan, dress) {
   const points = [];
   const add = (x, y, z, kind, size, phase, travel, r, g, b) =>
     points.push([x, y, z, kind, size, phase, travel, r, g, b]);
-  for (const [x, y, z] of dress.wallLamps)
-    add(x - (x > 19 ? 0.15 : 0), y, z - (x > 19 ? 0 : Math.sign(z) * 0.2), 0, 1.5, 0, 0, 1, 0.62, 0.22);
-  add(...benchBulb(plan.bench), 0, 0.9, 0, 0, 1, 0.66, 0.26);
-  add(...beaconAt(plan.tank), 0, 2.6, 1, 0, 1, 0.1, 0.05);
-  add(CRACK.x - 0.12, 2.5, CRACK.z - 0.1, 0, 0.8, 1, 0, 1, 0.22, 0.05); // (the crack glows as it bursts: the job to do)
+  if (dress.halos)
+    for (const [x, y, z, size, r, g, b] of dress.halos(plan)) add(x, y, z, 0, size, 0, 0, r, g, b);
+  else {
+    for (const [x, y, z] of dress.wallLamps)
+      add(x - (x > 19 ? 0.15 : 0), y, z - (x > 19 ? 0 : Math.sign(z) * 0.2), 0, 1.5, 0, 0, 1, 0.62, 0.22);
+    add(...benchBulb(plan.bench), 0, 0.9, 0, 0, 1, 0.66, 0.26);
+  }
+  if (dress.beacon !== null) {
+    add(...beaconAt(plan.tank), 0, 2.6, 1, 0, 1, 0.1, 0.05);
+    add(CRACK.x - 0.12, 2.5, CRACK.z - 0.1, 0, 0.8, 1, 0, 1, 0.22, 0.05); // (the crack glows as it bursts: the job to do)
+  }
   if (dress.door.halo !== null)
     add(UPPER_DOOR.x, LANDING.top + 2.5, ROOM.minZ + 0.25, 0, 1.0, 0, 0, 0.35, 1, 0.45);
   for (let i = 0; i < 40; i++) {
@@ -735,7 +743,7 @@ export function buildPlantArt(w, room, live, plan) {
   );
   const at = beaconAt(plan.tank);
   beacon.position.set(at[0], 3.12, at[2]);
-  live.add(beacon);
+  if (dress.beacon !== null) live.add(beacon);
   return {
     plan,
     dress,
@@ -788,7 +796,8 @@ export function syncPlantArt(w, art, sim, time, leaking, flood) {
   U.uPlantTime.value = time;
   U.uPlantFlood.value = flood;
   const calm = !!w.reducedMotion?.matches;
-  const red = leaking ? (calm ? 0.8 : 0.45 + 0.55 * Math.max(0, Math.sin(time * 4.5))) : 0;
+  const red =
+    leaking && art.dress.beacon !== null ? (calm ? 0.8 : 0.45 + 0.55 * Math.max(0, Math.sin(time * 4.5))) : 0;
   U.uPlantRed.value = red;
   art.air.uRed.value = red;
   art.air.uTime.value = time;
