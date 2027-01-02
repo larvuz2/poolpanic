@@ -179,14 +179,17 @@ export function buildLeakRoom(w, venue) {
   w.liveProps.push(live);
   const art = buildPlantArt(w, room, live, plan);
   // The door at the top of the stairs (the way back up), in the left wall.
-  const upper = fitted(w, "leak-door", { w: 1.1, h: 2.2, d: 0.12 }, 0, (stand) => doorStandIn(w, stand));
+  // (a dressing may bring its own door leaves: `door.upper` here at the top of the stairs, `door.leaf` on the deck)
+  const upper =
+    dress.door.upper?.(w, art) ??
+    fitted(w, "leak-door", { w: 1.1, h: 2.2, d: 0.12 }, 0, (stand) => doorStandIn(w, stand));
   upper.position.set(UPPER_DOOR.x, LANDING_TOP, ROOM.minZ + 0.07);
   live.add(upper);
   const exitGlow = w.decal(w.glowMap, 1.8, 1.4, 0x9dff9a, 0, true);
   exitGlow.rotation.x = -Math.PI / 2;
   exitGlow.position.set(UPPER_DOOR.x, LANDING_TOP + 0.03, ROOM.minZ + 0.7);
   live.add(exitGlow);
-  if (!w.headless) {
+  if (dress.door.upperSign && !w.headless) {
     const S = dress.door.upperSign,
       sign = w.textPlane(
         S.text,
@@ -334,7 +337,7 @@ function buildDoorSurround(w, door, D) {
   mesh.receiveShadow = true;
   still.add(mesh);
   const S = D.sign;
-  if (!w.headless) w.textPlane(S.text, 0.62, 0.22, S.ink, S.plate, -0.22, 2.56, 0.07, still, 62);
+  if (S && !w.headless) w.textPlane(S.text, 0.62, 0.22, S.ink, S.plate, -0.22, 2.56, 0.07, still, 62);
   w.scene.add(still);
 }
 // The PLANT ROOM door on the deck, in the far wall, and the glow on the floor before it while the pool leaks.
@@ -343,14 +346,16 @@ function buildDeckDoor(w, d, D) {
   g.name = "plant-room-door";
   g.position.set(d.x + d.nx * D.set, 0, d.z + d.nz * D.set);
   g.rotation.y = Math.atan2(-d.nx, -d.nz); // (facing the hall)
-  const leaf = fitted(w, "leak-door", { w: 1.05, h: 2.25, d: 0.14 }, 0, (stand) => doorStandIn(w, stand));
+  const leaf =
+    D.leaf?.(w) ??
+    fitted(w, "leak-door", { w: 1.05, h: 2.25, d: 0.14 }, 0, (stand) => doorStandIn(w, stand));
   g.add(leaf);
   // (a lamp over it that blinks while the pool leaks)
   const lamp = new THREE.Mesh(
     new THREE.SphereGeometry(0.09, 12, 8),
     new THREE.MeshBasicMaterial({ color: 0xff9b2e }),
   );
-  lamp.position.set(0.3, 2.45, 0.1);
+  lamp.position.set(...(D.lampAt || [0.3, 2.45, 0.1]));
   g.add(lamp);
   if (D.surround) D.surround(w, g);
   else buildDoorSurround(w, g, D);

@@ -32,7 +32,8 @@
 //   sync      (w, art, sim, time, leaking, flood) every frame a coach is down: make nothing here
 //   door      the deck's door: set (how far behind the walk-in spot it stands), frame, sill, stripes, pipes, collar, sign, upperSign,
 //             surround(w, group) to build your own instead, room(w, venue) run once while the pool is built (for the venue's own
-//             wall to make room for the door: cutBaked, movePieces on the venue's model)
+//             wall to make room for the door: cutBaked, movePieces on the venue's model); leaf(w) and upper(w, art) => your own
+//             door leaf on the deck and at the top of the stairs, lampAt [x, y, z] the deck door's blinking lamp
 //   basin     the pool's dry floor while the water is down (leak-view.mjs): lining (false: the venue's model has its own floor),
 //             tile, plain, mark, wet, lines; or build(w, venue) => a Group (may set userData.wet, a group moved with the water)
 // Programs: each room's materials have their own cache keys (the dressing's id), since their lamps and colours differ. Nothing
