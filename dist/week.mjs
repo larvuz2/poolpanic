@@ -2394,22 +2394,23 @@ export const FUN = {
 // more, and by how much depends on the pool. Measured with a coach bot at a person's pace (`node tools/flow-stars.mjs`, which
 // prints the numbers that give it 2.5 stars on average in every pool; a slower, clumsier player gets about 2). The crew's own
 // factor is crew.mjs CREW_FLOW.stars.
+// (measured again 2 January 2027, with things thrown and dropped about the deck for guests to fall over, hands.mjs)
 export const FLOW_SCALE = {
-  club: 1.82,
-  resort: 2.18,
-  lagoon: 1.97,
-  aquatic: 1.29,
-  disco: 1.66,
-  kids: 1.62,
-  senior: 2.73,
-  river: 1.9,
-  wave: 1.71,
-  beach: 2.51,
-  roof: 1.32,
-  cruise: 1.92,
-  onsen: 1.33,
-  dive: 1.4,
-  arena: 1.84,
+  club: 1.8,
+  resort: 1.85,
+  lagoon: 1.71,
+  aquatic: 1.15,
+  disco: 1.56,
+  kids: 1.5,
+  senior: 2.23,
+  river: 1.98,
+  wave: 1.57,
+  beach: 1.92,
+  roof: 1.42,
+  cruise: 1.89,
+  onsen: 1.29,
+  dive: 1.19,
+  arena: 1.77,
 };
 // What the last call and making it up add to a shift's points, measured with the coach bots (tools/fun-report.mjs): the star
 // targets of every shift played by these rules are raised by as much.
