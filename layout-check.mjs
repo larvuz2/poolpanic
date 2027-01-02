@@ -574,6 +574,87 @@ console.log(
   console.log("layout-check: the arrangement is kept in the save");
 }
 
+// ---- the pointed place on a rolling ship (scene.mjs floorUnder, aimAt; 2 January 2027) ---------------------------------------------------
+// The cruise ship's roll is the scene's own turn: a place on the deck, seen where it is drawn, is the place a throw and the station
+// hand are told, at any lean, from above and from the Coach Cam's eye.
+{
+  const { PoolWorld } = await import("./dist/scene.mjs"),
+    THREE = await import("./dist/assets/three.module.js"),
+    { StationHand, HAND } = await import("./dist/scene/station-drag.mjs");
+  const world = Object.assign(Object.create(PoolWorld.prototype), {
+    scene: new THREE.Scene(),
+    raycaster: new THREE.Raycaster(),
+    pointer: new THREE.Vector2(),
+    floorRay: new THREE.Ray(),
+    unturn: new THREE.Matrix4(),
+    clickables: [],
+  });
+  const hand = new StationHand(world);
+  const eyes = [
+    // (the player's camera, and the Coach Cam's at a standing coach's eyes looking down the deck)
+    {
+      view: "overview",
+      fov: 42,
+      from: [-22, 26, 0],
+      to: [0, 0, 0],
+      places: [
+        [0, 12],
+        [0, -12],
+        [-8, 13],
+        [-12, 0],
+        [6, 13],
+      ],
+    },
+    {
+      view: "coach",
+      fov: 60,
+      from: [-9, 1.52, 6],
+      to: [-3, 0, 8],
+      places: [
+        [-3, 8],
+        [-5, 7],
+        [-4, 9.5],
+        [-6, 6],
+      ],
+    },
+  ];
+  for (const eye of eyes) {
+    world.viewMode = eye.view;
+    world.camera = new THREE.PerspectiveCamera(eye.fov, 16 / 9, 0.06, 180);
+    world.camera.position.set(...eye.from);
+    world.camera.lookAt(...eye.to);
+    world.camera.updateMatrixWorld();
+    const reach = eye.view === "coach" ? HAND.reach : Infinity;
+    for (const deg of [0, 6, -6, 13]) {
+      world.scene.rotation.x = (deg * Math.PI) / 180;
+      world.scene.updateMatrixWorld();
+      const where = `${eye.view}, rolled ${deg}`;
+      for (const [x, z] of eye.places) {
+        const seen = new THREE.Vector3(x, 0, z).applyMatrix4(world.scene.matrixWorld).project(world.camera);
+        for (const at of [hand.floorAt(seen.x, seen.y, reach), world.aimAt(seen.x, seen.y)])
+          assert.ok(
+            Math.hypot(at.x - x, at.z - z) < 0.05,
+            `${where}: (${x}, ${z}) read as (${at.x}, ${at.z})`,
+          );
+      }
+      // (a guest under the mouse: their own place on the deck, not where the lean has carried it)
+      const [x, z] = eye.places[0],
+        guest = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1, 0.6));
+      guest.position.set(x, 0.5, z);
+      guest.userData.kind = "swimmer";
+      world.scene.add(guest);
+      world.scene.updateMatrixWorld();
+      world.clickables = [guest];
+      const seen = guest.getWorldPosition(new THREE.Vector3()).project(world.camera),
+        at = world.aimAt(seen.x, seen.y);
+      assert.ok(Math.hypot(at.x - x, at.z - z) < 0.05, `${where}: the guest read at (${at.x}, ${at.z})`);
+      world.scene.remove(guest);
+      world.clickables = [];
+    }
+  }
+  console.log("layout-check: the pointed place on a rolling deck is the place under the pointer");
+}
+
 // ---- the hand (scene/station-drag.mjs): the spot it is taken by, and letting go over a bad place ------------------------------------------
 {
   const { StationHand } = await import("./dist/scene/station-drag.mjs");
