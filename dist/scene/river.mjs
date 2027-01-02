@@ -9,7 +9,7 @@
 //
 // Nothing here moves the simulation: the water's flow, the waterfall, the flames, the fronds and the parrots only move in the
 // picture. The guests on their tubes are drawn by scene/river-view.mjs.
-import { inPart } from "./parts.mjs";
+import { ownBaked, inPart } from "./parts.mjs";
 import { CELL, placeFill, placeRim } from "./effects.mjs";
 import { THREE, COLORS } from "./kit.mjs";
 import { loadMacaws, macawModel, flyMacaw } from "./macaws.mjs";
@@ -963,7 +963,7 @@ function tubeRackHere(ctx, { rack = true } = {}) {
     }
     w.box(0.9, 0.1, f.hz * 2 + 0.2, wood, 0, 0.1, 0, 0.03, g);
     w.rod([0, 1.38, -f.hz - 0.1], [0, 1.38, f.hz + 0.1], 0.06, BAMBOO, g);
-  }
+  } else ownBaked(w, "rack", { x: p.x, z: p.z, hx: f.hx, hz: f.hz + 0.1, maxY: 2, reach: 0.15 });
   w.finPairs = [];
   for (let i = 0; i < count; i++) {
     const tube = tubeObject(w, i, 0.82);

@@ -13,6 +13,7 @@
 // The kid runs a lap on a way worked out once a venue, when the shift is made (never in the frame the kid arrives): a grid of the
 // deck a coach can walk (`venue.isDeck`), so it never crosses water, a wall or a counter, in any of the pools.
 import { addWetSpot } from "./wet.mjs";
+import { slideRound } from "../layout.mjs";
 
 export const RUNNER = {
   perShift: 2, // the director's limit for one coach…
@@ -317,6 +318,51 @@ function place(v, r, s) {
   v.angle = Math.atan2(b.x - a.x, b.z - a.z);
 }
 
+// Round a station the player has set down in the way (2 January 2027: a kid already running went straight through it). The
+// way round the pool stays as it was (`r.s` runs on along it); while its point is inside a moved thing's box, or the kid is off
+// it, the kid's body makes for the next clear point of it, stepping round the box, a little faster than running, and is on the
+// route again once it has caught up. With nothing moved, the kid is the route's own point, to the last bit.
+const ROOM = 0.26, // (a walker's half width, as layout.mjs slides them round)
+  CHASE = 1.35;
+const at = { x: 0, z: 0, angle: 0 },
+  slid = { x: 0, z: 0 };
+function blocked(venue, x, z) {
+  const boxes = venue.boxes;
+  for (let i = 0; i < boxes.length; i++)
+    if (Math.abs(x - boxes[i].x) < boxes[i].hx + ROOM && Math.abs(z - boxes[i].z) < boxes[i].hz + ROOM)
+      return true;
+  return false;
+}
+function run(sim, r, v, dt) {
+  const venue = sim.venue;
+  if (!venue.places) {
+    r.off = false;
+    return place(v, r, r.s);
+  }
+  place(at, r, r.s);
+  const inside = blocked(venue, at.x, at.z);
+  if (!inside && !r.off) return place(v, r, r.s);
+  // The next point of the way that is clear (looked for ahead without losing the kid's place on it).
+  const seg = r.seg;
+  for (let ahead = 0.25; ahead <= 6 && blocked(venue, at.x, at.z); ahead += 0.25) place(at, r, r.s + ahead);
+  r.seg = seg;
+  const dx = at.x - v.x,
+    dz = at.z - v.z,
+    d = Math.hypot(dx, dz),
+    move = runnerSpeed(sim.level) * CHASE * dt;
+  if (d <= move && !inside) {
+    r.off = false;
+    return place(v, r, r.s);
+  }
+  r.off = true;
+  if (d < 1e-6) return;
+  const k = Math.min(1, move / d);
+  slideRound(venue, v.x, v.z, v.x + dx * k, v.z + dz * k, move, at.x, at.z, slid);
+  if (slid.x !== v.x || slid.z !== v.z) v.angle = Math.atan2(slid.x - v.x, slid.z - v.z);
+  v.x = slid.x;
+  v.z = slid.z;
+}
+
 // ------------------------------------------------------------------------------------------------------------------------------
 // Whether the director may send one now (its limits); a trigger, a plan entry or a lesson asks only `canStart`.
 function allowed(sim) {
@@ -347,7 +393,7 @@ function spawn(sim, side, dir, lag, name, pair) {
   });
   sim.chaosSeed = seed; // (the incidents' stream is left as it was)
   v.path = [];
-  sim.runners.push({ id: v.id, route, seg: 0, s: 0, stage: "entering", t: 0, lag });
+  sim.runners.push({ id: v.id, route, seg: 0, s: 0, stage: "entering", t: 0, lag, off: false });
 }
 
 // The whistle: every runner near enough to this coach skids to a stop.
@@ -428,7 +474,7 @@ function step(sim, r, v, dt) {
     case "running":
       r.t += dt;
       r.s += runnerSpeed(sim.level) * dt;
-      place(v, r, r.s);
+      run(sim, r, v, dt);
       if (r.t >= runnerFuse(sim.level)) {
         r.stage = v.status = "flying";
         r.t = 0;
@@ -438,13 +484,13 @@ function step(sim, r, v, dt) {
     case "flying":
       r.t += dt;
       r.s += runnerSpeed(sim.level) * 0.8 * dt;
-      place(v, r, r.s);
+      run(sim, r, v, dt);
       if (r.t >= T.fly) fall(sim, r, v);
       return;
     case "skid":
       r.t += dt;
       r.s += runnerSpeed(sim.level) * Math.max(0, 1 - r.t / T.skid) * dt;
-      place(v, r, r.s);
+      run(sim, r, v, dt);
       if (r.t >= T.skid) {
         r.stage = v.status = "sheepish";
         r.t = 0;

@@ -114,7 +114,10 @@ function liveParts(w, venue, root, info) {
   const torch = info.anchors?.Flashlight?.[0];
   flashlightHolder(w, F.flashlight, { post: false, at: torch && { x: torch[0], y: torch[1], z: torch[2] } });
   fuseBox(w, F.fuseBox);
-  kioskTreats(w, F.treats);
+  // (the treats' place is the ice-cream cart, canopy and all: it goes with the jar)
+  kioskTreats(w, F.treats, {
+    own: { x: F.treats.x + 0.1, z: F.treats.z, hx: 0.75, hz: 0.75, maxY: 2.75, reach: 0.2 },
+  });
   for (const [name, side] of [
     ["Door_A", -1],
     ["Door_B", 1],

@@ -3103,11 +3103,18 @@ up with the mouse and set down somewhere else. There is no menu, mode or pause.
 - **Where somebody must stand stays free** (`usePlaces` in `layout.mjs`: the plant room's door and stairs, the massage tables, the
   selfie spots, the water's edge and the rest); `layout-check.mjs` sets every station down round each of them.
 - **The next runner's lap** of a new arrangement is worked out in idle time (`prepareRunnerLap`), not in the frame the kid arrives.
+- **A dressed model's own pieces go too** (2 January 2027: the Lazy River's tube rack stayed behind under nothing). Where a model
+  bakes a part of a station into its furniture (the river's tube rack and TUBES sign, the treats' ice-cream cart, crates and tea
+  trolley, the torches' pedestals, the ship's medicine cupboard), `takeBaked` (`dressed.mjs`) lifts those triangles out once as
+  the venue loads and `ownBaked` (`parts.mjs`) puts them, with the venue's material, into the station's part.
+- **A kid already running goes round a station** set down in the way, a little faster until back on their lap
+  (`incidents/runner.mjs`).
 - **The floor's painted shade** goes with a station (`dist/scene/floor-shade.mjs`: the dressed floors' shader is told where each
   one stood and stands).
 
 Checks: `layout-check.mjs` (every pool: free places, whole shifts with things moved, replays, crews, co-op, the save) and
-`layout-view-check.mjs` (every pool's scene: each station's parts move in one piece and nothing else does).
+`layout-view-check.mjs` (every pool's scene: each station's parts move in one piece and nothing else does, and what is left
+standing in its home box is on the check's named list of the venue's own furniture).
 
 ### The intro cinematic (every pool, 5 November 2026)
 

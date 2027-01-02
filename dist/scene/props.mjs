@@ -7,7 +7,7 @@ import { dressFish } from "./fish-model.mjs";
 import { placeFinStation } from "./fin-station.mjs";
 import { mergeGeometries } from "../assets/BufferGeometryUtils.js";
 import { stationModel, fuseCabinet, hangingBoard, wallInset, standsProud } from "./stations.mjs";
-import { inPart, partOf } from "./parts.mjs";
+import { ownBaked, inPart, partOf } from "./parts.mjs";
 
 export function woodMaterial(w, base = "#d7a064", seed = 9) {
   const key = "wood:" + base + seed;
@@ -745,7 +745,10 @@ function flashlightHolderHere(w, p, { post = true, at = null } = {}) {
   w.flashlightRack.position.set(at?.x ?? p.x, at?.y ?? 1.24, at?.z ?? p.z);
   w.flashlightRack.rotation.y = -Math.PI / 2;
   w.scene.add(w.flashlightRack);
-  if (!post) {
+  // (the dressed model's pedestal under it goes with the torch; where it has none, as at the lifeguard's chair, a post of our own
+  // comes out once the torch is dragged away)
+  const pedestal = { x: at?.x ?? p.x, z: at?.z ?? p.z, hx: 0.36, hz: 0.17, maxY: 1.3, reach: 0.15 };
+  if (!post && !ownBaked(w, "torch", pedestal)) {
     const part = partOf(w);
     if (part) part.stand = { item: w.flashlightRack, y: 1.24, show: (on) => (g.visible = on) };
   }
@@ -817,8 +820,10 @@ export function medkitObject(w) {
 export function medkitCabinet(w, p, opts) {
   return inPart(w, "medkit", () => medkitCabinetHere(w, p, opts));
 }
-function medkitCabinetHere(w, p, { cabinet = true } = {}) {
+function medkitCabinetHere(w, p, { cabinet = true, own = null } = {}) {
   const ours = stationModel(w, "medkit", { x: p.x - 0.5, z: p.z }, Math.PI / 2, { later: !cabinet });
+  // (`own`: a dressed model's housing round the cabinet, which goes with it)
+  if (own) ownBaked(w, "medkit", own);
   if (cabinet && !ours) {
     const g = w.group(p.x - 0.5, 0, p.z, w.scene, Math.PI / 2);
     w.box(1.5, 2.1, 0.5, 0xfff6ea, 0, 1.05, 0, 0.08, g);
