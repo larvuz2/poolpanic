@@ -635,7 +635,10 @@ painting and the stage goes through the picture pipeline ([The new look](#the-ne
 - **The stage** (`dist/scene/menu-stage.mjs`, drawn by the game's own renderer while the menu is up, in place of the venue): the
   Old Town Baths at five to seven. The far wall is a painting (`assets/menu/hall-wall.webp`, GPT Image 2 with a style reference:
   arched windows on a sunrise, bunting, a clock at seven, OPEN 7:00, and the first guests' shadows waiting behind frosted doors),
-  shaded in its shader so the room is dimmer up high and at the corners and warmer round the doors. In front of it everything is 3D:
+  shaded in its shader so the room is dimmer up high and at the corners and warmer round the doors. The middle window, high over the
+  doors, shows only sky (2 January 2027, the creator's: the roofs that had been painted along its sill were a mistake, and only the
+  two side windows look out on the town): an image edit's sky, taken through a mask of those two panes (`tools/art/menu/sky.py`). In
+  front of it everything is 3D:
   the tiled deck and side walls, the coping, three lane ropes riding a slow swell, light shafts from the windows, dust in them, and
   Coach Waters (his own model and clips: Walk at a stroll, IdleScan, IdleScratch) pacing the deck, stopping at the ends to look over
   the pool, sometimes at the doors. The water is a planar mirror (the hall drawn again from under it into a half-size target, only
@@ -3603,6 +3606,11 @@ takes, trims their leading silence, makes them mono, fades their ends, brings th
 - **Weather, machines and the sea**: thunder, the ship's timbers creaking, its bell and foghorn, the Wave Pool's air horn and the
   monster wave's siren, the blackout. (The power coming back and the lights flickering were recorded too, and went back to their
   synthesised sounds on 4 November 2026: the creator, "leave the original".)
+- **The main menu's little things** (2 January 2027): a fly round the coach, a clap, the palm's rustle, a flick of the water, the
+  mop, the bucket, the clock, the bunting, a knock on the doors, birds outside and a tap on a tile; eleven sounds of two takes each
+  (about 220 KB), soft, loaded with the rest. `audio.menuSound("fly")` plays one (`MENU_THINGS` in `dist/audio.mjs`: the recording
+  and its synthesised stand-in) and returns its voice. A sound with an `end` in `sounds.mjs` is two generations, the second laid
+  over the first (the clock's ding, which asked for in one go came before its ticking).
 - **Animals**: the dog's bark (made again on 4 November 2026, the creator: "a more natural barking, a little bit more neutral or
   deep": a big friendly dog's two deep woofs), growl and shake; the snow monkeys' chatter and screech.
 - **Crowds**: the cheer and the big roar for a save, laughter at a flop, a groan at a bored jump.

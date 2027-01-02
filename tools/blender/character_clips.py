@@ -23,6 +23,8 @@ the elbow points (two-bone IK), so the same pose fits a tall swimmer and a child
     "shrug"           0..1: shoulders up
     "breath"          how much the body breathes (the hips and spine rise a few millimetres every "breath_frames"); 1 by default
     "footL" / "footR" (forward, out, lift) metres the foot goes from where it stands (a tap lifts it a little)
+    "fingers", "palm" (on an arm's place) lay the hand along `fingers` with the palm toward `palm`; space "body" is metres
+    "pointL" / "pointR" one foot's own "point"
     "point"           degrees the toes point down (a hanging body's feet), 0 by default"""
 import math
 import os
@@ -1139,6 +1141,90 @@ def crowd_cheer_clip():
     return c
 
 
+# ---- The fly on the main menu (2 January 2027) -----------------------------------------------------------------------------
+# The creator: "if I click on the character, the character reacts … like if a fly was flying through the character". A one-shot
+# of 3.6 s at 20 fps, so that every time the menu's fly is written to is a whole frame. Places are in metres on Coach Waters
+# ("body": x out from the hand's own side, y back, z up), since a clap meets in one place however the body bends; "fingers" and
+# "palm" lay the hand (the same axes), the forearm rolling with it.
+#
+# Where things are at the fly's times, in metres in the model's own frame (x to his left, y up, z forward), measured on the
+# file (the wrist; the middle of the palm about 7 cm further along the fingers):
+#     0.95 s  right hand across his face   wrist (0.00, 1.36, 0.38)    middle of the hand (0.04, 1.42, 0.43)
+#     1.55 s  left hand up over his head   wrist (0.34, 1.60, 0.15)    middle of the hand (0.35, 1.68, 0.17)
+#     2.20 s  the clap                     wrists (±0.06, 1.26, 0.37)  the palms meet at (0.00, 1.32, 0.43)
+#     2.80 s  the hands opening            wrists (±0.10, 1.25, 0.37)  the fly's place between them (0.00, 1.31, 0.44)
+#     3.00 s  the top of his cap           (-0.01, 1.73, -0.07)
+FPS_SWAT = 20
+
+
+def swat_clip():
+    """SwatFly (one shot, 72 frames at 20 fps, 3.6 s), from IdleScan's first frame and back to it. 0 to 0.8 s he hears it: a
+    small start with the shoulders up, the head turning and tilting after something that circles him (left, over, right).
+    0.95 s the right hand swats across in front of his face from his right to his left, the whole body behind it, after a
+    wind-up. 1.55 s the left hand swats up beside the top of his head, leaning back, the right heel off the floor. 2.20 s both
+    hands clap in front of his face and stay closed; he freezes, pleased with himself. 2.80 s he opens them a little and
+    looks in, looks up over his cap from 3.0 s, then puts the arms down, shakes his head and stands as before."""
+    frames = 72
+
+    def hand(x, y, z, pole, fingers=None, palm=None):
+        spec = {"space": "body", "tgt": (x, y, z), "pole": pole, "twist": 0}
+        if fingers:
+            spec["fingers"], spec["palm"] = fingers, palm
+        return spec
+
+    ready = {"space": "chest", "tgt": (0.30, -0.55, -0.50), "pole": (0.9, 0.5, -0.6), "twist": 0}
+    jump = {"space": "chest", "tgt": (0.62, -0.32, -0.42), "pole": (1.0, 0.4, -0.3), "twist": 0}
+    out_pole, low_pole = (1.0, 0.1, -0.5), (0.8, 0.5, -0.6)
+    cocked = hand(0.54, -0.04, 1.39, (0.5, 0.6, -0.6), (0.25, -0.1, 0.96), (-0.25, -0.96, -0.05))
+    further = hand(0.57, 0.01, 1.41, (0.5, 0.6, -0.6), (0.35, 0.05, 0.93), (-0.25, -0.96, -0.05))
+    across = hand(0.02, -0.38, 1.36, (1.0, -0.1, -0.6), (-0.30, -0.45, 0.84), (-0.90, 0.10, -0.25))
+    through = hand(-0.20, -0.34, 1.21, (0.9, -0.1, -0.5), (-0.90, -0.30, 0.25), (-0.15, 0.35, -0.92))
+    trail = hand(-0.13, -0.34, 1.13, (0.8, 0.2, -0.6))
+    wide = hand(0.47, -0.22, 1.33, low_pole, (0.05, -0.55, 0.83), (-1.0, -0.05, 0.03))
+    wider = hand(0.53, -0.18, 1.35, low_pole, (0.15, -0.45, 0.88), (-1.0, -0.15, 0.08))
+    clap = hand(0.056, -0.37, 1.255, out_pole, (-0.04, -0.55, 0.83), (-1.0, 0.0, -0.05))
+    squeeze = hand(0.052, -0.365, 1.24, out_pole, (-0.04, -0.52, 0.85), (-1.0, 0.0, -0.05))
+    peek = hand(0.118, -0.37, 1.245, out_pole, (-0.12, -0.72, 0.68), (-0.70, -0.05, 0.71))
+    keys = {
+        "hips": [(0, (0, 0, 0)), (3, (0, 0.01, -0.035)), (5, (0, 0.02, -0.01)), (13, (0, 0.01, -0.02)),
+                 (16, (-0.03, 0.02, -0.045)), (19, (0.03, -0.025, -0.05)), (21, (0.045, -0.03, -0.055)),
+                 (24, (0.01, -0.01, -0.035)), (28, (0.01, -0.01, -0.07)), (31, (-0.01, 0.05, 0.0)), (34, (-0.02, 0.065, -0.005)),
+                 (38, (0, 0.02, -0.03)), (41, (0, 0.03, -0.06)), (44, (0, -0.015, -0.02)), (46, (0, -0.01, -0.045)),
+                 (49, (0, 0, -0.012)), (55, (0, 0, -0.015)), (57, (0, -0.02, -0.045)), (60, (0, 0.015, -0.01)),
+                 (63, (0, 0.01, -0.015)), (67, (0, 0, -0.025)), (72, (0, 0, 0))],
+        "hips_turn": [(0, (0, 0, 0)), (13, (0, 0, 0)), (16, (-10, 0, 0)), (19, (10, 0, 0)), (21, (14, 0, 0)), (25, (0, 0, 0)),
+                      (31, (-6, 0, 0)), (38, (0, 0, 0)), (72, (0, 0, 0))],
+        "spine": [(0, (0, 0, 0)), (3, (0, -6, 0)), (6, (10, -3, -5)), (9, (0, -8, 0)), (12, (-10, -3, 5)), (16, (-24, -4, 2)),
+                  (19, (18, 7, -3)), (21, (27, 9, -4)), (24, (10, 3, 0)), (28, (10, 8, 6)), (31, (-8, -13, -7)),
+                  (34, (-10, -16, -8)), (38, (0, -2, 0)), (41, (0, -11, 0)), (44, (0, 8, 0)), (46, (0, 10, 0)),
+                  (49, (0, -8, 0)), (55, (0, -7, 0)), (57, (0, 10, 0)), (60, (0, -9, 0)), (63, (0, -8, 0)),
+                  (68, (0, 2, 0)), (72, (0, 0, 0))],
+        "head": [(0, (0, 0, 0)), (3, (0, -12, 0)), (6, (30, -6, 14)), (9, (4, -26, 0)), (12, (-30, -10, -14)),
+                 (14, (-36, -2, -10)), (17, (-28, -6, -6)), (19, (6, -8, 2)), (21, (26, 2, 8)), (25, (14, -14, 6)),
+                 (28, (14, -16, 4)), (31, (10, -18, -16)), (34, (6, -22, -18)), (38, (0, -6, 0)), (41, (0, -6, 0)),
+                 (44, (0, 2, 0)), (49, (0, -8, 7)), (54, (0, -7, 7)), (57, (0, 27, 0)), (60, (0, -30, 0)), (63, (4, -30, 5)),
+                 (65, (18, -2, 0)), (67, (-17, 2, 0)), (69, (11, 2, 0)), (72, (0, 0, 0))],
+        "shrug": [(0, 0.0), (3, 1.0), (6, 0.8), (13, 0.6), (19, 0.35), (28, 0.2), (31, 0.7), (38, 0.3), (41, 0.3), (44, 0.8),
+                  (49, 0.25), (57, 0.5), (63, 0.35), (68, 0.0), (72, 0.0)],
+        "armR": [(0, HANGING), (3, jump), (7, ready), (12, ready), (16, cocked), (17, further), (19, across), (21, through),
+                 (24, trail), (28, hand(0.36, -0.20, 1.00, low_pole)), (31, hand(0.62, -0.06, 1.12, low_pole)),
+                 (34, hand(0.64, -0.03, 1.08, low_pole)), (38, wide), (41, wider), (44, clap), (46, squeeze), (49, clap),
+                 (54, clap), (57, peek), (63, peek), (69, HANGING), (72, HANGING)],
+        "armL": [(0, HANGING), (3, jump), (7, ready), (12, ready), (16, hand(0.24, -0.30, 1.08, low_pole)),
+                 (19, hand(0.34, -0.12, 0.98, low_pole)), (21, hand(0.42, 0.02, 0.99, low_pole)),
+                 (25, hand(0.36, -0.12, 0.98, low_pole)), (28, hand(0.40, -0.24, 0.94, low_pole)),
+                 (31, hand(0.33, -0.13, 1.61, (1.0, 0.2, -0.1), (-0.15, -0.10, 0.98), (-0.25, -0.96, -0.12))),
+                 (34, hand(0.34, 0.03, 1.59, (1.0, 0.2, -0.1), (-0.10, 0.35, 0.93), (-0.30, -0.89, 0.34))),
+                 (38, wide), (41, wider), (44, clap), (46, squeeze), (49, clap), (54, clap), (57, peek), (63, peek),
+                 (69, HANGING), (72, HANGING)],
+        "footL": [(0, (0, 0, 0)), (72, (0, 0, 0))],
+        # the heel comes up as he leans back, the ball of the foot staying down
+        "footR": [(0, (0, 0, 0)), (28, (0, 0, 0)), (31, (0, 0, 0.078)), (34, (0, 0, 0.086)), (38, (0, 0, 0)), (72, (0, 0, 0))],
+        "pointR": [(0, 0.0), (28, 0.0), (31, 20.0), (34, 22.0), (38, 0.0), (72, 0.0)],
+    }
+    return {"frames": frames, "fps": FPS_SWAT, "loop": False, "breath": 0.0, "ends": "IdleScan", **keys}
+
+
 def keyed_value(table, f):
     """A value eased between (frame, value) keys (numbers or tuples), for the clips above that build their keys a frame at
     a time."""
@@ -1201,6 +1287,11 @@ CLIPS = {
     "crowd": {
         "CrowdSit": crowd_sit_clip(),
         "CrowdCheer": crowd_cheer_clip(),
+    },
+    # The main menu's fly (2 January 2027), Coach Waters' alone: a table of its own, since it is made at 20 fps (the file's
+    # other clips, read in at 24, would change their lengths if they were written out with it; only SwatFly is transplanted).
+    "menu": {
+        "SwatFly": swat_clip(),
     },
     # What only Coach Waters does.
     "coach": {
@@ -1650,6 +1741,8 @@ def pose_frame(clip, t):
 
         def goal_of(spec):
             x, y, z = spec["tgt"]
+            if spec["space"] == "body":
+                return Vector((o * x, y, z))
             if spec["space"] == "head":
                 offset = Vector((o * x * head_half.x, y * head_half.y, z * head_half.z))
                 return head_at + head_turn @ (head_centre + offset - head_pivot)
@@ -1689,7 +1782,29 @@ def pose_frame(clip, t):
                 hand_turn = Matrix.Rotation(level * roll, 3, along) @ hand_turn
             turn = math.radians(lerp(a.get("turn", 0.0), b.get("turn", 0.0), u))
             hand_turn = Matrix.Rotation(turn, 3, Vector((0, 0, 1))) @ hand_turn
-        set_orientation(f["hand"], hand_turn @ hand_rest)
+        laid = hand_turn @ hand_rest
+        if "fingers" in a or "fingers" in b:
+            # The hand laid as the clip says, eased from the other key's (or from its own way along the forearm)
+            def lay(spec):
+                if "fingers" not in spec:
+                    return laid.to_quaternion()
+                along = Vector((o * spec["fingers"][0], *spec["fingers"][1:])).normalized()
+                palm = Vector((o * spec["palm"][0], *spec["palm"][1:]))
+                palm = (palm - along * palm.dot(along)).normalized()
+                to = Matrix((along, palm, along.cross(palm))).transposed()
+                rest_along, rest_palm = Vector((o, 0, 0)), Vector((0, 0, -1))
+                was = Matrix((rest_along, rest_palm, rest_along.cross(rest_palm))).transposed()
+                return (to @ was.transposed() @ rests[f["hand"].name]).to_quaternion()
+
+            wanted = lay(a).slerp(lay(b), u)
+            # the forearm rolls with the wrist, two thirds of the way, so that the wrist's skin is not wrung
+            turned = (wanted @ laid.to_quaternion().inverted()).normalized()
+            if turned.w < 0:
+                turned.negate()
+            roll = 2 * math.atan2(Vector((turned.x, turned.y, turned.z)).dot(fore), turned.w)
+            aim(f["fore"], fore, pole, up, rd["fore"], ARM_POLE, rd["upper"], twist * 2 / 3 + roll * 2 / 3)
+            laid = wanted.to_matrix()
+        set_orientation(f["hand"], laid)
 
     # legs: the feet stay where they stand (a foot may lift for a tap), the knees bend to the hips (forward, or toward the
     # clip's own `knee_pole`: up over a tube's rim)
@@ -1704,16 +1819,37 @@ def pose_frame(clip, t):
         aim(f["thigh"], up, knee, -down, rd["thigh"], LEG_POLE, -rd["shin"])
         aim(f["shin"], down, knee, up, rd["shin"], LEG_POLE, rd["thigh"])
         # "point": degrees the toes point down (a hanging body's feet), 0 standing flat
-        set_orientation(f["foot"], rot("X", math.radians(num("point", 0.0))) @ rests[f["foot"].name])
+        point = num("point" + side, num("point", 0.0))
+        set_orientation(f["foot"], rot("X", math.radians(point)) @ rests[f["foot"].name])
+
+
+def first_pose(name):
+    """Every bone as the clip `name` of the file has it in its first frame."""
+    action = bpy.data.actions[name]
+    arm.animation_data.action = action
+    scene.frame_set(int(action.frame_range[0]))
+    found = {pb.name: (pb.location.copy(), pb.rotation_quaternion.copy()) for pb in pose}
+    arm.animation_data.action = None
+    return found
 
 
 built = {}
 for name, clip in todo.items():
+    ends = first_pose(clip["ends"]) if "ends" in clip else None
+    if "fps" in clip:
+        scene.render.fps = clip["fps"]
     n = clip["frames"]
     keys = []
     previous = {}
     for frame in range(n + 1):
         pose_frame(clip, frame % n if clip.get("loop", True) else frame)  # a loop's last frame is its first again
+        if ends:  # it starts from another clip's first pose and comes back to it, over three frames at each end
+            share = smooth(1 - min(frame, n - frame) / 3)
+            if share > 0:
+                for pb in pose:
+                    loc, turn = ends[pb.name]
+                    pb.location = pb.location.lerp(loc, share)
+                    pb.rotation_quaternion = pb.rotation_quaternion.slerp(turn, share)
         row = {}
         for pb in pose:
             q = Quaternion(pb.rotation_quaternion)
