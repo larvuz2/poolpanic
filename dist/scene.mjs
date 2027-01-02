@@ -2189,7 +2189,7 @@ export class PoolWorld extends SceneKit {
       Math.atan2(Math.sin(angle - cg.rotation.y), Math.cos(angle - cg.rotation.y)) *
       (1 - Math.pow(0.7, Math.min(dt, 0.1) * 60));
     // (down in the plant room: on what he stands on, or hanging from the pipe, turned with the swing: scene/leak-view.mjs)
-    const hanging = poseCoachBelow(cg, c, cu.look || c.look);
+    const hanging = poseCoachBelow(cg, c, cu.look || c.look, this.leakRoom?.plan);
     if (!hanging && cg.rotation.x) cg.rotation.x = cg.rotation.z = 0;
     const walking = Math.hypot(c.vx || 0, c.vz || 0) > 0.2,
       air = (c.y || 0) > 0.03;
@@ -3031,7 +3031,7 @@ export class PoolWorld extends SceneKit {
     b.ax = (b.ax || 0) + (ahead.ax - (b.ax || 0)) * ka;
     b.az = (b.az || 0) + (ahead.az - (b.az || 0)) * ka;
     // (where the camera stands and looks: leak-plan.mjs `belowRig`, the same sum the sweep in leak-camera-check.mjs asks)
-    const rig = belowRig(b.h, c.x, c.z, b.ax, b.az, (b.rig ||= {}));
+    const rig = belowRig(b.h, c.x, c.z, b.ax, b.az, (b.rig ||= {}), this.leakRoom?.plan);
     b.aim.set(rig.lx, rig.ly, rig.lz);
     b.want.set(rig.px, rig.py, rig.pz);
     b.pos.lerp(b.want, k);

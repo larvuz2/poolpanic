@@ -8,14 +8,17 @@
 // +z to the right. The plan's numbers are in the room's own frame, x from 0 (the near side, open to the camera like a doll's
 // house) to 17 (the far wall), z from -8 (the left wall) to 8 (the right wall), heights from its floor.
 //
-// What is in it, in the order a coach meets it (the second layout, 11 December 2026, the creator: "the character first jumps and
-// grabs the pole and then lands on the desk where you grab the hammer. And then with the hammer, you are jumping throughout the
-// platforms… make it a little bigger, make bigger platforms so it's easier to jump… bigger pallets as platforms on top of the
-// water"): the door from the deck at the top of a flight of stairs against the left wall; the dry landing at their foot; the first
-// stream, too wide to jump, with the overhead pipe across it (jump to it, swing, let go); the workbench island beyond it, with the
-// hammer; from there, hammer held up, a chain of big pallets and a crate across the flood; the tank's concrete plinth at the far
-// end, and the leaking tank on it. Every number a jump depends on is checked against the coach's real jump by leak-check.mjs (the
-// hops' gaps 55 to 70% of a running jump; no two spots that are not next on the way within a jump of each other).
+// Since 2 January 2027 there are several plant rooms (the Aquatic Centre's, the Aqua Disco's, Senior Aqua Fit's): what every room
+// shares is here (the coach, the swing, the stairs and the door, the room's size and shell, the camera, the pure sums), and each
+// room's own arrangement is plain data (leak-rooms/<id>.mjs) made into a plan by `makePlan`; `leakPlan(venue)` gives a venue's
+// (`leak.room` in spatial.mjs). In every room a coach meets, in order: the door from the deck at the top of a flight of stairs
+// against the left wall; the dry floor at their foot; then the way across the flood, each step a hop or a swing on an overhead
+// pipe (`way`, `poles`): a pipe always before the workbench with the hammer, and platforms on from there to the leaking tank on
+// its plinth at the far end. Every number a jump depends on is checked against the coach's real jump by leak-check.mjs (the hops'
+// gaps 50 to 72% of a running jump; no two spots that are not next on the way within a jump of each other).
+import AQUATIC from "./leak-rooms/aquatic.mjs";
+import DISCO from "./leak-rooms/disco.mjs";
+import SENIOR from "./leak-rooms/senior.mjs";
 
 export const LEAK_BASE = { x: 0, z: 160 };
 export const ROOM = { minX: 0, maxX: 17, minZ: -8, maxZ: 8, wall: 6.4 };
@@ -66,48 +69,21 @@ export const STEPS = Array.from({ length: 12 }, (_, i) => ({
 export const UPPER_DOOR = { x: 1.15, z: -8, half: 0.55 };
 export const SPAWN = { x: 1.15, z: -7.25, angle: 0 };
 
-// The dry floor at the stairs' foot (the landing the pipe is jumped for from); everything else is under water while the tank
-// leaks: the first stream (between the landing and the workbench island, under the pipe) and the rest of the room's floor. The
-// flood drains away once the tank is fixed (incidents/leak.mjs `flood`).
-export const DRY = { minX: 0, maxX: 10, minZ: -8, maxZ: -4.6 };
-export const WATER = [
-  { minX: 0, maxX: 17, minZ: -4.6, maxZ: 8, name: "first" },
-  { minX: 10, maxX: 17, minZ: -8, maxZ: -4.6, name: "wide" },
-];
-// The spots on the way, in order: the workbench island (the pipe drops him on it), the pallets and the crate across the flood, the
-// plinth. Platforms the coach stands on; the rest of PLATFORMS are the stairs and the machines.
-export const ISLAND = { minX: 4.2, maxX: 9.8, minZ: -1.0, maxZ: 2.0, top: 0.3, kind: "island" };
-export const CHAIN = [
-  { minX: 1.5, maxX: 3.7, minZ: 3.7, maxZ: 5.9, top: 0.15, kind: "pallet" },
-  { minX: 5.4, maxX: 7.6, minZ: 5.4, maxZ: 7.6, top: 0.3, kind: "pallets" },
-  { minX: 9.3, maxX: 11.3, minZ: 5.8, maxZ: 7.8, top: 0.6, kind: "crate" },
-];
-export const PLINTH = { minX: 13.0, maxX: 17, minZ: 3.6, maxZ: 8, top: 0.3, kind: "plinth" };
-// Everything a coach can stand on, or walk into: boxes from the floor up to `top`.
-export const PLATFORMS = [
-  LANDING,
-  ...STEPS,
-  ISLAND,
-  // (the workbench, at the island's far end, the hammer on it)
-  { minX: 8.9, maxX: 9.65, minZ: -0.6, maxZ: 1.6, top: 1.22, kind: "bench" },
-  ...CHAIN,
-  PLINTH,
-  // (the leaking tank: the room's hero, towering over the coach, against the far wall)
-  { minX: 15.0, maxX: 17, minZ: 4.6, maxZ: 7.0, top: 4.5, kind: "tank" },
-];
-// The overhead pipe across the first stream (along x, over the middle of the gap between the landing and the island).
-export const POLE = { minX: 4.6, maxX: 9.6, y: 2.8, z: -2.8 };
-// The hammer on the workbench (`at`, its head's place on the bench; a coach picks it up from the island beside it within `reach`),
-// the leaking tank's crack (on its near face) and the places coaches hammer from (one each, the first in front).
-export const HAMMER = { x: 9.25, z: 0.5, y: 1.22, reach: 1.25 };
-export const CRACK = { x: 15.0, z: 5.8, y: 1.55, reach: 1.0 };
-export const WORK = [
-  { x: 14.6, z: 5.8 },
-  { x: 14.6, z: 4.95 },
-  { x: 14.6, z: 6.65 },
-];
-// Where the spray from the crack lands (the view's): out over the plinth's edge into the flood.
-export const SPRAY = { x: 12.4, z: 3.2 };
+// A room's plan from its data (leak-rooms/): the data, and `platforms`: everything a coach can stand on, or walk into, as boxes
+// from the floor up to `top` (the stairs, the spots on the way, the workbench, the tank).
+export function makePlan(room) {
+  return { ...room, platforms: [LANDING, ...STEPS, ...room.way, room.bench, room.tank] };
+}
+export const PLANS = {
+  aquatic: makePlan(AQUATIC),
+  disco: makePlan(DISCO),
+  senior: makePlan(SENIOR),
+};
+// The plant room under a venue (a venue rearranged by layout.mjs keeps its own in `base`), or null.
+export function leakPlan(venue) {
+  const leak = (venue.base || venue).leak;
+  return leak ? PLANS[leak.room] : null;
+}
 
 // The room as drawn (the view's, and the camera's sweep in leak-camera-check.mjs): walls round a band of machinery beyond the plan's
 // walls, the stairs' wall at `ROOM.minZ` as far as `stairX` and set back to `leftZ` past it, a back wall `nearX` behind the camera's
@@ -119,7 +95,9 @@ export const SHELL = { nearX: -9, farX: 19.6, leftZ: -10.6, rightZ: 10.6, stairX
 // the room at a point just above his feet, never turned: screen up is +x, right is +z, whatever he does, so the controls mean the
 // same everywhere. Near the left wall (the stairs, the door, the dry floor) it stands to his right (`side`, a smooth sidestep
 // along z, no turn) so he is in the left third of the picture and the room ahead of him fills the rest. `h` the height it follows
-// (his floor, eased), (ax, az) the eased look-ahead the way he goes. Pure: returns the position and the look-at in world metres.
+// (his floor, eased), (ax, az) the eased look-ahead the way he goes. A room's plan may have `leans`: smooth bumps {x, z, rx, rz,
+// dz} that add `dz` to the sidestep near (x, z), fading to nothing `rx`, `rz` away, so that the next landing is well inside the
+// picture from where a player takes off. Pure: returns the position and the look-at in world metres.
 export const BELOW_CAM = {
   back: 4.3,
   up: 4.1,
@@ -135,11 +113,22 @@ export function belowAhead(vx, vz, pole) {
     cl = (v) => Math.max(-1, Math.min(1, v));
   return { ax: cl((vx || 0) / 4.5) * 1.3 * run, az: cl((vz || 0) / 4.5) * 1.6 * run };
 }
-export function belowRig(h, cx, cz, ax, az, out = {}) {
+// The leans' sum for a coach at (x, z) of the room.
+export function leanAt(leans, x, z) {
+  let dz = 0;
+  for (let i = 0; i < leans.length; i++) {
+    const l = leans[i],
+      d = Math.hypot((x - l.x) / l.rx, (z - l.z) / l.rz);
+    if (d < 1) dz += l.dz * (1 - d * d * (3 - 2 * d));
+  }
+  return dz;
+}
+export function belowRig(h, cx, cz, ax, az, out = {}, plan = null) {
   const B = BELOW_CAM,
     rz = cz + az - LEAK_BASE.z,
     u = Math.max(0, Math.min(1, (B.sideFrom - rz) / B.sideSpan)),
-    q = rz + B.side * u * u * (3 - 2 * u),
+    lean = plan ? leanAt(plan.leans, cx - LEAK_BASE.x, cz - LEAK_BASE.z) : 0,
+    q = rz + B.side * u * u * (3 - 2 * u) + lean,
     z = Math.max(ROOM.minZ + 1.2, Math.min(ROOM.maxZ - 1.2, q)),
     x = Math.min(cx + ax, LEAK_BASE.x + ROOM.maxX - 1.5);
   out.lx = x + B.aimAhead;
@@ -165,10 +154,11 @@ export const inRoom = (x, z) =>
 
 // The highest top under a point of the room (its own frame) no higher than `under` (feet that high can stand on it), or the floor
 // (0). `edge` widens each box: the feet stand on a little past its rim.
-export function groundAt(x, z, under, edge = BELOW.edge) {
+export function groundAt(plan, x, z, under, edge = BELOW.edge) {
+  const boxes = plan.platforms;
   let best = 0;
-  for (let i = 0; i < PLATFORMS.length; i++) {
-    const b = PLATFORMS[i];
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
     if (b.top > under || b.top <= best) continue;
     if (x >= b.minX - edge && x <= b.maxX + edge && z >= b.minZ - edge && z <= b.maxZ + edge) best = b.top;
   }
@@ -176,11 +166,12 @@ export function groundAt(x, z, under, edge = BELOW.edge) {
 }
 // Whether a body of `radius` at (x, z) with its feet at `feet` runs into something: a wall of the room, or a box whose top is more
 // than `step` over its feet.
-export function blockedAt(x, z, feet, step = BELOW.step, radius = BELOW.radius) {
+export function blockedAt(plan, x, z, feet, step = BELOW.step, radius = BELOW.radius) {
   if (x < ROOM.minX + radius || x > ROOM.maxX - radius || z < ROOM.minZ + radius || z > ROOM.maxZ - radius)
     return true;
-  for (let i = 0; i < PLATFORMS.length; i++) {
-    const b = PLATFORMS[i];
+  const boxes = plan.platforms;
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
     if (b.top <= feet + step) continue;
     const dx = Math.max(b.minX - x, 0, x - b.maxX),
       dz = Math.max(b.minZ - z, 0, z - b.maxZ);
@@ -189,25 +180,26 @@ export function blockedAt(x, z, feet, step = BELOW.step, radius = BELOW.radius) 
   return false;
 }
 // Whether the floor at a point is under water (`flood` 0 to 1: the water drains away once the tank is fixed).
-export function wetAt(x, z, flood = 1) {
+export function wetAt(plan, x, z, flood = 1) {
   if (flood < 0.2) return false;
-  for (let i = 0; i < WATER.length; i++) {
-    const w = WATER[i];
+  const water = plan.water;
+  for (let i = 0; i < water.length; i++) {
+    const w = water[i];
     if (x >= w.minX && x <= w.maxX && z >= w.minZ && z <= w.maxZ) return true;
   }
   return false;
 }
 // Feet on the floor in the water: the floor (no box under them) and a stream there.
-export const inWaterAt = (x, z, ground, flood = 1) => ground <= 0.001 && wetAt(x, z, flood);
+export const inWaterAt = (plan, x, z, ground, flood = 1) => ground <= 0.001 && wetAt(plan, x, z, flood);
 // The kind of dry spot (or "floor", "water") under a point at a height (for the view's splashes and the bot's plan).
-export function surfaceAt(x, z, feet, flood = 1) {
-  const g = groundAt(x, z, feet + 0.01);
+export function surfaceAt(plan, x, z, feet, flood = 1) {
+  const g = groundAt(plan, x, z, feet + 0.01);
   if (g > 0.001) {
-    for (const b of PLATFORMS)
+    for (const b of plan.platforms)
       if (b.top === g && x >= b.minX - BELOW.edge && x <= b.maxX + BELOW.edge && z >= b.minZ - BELOW.edge)
         if (z <= b.maxZ + BELOW.edge) return b.kind;
   }
-  return wetAt(x, z, flood) ? "water" : "floor";
+  return wetAt(plan, x, z, flood) ? "water" : "floor";
 }
 
 // The pendulum's one step (semi-implicit, so its energy neither grows nor dies away by itself): `s` {a: angle, w: rad/s} from
@@ -230,9 +222,10 @@ export const swingEnergy = (s, g = BELOW.gravity) => 0.5 * s.w * s.w + (g / SWIN
 // How wide a swing with that energy goes (radians).
 export const swingAmplitude = (s, g = BELOW.gravity) =>
   Math.acos(Math.max(-1, 1 - swingEnergy(s, g) / (g / SWING.arm)));
-// Where his feet are on the swing (the room's frame: z across the pipe, the height), and how fast he flies off if he lets go now.
-export function swingFeet(s) {
-  return { z: POLE.z + SWING.hang * Math.sin(s.a), y: POLE.y - SWING.hang * Math.cos(s.a) };
+// Where his feet are on the swing under `pole` (the room's frame: z across the pipe, the height), and how fast he flies off if he
+// lets go now.
+export function swingFeet(s, pole) {
+  return { z: pole.z + SWING.hang * Math.sin(s.a), y: pole.y - SWING.hang * Math.cos(s.a) };
 }
 export function swingRelease(s) {
   const v = SWING.fling * s.w;

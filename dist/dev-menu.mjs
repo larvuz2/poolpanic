@@ -20,6 +20,24 @@ export const DEV_LINKS = [
     at: 3,
     note: "Aquatic Centre · the plant room",
   },
+  {
+    id: "leak-disco",
+    name: "The Leak: Aqua Disco",
+    pool: "disco",
+    level: "easy",
+    force: "leak",
+    at: 3,
+    note: "Aqua Disco · its own plant room",
+  },
+  {
+    id: "leak-senior",
+    name: "The Leak: Senior Aqua Fit",
+    pool: "senior",
+    level: "easy",
+    force: "leak",
+    at: 3,
+    note: "Senior Aqua Fit · its own plant room",
+  },
 ];
 
 // One link per incident the playtest panel can start (app.mjs TRIGGERS), at a pool where it can happen: the five every pool has
