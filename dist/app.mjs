@@ -6120,6 +6120,7 @@ try {
   );
   if (!(await lettering)) crashlog.crumb("venue", "the signs' font is not in: a stand-in letters them");
   world = new PoolWorld($("world"), pick);
+  world.unseen = () => mode === "menu" && menuDrawn; // (behind the menu's 3D stage it takes no mouse)
   stations = installStations({
     $,
     sim: () => sim,

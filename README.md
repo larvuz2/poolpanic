@@ -678,6 +678,8 @@ painting and the stage goes through the picture pipeline ([The new look](#the-ne
   click both lets the sound begin and gets its reaction. With reduced motion the reactions are smaller and the clock does not
   whirl. Its sounds go through `audio.menuTap(name)`: the recording `menu-<name>` when there is one, else a synthesised stand-in.
   START ends them all (`reset()` restores); at rest nothing of it is drawn or stepped but the sign, which is now a slab of its own.
+  The pool that is built behind the stage takes no mouse meanwhile (`world.unseen`, scene.mjs `bindInput`): it used to answer the same
+  click with a message over the logo, and the wheel zoomed it for the next shift.
   `menu-play-check.mjs` holds it: each thing hit on four screen shapes, each reaction ending and leaving the stage as it found it.
 - **START** (once the shift is chosen, from the week or from FREE PLAY): the coach runs to the doors and turns to them, the view
   glides back to the middle, the doors swing open (1.3 s) and there the guests are, as they are, lit by a warm fill from the hall; they

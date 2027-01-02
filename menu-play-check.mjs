@@ -21,6 +21,7 @@ const { HANDS, SIGN } = await import("./dist/scene/menu-play.mjs");
 const { at, FLAGS } = await import("./dist/scene/menu-hall.mjs");
 const { FLY, SWAT, FLIGHT } = await import("./dist/scene/menu-coach-play.mjs");
 const { installMenuTap } = await import("./dist/menu-tap.mjs");
+const { PoolWorld } = await import("./dist/scene.mjs");
 
 // ---- the stand-ins --------------------------------------------------------------------------------------------------
 function coachTemplate(withSwat) {
@@ -437,6 +438,50 @@ assert.deepEqual(stage.mop.quaternion.toArray(), upright);
   assert.match(css, /body\.menu\.stage #world canvas \{\s*cursor: inherit !important;/);
 }
 
+// 6b) The pool that stands unseen behind the stage takes no mouse: a click on the menu once also clicked whatever of that pool was
+// under it, and a message about it covered the logo.
+{
+  const on = {},
+    seen = [];
+  const had = globalThis.window;
+  globalThis.window = { addEventListener() {} };
+  const canvas = {
+    style: {},
+    addEventListener: (type, fn) => (on[type] ||= []).push(fn),
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 }),
+  };
+  const pool = {
+    renderer: { domElement: canvas },
+    viewMode: "overview",
+    clickables: [],
+    raycaster: { setFromCamera() {}, intersectObjects: () => (seen.push("ray"), []) },
+    pointer: { set() {} },
+    hand: {
+      down: () => void seen.push("down"),
+      move: () => void seen.push("move"),
+      up: () => void seen.push("up"),
+      pick: () => null,
+      cancel() {},
+    },
+    pickAt: () => seen.push("pick"),
+    zoomBy: () => seen.push("zoom"),
+  };
+  PoolWorld.prototype.bindInput.call(pool);
+  if (had) globalThis.window = had;
+  else delete globalThis.window;
+  const e = { clientX: 50, clientY: 25, button: 0, pointerType: "mouse", deltaY: 1, preventDefault() {} },
+    mouse = () => {
+      for (const type of ["pointermove", "pointerdown", "pointerup", "wheel"])
+        for (const fn of on[type]) fn(e);
+      return seen.splice(0);
+    };
+  pool.unseen = () => true;
+  assert.deepEqual(mouse(), [], "behind the menu's stage the pool hears nothing");
+  pool.unseen = () => false;
+  assert.deepEqual(mouse(), ["move", "ray", "down", "up", "pick", "zoom"], "and in a shift it does");
+  assert.match(readFileSync("dist/app.mjs", "utf8"), /world\.unseen = \(\) => mode === "menu" && menuDrawn;/);
+}
+
 // 7) At rest it does nothing, and nothing is left of it once the stage goes.
 assert.ok(!stage.toys.busy);
 for (const m of [
@@ -454,5 +499,5 @@ assert.equal(stage.tap(0, 0), null);
 
 console.log(
   "Menu play checks passed: everything on the stage is hit where it stands on four screens, each reaction (the fly, the mop, " +
-    "the sign and the rest) ends by itself and leaves the stage as it was, START clears them, and nothing is tapped through a window.",
+    "the sign and the rest) ends by itself and leaves the stage as it was, START clears them, nothing is tapped through a window, and the pool behind the stage hears no mouse.",
 );

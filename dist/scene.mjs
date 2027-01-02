@@ -3154,7 +3154,11 @@ export class PoolWorld extends SceneKit {
       this.hand.cancel();
       start = null;
     };
+    // (on the main menu the pool stands unseen behind the 3D stage, and the mouse is the stage's, menu-tap.mjs: nothing here is
+    // pointed at, clicked, dragged or zoomed)
+    const unseen = () => !!this.unseen?.();
     canvas.addEventListener("pointerdown", (e) => {
+      if (unseen()) return;
       start = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: 0 };
       if (e.button === 0 && this.hand.down(...aim(e), e.clientX, e.clientY) && !locked())
         try {
@@ -3187,6 +3191,7 @@ export class PoolWorld extends SceneKit {
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("pointerup", (e) => {
       if (e.button > 0) return;
+      if (unseen()) return letGo();
       if (this.hand.up(...aim(e))) {
         start = null;
         return;
@@ -3214,6 +3219,7 @@ export class PoolWorld extends SceneKit {
       start = null;
     });
     canvas.addEventListener("pointermove", (e) => {
+      if (unseen()) return void (this.hoverLane = -1);
       const holding = this.hand.move(...aim(e), e.clientX, e.clientY, this.viewMode !== "coach");
       if (this.viewMode === "coach") {
         if (locked()) this.coachCam.look(e.movementX || 0, e.movementY || 0);
@@ -3251,7 +3257,7 @@ export class PoolWorld extends SceneKit {
       "wheel",
       (e) => {
         e.preventDefault();
-        this.zoomBy(e.deltaY < 0 ? 1.035 : 0.966);
+        if (!unseen()) this.zoomBy(e.deltaY < 0 ? 1.035 : 0.966);
       },
       { passive: false },
     );
