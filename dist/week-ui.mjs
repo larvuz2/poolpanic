@@ -54,6 +54,7 @@ import {
 import { scene, money } from "./marina.mjs";
 import { ART } from "./story.mjs";
 import { starRow } from "./stars.mjs";
+import { installReward } from "./reward-ui.mjs";
 
 const esc = (text) =>
   String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -69,6 +70,8 @@ export function installWeek({
   crumb = () => {},
   presence = () => {},
   celebrate = () => {},
+  rewardSound = () => {},
+  clock = {}, // (a check's own `now`, `later`, `cancel`: reward-ui.mjs)
   dev = () => false, // dev mode (dev.mjs): FREE PLAY shows every pool open
 }) {
   let save = load();
@@ -77,6 +80,24 @@ export function installWeek({
   let pickedCard = null;
   let options = []; // the day's doors, each as the shift it would be
   let dropFor = null; // the perk picked while the build is full: which one makes room?
+  // The reward's window (reward-ui.mjs), for the pick after a shift and for a gift.
+  const reward = installReward({
+    $,
+    sound: rewardSound,
+    ...clock,
+    on: {
+      take: (id) => take(id),
+      drop: (id) => dropFor && take(dropFor, id),
+      keep: () => keepBuild(),
+      skip: () => skipReward(),
+      reroll: () => reroll(),
+      back: () => backFromReward(),
+      closed: () => {
+        dropFor = null;
+        if (result) $("next-level").textContent = nextLabel();
+      },
+    },
+  });
   let inFreePlay = false; // the menu shows the level map (free play) instead of the week
   // `?pool=aquatic` (a test): every shift of the week at that pool.
   const forcedPool = POOLS[new URLSearchParams(globalThis.location?.search || "").get("pool")]
@@ -245,8 +266,9 @@ export function installWeek({
   function openPicker() {
     const w = save.week;
     if (!w) return menu();
-    // A gift comes first: a veteran's Monday, or Marina's after a deluxe date (three perks, one to take, for nothing).
-    if (w.pick?.gift && pickOffer(save).length) return openGift();
+    // A reward waiting comes first, in its own window: a gift (a veteran's Monday, or Marina's after a deluxe date), or the pick
+    // of a shift whose results were left before it was made (2 January 2027: it is not lost).
+    if (w.pick && pickOffer(save).length) return openWaiting();
     const ch = chapterNow();
     shift = build(w, null);
     // (the doors are off for now, week.mjs PICK_A_DOOR: the day's own door alone)
@@ -330,69 +352,121 @@ export function installWeek({
   }
 
   // ---- the end of a shift ---------------------------------------------------------------------------------------------
-  // The pick on the results: three perks, one to take (two out of the Date Fund, one with a catch for nothing), or none.
-  function renderPick() {
+  // The pick after a shift passed, and the gift before one (a veteran's Monday, Marina's after a deluxe date): three perks, one to
+  // take, in a window of their own (reward-ui.mjs, 2 January 2027). A gift is free; of a shift's three, two are paid out of the
+  // Date Fund and one with a catch is free.
+  const rewardDue = () =>
+    !!(
+      result &&
+      !result.won &&
+      !result.over &&
+      !result.overtime &&
+      save.week?.pick &&
+      !save.week.pick.gift
+    ) && pickOffer(save).length > 0;
+  const cardOf = (id) => ({ id, ...PERKS[id] });
+  function renderReward() {
     const w = save.week,
-      offer = w ? pickOffer(save) : [];
-    $("rw-pick").hidden = !offer.length && !dropFor;
-    if (!w || (!offer.length && !dropFor)) return;
-    const price = rerollPrice(chapterNow());
+      offer = pickOffer(save),
+      ch = chapterNow(),
+      gift = !!w.pick.gift,
+      veteran = w.veteran && !w.history.length;
+    const priced = (o) => ({
+      ...cardOf(o.id),
+      free: o.free,
+      price: money(o.price),
+      more: w.fund < o.price ? `${money(o.price - w.fund)} more` : "",
+    });
+    const model = {
+      fund: `<i aria-hidden="true">${ch.date.icon}</i> Date Fund <b>${money(w.fund)} / ${money(ch.goal)}</b>`,
+      build: w.perks.map((p) => PERKS[p]),
+      slots: BUILD_SLOTS,
+      reroll: null,
+      skip: "No thanks",
+    };
     if (dropFor) {
       // The build is full: which perk makes room for the new one?
-      $("rw-pick-title").textContent =
-        `YOUR BUILD IS FULL · WHICH ONE MAKES ROOM FOR ${upper(PERKS[dropFor].name)}?`;
-      $("rw-pick-cards").innerHTML =
-        `<button class="booking-card pick regular" data-drop=""><strong>Keep my build</strong></button>` +
-        w.perks
-          .map(
-            (id) =>
-              `<button class="booking-card pick" data-drop="${id}"><span class="b-icon" aria-hidden="true">${PERKS[id].icon}</span><strong>${esc(PERKS[id].name)}</strong><span class="b-note">${esc(PERKS[id].text)}</span></button>`,
-          )
-          .join("");
+      Object.assign(model, {
+        title: "Which one makes room?",
+        sub: "Your build is full. Pick the one to swap out for the new one.",
+        add: priced(offer.find((o) => o.id === dropFor)),
+        have: w.perks.map(cardOf),
+        skip: "Keep my build",
+      });
     } else {
-      $("rw-pick-title").textContent = "PICK ONE · IT STAYS FOR THE RUN";
-      $("rw-pick-cards").innerHTML = offer
-        .map((o) => {
-          const p = PERKS[o.id],
-            afford = w.fund >= o.price;
-          return `<button class="booking-card pick${o.free ? " free" : ""}" data-pick="${o.id}" ${afford ? "" : "disabled"}><span class="b-icon" aria-hidden="true">${p.icon}</span><strong>${esc(p.name)}</strong><span class="b-pay">${o.free ? "FREE" : money(o.price)}</span><span class="b-note">${esc(p.text)}</span></button>`;
-        })
-        .join("");
+      const price = rerollPrice(ch);
+      Object.assign(model, {
+        title: !gift ? "CHOOSE YOUR REWARD" : veteran ? "A VETERAN'S MONDAY" : "A GIFT FROM MARINA",
+        sub: !gift
+          ? "It stays for the whole run."
+          : veteran
+            ? "You know the job: no warm-up today. Take one, on the house. It stays for the whole run."
+            : "For the deluxe date 💎 Take one. It stays for the whole run.",
+        cards: offer.map(priced),
+        reroll: gift ? null : { label: `↻ Three others · ${money(price)}`, disabled: w.fund < price },
+      });
     }
-    $("rw-build").textContent = w.perks.length
-      ? `Build ${w.perks.length}/${BUILD_SLOTS}: ${buildIcons(w.perks)}`
-      : `Build 0/${BUILD_SLOTS}`;
-    $("rw-build").title = w.perks.map((p) => PERKS[p].name + ": " + PERKS[p].text).join("\n");
-    $("rw-reroll").hidden = !!dropFor;
-    $("rw-reroll").disabled = w.fund < price;
-    $("rw-reroll").textContent = `↻ Three others · ${money(price)}`;
+    reward.show(model);
+  }
+  function openReward() {
+    if (!rewardDue()) return;
+    dropFor = null;
+    renderReward();
   }
   function take(id, drop = null) {
     const w = save.week;
-    if (!w) return;
+    if (!w?.pick || reward.busy) return;
+    const offer = pickOffer(save).find((o) => o.id === id);
+    if (!offer || w.fund < offer.price) return renderReward();
     if (w.perks.length >= BUILD_SLOTS && !drop) {
       dropFor = id;
-      return $("shop-dialog").open ? openGift() : renderPick();
+      return renderReward();
     }
-    const offer = pickOffer(save).find((o) => o.id === id);
-    dropFor = null;
-    if (!offer || !takePick(save, id, drop)) return renderPick();
+    if (!takePick(save, id, drop)) return renderReward();
     persist();
     crumb("week", "picked " + id + (drop ? " for " + drop : "") + " · -" + offer.price + " → " + w.fund);
-    $("rw-pick-title").textContent = `✓ ${PERKS[id].icon} ${upper(PERKS[id].name)} · ${PERKS[id].text}`;
-    $("rw-pick-cards").innerHTML = "";
-    $("rw-build").textContent = `Build ${w.perks.length}/${BUILD_SLOTS}: ${buildIcons(w.perks)}`;
-    $("rw-reroll").hidden = true;
-    $("rw-pick").hidden = false;
-    if (result) $("rw-money").textContent = money(w.fund) + " / " + money(result.goal);
-    if (result && offer.price)
-      fill($("rw-fill"), share(w.fund + offer.price, result.goal), share(w.fund, result.goal));
-    // (the same pick in the gift's window)
-    if ($("shop-dialog").open) {
-      $("shop-dialog").close();
+    reward.stamp(id, () => {
+      if (result) return moveOn(); // (the shift's results are still there behind the window)
+      reward.close();
       toast(`${PERKS[id].icon} ${PERKS[id].name}: ${PERKS[id].text}`);
       openPicker();
-    }
+    });
+  }
+  // The window done with after a shift: on to what the results' button did before.
+  function moveOn() {
+    reward.close();
+    $("results-dialog").close();
+    next();
+  }
+  function keepBuild() {
+    dropFor = null;
+    renderReward();
+  }
+  function skipReward() {
+    if (!save.week?.pick) return;
+    skipPick(save);
+    persist();
+    if (result) return moveOn();
+    dropFor = null;
+    reward.close();
+    openPicker();
+  }
+  function reroll() {
+    if (!rerollPick(save)) return;
+    persist();
+    crumb("week", "three others · fund " + save.week.fund);
+    if (result) $("rw-money").textContent = money(save.week.fund) + " / " + money(result.goal);
+    renderReward();
+  }
+  // Esc: from "which one makes room" back to the three; from the three back to the results (the pick waits on their button), or,
+  // for a gift or a pick left behind, to the menu (it is kept for the next START. "No thanks" is the way to leave it: until 24
+  // December 2026 one press of Esc threw a gift away)
+  function backFromReward() {
+    if (dropFor) return keepBuild();
+    const waiting = !result;
+    reward.close();
+    if (waiting) return returnMenu();
+    $("next-level").focus?.({ preventScroll: true });
   }
   // Fills the week's part of the results and sets the buttons. Returns what happened.
   function finish(summary, stats) {
@@ -483,7 +557,6 @@ export function installWeek({
     if (near)
       $("rw-star").textContent =
         `${result.nextStar.short.toLocaleString()} short of ${"★".repeat(result.nextStar.stars)}`;
-    renderPick();
     // Tomorrow's doors, under it: what is behind each.
     const doors =
       PICK_A_DOOR && !result.last && save.week ? dayDoors(planned(save.week), save.known, save.seen) : [];
@@ -504,6 +577,7 @@ export function installWeek({
   // The results' main button, and its label.
   function nextLabel() {
     if (!result) return "";
+    if (rewardDue()) return "Choose your reward →";
     if (result.won) return `${DATE_DAY} with Marina 💖`;
     if (result.overtime) return "One last shift ⏰";
     if (result.over) return `${DATE_DAY}… 💌`;
@@ -555,51 +629,11 @@ export function installWeek({
     openPicker();
   }
 
-  // ---- a gift: three perks for nothing, one to take (a veteran's Monday, Marina's after a deluxe date) -------------------
-  function openGift() {
-    const w = save.week;
-    if (!w) return menu();
-    const ch = chapterNow(),
-      offer = pickOffer(save);
-    $("shop-title").textContent =
-      w.veteran && !w.history.length ? "A VETERAN'S MONDAY" : "A GIFT FROM MARINA";
-    $("shop-count").textContent = `BEFORE ${upper(DAYS[w.shift])}'S SHIFT`;
-    $("shop-note").textContent =
-      w.veteran && !w.history.length
-        ? "You know the job: no warm-up today. Take one, on the house. It stays for the whole run."
-        : "For the deluxe date 💎 Take one. It stays for the whole run.";
-    $("shop-date").textContent = ch.date.icon;
-    $("shop-money").textContent = money(w.fund) + " / " + money(ch.goal);
-    $("shop-fill").style.width = share(w.fund, ch.goal) + "%";
-    $("shop-pace").textContent = "";
-    $("shop-cards").innerHTML = dropFor
-      ? w.perks
-          .map(
-            (id) =>
-              `<button class="booking-card" data-drop="${id}"><span class="b-icon" aria-hidden="true">${PERKS[id].icon}</span><strong>${esc(PERKS[id].name)}</strong><span class="b-note">Makes room: ${esc(PERKS[id].text)}</span></button>`,
-          )
-          .join("")
-      : offer
-          .map((o) => {
-            const p = PERKS[o.id];
-            return `<button class="booking-card" data-pick="${o.id}"><span class="b-icon" aria-hidden="true">${p.icon}</span><strong>${esc(p.name)}</strong><span class="b-pay">FREE</span><span class="b-note">${esc(p.text)}</span></button>`;
-          })
-          .join("");
-    $("shop-perks").textContent = w.perks.length
-      ? `Build ${w.perks.length}/${BUILD_SLOTS}: ` +
-        w.perks.map((p) => PERKS[p].icon + " " + PERKS[p].name).join(" · ")
-      : "Your build is empty.";
-    $("shop-reroll").hidden = true;
-    $("shop-next").textContent = "No, thanks ▶";
-    if (!$("shop-dialog").open) $("shop-dialog").showModal();
-    $("shop-cards").firstElementChild?.focus();
-  }
-  function closeGift() {
+  // ---- a reward waiting at START: a gift (three perks for nothing), or a shift's pick left behind -------------------------
+  function openWaiting() {
+    if (!save.week?.pick) return menu();
     dropFor = null;
-    skipPick(save);
-    persist();
-    $("shop-dialog").close();
-    openPicker();
+    renderReward();
   }
 
   // ---- the coach's locker: what lasts across runs (Phase 2) ----------------------------------------------------------------
@@ -744,22 +778,6 @@ export function installWeek({
       openPicker();
     }
   };
-  $("rw-pick-cards").onclick = (e) => {
-    const b = e.target.closest("[data-pick],[data-drop]");
-    if (!b || b.disabled) return;
-    if (b.dataset.pick) return take(b.dataset.pick);
-    if (b.dataset.drop && dropFor) return take(dropFor, b.dataset.drop);
-    dropFor = null;
-    renderPick();
-  };
-  $("rw-reroll").onclick = () => {
-    if (rerollPick(save)) {
-      persist();
-      crumb("week", "three others · fund " + save.week.fund);
-      if (result) $("rw-money").textContent = money(save.week.fund) + " / " + money(result.goal);
-      renderPick();
-    }
-  };
   $("wd-back").onclick = () => {
     $("week-dialog").close();
     returnMenu();
@@ -767,24 +785,6 @@ export function installWeek({
   $("week-dialog").addEventListener("cancel", (e) => {
     e.preventDefault();
     $("week-dialog").close();
-    returnMenu();
-  });
-  $("shop-cards").onclick = (e) => {
-    const b = e.target.closest("[data-pick],[data-drop]");
-    if (!b || b.disabled) return;
-    if (b.dataset.pick) return take(b.dataset.pick);
-    if (b.dataset.drop && dropFor) return take(dropFor, b.dataset.drop);
-  };
-  $("shop-next").onclick = closeGift;
-  // (Esc is "back" here as everywhere: to the menu, the gift kept for the next START. "No, thanks" is the way to leave it: until 24 December 2026
-  // one press of Esc threw it away)
-  $("shop-dialog").addEventListener("cancel", (e) => {
-    e.preventDefault();
-    if (dropFor) {
-      dropFor = null;
-      return openGift();
-    }
-    $("shop-dialog").close();
     returnMenu();
   });
   $("locker-gear").onclick = (e) => {
@@ -826,7 +826,10 @@ export function installWeek({
     hudTag,
     pill,
     openPicker,
-    openGift,
+    openReward,
+    get rewardDue() {
+      return rewardDue();
+    },
     openLocker,
     cinematicDue,
     get shift() {

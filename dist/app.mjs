@@ -4731,7 +4731,16 @@ function offerHighlight() {
   b.textContent = "🎬 Watch the highlight · " + best.title;
   b.onclick = () => playHighlight(best);
   if (best.weight >= HIGHLIGHT.auto && !reducedMotion.matches && !params.has("noreplay"))
-    setTimeout(() => mode === "results" && !clip && $("results-dialog").open && playHighlight(best), 900);
+    // (never over the reward's window: a player quick to the results' button is choosing)
+    setTimeout(
+      () =>
+        mode === "results" &&
+        !clip &&
+        $("results-dialog").open &&
+        !$("reward-dialog").open &&
+        playHighlight(best),
+      900,
+    );
 }
 function playHighlight(best) {
   if (clip || mode !== "results") return;
@@ -5713,6 +5722,7 @@ function bind() {
     crumb: (kind, text) => crashlog.crumb(kind, text),
     presence: richPresence,
     celebrate: () => world.confetti(),
+    rewardSound: () => audio.cheer(1),
   });
   weekUi.menu();
   // Free play: the map of the levels the run has opened. The week card's link shows it, "The week" goes back.
@@ -5942,6 +5952,8 @@ function bind() {
   };
   $("next-level").onclick = () => {
     if (weekUi?.pending) {
+      // (a reward to choose first: its window opens over the results, which Esc goes back to: reward-ui.mjs)
+      if (weekUi.rewardDue) return weekUi.openReward();
       $("results-dialog").close();
       return weekUi.next();
     }

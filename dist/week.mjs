@@ -880,6 +880,7 @@ const SCORE_SCALE = {
 
 // ---- the shop --------------------------------------------------------------------------------------------------------
 
+// (`down`, 2 January 2027: the sentence of a perk's line that is its catch, marked on its card: reward-ui.mjs.)
 // What the coach can buy between shifts, for the rest of the week, out of the Date Fund (Phase 2: one money; until 19 October 2026
 // the shop took tips, a second money that never touched the fund). `price` is in dollars in week 1 and grows with the week's pay
 // (`perkPrice`), so a perk always costs about half a shift's pay: spend now to earn more, or save for the date. `sim` perks are read
@@ -980,6 +981,7 @@ export const PERKS = {
     text: "The streak climbs twice as fast. No making it up after it breaks",
     price: 35,
     catch: true,
+    down: "No making it up after it breaks",
     sim: { streakStep: 2, noMakeUp: true },
   },
   secondwind: {
@@ -995,6 +997,7 @@ export const PERKS = {
     text: "Twice the VIPs, each worth double. They wait half as long",
     price: 40,
     catch: true,
+    down: "They wait half as long",
     vips: 2,
     sim: { vipScore: 2, vipPatience: 0.5 },
   },
@@ -1013,6 +1016,7 @@ export const PERKS = {
     text: "The coach is 30% faster. He slides like on ice",
     price: 30,
     catch: true,
+    down: "He slides like on ice",
     sim: { speed: 1.3, ice: true },
   },
   mopwheels: {
@@ -1021,6 +1025,7 @@ export const PERKS = {
     text: "A wet spot mopped scores triple. Twice as many swimmers drip",
     price: 25,
     catch: true,
+    down: "Twice as many swimmers drip",
     sim: { mop: 3, drip: 2 },
     challenge: "mops",
   },
@@ -1030,6 +1035,7 @@ export const PERKS = {
     text: "A quarter more guests in every shift",
     price: 35,
     catch: true,
+    down: "A quarter more guests in every shift",
     crowd: 1.25,
   },
   members: {
@@ -1038,6 +1044,7 @@ export const PERKS = {
     text: "A quarter fewer guests, each worth a third more. They wait less",
     price: 40,
     catch: true,
+    down: "They wait less",
     crowd: 0.75,
     sim: { score: 1.35, patience: 0.8 },
     challenge: "threes",
@@ -1077,6 +1084,7 @@ export const PERKS = {
     text: "Karen comes every shift. Calming her tips $15 for the date",
     price: 30,
     catch: true,
+    down: "Karen comes every shift",
     needs: "karen",
     must: ["karen"],
     pays: { calmed: 15 },
@@ -1087,6 +1095,7 @@ export const PERKS = {
     text: "The dog comes every shift. Leading it out tips $10 for the date",
     price: 25,
     catch: true,
+    down: "The dog comes every shift",
     needs: "dog",
     must: ["dog"],
     pays: { dogs: 10 },
@@ -1098,6 +1107,7 @@ export const PERKS = {
     text: "The cannonball man comes every shift. A red card tips $15 for the date",
     price: 30,
     catch: true,
+    down: "The cannonball man comes every shift",
     needs: "carl",
     must: ["carl"],
     pays: { carded: 15 },
@@ -1109,6 +1119,7 @@ export const PERKS = {
     text: "One more incident every shift. Trouble stopped in time tips $5",
     price: 30,
     catch: true,
+    down: "One more incident every shift",
     budget: 1,
     pays: { prevented: 5 },
   },
@@ -1118,6 +1129,7 @@ export const PERKS = {
     text: "★★★ pays double. Under ★★ pays nothing",
     price: 40,
     catch: true,
+    down: "Under ★★ pays nothing",
     highRoller: true,
     challenge: "threes",
   },
@@ -1135,6 +1147,7 @@ export const PERKS = {
     text: "Marina's wishes pay triple. A missed wish costs $10",
     price: 30,
     catch: true,
+    down: "A missed wish costs $10",
     wishes: 3,
     wishMiss: 10,
     challenge: "wishes",

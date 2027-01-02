@@ -210,7 +210,9 @@
             aria-label="Return item at its station"
             hidden
           >
-            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2 1.5 6.5 7 11V8.3h3a2.2 2.2 0 0 1 0 4.4H8V15h2a4.5 4.5 0 0 0 0-9H7z" /></svg>
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M7 2 1.5 6.5 7 11V8.3h3a2.2 2.2 0 0 1 0 4.4H8V15h2a4.5 4.5 0 0 0 0-9H7z" />
+            </svg>
           </button>
         </div>
       </aside>
@@ -227,7 +229,11 @@
           <div class="clock-bar"><i id="clock-fill"></i></div>
         </div>
         <img class="plaque-icon" src="assets/hud/stopwatch.webp" alt="" width="192" height="192" />
-        <button id="pause-btn" class="pause-btn" aria-label="Pause · Esc" title="Pause · Esc"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h4.5v12H2zM9.5 2H14v12H9.5z" /></svg></button>
+        <button id="pause-btn" class="pause-btn" aria-label="Pause · Esc" title="Pause · Esc">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 2h4.5v12H2zM9.5 2H14v12H9.5z" />
+          </svg>
+        </button>
       </div>
       <footer class="bottom-bar">
         <div id="lane-controls" class="lane-controls"></div>
@@ -240,10 +246,15 @@
       <div id="crosshair" class="crosshair" aria-hidden="true" hidden><i></i><span></span></div>
       <div id="touch-controls" class="touch-controls" hidden>
         <div class="move-pad" aria-label="Move coach">
-          <button data-move="0,-1" class="move-up" aria-label="Move forward"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3l6 10H2z" /></svg></button
-          ><button data-move="-1,0" class="move-left" aria-label="Move left"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8l10-6v12z" /></svg></button
-          ><button data-move="1,0" class="move-right" aria-label="Move right"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8L3 14V2z" /></svg></button
-          ><button data-move="0,1" class="move-down" aria-label="Move backward"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13L2 3h12z" /></svg></button>
+          <button data-move="0,-1" class="move-up" aria-label="Move forward">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3l6 10H2z" /></svg></button
+          ><button data-move="-1,0" class="move-left" aria-label="Move left">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8l10-6v12z" /></svg></button
+          ><button data-move="1,0" class="move-right" aria-label="Move right">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8L3 14V2z" /></svg></button
+          ><button data-move="0,1" class="move-down" aria-label="Move backward">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13L2 3h12z" /></svg>
+          </button>
         </div>
         <div class="touch-actions">
           <button id="touch-dash">Dash</button><button id="touch-jump">Jump</button
@@ -740,22 +751,6 @@
         </div>
         <button id="wd-back" class="text-btn">Back to the menu</button>
       </dialog>
-      <dialog id="shop-dialog" class="modal week-modal" aria-labelledby="shop-title">
-        <div class="eyebrow"><span id="shop-title">THE POOL SHOP</span><span id="shop-count"></span></div>
-        <div class="wk-fund big">
-          <span id="shop-date" class="wk-goal"></span>
-          <div class="fund-bar"><i id="shop-fill"></i></div>
-          <b id="shop-money"></b>
-          <small id="shop-pace" class="wk-pace"></small>
-        </div>
-        <p id="shop-note" class="booking-note">Three perks, one to take. It stays for the whole run.</p>
-        <div id="shop-cards" class="booking-cards"></div>
-        <div class="wd-row"><span id="shop-perks" class="wk-owned"></span></div>
-        <div class="shop-actions">
-          <button id="shop-reroll" class="secondary">🎲 New stock</button
-          ><button id="shop-next" class="primary">Next shift ▶</button>
-        </div>
-      </dialog>
       <dialog id="locker-dialog" class="modal week-modal locker-modal" aria-labelledby="locker-title">
         <div class="eyebrow">
           <span id="locker-title">COACH'S LOCKER</span><span id="locker-stars"></span>
@@ -880,13 +875,6 @@
           </div>
           <p id="rw-text" class="fund-text"></p>
           <p id="rw-star" class="rw-star" hidden></p>
-          <div id="rw-pick" class="rw-pick" hidden>
-            <small id="rw-pick-title" class="rw-pick-title"></small>
-            <div id="rw-pick-cards" class="booking-cards pick-cards"></div>
-            <div class="rw-pick-foot">
-              <span id="rw-build" class="wk-owned"></span><button id="rw-reroll" class="text-btn"></button>
-            </div>
-          </div>
           <div id="rw-doors" class="rw-doors" hidden></div>
         </div>
         <div id="result-chunk" class="chunk-row" hidden>
@@ -909,6 +897,22 @@
           ><button id="back-menu" class="text-btn">Back to the menu</button>
         </div>
         <small class="local-note">Personal bests and unlocks saved on this device.</small>
+      </dialog>
+      <!-- The reward after a shift, and a gift before one (reward-ui.mjs): three big cards and nothing else. -->
+      <dialog id="reward-dialog" class="reward" tabindex="-1" aria-labelledby="rw-pick-title">
+        <div id="rw-pick" class="rw-pick">
+          <header class="rw-head">
+            <h2 id="rw-pick-title"></h2>
+            <p id="rw-pick-sub"></p>
+          </header>
+          <div id="rw-pick-cards" class="rw-cards"></div>
+          <footer class="rw-foot">
+            <span id="rw-fund" class="rw-fund"></span>
+            <div id="rw-build" class="rw-build"></div>
+            <button type="button" id="rw-reroll" class="rw-btn"></button>
+            <button type="button" id="rw-skip" class="rw-btn quiet">No thanks</button>
+          </footer>
+        </div>
       </dialog>
     </main>
     <script>

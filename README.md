@@ -505,7 +505,7 @@ scenes; `week-check.mjs`). The main screen has **one START** (CONTINUE when a we
   before it and ticked on the results: each one met pays extra into the Date Fund (never in a shift that served nobody). Marina never walks onto the deck: she is in her texts,
   her wishes and the full-screen scenes.
 - **The shop: one money** (Phase 2, 19 October 2026, the creator's choice; until then perks cost tips, a second money that never
-  touched the fund). **Since 14 November 2026 the shop is a pick on the results** (three perks after every shift passed, one to
+  touched the fund). **Since 14 November 2026 the shop is a pick after a shift** (three perks after every shift passed, one to
   take, a build of six that lasts the run: "The fun plan, built"); what follows is the shop as it was, whose twelve perks are
   still in the deck at their prices. Between shifts the pool shop sells three perks for the rest of the week (running shoes, turbo whistle, shady
   benches, stretching poster, tummy alarm, megaphone, a No dogs or No bombs sign (offered only once that incident has been met), a
@@ -2776,9 +2776,33 @@ anything; a lost run restarted at its dullest; after week 1 nothing was new. Wha
   the results. After the story's ending, **an endless week's conditions**, taken on before Monday (`HEAT_RULES`: short tempers,
   double trouble, a packed house; a tenth more pay each, and two make a gold date). **Not built: the Daily Shift**, which waits
   for the Steam work (the creator's choice among the five).
-- **8. The reward's feel**: a week's results sit beside the score, with the pick and the next day's doors under the fund, so the
-  next decision is one click from the last star; the shop's window is gone (it is Marina's gift now); a pool's intro cinematic
-  plays the first time the pool comes in a run, not before every shift.
+- **8. The reward's feel**: a week's results sit beside the score, with the next day's doors under the fund; the pick has a
+  window of its own (below); the shop's window is gone; a pool's intro cinematic plays the first time the pool comes in a run, not
+  before every shift.
+
+#### The reward's window
+
+The creator (2 January 2027): "make the text bigger when we finish a run and have to choose between three different rewards.
+That should be the biggest text size… the main and big thing because people are struggling to read." The pick was three small
+cards squeezed into the results (a 10 px title, what each perk does at 10.5 px). Now the results stay short and their main
+button says **Choose your reward →**, which opens a full window over them (`dist/reward-ui.mjs`; `week-ui.mjs` decides what each
+press does, `week.mjs` the rules, unchanged):
+
+- the title, then three big cards: the icon, the name, what it does, and the price on a pill (**FREE** in green; what it takes
+  from the Date Fund otherwise; one the fund cannot pay is greyed and says *$20 more*). A perk with a catch says **With a catch**
+  and has the sentence that is the catch in another colour (`down` in `PERKS`). At 1600x900 the names are 56 px and the lines 40 (four lines at most);
+  at 1280x720, 45 and 32; at 1024x600, 36 and 26; on a phone the cards stand one under the other;
+- a slim line under them: the Date Fund, the build so far, **Three others** and **No thanks**;
+- nothing is chosen when it opens; keys: 1, 2, 3, the arrows (or Tab) and Enter; **Esc** goes back to the results, where the pick waits. A press in the first third of a
+  second is ignored (the end of the last screen's double click);
+- a card taken jumps and is stamped, the others fade, and the next day's screen follows: two clicks, as before;
+- **the build full**: *Which one makes room?*, the new one big, the six beside it; *Keep my build*;
+- **a gift** (a veteran's Monday, Marina's after a deluxe date) is the same window; Esc keeps it for the next START;
+- **a pick left behind** (Back to the menu, or the game closed) is not lost: the next START offers it first;
+- with Reduce motion nothing jumps. The results' own small print is 14 px or more on a window of 901x700 and up.
+
+`reward-check.mjs` presses it all through (taken and paid once, three others, no thanks, the full build, Esc, a reload, the
+gift).
 
 **The goals were raised** (`GOAL_SHARE`; and brought part of the way down again two days later, to $260, $470, $650, $860, $990:
 "Every pool from the first run", below): a run now earns more as it goes, so the bots ended every week of the old goals at two
@@ -4396,6 +4420,7 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node runner-check.mjs` | The runner: the way round of every pool on dry deck (never water, a wall or a counter) and long enough; in every pool a coach on foot at a person's pace can stop one; left alone, the fall with its points, moods and wet spot; two playing tag stopped by one whistle, a crew, the director's limits; nothing else moved |
 | `node asks-check.mjs` | High tens and nervous guests: a nervous guest will not go in, gets over it alone or with a word; a high ten stops the guest, missed they walk on; in every pool a coach on foot can give one, never where they do not fit; the director's limits; nothing else moved |
 | `node fun-check.mjs` | The fun plan of 14 November 2026: the third star's pay; the day's doors (a later pool swaps the two days, never two days running, every rule fits its pool) and what each day rule makes of a shift; the pick (one free with a catch, six slots, a build that lasts the run) and what a build pays; overtime, the carry, a deluxe date and Marina's gift; a veteran's Monday; the challenges and the scrapbook; an endless week's conditions; the last call, making it up, the golden guest, the perks the simulation reads, the director's hold, breath and fill, the crossovers; a built shift played the same twice and a bot through a week of doors and picks; the page wired to it |
+| `node reward-check.mjs` | The reward's window (2 January 2027): offered from the results' button, taken and paid once, three others, no thanks, the full build, Esc and a reload keeping the pick, Marina's gift in the same window, every perk's catch marked, the type sizes' floors |
 | `node stickers-check.mjs` | The HUD of 13 November 2026: 25 stickers with their pictures, made by the tool from the game's own characters; a sticker and one line for every sting; one card an incident pending (three at once, the rescue first), a name and one short line that never names a key, in bot-played shifts in all 14 venues; the page with the stickers' row and card and no banner, status box or steps; no lane buttons, the chips that are left, and in every venue a place to click that glows softly while a waiting guest is selected and answers the mouse. |
 | `node pace-check.mjs` | The game's clock: the limit counted in frames at every screen rate (60 to 240 Hz, with jitter), the rate measured from the frames, exactly k ticks a frame on a locked screen, steps even (under 2%) at every other rate, a dropped frame, a stall, a pause and a hidden page forgiven, the in-between values exact and restored (also when the draw throws), and every pool played with them on keeping the same hash at every tick |
 | `node spawn-check.mjs` | Nothing made when something arrives: the stocks of bodies made ahead and what a spare may not be in (the lists of what can be clicked, over ten shifts), the warm-up leaving everything as it was, late models never seen, the props asked for before the shift, a body whose model fails given a plain one, the walk planner's budget |

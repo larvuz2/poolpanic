@@ -5526,12 +5526,6 @@ body:not(.freeplay) .fp-back {
 .booking-card.owned {
   opacity: 0.5;
 }
-.shop-actions {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-  margin-top: 14px;
-}
 .result-week {
   margin-top: 14px;
   padding: 12px 14px;
@@ -8200,61 +8194,13 @@ body.calm .sticker.urgent .sticker-bang {
   border-color: var(--yellow);
   background: #5a3a12;
 }
-/* The results: how close the next star was, the pick, tomorrow's doors. */
+/* The results: how close the next star was, tomorrow's doors. */
 .rw-star {
   margin: 4px 0 0;
   text-align: center;
   font: 900 13px/1.2 var(--display);
   letter-spacing: 1px;
   color: var(--yellow);
-}
-.rw-pick {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed #4f8d90;
-}
-.rw-pick-title {
-  display: block;
-  margin-bottom: 6px;
-  text-align: center;
-  font:
-    800 10px/1.3 "DM Sans",
-    sans-serif;
-  letter-spacing: 1.2px;
-  color: #c3d9ce;
-}
-.booking-cards.pick-cards {
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: 8px;
-}
-.booking-card.pick {
-  min-height: 0;
-  padding: 8px 8px 9px;
-  gap: 4px;
-}
-.booking-card.pick .b-icon {
-  font-size: 22px;
-}
-.booking-card.pick strong {
-  font-size: 15px;
-}
-.booking-card.pick .b-pay {
-  font-size: 12px;
-  padding: 2px 8px;
-}
-.booking-card.pick.free .b-pay {
-  background: #7ee08a;
-}
-.booking-card.pick:disabled {
-  opacity: 0.5;
-}
-.rw-pick-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 6px;
-  min-height: 22px;
 }
 .rw-doors {
   display: flex;
@@ -8935,33 +8881,6 @@ body.calm .sticker.urgent .sticker-bang {
 }
 
 /* ---- Layout fixes after the window-size pass (24 December 2026) ------------------------------------------------------ */
-/* The perk pick when the build is full: seven cards (six perks and "Keep my build") are three to a row, not seven in one row
-   where names and lines ran out of their cards. */
-.booking-cards.pick-cards:has([data-drop]) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-@media (min-width: 621px) {
-  .booking-card.pick strong,
-  .booking-card.pick .b-note {
-    overflow-wrap: anywhere;
-  }
-}
-/* On a phone a perk is a row like the other booking cards there (icon, name and price, its line under them): three narrow columns put a
-   letter of its name on each line. */
-@media (max-width: 620px) {
-  .booking-cards.pick-cards,
-  .booking-cards.pick-cards:has([data-drop]) {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-  .booking-card.pick {
-    padding: 8px 12px;
-  }
-}
-.booking-cards.pick-cards [data-drop=""] {
-  grid-column: 1 / -1;
-  padding: 8px;
-}
 /* A short window (a 1366x768 laptop at 125% is 1093x614): the column of messages makes room, so the sting, the streak and
    the selected guest all fit under the stickers. */
 @media (max-height: 700px) {
@@ -9095,16 +9014,441 @@ body.calm .sticker.urgent .sticker-bang {
     box-shadow: 0 30px 0 0 #123846;
   }
 }
-/* "Keep my build" is the first card (week-ui.mjs), so it is always in view; the six perks compact on a short window. */
-@media (min-width: 901px) and (max-height: 760px) {
-  .booking-cards.pick-cards:has([data-drop]) .booking-card.pick:not([data-drop=""]) {
-    padding: 5px 6px 6px;
-    gap: 2px;
+
+/* ---- The reward's window (2 January 2027, reward-ui.mjs): the biggest text in the game ---------------------------------
+   The creator: "that should be the biggest text size… people are struggling to read". A full window: the title, three big cards,
+   one slim line under them. Every size follows the window (`--u`: one pixel of a 1600x900 window), with a floor, so the names are
+   56 px and what they do 40 px at 1600x900, 45 and 32 at 1280x720, 36 and 26 at 1024x600. */
+.reward {
+  --u: min(0.0625vw, 0.1111vh);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: auto;
+  user-select: none;
+  color: var(--cream);
+  background:
+    radial-gradient(ellipse 75% 55% at 50% 8%, #ffdc5233, transparent 70%),
+    repeating-linear-gradient(0deg, #ffffff0a 0 2px, transparent 2px 64px),
+    repeating-linear-gradient(90deg, #ffffff0a 0 2px, transparent 2px 64px),
+    linear-gradient(160deg, #1f606a, #123846 55%, #0a2735);
+}
+.reward:focus,
+.reward:focus-visible {
+  outline: none;
+}
+.rw-pick {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: clamp(14px, calc(32 * var(--u)), 60px);
+  padding: clamp(8px, calc(16 * var(--u)), 30px) 16px;
+}
+.rw-head {
+  text-align: center;
+}
+.rw-head h2 {
+  margin: 0;
+  font: 900 clamp(34px, calc(60 * var(--u)), 110px) / 1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--yellow);
+  text-shadow:
+    0 0.06em 0 #7a4c06,
+    0 0 0.6em #ffb80066;
+  text-wrap: balance;
+}
+.rw-head p {
+  margin: 0.25em 0 0;
+  font:
+    700 clamp(16px, calc(22 * var(--u)), 36px) / 1.25 "DM Sans",
+    sans-serif;
+  color: #e4f3ea;
+  text-wrap: balance;
+}
+.rw-cards {
+  /* (tall, and giving way to a footer with a long build: never below what the cards hold) */
+  flex: 0 1 72vh;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, max(31vw, 250px)));
+  justify-content: center;
+  width: 100%;
+  gap: clamp(8px, 1.2vw, 32px);
+}
+.rw-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(5px, calc(12 * var(--u)), 22px);
+  min-width: 0;
+  padding: clamp(14px, calc(30 * var(--u)), 52px) clamp(6px, calc(8 * var(--u)), 16px)
+    clamp(10px, calc(20 * var(--u)), 34px);
+  text-align: center;
+  color: var(--cream);
+  background: linear-gradient(180deg, #1c5360, #0b2a36);
+  border: 3px solid #93cfc3;
+  border-bottom-width: 9px;
+  border-radius: 20px 20px 30px 30px;
+  box-shadow: 0 14px 34px #03141c99;
+  animation: rwDeal 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) calc(var(--i, 0) * 90ms) backwards;
+  transition:
+    translate 0.16s,
+    scale 0.2s,
+    opacity 0.25s,
+    box-shadow 0.16s,
+    border-color 0.16s;
+}
+button.rw-card:hover:not(:disabled),
+button.rw-card:focus-visible {
+  outline: none;
+  translate: 0 -14px;
+  border-color: var(--yellow);
+  box-shadow:
+    0 0 0 4px #ffdc5266,
+    0 0 48px #ffc93a80,
+    0 24px 40px #03141ccc;
+}
+.rw-key {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 1.8em;
+  height: 1.8em;
+  border: 2px solid #ffffff4d;
+  border-radius: 8px;
+  font: 800 clamp(13px, calc(18 * var(--u)), 28px) / 1 var(--display);
+  color: #cfe6dc;
+}
+.rw-tag,
+.rw-ribbon {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -55%;
+  padding: 0.28em 0.9em 0.32em;
+  border-radius: 999px;
+  white-space: nowrap;
+  font: 900 clamp(15px, calc(21 * var(--u)), 34px) / 1 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #3a0f08;
+  background: #ff9b7c;
+  box-shadow: 0 3px 0 #7c2f1d;
+}
+.rw-ribbon {
+  color: var(--ink);
+  background: var(--yellow);
+  box-shadow: 0 3px 0 #8a6410;
+}
+.rw-card.catch {
+  border-color: #ff9b7c;
+}
+.rw-icon {
+  font-size: clamp(44px, calc(96 * var(--u)), 170px);
+  line-height: 1.1;
+  filter: drop-shadow(0 6px 8px #0006);
+}
+.rw-name {
+  font: 900 clamp(28px, calc(56 * var(--u)), 100px) / 1 var(--display);
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+.rw-text {
+  font:
+    700 clamp(20px, calc(40 * var(--u)), 70px) / 1.18 "DM Sans",
+    sans-serif;
+  color: #fff;
+  text-wrap: balance;
+}
+.rw-text em {
+  font-style: normal;
+  color: #ffb199;
+}
+.rw-price {
+  margin-top: auto;
+  padding: 0.22em 0.75em 0.28em;
+  border-radius: 999px;
+  font: 900 clamp(20px, calc(30 * var(--u)), 50px) / 1.1 var(--display);
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: var(--yellow);
+}
+.rw-price.free {
+  background: #7ee08a;
+  padding-inline: 1.4em;
+}
+button.rw-card:disabled {
+  cursor: default;
+  opacity: 1;
+  filter: none;
+  border-color: #56777a;
+  background: #102e38;
+}
+.rw-card:disabled > :is(.rw-icon, .rw-name, .rw-text, .rw-tag, .rw-key) {
+  filter: grayscale(1);
+  opacity: 0.68;
+}
+.rw-price.short {
+  color: #fff;
+  background: #a8453a;
+}
+.rw-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px clamp(14px, calc(34 * var(--u)), 60px);
+  max-width: 98vw;
+  padding: clamp(8px, calc(12 * var(--u)), 20px) clamp(12px, calc(24 * var(--u)), 40px);
+  border-radius: 18px;
+  background: #06222dcc;
+  border: 1px solid #4f8d90;
+  font:
+    700 clamp(15px, calc(19 * var(--u)), 30px) / 1.3 "DM Sans",
+    sans-serif;
+}
+.rw-fund b {
+  color: var(--yellow);
+  font: 900 1.25em/1 var(--display);
+  letter-spacing: 0.03em;
+}
+.rw-build {
+  /* (a row of its own over the fund and the buttons) */
+  order: -1;
+  flex-basis: 100%;
+  font-size: 0.9em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+  max-width: 100%;
+}
+.rw-build[hidden] {
+  display: none;
+}
+.rw-build b {
+  color: var(--mint);
+}
+.rw-build span {
+  white-space: nowrap;
+}
+.rw-build i {
+  font-style: normal;
+  margin-right: 0.3em;
+}
+.rw-fund i {
+  font-style: normal;
+}
+.rw-btn {
+  min-height: 44px;
+  padding: 0.35em 1em;
+  border-radius: 12px;
+  border: 2px solid var(--yellow);
+  border-bottom-width: 5px;
+  background: #144452;
+  font: 900 clamp(18px, calc(24 * var(--u)), 38px) / 1.1 var(--display);
+  letter-spacing: 0.04em;
+}
+.rw-btn.quiet {
+  border-color: #93cfc3;
+}
+.rw-btn:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 2px;
+}
+.rw-btn:disabled {
+  opacity: 0.45;
+}
+
+/* The build is full: the new one big, the six in two rows of three beside it. */
+.reward.full .rw-cards {
+  grid-template-columns: minmax(0, 27vw) minmax(0, 69vw);
+  gap: clamp(10px, 1.4vw, 32px);
+}
+.rw-six {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: clamp(8px, 1vw, 22px);
+}
+.rw-card.small {
+  min-height: 0;
+  gap: clamp(3px, calc(6 * var(--u)), 12px);
+  padding: clamp(8px, calc(14 * var(--u)), 24px) clamp(6px, calc(8 * var(--u)), 18px);
+  border-radius: 14px 14px 20px 20px;
+}
+.rw-card.small .rw-icon {
+  font-size: clamp(28px, calc(50 * var(--u)), 90px);
+}
+.rw-card.small .rw-name {
+  font-size: clamp(21px, calc(34 * var(--u)), 58px);
+}
+.rw-card.small .rw-text {
+  font-size: clamp(15px, calc(24 * var(--u)), 42px);
+}
+.rw-card.small .rw-key {
+  top: 6px;
+  left: 8px;
+}
+.rw-out {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  font: 900 clamp(14px, calc(18 * var(--u)), 28px) / 1.2 var(--display);
+  background: #b8433a;
+  opacity: 0;
+}
+button.rw-card.small:hover .rw-out,
+button.rw-card.small:focus-visible .rw-out {
+  opacity: 1;
+}
+
+/* The choice made: the card jumps, a tick is stamped on it, the others fade. */
+.rw-stamp {
+  position: absolute;
+  /* (on the card's top right corner: the name and what it does stay readable) */
+  top: 0;
+  right: 0;
+  translate: 30% -30%;
+  z-index: 1;
+  display: none;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  font:
+    900 clamp(70px, calc(130 * var(--u)), 220px) / 1 "DM Sans",
+    sans-serif;
+  color: #fff;
+  background: #2f9e5f;
+  border: 0.05em solid #fff;
+  box-shadow: 0 10px 30px #0008;
+  rotate: -12deg;
+}
+.reward.chosen .rw-card:not(.picked) {
+  opacity: 0.14;
+  scale: 0.95;
+}
+.reward.chosen .rw-foot {
+  opacity: 0.2;
+  transition: opacity 0.25s;
+}
+.reward.chosen .rw-card.picked {
+  opacity: 1;
+  animation: rwJump 0.5s ease-out;
+  translate: 0 -14px;
+  border-color: var(--yellow);
+  box-shadow:
+    0 0 0 5px var(--yellow),
+    0 0 80px #ffc93acc;
+}
+.reward.chosen .picked .rw-stamp {
+  display: grid;
+  animation: rwStamp 0.28s cubic-bezier(0.3, 1.6, 0.5, 1) 0.12s backwards;
+}
+@keyframes rwDeal {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.92);
   }
-  .booking-cards.pick-cards:has([data-drop]) .booking-card.pick .b-icon {
-    font-size: 16px;
+}
+@keyframes rwJump {
+  40% {
+    transform: translateY(-26px) scale(1.07);
   }
-  .booking-cards.pick-cards:has([data-drop]) {
-    gap: 6px;
+}
+@keyframes rwStamp {
+  from {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+.no-motion .reward .rw-card,
+.no-motion .reward .rw-stamp {
+  animation: none !important;
+  transition: none !important;
+}
+.no-motion .reward button.rw-card,
+.no-motion .reward .rw-card.picked {
+  translate: none;
+}
+
+/* A phone: one card under the other. */
+@media (max-width: 620px) {
+  .rw-pick {
+    height: auto;
+    min-height: 100%;
+  }
+  .rw-cards {
+    flex: none;
+  }
+  .rw-cards,
+  .reward.full .rw-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+    /* (room for the first card's ribbon under the subtitle) */
+    margin-top: 10px;
+  }
+  .rw-six {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .rw-card {
+    min-height: 0;
+  }
+  .rw-icon {
+    font-size: 52px;
+  }
+  .rw-key {
+    display: none;
+  }
+  /* (a smaller lift: the gaps are small) */
+  button.rw-card:hover:not(:disabled),
+  button.rw-card:focus-visible {
+    translate: 0 -4px;
+  }
+}
+
+/* The results: with the pick gone to its own window the week's part is short, so it stands beside the score, not at the top of
+   an empty column; and the small line at the foot is clear of the pinned buttons' shade. */
+@media (min-width: 900px) {
+  .results-modal[open]:has(#result-week:not([hidden])) > #result-week {
+    align-self: center;
+  }
+}
+.results-modal[open]:has(#result-week:not([hidden])) > .local-note {
+  position: relative;
+  z-index: 4;
+}
+
+/* The results of a week's shift: nothing a player reads is under 14 px (the pick left them for its own window, 2 January 2027). */
+@media (min-width: 901px) and (min-height: 700px) {
+  .results-modal:has(#result-week:not([hidden]))
+    :is(.eyebrow, .result-grid small, .result-score small, #result-tip, .text-btn, .local-note) {
+    font-size: 14px;
+  }
+  .results-modal #result-week :is(.fund-text, .rw-star, .rw-doors, .rw-doors small) {
+    font-size: 15px;
+  }
+  .results-modal #result-week .rw-lines li {
+    font-size: 17px;
+  }
+  .results-modal #result-week .wk-fund b {
+    font-size: 20px;
   }
 }
