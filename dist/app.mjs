@@ -726,6 +726,12 @@ function updateAlert() {
     putStyle(arrow, "left", edge.x + "px");
     putStyle(arrow, "top", edge.y + "px");
     putStyle(arrow, "--angle", edge.angle + "rad");
+    // (the badge and its words under it, or over it at the bottom edge: no tag may cover them either)
+    const low = Math.sin(edge.angle) > 0.6;
+    alertBox[0] = edge.x - 48;
+    alertBox[1] = edge.y - (low ? 58 : 30);
+    alertBox[2] = edge.x + 48;
+    alertBox[3] = edge.y + (low ? 30 : 58);
   } else {
     // A person or visitor already wears a tag: the marker sits just above it rather than on top of it. Where the tag is comes
     // from where it was put this frame (placeTags: its middle at `_left`, its foot at `_top`, a quiet one drawn at 0.8), not
