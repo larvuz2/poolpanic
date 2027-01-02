@@ -187,7 +187,8 @@ export function buildLeakRoom(w, venue) {
     upper.position.set(UPPER_DOOR.x, LANDING_TOP, ROOM.minZ + 0.07);
     live.add(upper);
   }
-  const exitGlow = w.decal(w.glowMap, 1.8, 1.4, 0x9dff9a, 0, true);
+  // (the way back up, a glow on the landing while he stands there: the emergency lamp's green, or gold in a room without that lamp)
+  const exitGlow = w.decal(w.glowMap, 1.8, 1.4, dress.door.halo === null ? 0xffcf7d : 0x9dff9a, 0, true);
   exitGlow.rotation.x = -Math.PI / 2;
   exitGlow.position.set(UPPER_DOOR.x, LANDING_TOP + 0.03, ROOM.minZ + 0.7);
   live.add(exitGlow);
