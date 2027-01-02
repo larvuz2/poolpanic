@@ -3,7 +3,7 @@
 // starts from (disco.mjs, senior.mjs: `{ ...AQUATIC, id, … }`). The hooks are written down at the top of scene/leak-art.mjs.
 // Everything here reads the room's own plan (leak-plan.mjs), so a builder borrowed by another room builds in that room's places.
 import { THREE } from "../kit.mjs";
-import { KIND } from "../leak-light.mjs";
+import { KIND, HANGER } from "../leak-light.mjs";
 import { ROOM, SHELL, LANDING, UPPER_DOOR } from "../../leak-plan.mjs";
 import { VIS, SUNK, BENCH_TOP, STEP_X } from "../leak-room-frame.mjs";
 
@@ -262,7 +262,7 @@ function poles({ kit, plan, dress }) {
       kit.flange(x, y, z, 0.095, C.iron, "x");
     kit.ball(0.11, C.iron, x0, y, z, KIND.steel);
     for (const x of [pole.minX - 0.3, pole.maxX + 0.1]) {
-      kit.rod([x, y, z], [x, ROOM.wall + 1, z], 0.016, C.hanger, KIND.steel);
+      kit.rod([x, y, z], [x, ROOM.wall + 1, z], HANGER.r, C.hanger, KIND.hanger);
       kit.torus(0.13, 0.03, C.iron, x, y, z, [0, Math.PI / 2, 0], KIND.steel);
     }
   }

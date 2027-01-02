@@ -143,8 +143,16 @@ vec3 plantShade(vec3 albedo, vec3 P, vec3 N, float rough, float metal) {
 }
 `;
 
-// The kit: every code-built thing of the room in one mesh, each vertex its colour and (roughness, kind).
-export const KIND = { paint: 0, concrete: 1, tiles: 2, hazard: 3, wood: 4, glow: 5, steel: 6 };
+// The kit: every code-built thing of the room in one mesh, each vertex its colour and (roughness, kind). `hanger` is steel too: the
+// upright rods a pipe hangs by, which thin away to nothing where they would hang right before the camera, across the coach.
+export const KIND = { paint: 0, concrete: 1, tiles: 2, hazard: 3, wood: 4, glow: 5, steel: 6, hanger: 6.25 };
+export const HANGER = { r: 0.016, gone: 1.9, whole: 2.7 }; // its radius; metres from the camera, seen from above
+const hangers = `
+  if (aSurf.y > 6.1 && aSurf.y < 6.4) {
+    float near = distance((modelMatrix * vec4(transformed, 1.0)).xz, cameraPosition.xz);
+    transformed -= normal * ${HANGER.r} * (1.0 - smoothstep(${HANGER.gone}, ${HANGER.whole}, near));
+  }
+`;
 const kitSurfaces = (T) => `
 {
   float kind = floor(vPlantSurf.y + 0.5);
@@ -238,7 +246,8 @@ function patch(material, U, dress, style, key = "") {
       "varying vec3 vPlantP;\n" +
       shader.vertexShader.replace(
         "#include <project_vertex>",
-        `#include <project_vertex>
+        `${kit ? hangers : ""}
+  #include <project_vertex>
   vec4 plantAt = vec4(transformed, 1.0);
   #ifdef USE_INSTANCING
   plantAt = instanceMatrix * plantAt;

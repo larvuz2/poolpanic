@@ -2400,7 +2400,7 @@ export const FLOW_SCALE = {
   resort: 1.85,
   lagoon: 1.71,
   aquatic: 1.15,
-  disco: 1.56,
+  disco: 1.49, // (1.56 until it could have a leak, 2 January 2027)
   kids: 1.5,
   senior: 2.23,
   river: 1.98,

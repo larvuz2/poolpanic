@@ -3075,7 +3075,8 @@ for the ring to be hung up, and the coach climbs out where he used to be stuck).
   the edge swims him along it to the nearest place (`alongEdge`). At Senior Aqua Fit a metre of the edge never let him out, at the
   Jumping Pool half of each end, and at the Lazy River no push at a bank ever did, only Space.
 - **Stars** were measured again with a coach at a person's pace (`week.mjs FLOW_SCALE`, `crew.mjs CREW_FLOW.stars`; 2.5 on average):
-  `node tools/flow-stars.mjs` (about three minutes) prints the factors, near 1.00 while they still hold.
+  `node tools/flow-stars.mjs` (about three minutes) prints the factors, near 1.00 while they still hold. Measured again with the
+  two new plant rooms: only the Aqua Disco moved (1.56 to 1.49, a leak there takes a coach's time).
 
 Measured over all fifteen pools and three weeks with test players (`node tools/flow-report.mjs --crews 1,2,3 --bots person,casual`;
 `person` thinks 0.8 s before a job and takes 1.2 s to send a guest, `casual` 1.8 s and 2.2 s with one guest in seven sent wrong). They
@@ -3401,6 +3402,9 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   in the flood joins `buildFlood`'s boxes or drums, or it has no rim. The pool's drop reads from the overview: white tiles with dark
   grout under the water, a dark wet band just above the falling water, a dark line where it stood, the drain's whirlpool turning on
   the surface while it empties, and no sheet of water once it is dry.
+- **A pipe's hangers thin away close to the camera** (2 January 2027): in Senior Aqua Fit's room the first pipe's far rod hung a metre
+  before the camera and crossed the coach as he lined up the second swing. The uprights (`KIND.hanger` in `dist/scene/leak-light.mjs`)
+  are whole from 2.7 m away and gone at 1.9, in every room, worked out in the vertex shader.
 - **What is on the screen down there** (2 January 2027): the hammer's marker, then the tank's, and nothing that belongs to the deck:
   no pointer to a mop a pool's depth away (`loudestAlert` in `dist/coach.mjs`) and none of the deck's chips (the mop, the chlorine,
   the fins). The leak and a wet spot are marked with the splash; they had worn the eye drops' bottle.
