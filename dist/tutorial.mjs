@@ -151,22 +151,30 @@ const SECOND = [
   RUNNER,
   {
     id: "hang",
-    // (once the swimmer on the bench has let go of it, or the coach has it)
+    // (once the swimmer on the bench has let go of it, or the coach has it. Since 2 January 2027 it teaches the throw, hands.mjs:
+    // nothing has to go back to its hook)
     ready: (sim, seen) =>
       seen.rescued &&
       !inWater(sim) &&
       (sim.coach.carry === "lifering" || sim.lifeRings.some((r) => r.state === "deck")),
-    done: (sim) => sim.lifeRings.every((r) => r.state === "wall"),
+    done: (sim) => ringPutAway(sim),
     // (said after the runner, and only said, for a while (`for`, s): nobody waits for it, then comes the well done)
     for: 9,
-    skip: (sim, seen, done) =>
-      done.has("runner") && !inWater(sim) && sim.lifeRings.every((r) => r.state === "wall"),
+    skip: (sim, seen, done) => done.has("runner") && !inWater(sim) && ringPutAway(sim),
     text: (sim) =>
-      sim.coach.carry === "lifering"
-        ? "Hang the life ring back on its hook on the wall: walk up to it and press E."
-        : "Pick up the life ring by the bench (E), then hang it back on its hook.",
+      sim.fun?.drop
+        ? sim.coach.carry === "lifering"
+          ? "Throw the ring anywhere: press X, or hold the right mouse button to aim. Mind the guests' feet!"
+          : "Pick up the life ring by the bench (E) and throw it out of the way."
+        : sim.coach.carry === "lifering"
+          ? "Hang the life ring back on its hook on the wall: walk up to it and press E."
+          : "Pick up the life ring by the bench (E), then hang it back on its hook.",
   },
 ];
+
+// Hung up, or (with the drop rule) thrown or put down by the coach.
+const ringPutAway = (sim) =>
+  (!!sim.fun?.drop && sim.lifeRings.some((r) => r.put)) || sim.lifeRings.every((r) => r.state === "wall");
 
 // (the third, for a player who did not pass the second: how to sort, said once)
 const REMINDER = {

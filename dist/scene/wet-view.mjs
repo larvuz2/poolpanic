@@ -5,6 +5,7 @@ import { THREE } from "./kit.mjs";
 import { carriedModel, propModel } from "./prop-models.mjs";
 import { stationHit } from "./props.mjs";
 import { puddleMesh } from "./effects.mjs";
+import { away } from "../hands.mjs";
 
 const BUCKET = 0xf2c230,
   HANDLE = 0xc98a3c,
@@ -70,7 +71,7 @@ export function buildMopStation(w, venue) {
 // Every frame: a puddle for each wet spot (scene/effects.mjs: made when it appears, gone when it is mopped, a lather left where it
 // was), the mop in its bucket or not.
 export function syncWetSpots(w, sim, time) {
-  if (w.mopRack) w.mopRack.visible = sim.mopState?.state !== "coach";
+  if (w.mopRack) w.mopRack.visible = !away(sim, "mop");
   const spots = sim.wetSpots || [],
     meshes = (w.wetMeshes ||= new Map()),
     alive = new Set();

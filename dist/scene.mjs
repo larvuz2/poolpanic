@@ -66,6 +66,8 @@ import { carriedModel, propModel, propReady, loadProp, propAsked, CARRY_HD } fro
 import { furnish } from "./scene/furniture.mjs";
 import { buildDoorways } from "./scene/doorways.mjs";
 import { itemGlow, GLOW } from "./scene/item-glow.mjs";
+import { HandsView } from "./scene/hands-view.mjs";
+import { away } from "./hands.mjs";
 import { roofPose, roofFloorAt } from "./scene/roof-view.mjs";
 import { surfaceAt } from "./waves.mjs";
 import { seatState, seated, syncWheelchairs, clearWheelchairs, stockChairs } from "./scene/senior-view.mjs";
@@ -906,7 +908,8 @@ export class PoolWorld extends SceneKit {
     this.scene = new THREE.Scene();
     this.clickables = [];
     this.people = new Map();
-    this.drops = new Map();
+    this.handsView = null;
+    this.aim = null;
     this.particles = [];
     this.dropHitShape();
     this.chairSpare = []; // (wheelchairs made ahead: scene/senior-view.mjs stockChairs)
@@ -1554,7 +1557,8 @@ export class PoolWorld extends SceneKit {
       }
     }
     this.fx.begin();
-    this.syncClutter(sim);
+    this.clock = time;
+    this.syncClutter(sim, dt);
     this.updateEnvironment(sim, time, dt);
     this.loose?.update(sim, dt);
     if (this.cinematic) this.updateCinematic(this.realDt ?? dt);
@@ -2330,7 +2334,7 @@ export class PoolWorld extends SceneKit {
         hit = this.ringHits[r.id],
         glow = this.ringGlows[r.id],
         light = this.ringLights[r.id];
-      g.visible = r.state !== "coach";
+      g.visible = r.state !== "coach" && r.state !== "air"; // (in the air: scene/hands-view.mjs)
       g.rotation.set(0, 0, 0);
       g.scale.setScalar(1);
       const pulse = this.reducedMotion.matches ? 1 : 0.5 + 0.5 * Math.sin(time * 5);
@@ -2372,41 +2376,27 @@ export class PoolWorld extends SceneKit {
     }
   }
 
-  syncClutter(sim) {
-    const dropIds = new Set();
-    for (const f of sim.clutter) {
-      dropIds.add(f.id);
-      if (!this.drops.has(f.id)) {
-        const tube = f.type === "fins" && (this.venue.river || this.venue.waves);
-        // (what the coach picks up looks as it will in his hands: the carried items' models, prop-models.mjs)
-        const g = new THREE.Group();
-        if (tube) g.add(tubeObject(this, f.id, 0.9));
-        else if (f.type === "fins") g.add(carriedModel("carry-fins", finsObject(this)));
-        else if (f.type === "goggles") g.add(carriedModel("carry-goggles", gogglesObject(this, COLORS.blue)));
-        g.position.set(f.x, 0.08, f.z);
-        if (!tube) {
-          g.rotation.x = -Math.PI / 2;
-          g.rotation.z = 0.5;
-        } else g.rotation.y = f.id * 1.3;
-        const hit = new THREE.Mesh(this.dropHitShape(), new THREE.MeshBasicMaterial({ visible: false }));
-        hit.userData = { kind: "clutter", id: f.id };
-        g.add(hit);
-        g.userData.hit = hit;
-        this.clickables.push(hit);
-        this.scene.add(g);
-        this.drops.set(f.id, g);
-      }
-      const g = this.drops.get(f.id);
-      g.position.set(f.x, (this.venue.river || this.venue.waves) && f.type === "fins" ? 0.17 : 0.08, f.z);
-    }
-    for (const [id, g] of this.drops)
-      if (!dropIds.has(id)) {
-        this.scene.remove(g);
-        this.clickables = this.clickables.filter((x) => x !== g.userData.hit);
-        this.drops.delete(id);
-      }
+  // What lies about the deck and what is in the air (hands.mjs), and where a throw would land while the player aims
+  // (scene/hands-view.mjs).
+  syncClutter(sim, dt) {
+    const view = (this.handsView ||= new HandsView(this));
+    view.prepare();
+    view.sync(sim, this.clock, dt);
   }
-
+  // Where the mouse points on the floor, or the guest under it: where a thrown thing goes (the right button, app.mjs).
+  aimAt(x, y) {
+    this.pointer.set(x, y);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const over = this.raycaster.intersectObjects(this.clickables, false)[0]?.object;
+    if (over?.userData.kind === "swimmer") {
+      const p = over.getWorldPosition(new THREE.Vector3());
+      return { x: p.x, z: p.z };
+    }
+    const ray = this.raycaster.ray;
+    if (ray.direction.y > -0.05) return null; // (above the floor's horizon: straight ahead)
+    const k = -ray.origin.y / ray.direction.y;
+    return { x: ray.origin.x + ray.direction.x * k, z: ray.origin.z + ray.direction.z * k };
+  }
   showIncident(x, z) {
     if (!this.incident) {
       this.incident = pooObject(this);
@@ -2419,7 +2409,7 @@ export class PoolWorld extends SceneKit {
     const q = sim.cleanup,
       c = sim.coach;
     this.sanitationGroup.visible = sim.level >= 3;
-    this.skimmerRack.visible = c.carry !== "skimmer";
+    this.skimmerRack.visible = !away(sim, "skimmer");
     if (q?.stage === "floating") {
       this.showIncident(q.x, q.z);
       this.incident.position.y = (this.floatY ?? -0.15) + Math.sin(time * 3) * 0.065;
@@ -3145,6 +3135,43 @@ export class PoolWorld extends SceneKit {
       },
       { passive: false },
     );
+    // 🧹 Throwing (hands.mjs, 2 January 2027): the right button held aims at the floor under the mouse (or the guest under it),
+    // let go and it flies. These listen first (capture) and keep the right button from the clicks above.
+    const right = (e) => e.button === 2,
+      screen = (e) => (this.viewMode === "coach" && locked() ? [0, 0] : ndc(e));
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    canvas.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (!right(e)) return;
+        e.stopImmediatePropagation();
+        if (!this.canThrow?.()) return;
+        this.aim = { screen: screen(e) };
+        try {
+          canvas.setPointerCapture?.(e.pointerId);
+        } catch {}
+      },
+      true,
+    );
+    canvas.addEventListener(
+      "pointermove",
+      (e) => {
+        if (this.aim?.screen) this.aim.screen = screen(e);
+      },
+      true,
+    );
+    canvas.addEventListener(
+      "pointerup",
+      (e) => {
+        if (!right(e)) return;
+        e.stopImmediatePropagation();
+        const aim = this.aim;
+        if (!aim?.screen) return;
+        this.aim = null;
+        this.onThrow?.(this.aimAt(...screen(e)));
+      },
+      true,
+    );
   }
   // A light that is not a number (from anywhere) would turn every lit thing black: the venue's own are put back. And the
   // room's light is taken once more, early in the shift, if pictures came in after it was taken.
@@ -3306,6 +3333,7 @@ export class PoolWorld extends SceneKit {
     this.leakRoom?.art.capture(this); // (the plant room's flood mirrors its own room: scene/leak-art.mjs)
     // (what the warm-up's guests put in the lists the world keeps is taken out again: their click targets would stay, invisible, in the
     // middle of the view, taking the clicks of the lanes behind them)
+    (this.handsView ||= new HandsView(this)).warm(); // (what can be put down, and the throw's arc: before the clickables are counted)
     const clickable = new Set(this.clickables);
     const cast = this.incidentView?.warmCast?.() || [];
     const ahead = new THREE.Vector3();

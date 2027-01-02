@@ -27,6 +27,7 @@ import { DRILLS } from "./drills.mjs";
 import { offerBookings, BOOKINGS } from "./bookings.mjs";
 import { LevelMap } from "./map.mjs";
 import { guidanceState, cuePulse, laneVerdict } from "./guidance.mjs";
+import { thingName } from "./hands.mjs";
 import { incidentCards, stickerUrl, STICKERS } from "./incident-cards.mjs";
 import { TIPS } from "./tips.mjs";
 import { Tutor } from "./tutorial.mjs";
@@ -492,7 +493,10 @@ function targetLabel(d) {
     return v ? (v.kind === "dog" ? "The dog" : v.name || "Visitor") : "";
   }
   if (d.kind === "trampoline") return "Trampoline tower";
-  if (d.kind === "clutter") return "Dropped gear · E";
+  if (d.kind === "clutter") {
+    const f = sim.clutter.find((a) => a.id === d.id);
+    return f ? "Pick up the " + thingName(sim, f.type) : "";
+  }
   return "";
 }
 // Incident moments: stings, stamps and the loud alert (no slow motion nor hit-stop since 24 December 2026). The first sighting of each incident is remembered per
@@ -3257,6 +3261,34 @@ function finish() {
   if (r.stars > 0) world.confetti();
   if (chunkDone) audio.cheer(2); // a chunk cleared is worth a crowd cheer of its own
 }
+// The first time a tool's job is done with the tool still in hand, once for good: it can be thrown anywhere (hands.mjs, 2
+// January 2027). `toolUsed` is the tool whose job this coach was on.
+const TOOL_JOBS = {
+  mop: (s) => s.wetSpots.length > 0,
+  skimmer: (s) => ["floating", "caught"].includes(s.cleanup?.stage),
+  fishnet: (s) => ["loose", "netted", "returning"].includes(s.fish?.stage),
+  flashlight: (s) => ["flicker", "dark"].includes(s.outage?.stage),
+  medkit: (s) => s.people.some((p) => p.status === "injured"),
+  lifering: (s) => !!s.rescue,
+};
+const THROW_KEY = "pool-panic.throwtip.v1";
+let toolUsed = null,
+  throwTold = null;
+function throwTip() {
+  throwTold ??= localStorage.getItem(THROW_KEY) === "1";
+  const c = sim.coach,
+    job = TOOL_JOBS[c.carry];
+  if (throwTold || mode !== "playing" || !sim.fun?.drop || !job || sim.config.tutorial) {
+    toolUsed = null;
+    return;
+  }
+  if (job(sim)) toolUsed = c.carry;
+  else if (toolUsed === c.carry) {
+    throwTold = true;
+    localStorage.setItem(THROW_KEY, "1");
+    toast("You can throw it anywhere. Mind the guests' feet!");
+  }
+}
 const CARRY_NAMES = {
   lifering: "life ring",
   relief: "eye relief",
@@ -3660,19 +3692,22 @@ function updateUI() {
     $("carry"),
     sim.coach.job ? sim.coach.state : sim.coach.carry ? "Holding " + carryName(sim.coach) : "Empty hands",
   );
-  putFlag($("return-item"), "hidden", !sim.coach.carry || !!sim.coach.job);
+  putFlag($("return-item"), "hidden", !sim.coach.carry || !!sim.coach.job || sim.coach.carry === "hammer");
+  throwTip();
+  // (with the drop rule a full hand is no bar: what he holds goes down and the next thing is taken, hands.mjs)
+  const handsFull = !!sim.coach.carry && !sim.fun?.drop;
   ["fins", "chlorine", "relief"].forEach((item) => {
     $(item).classList.toggle("busy-btn", sim.coach.carry === item || sim.coach.job?.item === item);
-    putFlag($(item), "disabled", mode !== "playing" || !!sim.coach.carry);
+    putFlag($(item), "disabled", mode !== "playing" || handsFull);
   });
-  putFlag($("clean"), "disabled", mode !== "playing" || !!sim.coach.job || !!sim.coach.carry);
+  putFlag($("clean"), "disabled", mode !== "playing" || !!sim.coach.job || handsFull);
   $("clean").classList.toggle("busy-btn", sim.clutter.length > 0);
   // The mop (incidents/wet.mjs): how many wet spots are on the deck, and whether the coach has it.
   const wet = sim.wetSpots?.length || 0;
   putFlag(
     $("mop"),
     "disabled",
-    mode !== "playing" || !!sim.coach.job || (!!sim.coach.carry && sim.coach.carry !== "mop"),
+    mode !== "playing" || !!sim.coach.job || (handsFull && sim.coach.carry !== "mop"),
   );
   $("mop").classList.toggle("busy-btn", wet > 0 || sim.coach.carry === "mop");
   putFlag($("wet-count"), "hidden", !wet);
@@ -5124,6 +5159,12 @@ function events() {
         queueKey = "";
       } else if (e.type === "blackout") {
         world.kick(0.25);
+      } else if (e.type === "thing-land" || e.type === "thing-down") world.handsView?.onEvent(e);
+      else if (e.type === "trip") {
+        world.handsView?.onEvent(e);
+        world.kick(0.1);
+      } else if (e.type === "tray-spill") {
+        for (let k = 0; k < 3; k++) world.splash(e.x - 0.3 + k * 0.3, 0.1, e.z, 7, true, 0xcfe86a);
       } else if (e.type === "handoff") {
         world.handoff({ x: e.x, z: e.z }, e.to, e.item);
         $("carry").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 150 });
@@ -5790,7 +5831,8 @@ function bind() {
     updateUI();
   };
   ["chlorine", "fins", "relief"].forEach((item) => ($(item).onclick = () => sim.fetch(item)));
-  $("return-item").onclick = () => sim.returnItem();
+  // (Throw, since 2 January 2027: hands.mjs; without the rule, an old shift, it returns the item as before)
+  $("return-item").onclick = () => (sim.fun?.drop ? sim.throwItem() : sim.returnItem());
   $("clean").onclick = () => sim.tidy();
   $("tutor-skip").onclick = () => skipTutor();
   $("mop").onclick = () => sim.mop();
@@ -6025,7 +6067,11 @@ function bind() {
       if (key === "c") sim.fetch("chlorine");
       if (key === "f") sim.fetch("fins");
       if (key === "r") sim.fetch("relief");
-      if (key === "x") sim.tidy();
+      // (X with full hands aims, and letting it go throws; with empty hands it picks up, as before: hands.mjs)
+      if (key === "x") {
+        if (sim.fun?.drop && sim.coach.carry) world.aim = { ahead: true, key: true };
+        else sim.tidy();
+      }
       if (key === "q") sim.mop();
       if (key === "g") sim.assist();
     },
@@ -6042,10 +6088,17 @@ function bind() {
     }
     if (!$("cinematic").open) input.keyDown(e);
   });
-  document.addEventListener("keyup", (e) => input.keyUp(e));
+  document.addEventListener("keyup", (e) => {
+    input.keyUp(e);
+    if (e.code === "KeyX" && world.aim?.key) {
+      world.aim = null;
+      if (mode === "playing") sim.throwItem();
+    }
+  });
   window.addEventListener("blur", () => {
     input.clear();
     sim.clearInput();
+    world.aim = null;
     if (mode === "playing" || mode === "countdown") pause();
   });
   document.querySelectorAll("[data-move]").forEach((b) => {
@@ -6196,6 +6249,15 @@ try {
   );
   if (!(await lettering)) crashlog.crumb("venue", "the signs' font is not in: a stand-in letters them");
   world = new PoolWorld($("world"), pick);
+  // (the right button let go: the thing flies to where the mouse points, scene.mjs bindInput)
+  world.onThrow = (point) => {
+    if (mode !== "playing") return;
+    act("throw" + (point ? " at the mouse" : ""));
+    if (point) sim.throwItem(point.x, point.z);
+    else sim.throwItem();
+    updateUI();
+  };
+  world.canThrow = () => mode === "playing" && !!sim.fun?.drop && !!sim.coach.carry;
   launchCrumb("the 3D world built");
   // (the scene reads Reduce motion from the same place as the page: Settings' switch, or the system's on Auto)
   world.reducedMotion = reducedMotion;

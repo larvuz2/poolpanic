@@ -698,6 +698,29 @@ kbd {
   border-radius: 5px;
   font-size: 19px;
 }
+/* Throw (hands.mjs): by the hand, with its key in the corner like the chips above it. */
+.coach-state button.throw-chip {
+  position: relative;
+  width: auto;
+  padding: 0 14px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.coach-state button.throw-chip kbd {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  border: 2px solid #133e48;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--ink);
+  font:
+    900 10px/14px "DM Sans",
+    sans-serif;
+  text-align: center;
+}
 /* Lane plaques echo the real starting blocks. */
 .bottom-bar {
   position: absolute;
