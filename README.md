@@ -3387,6 +3387,22 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   bigger room again on 11 December 2026: the dry floor facing the pipe, the swing, the island, the hammer on the platforms, the
   hammering); not yet on the creator's machines. Its look and its cost since the art pass: [The new look](#the-new-look-26-december-2026).
 
+#### The Aqua Disco's plant room: the machine room under the dance floor (2 January 2027)
+
+The same challenge, engine and rules in a room of the nightclub's own (`dist/scene/leak-rooms/disco.mjs`, with
+`disco-shell.mjs`, `disco-glow.mjs`, `disco-signs.mjs` and `disco-door.mjs`; its way is `dist/leak-rooms/disco.mjs`; target
+paintings `docs/art/targets/leak-disco-*.webp`). Buttoned violet velvet over a dado of mirror tile, gold rails, cornices and
+columns, neon, gold sconces, black marble with gold veins edged in little lit squares (the next two steps of the way brightest), a
+dance floor under the flood whose squares glow through it, long neon streaks on the water, and a mirror ball whose specks wander
+over everything. Three things to find: a duck in sunglasses, a boiler gauge that reads SLOW · GROOVY · TOO GROOVY and a padlocked
+fuse box labelled BASS (and sequinned costumes drying, and a crate of spare mirror balls). On the deck its PLANT ROOM door stands
+in the back wall, violet with a porthole in a stepped gold surround with running bulbs while the pool leaks; the two cocktail
+tables move to its sides, the banquette between them goes and SYNCHRO NIGHT moves a bay along (`makeRoom` in `disco-door.mjs`).
+It reuses the club's quilt, mirror tile and black marble pictures; its signs are painted on one canvas. Hooks it uses (all
+optional): `door.leaf`, `door.upper`, `door.lampAt`, `door.halo: null`, and `flood.glsl` (a room's own shader code over the
+flood). Measured in software: below, 42 to 55 draw calls and 235,000 to 254,000 triangles from six spots (with `?nomodels`, 71
+calls and 52,000 triangles at the hammer); on the deck, no more draw calls than before (146 against 150 over the pool).
+
 ### View fixes of 24 December 2026 (the look check of every venue)
 
 - **The leak's camera and tags**: see "The leak" (the camera): the room's shell is closed and the camera sidesteps near the left wall;
