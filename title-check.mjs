@@ -314,8 +314,8 @@ const mixed = () => {
   }
   assert.match(
     stageSrc,
-    /this\.outside\.visible = !!this\.open \|\| !!this\.unwarmed;/,
-    "behind shut doors the guests are only their shadows",
+    /this\.outside\.visible = !!this\.open \|\| !!this\.unwarmed \|\| !!this\.toys\?\.doorsAjar;/,
+    "behind shut doors (not rattled ajar by a knock, menu-play.mjs) the guests are only their shadows",
   );
   assert.match(
     stageSrc,

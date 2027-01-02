@@ -119,8 +119,8 @@ function play({ latency = 4, jitter = 3, level = 12, drop = false, leak = false 
       s.start();
       sims[g.name] = s;
     });
-  // (the leak, incidents/leak.mjs: at the Aquatic Centre, the host's coach heads down to the plant room and runs and jumps about in it)
-  const shift = host.start({ level, seed: 4242, options: leak ? { venue: "aquatic" } : {} });
+  // (the leak, incidents/leak.mjs: `leak` names the pool; the host's coach heads down to the plant room and runs and jumps about in it)
+  const shift = host.start({ level, seed: 4242, options: leak ? { venue: leak } : {} });
   assert.deepEqual(shift.options.crew, ["waters", "brooks", "rivers"]);
   const hs = build(shift);
   host.attach(hs);
@@ -215,7 +215,9 @@ function play({ latency = 4, jitter = 3, level = 12, drop = false, leak = false 
 const a = play({ latency: 0, jitter: 0, level: 6 });
 const b = play({ latency: 6, jitter: 5, level: 12 });
 const c = play({ latency: 9, jitter: 9, level: 16, drop: true });
-play({ latency: 6, jitter: 4, level: 12, leak: true });
+play({ latency: 6, jitter: 4, level: 12, leak: "aquatic" });
+// (a newer room, with its two pipes)
+play({ latency: 5, jitter: 3, level: 12, leak: "senior" });
 const inputs = b.host.log.length;
 assert.ok(inputs > 300, `the players gave plenty of inputs (${inputs})`);
 const perSecond = (b.host.stats.bytes / b.host.ticks) * 60;
@@ -419,5 +421,5 @@ assert.ok(perSecond < 6000, `little over the wire (${Math.round(perSecond)} byte
   assert.ok(Math.abs(off.dx) < 0.15, `and let go when the shift catches up (${off.dx.toFixed(2)})`);
 }
 console.log(
-  `Net checks passed: a crew's shift (more guests, tips and incidents, star targets for a crew); a lobby of three with a coach each, ready, a fourth and another build turned away; whole shifts with three players giving random inputs over a network up to ${9 + 9} frames late, every guest's shift the host's at every hash and at the end (${inputs} inputs, about ${Math.round(perSecond)} bytes a second); a guest who dropped and came back on his coach, the log played through at once; a shift at the Aquatic Centre with the leak, the host’s coach running and jumping about the plant room; only inputs from a guest, with plain arguments; a guest's input waits for the host; its coach drawn a little ahead; what a player who leaves held back in its place; each player's record plays again.`,
+  `Net checks passed: a crew's shift (more guests, tips and incidents, star targets for a crew); a lobby of three with a coach each, ready, a fourth and another build turned away; whole shifts with three players giving random inputs over a network up to ${9 + 9} frames late, every guest's shift the host's at every hash and at the end (${inputs} inputs, about ${Math.round(perSecond)} bytes a second); a guest who dropped and came back on his coach, the log played through at once; shifts at the Aquatic Centre and Senior Aqua Fit with the leak, the host’s coach running and jumping about the plant room; only inputs from a guest, with plain arguments; a guest's input waits for the host; its coach drawn a little ahead; what a player who leaves held back in its place; each player's record plays again.`,
 );

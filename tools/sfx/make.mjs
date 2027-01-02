@@ -6,7 +6,10 @@
 //
 // Each take is then trimmed of its leading silence, made mono, given a short fade at its end, brought to the same loudness
 // (peak −1 dBFS) and encoded at 64 kbps into dist/assets/sfx/<key>-<n>.mp3. dist/audio-files.mjs lists them (`SFX`).
+// A sound with an `end` is made of two generations, the second laid over the first (see `make`).
 // A `loop` (an ambience bed, the cramp's struggle) is asked for as a seamless loop and kept whole: no trim, no fade, 48 kbps.
+// An `even` sound goes round while something is near (the menu's fly): its silent ends cut, its level held steady, and its last
+// moments laid over its first so that it goes round without a gap.
 // A `slice` sound (the footsteps) is made as a few takes of several steps (`slice.raws`), and its takes are the clearest single
 // steps cut out of them, each `slice.length` seconds at most.
 import { execFile } from "node:child_process";
@@ -31,12 +34,11 @@ const authed = () => [
 ];
 
 const rawName = (sound, n) => `${RAW}${sound.key}-${sound.slice ? "r" : ""}${n}.mp3`;
-async function make(sound, n) {
-  const raw = rawName(sound, n);
-  if (existsSync(raw) && statSync(raw).size > 1000) return raw;
+const made = (file) => existsSync(file) && statSync(file).size > 1000;
+async function generate(sound, { text, seconds }, raw) {
   const body = JSON.stringify({
-    text: sound.text,
-    duration_seconds: sound.seconds,
+    text,
+    duration_seconds: seconds,
     prompt_influence: 0.55,
     output_format: "mp3_44100_128",
     ...(sound.loop ? { loop: true } : {}),
@@ -56,6 +58,25 @@ async function make(sound, n) {
   const url = result.audio?.url;
   if (!url) throw new Error(sound.key + ": no audio: " + JSON.stringify(result).slice(0, 200));
   await curl(["-L", "-o", raw, url]);
+}
+// A sound with an `end` is two generations: the `end` one (a clock's ding) is laid over the first from `end.at` seconds.
+async function make(sound, n) {
+  const raw = rawName(sound, n);
+  if (made(raw)) return raw;
+  if (!sound.end) await generate(sound, sound, raw);
+  else {
+    const first = raw.replace(".mp3", "-first.mp3"),
+      last = raw.replace(".mp3", "-end.mp3"),
+      at = sound.end.at;
+    if (!made(first)) await generate(sound, sound, first);
+    if (!made(last)) await generate(sound, sound.end, last);
+    // (the first fades out as the end comes in; the end's own leading silence is taken off)
+    const graph =
+      `[0:a]aresample=44100,atrim=0:${at + 0.1},afade=t=out:st=${at - 0.1}:d=0.2,volume=0.5[a];` +
+      `[1:a]aresample=44100,silenceremove=start_periods=1:start_threshold=-30dB,adelay=${at * 1000}:all=1[b];` +
+      `[a][b]amix=inputs=2:duration=longest:normalize=0,atrim=0:${at + 0.9},afade=t=out:st=${at + 0.35}:d=0.55`;
+    await run("ffmpeg", ["-y", "-loglevel", "error", "-i", first, "-i", last, "-filter_complex", graph, raw]);
+  }
   console.log("made", sound.key, n);
   return raw;
 }
@@ -82,6 +103,40 @@ async function ready(sound, n) {
       `volume=${gain}dB`,
       "-b:a",
       "48k",
+      out,
+    ]);
+    return out;
+  }
+  if (sound.even) {
+    const wav = raw.replace(".mp3", "-even.wav"),
+      peak = await peakOf(["-i", raw]),
+      ends = `silenceremove=start_periods=1:start_threshold=-42dB,areverse`;
+    await run("ffmpeg", [
+      "-y",
+      "-loglevel",
+      "error",
+      "-i",
+      raw,
+      "-ac",
+      "1",
+      "-af",
+      `volume=${(-1 - peak).toFixed(2)}dB,${ends},${ends},acompressor=threshold=-36dB:ratio=3.5:attack=3:release=90`,
+      wav,
+    ]);
+    const gain = (-1 - (await peakOf(["-i", wav]))).toFixed(2);
+    await run("ffmpeg", [
+      "-y",
+      "-loglevel",
+      "error",
+      "-i",
+      wav,
+      "-i",
+      wav,
+      "-filter_complex",
+      `[1:a]volume=${gain}dB,atrim=0:0.2[h];[0:a]volume=${gain}dB,atrim=start=0.2,asetpts=PTS-STARTPTS[r];` +
+        `[r][h]acrossfade=d=0.18:c1=qsin:c2=qsin`,
+      "-b:a",
+      "64k",
       out,
     ]);
     return out;

@@ -102,7 +102,7 @@ export const VENUE_INCIDENTS = {
     weight: 3,
     where: (venue) => !!VENUES[venue]?.selfieSpots?.length,
   },
-  // The leak (5 December 2026, incidents/leak.mjs): the Aquatic Centre's pool, and its plant room under it, only.
+  // The leak (5 December 2026, incidents/leak.mjs): only at a pool with a plant room under it (spatial.mjs `leak`).
   leak: {
     icon: "💧",
     name: "The leak",
@@ -2400,7 +2400,7 @@ export const FLOW_SCALE = {
   resort: 1.85,
   lagoon: 1.71,
   aquatic: 1.15,
-  disco: 1.56,
+  disco: 1.49, // (1.56 until it could have a leak, 2 January 2027)
   kids: 1.5,
   senior: 2.23,
   river: 1.98,
