@@ -761,6 +761,10 @@ function trialPost(tuning) {
   return Object.keys(off).length ? () => ({ ...plan(), ...off }) : plan;
 }
 
+// The floor, and a spot for where a point of the screen meets it (PoolWorld floorUnder, aimAt).
+const FLOOR = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+  FLOOR_SPOT = new THREE.Vector3();
+
 export class PoolWorld extends SceneKit {
   constructor(container, onPick, { headless = false, venue = CLUB, lighting } = {}) {
     super();
@@ -773,6 +777,8 @@ export class PoolWorld extends SceneKit {
     this.brightness = 1; // Settings' brightness (setBrightness)
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 180);
     this.raycaster = new THREE.Raycaster();
+    this.floorRay = new THREE.Ray(); // (floorUnder)
+    this.unturn = new THREE.Matrix4();
     this.pointer = new THREE.Vector2();
     this.zoom = 1;
     this.autoZoom = 1;
@@ -2442,17 +2448,27 @@ export class PoolWorld extends SceneKit {
   }
   // Where the mouse points on the floor, or the guest under it: where a thrown thing goes (the right button, app.mjs).
   aimAt(x, y) {
-    this.pointer.set(x, y);
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-    const over = this.raycaster.intersectObjects(this.clickables, false)[0]?.object;
+    const floor = this.floorUnder(x, y, FLOOR_SPOT),
+      over = this.raycaster.intersectObjects(this.clickables, false)[0]?.object;
     if (over?.userData.kind === "swimmer") {
-      const p = over.getWorldPosition(new THREE.Vector3());
+      // (their place in the scene's own space, as the floor's is)
+      const p = this.scene.worldToLocal(over.getWorldPosition(FLOOR_SPOT));
       return { x: p.x, z: p.z };
     }
-    const ray = this.raycaster.ray;
-    if (ray.direction.y > -0.05) return null; // (above the floor's horizon: straight ahead)
-    const k = -ray.origin.y / ray.direction.y;
-    return { x: ray.origin.x + ray.direction.x * k, z: ray.origin.z + ray.direction.z * k };
+    if (!floor || this.floorRay.direction.y > -0.05) return null; // (above the floor's horizon: straight ahead)
+    return { x: floor.x, z: floor.z };
+  }
+  // The floor under (x, y) of the screen (-1 to 1) in the scene's own space, into `out`; null where the ray never comes down to it.
+  // The cruise ship's roll is the scene's own turn, so the ray is taken into the scene before it meets the floor (2 January 2027: met
+  // with the world's floor, a throw and a dragged station landed up to 2 m beside the pointer on a rolling deck). `this.camera` is
+  // the eye of the view in use, the Coach Cam's too. `raycaster` is left aimed in the world's space, for picking.
+  floorUnder(x, y, out) {
+    this.pointer.set(x, y);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const ray = this.floorRay.copy(this.raycaster.ray),
+      turn = this.scene.rotation;
+    if (turn.x || turn.y || turn.z) ray.applyMatrix4(this.unturn.copy(this.scene.matrixWorld).invert());
+    return ray.intersectPlane(FLOOR, out);
   }
   showIncident(x, z) {
     if (!this.incident) {

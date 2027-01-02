@@ -38,8 +38,6 @@ export class StationHand {
     this.offset = { x: 0, z: 0 };
     this.box = { x: 0, z: 0, hx: 0, hz: 0 };
     this.shown = { x: 0, z: 0 }; // where the held thing hovers
-    this.ndc = new THREE.Vector2();
-    this.floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.point = new THREE.Vector3();
     this.ok = false;
     this.time = 0;
@@ -77,15 +75,12 @@ export class StationHand {
   }
 
   // ---- which thing is under the pointer ------------------------------------------------------------------------------------
-  // The floor under (nx, ny) of `camera`, into `point`.
+  // The floor under (nx, ny), into `point`, in the scene's own space (scene.mjs floorUnder), at most `reach` from the eye.
   floorAt(nx, ny, reach = Infinity) {
     const w = this.world,
-      ray = w.raycaster;
-    this.ndc.set(nx, ny);
-    ray.setFromCamera(this.ndc, w.viewMode === "coach" ? w.coachCam.camera : w.camera);
-    const hit = ray.ray.intersectPlane(this.floor, this.point);
+      hit = w.floorUnder(nx, ny, this.point);
     if (!hit) return null;
-    const o = ray.ray.origin,
+    const o = w.floorRay.origin,
       d = Math.hypot(hit.x - o.x, hit.z - o.z);
     if (d > reach) hit.set(o.x + ((hit.x - o.x) / d) * reach, 0, o.z + ((hit.z - o.z) / d) * reach);
     return hit;
@@ -134,7 +129,6 @@ export class StationHand {
         }
       : null;
     this.sloppy = false; // (set when a press on a station ends as a click: a little travel is forgiven)
-    this.ndc.set(nx, ny);
     this.nx = nx;
     this.ny = ny;
     return !!key;
