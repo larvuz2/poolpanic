@@ -269,6 +269,21 @@ export const STINGS = {
     how: "Everyone in the pool is standing on its floor, going nowhere and getting crosser. The water only comes back once the tank in the plant room is fixed.",
     tone: "danger",
   },
+  // The hot springs' furnace room (incidents/leak.mjs JOBS).
+  furnace: {
+    icon: "🥶",
+    title: "THE SPRINGS ARE GETTING COLD!",
+    verb: "Down to the furnace room · feed the fire",
+    how: "The fire under the springs is going out, and the water is losing its heat. Walk into the FURNACE ROOM door, cross the flooded room without getting your shoes wet, grab an armful of wood and feed the big furnace before the springs freeze.",
+    tone: "warning",
+  },
+  "furnace-out": {
+    icon: "🧊",
+    title: "THE SPRINGS ARE FREEZING!",
+    verb: "Feed the furnace to warm them up",
+    how: "Everyone in the springs is standing in icy water, shivering and getting crosser. The heat only comes back once the furnace is burning again.",
+    tone: "danger",
+  },
   crash: {
     icon: "💥",
     title: "CRASH!",
@@ -313,6 +328,7 @@ export const SAVES = {
   "line-cut": { stamp: "BACK OF THE LINE!", tier: 1 },
   shark: { stamp: "SAFE IN THE SHALLOWS!", tier: 2 },
   leak: { stamp: "LEAK FIXED!", tier: 2 },
+  furnace: { stamp: "TOASTY!", tier: 2 },
 };
 
 // Slow motion for a sting and a hit-stop for a save: OFF since 24 December 2026. The creator has called the moment an incident arrives

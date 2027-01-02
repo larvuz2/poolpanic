@@ -54,6 +54,7 @@ export const INCIDENT_KINDS = {
   massage: "massage",
   influencer: "influencer",
   leak: "leak",
+  furnace: "furnace",
   shark: "shark",
   flicker: "power cut",
   crash: "trampoline crash",

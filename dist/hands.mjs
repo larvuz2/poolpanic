@@ -309,14 +309,17 @@ function rest(sim, t, x, z, heading, by) {
   return f;
 }
 
-// Whether this coach can let go of what he holds now: not the plant room's hammer, and not while swimming, wading, sliding, slipping,
-// in the middle of a job or down below.
+// What only ever is in a coach's hands down in a room under a pool (incidents/leak.mjs JOBS: the plant rooms' hammer, the furnace's
+// wood): never put down, thrown or carried upstairs.
+export const isRoomTool = (item) => item === "hammer" || item === "wood";
+// Whether this coach can let go of what he holds now: not the plant room's hammer (nor the furnace's wood), and not while swimming,
+// wading, sliding, slipping, in the middle of a job or down below.
 export function canLet(sim) {
   const c = sim.coach;
   return (
     dropOn(sim) &&
     !!c.carry &&
-    c.carry !== "hammer" &&
+    !isRoomTool(c.carry) &&
     sim.canInteract() &&
     !c.wading &&
     !c.sliding &&

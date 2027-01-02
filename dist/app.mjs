@@ -27,7 +27,8 @@ import { DRILLS } from "./drills.mjs";
 import { offerBookings, BOOKINGS } from "./bookings.mjs";
 import { LevelMap } from "./map.mjs";
 import { guidanceState, cuePulse, laneVerdict } from "./guidance.mjs";
-import { thingName } from "./hands.mjs";
+import { thingName, isRoomTool } from "./hands.mjs";
+import { roomJob } from "./incidents/leak.mjs";
 import { incidentCards, stickerUrl, STICKERS } from "./incident-cards.mjs";
 import { Tutor } from "./tutorial.mjs";
 import { HandGuide } from "./hand-guide.mjs";
@@ -1403,19 +1404,20 @@ const TRIGGERS = [
   ["massage", "💆 Massage"],
   ["influencer", "🤳 Influencer"],
   ["leak", "💧 The leak"],
+  ["furnace", "🔥 The furnace"],
   ["shark", "🦈 Shark sighting"],
   ["outage", "⚡ Power cut"],
 ];
 // Dev mode's way to see the leak at once (5 December 2026, incidents/leak.mjs): `?leak` (with dev mode on: `?dev=1`, or Settings >
 // Developer) starts it three seconds into any shift at a pool with a plant room (the Aquatic Centre, the Aqua Disco, Senior Aqua
-// Fit), e.g. FREE PLAY > Aqua Disco; `__pool.leak()` (with
+// Fit, and the furnace at the Mountain Hot Springs), e.g. FREE PLAY > Aqua Disco; `__pool.leak()` (with
 // `?debug`) starts it now. Since 6 December 2026 the DEV menu's links (dev-menu.mjs) force an incident the same way, as a start
 // option (`devStart`): `devForce` is the forced incident of the shift `devForce.sim`, started by `forceStep` through the
 // simulation's inputs (`triggerChaos`, `startCramp`), so the shift's recording replays it.
 let devStart = null, // the next shift's DEV menu options: { force: { kind, at } } (startDev)
   devForce = null;
 function devForceFor(started, options) {
-  const kind = options?.force?.kind || (params.has("leak") && devMode() && sim.venue?.leak ? "leak" : null);
+  const kind = options?.force?.kind || (params.has("leak") && devMode() ? roomJob(sim.venue) : null);
   if (!kind) return null;
   const force = { sim: started, kind, at: options?.force?.at ?? FORCE_AT, held: false };
   // (Carl and the fish kid: their models first, as the playtest panel's trigger does, 6 s at most)
@@ -1564,7 +1566,8 @@ function triggerBlocker(key) {
   if (key === "massage" && !sim.venue.fixtures?.massage) return "no massage table here";
   if (key === "influencer" && !sim.venue.selfieSpots?.length) return "not at this pool";
   if (key === "shark" && !sim.venue.ocean) return "only at Sharkfin Beach";
-  if (key === "leak" && !sim.venue.leak) return "only where there is a plant room";
+  if (key === "leak" && roomJob(sim.venue) !== "leak") return "only where there is a plant room";
+  if (key === "furnace" && roomJob(sim.venue) !== "furnace") return "only at the hot springs";
   if (key === "cramp")
     return sim.level < 2
       ? "from level 2"
@@ -2139,7 +2142,11 @@ const VENUE_LOADS = {
     () =>
       Promise.all([loadAquaticClub(), loadCrowdModels(), loadOfficials(), loadLeakModels()]).then(([m]) => m),
   ],
-  onsen: ["Mountain Hot Springs", () => Promise.all([loadOnsenClub(), loadPlants()]).then(([m]) => m)],
+  // (and the furnace room's models, scene/leak-view.mjs)
+  onsen: [
+    "Mountain Hot Springs",
+    () => Promise.all([loadOnsenClub(), loadPlants(), loadLeakModels()]).then(([m]) => m),
+  ],
   wave: ["Wave Pool", () => Promise.all([loadWaveClub(), loadPlants()]).then(([m]) => m)],
   senior: [
     "Senior Aqua Fit",
@@ -3356,6 +3363,7 @@ const CARRY_NAMES = {
   flashlight: "flashlight",
   medkit: "medical kit",
   mop: "mop",
+  wood: "firewood",
 };
 function carryName(c) {
   if (c.carry === "skimmer") return c.skimmerLoaded ? "loaded skimmer" : "pool skimmer";
@@ -3498,7 +3506,7 @@ function updateUI() {
     $("carry"),
     sim.coach.job ? sim.coach.state : sim.coach.carry ? "Holding " + carryName(sim.coach) : "Empty hands",
   );
-  putFlag($("return-item"), "hidden", !sim.coach.carry || !!sim.coach.job || sim.coach.carry === "hammer");
+  putFlag($("return-item"), "hidden", !sim.coach.carry || !!sim.coach.job || isRoomTool(sim.coach.carry));
   throwChip(sim.coach);
   throwTip();
   // (with the drop rule a full hand is no bar: what he holds goes down and the next thing is taken, hands.mjs)
@@ -3542,7 +3550,7 @@ function updateUI() {
   putFlag($("water-check"), "hidden", !waterTrouble);
   putFlag($("chlorine"), "hidden", !waterTrouble);
   putFlag($("fins"), "hidden", !gearWanted);
-  putFlag($("coach-state"), "hidden", !sim.coach.carry || !!sim.coach.job || sim.coach.carry === "hammer");
+  putFlag($("coach-state"), "hidden", !sim.coach.carry || !!sim.coach.job || isRoomTool(sim.coach.carry));
   putFlag(
     $("care-actions"),
     "hidden",
@@ -4665,7 +4673,7 @@ function soundFrame() {
     }
   }
   // (the leak, incidents/leak.mjs: the pool draining while it leaks, heard on the deck; the tank's spray down in the plant room)
-  const L = live ? sim.leak : null,
+  const L = live && sim.leak?.kind === "leak" ? sim.leak : null,
     on = !!L && (L.stage === "leaking" || L.stage === "empty"),
     below = !!sim?.coach?.below;
   audio.frame({ snapshot: snapshotFor(mode), venue: venue?.id ?? null, swimmers, distress });
@@ -4853,9 +4861,15 @@ function events() {
         world.splash(e.x, e.below ? 0.05 : -0.12, e.z, e.type === "splash" ? 10 : 15);
       // (the leak, incidents/leak.mjs: the blows on the tank, the doors, the fix)
       else if (e.type === "hammer-hit") world.splash(e.x - 0.3, 1.2, e.z, 5, true, 0xffe2a0);
+      // (the furnace: embers as the wood goes in; chips of ice as a coach touches a spike, and as he breaks free)
+      else if (e.type === "wood-in") world.splash(e.x - 0.3, 1.3, e.z, 6, true, 0xff9a3c);
+      else if (e.type === "ice-touch" || e.type === "ice-free")
+        world.splash(e.x, 0.3, e.z, 12, true, 0xd8f4ff);
       else if (e.type === "leak-door") leakDoorTransit(world);
-      else if (e.type === "shark-bell" || e.type === "leak-fixed") world.sparkle(e.x, e.z);
-      else if (e.type === "shark-scare" || e.type === "leak-empty") world.kick(0.25);
+      else if (e.type === "shark-bell" || e.type === "leak-fixed" || e.type === "furnace-lit")
+        world.sparkle(e.x, e.z);
+      else if (e.type === "shark-scare" || e.type === "leak-empty" || e.type === "furnace-out")
+        world.kick(0.25);
       else if (e.type === "cramp-alarm" || e.type === "rescue-safe") {
         queueKey = "";
         updateUI();
@@ -6386,9 +6400,9 @@ try {
       startFree,
       startShift: (shift) => start(null, shift), // (any shift as week.mjs builds it: tools/art/shoot.cjs, the lessons)
       returnMenu,
-      // (the leak at once, at a pool with a plant room: incidents/leak.mjs)
+      // (the leak at once, at a pool with a plant room, or the furnace at the hot springs: incidents/leak.mjs)
       leak() {
-        return !!sim.venue?.leak && sim.triggerChaos("leak");
+        return !!sim.venue?.leak && sim.triggerChaos(roomJob(sim.venue));
       },
       get crashlog() {
         return crashlog;

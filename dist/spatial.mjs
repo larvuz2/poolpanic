@@ -1397,6 +1397,9 @@ export const ONSEN = makeVenue({
   onsen: ONSEN_WATER,
   // The ice underfoot (the coach's only): how quickly he picks up speed and slows down without input (m/s²), and his top speed.
   ice: { grip: 11, glide: 4.6, top: 1.06 },
+  // The FURNACE ROOM door (2 January 2027, incidents/leak.mjs JOBS `furnace`): in the front of the little furnace shed left of the
+  // bathhouse. Walked into while the springs go cold, it leads down to the furnace room under them (leak-plan.mjs).
+  leak: { door: { x: -6.3, z: -15.2, nx: 0, nz: -1 }, room: "onsen", job: "furnace" },
   blocks: false,
   // (The springs are the lanes: SPRING 1 to 4. Their x is each spring's middle, for the code that asks where a lane is.)
   lanes: SPRINGS.map((s) => s.x),

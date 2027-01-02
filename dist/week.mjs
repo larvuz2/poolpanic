@@ -31,6 +31,7 @@
 import { KEYS as STATION_KEYS } from "./layout.mjs";
 import { SHIFTS, MARCO, STAR_CHANCE } from "./sim.mjs";
 import { VENUES } from "./spatial.mjs";
+import { roomJob } from "./incidents/leak.mjs";
 import { planBig, bigTime } from "./big-moment.mjs";
 
 export const WEEK_KEY = "pool-panic.week.v1";
@@ -60,7 +61,7 @@ export const OPENING = [
 ];
 // (the run's fourth shift, the first after the lessons: from then week 1 has no 60-second shift)
 export const OPENING_STEP = 3;
-// How often a shift at a pool with an incident of its own (the massage, the influencer, the leak) has one of them: drawn first
+// How often a shift at a pool with an incident of its own (the massage, the influencer, the leak, the furnace) has one of them: drawn first
 // that often, else left out (the creator, 5 November 2026: "drawn at random like any other incident there, never every shift").
 export const OWN_SHARE = 0.6;
 
@@ -108,7 +109,15 @@ export const VENUE_INCIDENTS = {
     name: "The leak",
     cost: 3,
     weight: 3,
-    where: (venue) => !!VENUES[venue]?.leak,
+    where: (venue) => roomJob(VENUES[venue]) === "leak",
+  },
+  // The furnace (2 January 2027, the same engine with another job): the hot springs going cold, only at the Mountain Hot Springs.
+  furnace: {
+    icon: "🔥",
+    name: "The furnace",
+    cost: 3,
+    weight: 3,
+    where: (venue) => roomJob(VENUES[venue]) === "furnace",
   },
 };
 // The roaming incidents a pool leaves out (its venue's `skips`, spatial.mjs): the director never draws them there, nor springs

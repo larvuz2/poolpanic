@@ -324,7 +324,8 @@ export class CoachController {
               : Math.hypot(c.vx, c.vz) > 0.2
                 ? "On the move"
                 : "Ready to help";
-    // (the PLANT ROOM door, while the pool leaks: walked into, down he goes, incidents/leak.mjs)
+    // (the PLANT ROOM door, while the pool leaks, or the FURNACE ROOM's, while the springs go cold: walked into, down he goes,
+    // incidents/leak.mjs)
     if (this.leak) leakDoor(this, c);
   }
   // Where the coach may wade in the Rooftop Pool: the water up to just short of the infinity edge, and the coping he steps over.
@@ -476,7 +477,7 @@ export class CoachController {
           (a) =>
             Number.isFinite(a.x) &&
             Number.isFinite(a.z) &&
-            !(c.below && a.kind !== "leak") &&
+            !(c.below && a.kind !== "leak" && a.kind !== "furnace") &&
             !(inView && a.away) &&
             !said?.(a),
         )

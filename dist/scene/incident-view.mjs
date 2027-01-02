@@ -43,7 +43,7 @@ import {
 import { carriedModel, loadProp, propAsked, propReady, CARRY_PROPS } from "./prop-models.mjs";
 import { itemGlow, GLOW } from "./item-glow.mjs";
 import { away } from "../hands.mjs";
-import { hammerObject } from "./leak-view.mjs";
+import { hammerObject, woodObject } from "./leak-view.mjs";
 import { warmTubes } from "./river-view.mjs";
 import { chairObject } from "./senior-view.mjs";
 import { flickerLevel, lightningLevel } from "../flicker.mjs";
@@ -474,6 +474,7 @@ export class IncidentView {
           "fishnet",
           "treats",
           "hammer",
+          "wood",
         ])
           g.add(w.carryObject(kind) || new THREE.Group());
         g.add(this.carryModel("medkit"), this.carryModel("flashlight"));
@@ -1105,6 +1106,7 @@ export class IncidentView {
     if (kind === "treats") return carriedModel("carry-treats", treatsObject(w));
     if (kind === "medkit") return carriedModel("carry-medkit", medkitObject(w));
     if (kind === "hammer") return carriedModel("carry-hammer", hammerObject(w)); // (the plant room's: incidents/leak.mjs)
+    if (kind === "wood") return woodObject(w); // (the furnace room's, the same)
     if (kind === "flashlight") {
       const g = new THREE.Group();
       g.add(carriedModel("carry-flashlight", flashlightObject(w)));

@@ -1,6 +1,7 @@
 // The leak (5 December 2026, incidents/leak.mjs, leak-plan.mjs, leak-rooms/, scene/leak-view.mjs; README "The leak"): a pool
 // with a plant room under it (the Aquatic Centre; since 2 January 2027 the Aqua Disco and Senior Aqua Fit too, each with its own
-// arrangement; every section below is run for all three)
+// arrangement; and the Mountain Hot Springs' furnace room, the same game with another job, JOBS: wood for the big furnace instead of a
+// hammer for the tank, spikes of ice instead of water; every section below is run for all four)
 // leaks, the coach goes down to the plant room, jumps for the overhead pipe and swings over the first stream onto the workbench's
 // island, takes the hammer, hops a chain of big pallets across the flood and hammers the leaking tank (reordered and made bigger
 // on 11 December 2026, the creator: the pipe first, then the hammer, bigger platforms).
@@ -13,13 +14,31 @@
 //     paid, and climbs back up; a clumsy one (two short jumps, a swing let go of at once) still fixes it in time;
 //  5) a run that does nothing: the pool runs dry, it costs the points, the swimmers stand still and get cross; fixed late, the water
 //     comes back and they swim on;
-//  6) a recorded run replays to the same hash, the director draws it at the three pools only, a crew hammers faster;
-//  7) the words, the sticker, the sting, the save, the sounds and the dev trigger are wired.
+//  6) a recorded run replays to the same hash, the director draws it at the three pools only (and the furnace at the hot springs
+//     only), a crew hammers faster;
+//  7) the words, the sticker, the sting, the save, the sounds and the dev trigger are wired;
+//  8) the furnace room's ice: spikes wherever it is not dry, close together, clear of the platforms and under every jump and swing; a
+//     touch freezes the coach; they shrink as the fire grows and are gone once it is lit: a straight run back to the stairs, quicker
+//     than from any plant room.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PoolSimulation } from "./dist/sim.mjs";
 import { VENUES } from "./dist/spatial.mjs";
-import { Leak, LEAK_TUNING, leakWorld } from "./dist/incidents/leak.mjs";
+import {
+  Leak,
+  Furnace,
+  JOBS,
+  LEAK_TUNING,
+  furnaceFire,
+  iceLeft,
+  leakWorld,
+  roomJob,
+  roomJobOn,
+  springHeat,
+  underfoot,
+  waterDrop,
+} from "./dist/incidents/leak.mjs";
+import { ICE, iceSpikes } from "./dist/leak-rooms/ice.mjs";
 import {
   LEAK_BASE,
   BELOW,
@@ -46,7 +65,8 @@ import { CARRY_ITEMS } from "./dist/scene/prop-models.mjs";
 import { addWetSpot } from "./dist/incidents/wet.mjs";
 
 const T = LEAK_TUNING;
-const ROOMS = ["aquatic", "disco", "senior"];
+const ROOMS = ["aquatic", "disco", "senior", "onsen"],
+  LEAKS = ["aquatic", "disco", "senior"];
 let venue = "aquatic",
   plan = PLANS.aquatic;
 const config = (extra = {}) => ({
@@ -57,6 +77,9 @@ const config = (extra = {}) => ({
   thresholds: [1, 2, 3],
   ...extra,
 });
+// This room's job ("leak", "furnace"), what it is called there, and its trouble started.
+const job = () => roomJob(VENUES[venue]),
+  J = () => JOBS[job()];
 const fresh = (seed = 11, extra = {}) => new PoolSimulation(8, seed, { config: config(extra) });
 const step = (s, seconds, drive = null) => {
   for (let t = 0; t < seconds * 60 - 1e-6; t++) {
@@ -106,7 +129,7 @@ let reach;
 const gap = (a, b) =>
   Math.hypot(Math.max(0, b.minX - a.maxX, a.minX - b.maxX), Math.max(0, b.minZ - a.maxZ, a.minZ - b.maxZ));
 const overlaps = (a, b) => a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ;
-assert.deepEqual(Object.keys(PLANS), ROOMS, "three rooms");
+assert.deepEqual(Object.keys(PLANS), ROOMS, "four rooms");
 // the room: about half as big again as the first one (17 by 16 m against 14 by 12)
 assert.ok((ROOM.maxX - ROOM.minX) * (ROOM.maxZ - ROOM.minZ) >= 168 * 1.4, "a bigger room");
 const hopsOf = {};
@@ -174,8 +197,16 @@ for (const id of ROOMS) {
     );
   for (const w of plan.water) assert.ok(!overlaps(w, dry), say("the dry floor is dry"));
   assert.equal(groundAt(plan, hammer.x, hammer.z, 9), bench.top, say("the hammer on the workbench"));
+  if (hammer.from)
+    assert.ok(
+      within(way[island], hammer.from) &&
+        Math.hypot(hammer.from.x - hammer.x, hammer.from.z - hammer.z) < hammer.reach &&
+        !blockedAt(plan, hammer.from.x, hammer.from.z, way[island].top),
+      say("where it is taken from: on the island, within reach"),
+    );
   assert.ok(
-    within(way[island], { x: hammer.x - hammer.reach * 0.8, z: hammer.z }) ||
+    hammer.from ||
+      within(way[island], { x: hammer.x - hammer.reach * 0.8, z: hammer.z }) ||
       within(way[island], { x: hammer.x + hammer.reach * 0.8, z: hammer.z }),
     say("the workbench on an island, taken from the island"),
   );
@@ -216,7 +247,7 @@ assert.deepEqual(
     .map(([k]) => k)
     .sort(),
   [...ROOMS].sort(),
-  "the Aquatic Centre, the Aqua Disco and Senior Aqua Fit have a plant room",
+  "the Aquatic Centre, the Aqua Disco and Senior Aqua Fit have a plant room, the Mountain Hot Springs a furnace room",
 );
 
 // ---- 2) the pendulum ------------------------------------------------------------------------------------------------------------
@@ -258,7 +289,7 @@ function poleRun(i, release) {
     dir = Math.sign(next.minZ + next.maxZ - pole.z * 2),
     edge = dir > 0 ? prev.maxZ : prev.minZ;
   s.start();
-  s.triggerChaos("leak");
+  s.triggerChaos(job());
   const x = Math.max(
       Math.max(pole.minX, prev.minX) + 0.4,
       Math.min(Math.min(pole.maxX, prev.maxX) - 0.4, (pole.minX + pole.maxX) / 2),
@@ -313,7 +344,7 @@ for (venue of ROOMS) {
     // a fall with the hammer keeps the hammer: walked off a pallet into the water
     const s = fresh(23);
     s.start();
-    s.triggerChaos("leak");
+    s.triggerChaos(job());
     const p = plan.way.find((b) => b.kind.startsWith("pallet")),
       mx = (p.minX + p.maxX) / 2,
       mz = (p.minZ + p.maxZ) / 2,
@@ -328,13 +359,13 @@ for (venue of ROOMS) {
         return wetAt(plan, x, z) && groundAt(plan, x, z, 9) === 0;
       }),
       c = below(s, mx, mz, p.top);
-    c.carry = "hammer";
+    c.carry = J().tool;
     s.leak.hammers = 0;
     for (let f = 0; f < 120 && !c.slipTime; f++) step(s, 1 / 60, (q) => q.setMovement(dx, dz));
     assert.ok(c.slipTime > 0, `${venue}: off the pallet into the water`);
     s.clearInput();
     step(s, BELOW.slip + BELOW.scramble + 0.4);
-    assert.equal(c.carry, "hammer", "still holding the hammer");
+    assert.equal(c.carry, J().tool, "still holding the hammer");
     assert.ok(c.ground === p.top, "back on the pallet");
   }
 }
@@ -345,7 +376,7 @@ for (venue of ROOMS) {
   const s = fresh(25);
   s.start();
   step(s, 5);
-  s.triggerChaos("leak");
+  s.triggerChaos(job());
   step(s, 3);
   const c = s.coach,
     d = VENUES[venue].leak.door;
@@ -372,7 +403,7 @@ function botRun(seed, wait = 0, record = false, clumsy = false) {
   }
   s.start({ countdown: true });
   for (let i = 0; i < 60 * 6; i++) bot.tickFrame();
-  s.triggerChaos("leak");
+  s.triggerChaos(job());
   for (let i = 0; i < 60 * wait; i++) bot.tickFrame();
   const t0 = s.time,
     score0 = s.score;
@@ -388,7 +419,7 @@ function botRun(seed, wait = 0, record = false, clumsy = false) {
       bot.tickFrame();
       if (s.coach.below && downAt === null) downAt = s.time;
       if (s.coach.pole && poleAt === null) poleAt = s.time;
-      if (s.coach.carry === "hammer" && hammerAt === null) hammerAt = s.time;
+      if (s.coach.carry === J().tool && hammerAt === null) hammerAt = s.time;
       if (s.leak?.stage === "refill" && fixedAt === null) fixedAt = s.time;
       if (s.leak?.empty && s.crowdPanic()) swimmersHeld = true;
       if (fixedAt !== null && !s.coach.below && upAt === null) upAt = s.time;
@@ -397,6 +428,7 @@ function botRun(seed, wait = 0, record = false, clumsy = false) {
   }
   return { bot, s, t0, score0, downAt, fixedAt, upAt, poleAt, hammerAt, rec, swimmersHeld };
 }
+const backIn = {}; // (how long from the fix to the deck again)
 for (venue of ROOMS) {
   plan = PLANS[venue];
   const r = botRun(5);
@@ -406,19 +438,20 @@ for (venue of ROOMS) {
     r.fixedAt - r.t0 < T.clock,
     `fixed before the pool ran dry (${(r.fixedAt - r.t0).toFixed(1)} s of ${T.clock})`,
   );
-  assert.equal(r.s.stats.leaksFixed, 1);
-  assert.ok(!r.s.stats.leaksDry, "never dry");
+  assert.equal(r.s.stats[J().stats.fixed], 1);
+  assert.ok(!r.s.stats[J().stats.empty], "never dry");
   assert.ok(r.s.score >= r.score0 + T.reward + T.dry - 1, "paid for the fix");
   assert.equal(r.s.stats.leakFalls || 0, 0, "the bot keeps its shoes dry");
   step(r.s, T.refill + 1);
   assert.equal(r.s.leak, null, "the water is back and the plant room is empty: over");
   assert.ok(
-    r.s.coaches.every((c) => !c.below && c.carry !== "hammer"),
+    r.s.coaches.every((c) => !c.below && c.carry !== J().tool),
     "nobody left down there, the hammer on its bench",
   );
   console.log(
     `  ${venue}: scripted run: down after ${(r.downAt - r.t0).toFixed(1)} s, fixed after ${(r.fixedAt - r.t0).toFixed(1)} s, back up after ${(r.upAt - r.t0).toFixed(1)} s`,
   );
+  backIn[venue] = r.upAt - r.fixedAt;
   const k = botRun(5, 0, false, true);
   if (venue !== "aquatic")
     assert.ok(
@@ -449,15 +482,20 @@ for (venue of ROOMS) {
   step(s, 30, send);
   const swimmers = s.people.filter((p) => p.status === "swim");
   assert.ok(swimmers.length >= 2, "swimmers in the pool");
-  assert.ok(s.triggerChaos("leak"), "the leak starts");
-  assert.ok(Leak.isActive(s));
+  assert.ok(s.triggerChaos(job()), "the leak starts");
   assert.ok(
-    incidentCards(s).some((c) => c.id === "leak" && c.sticker === "leak"),
+    roomJobOn(s) && Leak.isActive(s) === (job() === "leak") && Furnace.isActive(s) !== Leak.isActive(s),
+  );
+  assert.ok(
+    incidentCards(s).some((c) => c.id === job() && c.sticker === job()),
     "its sticker, the gauge on it",
   );
   step(s, T.clock / 2, send);
   assert.ok(Math.abs(s.leak.level - 0.5) < 0.02, "half the water gone by half the clock");
-  const card = incidentCards(s).find((c) => c.id === "leak");
+  // (the pool's water goes down with a leak, the springs' heat with the furnace, never the other)
+  assert.ok(Math.abs((job() === "leak" ? 1 - waterDrop(s) / T.drop : springHeat(s)) - s.leak.level) < 1e-9);
+  assert.equal(job() === "leak" ? springHeat(s) : 1 - waterDrop(s), 1);
+  const card = incidentCards(s).find((c) => c.id === job());
   assert.ok(Math.abs(card.timer - s.leak.level) < 1e-9, "the gauge is the water left");
   const lost = [],
     tell = s.emit.bind(s);
@@ -478,15 +516,15 @@ for (venue of ROOMS) {
     assert.equal(p.traveled, where[i][2], p.name + " swims no laps on a dry floor");
     assert.ok(p.h < where[i][3], p.name + " gets crosser");
   });
-  assert.ok(Leak.isActive(s), "still the coach's job");
+  assert.ok(roomJobOn(s), "still the coach's job");
   // fixed late: a coach at the crack with the hammer (put there), holding E
   const c = below(s, plan.work[0].x, plan.work[0].z, plan.way.at(-1).top);
-  c.carry = "hammer";
+  c.carry = J().tool;
   s.leak.hammers = 0;
   const paid = [],
     emit = s.emit.bind(s);
   s.emit = (type, e = {}) => {
-    if (type === "save" && e.kind === "leak") paid.push(e.value);
+    if (type === "save" && e.kind === job()) paid.push(e.value);
     return emit(type, e);
   };
   s.setHold(true);
@@ -510,18 +548,18 @@ for (venue of ROOMS) {
   assert.equal(played.drift, null, `${venue}: the recorded run replays without drift`);
   assert.equal(played.hash, stateHash(r.s), "to the same hash");
   assert.ok(
-    r.rec.record.inputs.some((e) => e[1] === "triggerChaos" && e[2] === "leak"),
+    r.rec.record.inputs.some((e) => e[1] === "triggerChaos" && e[2] === job()),
     "the leak is in the record",
   );
   // two coaches hammering: faster (Karen's times, many hands)
   const s = new PoolSimulation(8, 5, { config: config(), crew: ["waters", "brooks"] });
   s.start();
-  s.triggerChaos("leak");
+  s.triggerChaos(job());
   assert.equal(s.leak.hammers, 2, "a hammer each on the bench");
   for (const i of [0, 1])
     s.as(i, () => {
       const c = below(s, plan.work[i].x, plan.work[i].z, plan.way.at(-1).top);
-      c.carry = "hammer";
+      c.carry = J().tool;
     });
   s.leak.hammers = 0;
   for (const i of [0, 1]) (s.inputAs(i, "setHold", true), s.inputAs(i, "interact"));
@@ -530,12 +568,29 @@ for (venue of ROOMS) {
 }
 venue = "aquatic";
 {
-  assert.ok(!INCIDENT_ORDER.includes("leak"), "not one of the five every pool has");
-  for (const id of Object.keys(VENUES))
-    assert.equal(!!VENUE_INCIDENTS.leak.where(id), ROOMS.includes(id), id + ": drawn only with a plant room");
+  assert.ok(
+    !INCIDENT_ORDER.includes("leak") && !INCIDENT_ORDER.includes("furnace"),
+    "not one of the five every pool has",
+  );
+  for (const id of Object.keys(VENUES)) {
+    assert.equal(!!VENUE_INCIDENTS.leak.where(id), LEAKS.includes(id), id + ": drawn only with a plant room");
+    assert.equal(
+      !!VENUE_INCIDENTS.furnace.where(id),
+      id === "onsen",
+      id + ": the furnace at the springs only",
+    );
+  }
   const s = new PoolSimulation(8, 3, { venue: "club", config: config({ venue: "club" }) });
   s.start();
   assert.ok(!s.triggerChaos("leak"), "no leak where there is no plant room");
+  for (const [id, kind] of [
+    ["onsen", "leak"],
+    ["aquatic", "furnace"],
+  ]) {
+    const q = new PoolSimulation(8, 3, { venue: id, config: config({ venue: id }) });
+    q.start();
+    assert.ok(!q.triggerChaos(kind) && !q.leak, `no ${kind} at ${id}`);
+  }
 }
 // Down there only what is down there is pointed at (2 January 2027): the hammer, then the tank, never a mop a deck away.
 {
@@ -569,6 +624,17 @@ venue = "aquatic";
   for (const k of ["leak-spray", "hammer-hit", "pool-drain", "pool-refill"])
     assert.ok(SFX[k], k + " is a recorded sound");
   assert.ok(CARRY_ITEMS.includes("hammer"), "the hammer is a carried item (its Meshy model, its glow)");
+  assert.ok(
+    STICKERS.includes("furnace") &&
+      stingSticker("furnace") === "furnace" &&
+      stingSticker("furnace-out") === "furnace" &&
+      stingLine("furnace") &&
+      stingLine("furnace-out") &&
+      STINGS.furnace &&
+      STINGS["furnace-out"] &&
+      SAVES.furnace,
+    "the furnace's sticker, stings and save",
+  );
   const app = readFileSync("dist/app.mjs", "utf8");
   assert.match(app, /params\.has\("leak"\)/, "the dev trigger, ?leak");
   assert.match(app, /leak\(\) \{/, "__pool.leak()");
@@ -587,6 +653,118 @@ venue = "aquatic";
   void leakWorld;
 }
 
+// ---- 8) the furnace room's ice -------------------------------------------------------------------------------------------------
+{
+  venue = "onsen";
+  plan = PLANS.onsen;
+  const spikes = iceSpikes(plan),
+    side = (b, p) =>
+      Math.hypot(Math.max(b.minX - p.x, 0, p.x - b.maxX), Math.max(b.minZ - p.z, 0, p.z - b.maxZ));
+  assert.deepEqual(spikes, iceSpikes(plan), "the same ice every time");
+  for (const p of spikes) {
+    assert.ok(wetAt(plan, p.x, p.z) && groundAt(plan, p.x, p.z, 9) === 0, "a spike only where it is not dry");
+    for (const b of [...plan.way, plan.dry])
+      assert.ok(side(b, p) - p.r >= ICE.clear - 1e-9, `clear of the ${b.kind || "dry floor"}'s edge`);
+    // under a swing as wide as the swing goes, and under a hop: his feet pass over every one
+    for (const pole of plan.poles) {
+      const z = (p.z - pole.z) / SWING.hang;
+      if (p.x < pole.minX - 0.3 || p.x > pole.maxX + 0.3 || Math.abs(z) > Math.sin(SWING.max)) continue;
+      const feet = pole.y - SWING.hang * Math.cos(Math.asin(z));
+      assert.ok(p.h < feet - 0.2, `under the swing (${p.h.toFixed(2)} m under ${feet.toFixed(2)})`);
+    }
+    plan.way.forEach((b, i) => {
+      if (b.via !== "hop") return;
+      const a = plan.way[i - 1],
+        between = side(a, p) + side(b, p) < gap(a, b) + 0.5;
+      if (between)
+        assert.ok(p.h <= ICE.hop + 1e-9, `low under the hop to the ${b.kind} (${p.h.toFixed(2)} m)`);
+    });
+  }
+  // no gap anywhere to stand in
+  let widest = 0;
+  for (let x = ROOM.minX + 0.35; x < ROOM.maxX - 0.3; x += 0.1)
+    for (let z = ROOM.minZ + 0.35; z < ROOM.maxZ - 0.3; z += 0.1) {
+      if (!wetAt(plan, x, z) || groundAt(plan, x, z, 9) > 0) continue;
+      widest = Math.max(widest, Math.min(...spikes.map((p) => Math.hypot(p.x - x, p.z - z) - p.r)));
+    }
+  assert.ok(widest < 0.75, `close together: nowhere more than ${widest.toFixed(2)} m from one`);
+
+  // a touch: frozen stiff for as long as a slip lasts, then back to the last dry spot (the plant rooms splash, and nobody freezes)
+  const told = (s) => {
+    const seen = [],
+      emit = s.emit.bind(s);
+    s.emit = (type, e = {}) => (seen.push(type), emit(type, e));
+    return seen;
+  };
+  for (venue of ["onsen", "senior"]) {
+    plan = PLANS[venue];
+    const s = fresh(31),
+      cold = venue === "onsen";
+    s.start();
+    s.triggerChaos(job());
+    const seen = told(s),
+      c = below(s, 1.2, plan.dry.maxZ - 0.4, 0);
+    for (let f = 0; f < 90 && !c.slipTime; f++) step(s, 1 / 60, (q) => q.setMovement(0, 1));
+    assert.ok(c.slipTime > 0 && !!c.iced === cold, `${venue}: ${cold ? "frozen stiff" : "a slip"}`);
+    assert.equal(seen.includes("ice-touch"), cold);
+    assert.equal(seen.includes("splash"), !cold);
+    s.clearInput();
+    step(s, BELOW.slip + BELOW.scramble + 0.2);
+    assert.ok(
+      !c.iced && !c.slipTime && !c.scramble && !wetAt(plan, room(c).x, room(c).z),
+      "thawed, and back",
+    );
+    assert.equal(seen.includes("ice-free"), cold);
+  }
+
+  // the fire and the ice: as it is fed the one grows and the other shrinks, still there until it is lit; then nothing underfoot at once
+  venue = "onsen";
+  plan = PLANS.onsen;
+  const s = fresh(32);
+  s.start();
+  assert.ok(furnaceFire(s) === 1 && iceLeft(s) === 0, "no trouble: a roaring fire, no ice");
+  s.triggerChaos("furnace");
+  step(s, 1);
+  assert.ok(furnaceFire(s) < 0.31 && iceLeft(s) === 1, "going cold: embers, and the ice grown");
+  const c = below(s, plan.work[0].x, plan.work[0].z, plan.way.at(-1).top);
+  c.carry = "wood";
+  s.leak.hammers = 0;
+  s.setHold(true);
+  s.interact();
+  let fire = furnaceFire(s),
+    ice = iceLeft(s);
+  for (let f = 0; f < (T.times[0] - 0.2) * 60; f++) {
+    step(s, 1 / 60);
+    assert.ok(furnaceFire(s) >= fire - 0.002 && iceLeft(s) <= ice + 1e-9, "more fire, less ice");
+    fire = furnaceFire(s);
+    ice = iceLeft(s);
+  }
+  assert.ok(fire > 0.95 && ice > 0.25 && ice < 0.35 && underfoot(s.leak) === 1, "small now, and still sharp");
+  step(s, 0.5);
+  s.setHold(false);
+  assert.ok(s.leak.stage === "refill" && furnaceFire(s) === 1 && iceLeft(s) === 0, "lit: no ice left");
+  assert.equal(underfoot(s.leak), 0, "and the floor is free at once");
+  // straight back to the stairs over what was ice a moment ago
+  c.carry = null;
+  let t = 0;
+  for (; t < 60 * 8 && c.below; t++) {
+    const r = room(c),
+      to =
+        r.z > -6.4 || r.x > 5.9
+          ? { x: 5.6, z: -6.9 }
+          : r.x > 1.35
+            ? { x: 1.15, z: -6.9 }
+            : { x: 1.15, z: -9 },
+      d = Math.hypot(to.x - r.x, to.z - r.z) || 1;
+    step(s, 1 / 60, (q) => q.setMovement((to.x - r.x) / d, (to.z - r.z) / d));
+  }
+  assert.ok(!c.below && !(s.stats.leakFalls > 0), "up the stairs again, and nothing caught him on the way");
+  console.log(
+    `  onsen: ${spikes.length} spikes of ice; lit, back on the deck in ${(t / 60).toFixed(1)} s (the bots: ${ROOMS.map((id) => `${id} ${backIn[id].toFixed(1)}`).join(", ")} s)`,
+  );
+  for (const id of LEAKS) assert.ok(backIn.onsen < backIn[id] - 1.5, `quicker out of it than out of ${id}'s`);
+}
+
 console.log(
-  `Leak checks passed: three plant rooms (a running jump ${reach.toFixed(2)} m; ${ROOMS.map((id) => `${id} hops ${hopsOf[id].map((d) => d.toFixed(1)).join(" ")} m`).join(", ")}; none skipped, the stream under every pipe out of reach, the pipe before the hammer), the pendulum, both ways a pipe swings, a slip and the scramble back with the hammer kept, a scripted and a clumsy run fixed in time and back up, a pool run dry and fixed late, a replay to the same hash, those three pools alone, two coaches hammering faster, and its words, sticker, sting, save, sounds and dev trigger.`,
+  `Leak checks passed: three plant rooms and a furnace room (a running jump ${reach.toFixed(2)} m; ${ROOMS.map((id) => `${id} hops ${hopsOf[id].map((d) => d.toFixed(1)).join(" ")} m`).join(", ")}; none skipped, the stream under every pipe out of reach, the pipe before the hammer), the pendulum, both ways a pipe swings, a slip and the scramble back with the hammer kept, a scripted and a clumsy run fixed in time and back up, a pool run dry and fixed late, a replay to the same hash, those pools alone, two coaches hammering faster, and its words, sticker, sting, save, sounds and dev trigger.`,
 );

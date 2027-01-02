@@ -39,6 +39,7 @@ export const STICKERS = [
   "leak",
   "shark",
   "runner",
+  "furnace",
 ];
 export const stickerUrl = (key) => "./assets/hud/stickers/" + key + ".webp";
 
@@ -81,6 +82,8 @@ const STING_STICKERS = {
   leak: "leak",
   shark: "shark",
   "leak-empty": "leak",
+  furnace: "furnace",
+  "furnace-out": "furnace",
 };
 // (the cannonball man is Carl or the leopard man, by the level: his own face)
 export const cannonballSticker = (sim) => (sim?.carl?.figure === "leopard" ? "leopard" : "carl");
@@ -129,6 +132,8 @@ const STING_LINES = {
   crash: "A ring for everyone, then first aid",
   leak: "Fix it in the plant room",
   "leak-empty": "Fix the leak to fill it again",
+  furnace: "Feed the fire in the furnace room",
+  "furnace-out": "Feed the fire to warm them up",
 };
 export const stingLine = (kind, e = {}) =>
   (STING_LINES[kind] || "")
@@ -280,6 +285,19 @@ const WORDS = {
           : "Hammer the leaking tank"
         : "Find the hammer";
     return card("leak", "leak", L.empty ? "POOL EMPTY" : "LEAK", line, p.timer, L.empty);
+  },
+  // (the gauge: the heat left in the hot springs)
+  furnace(sim, p) {
+    const L = sim.leak,
+      c = sim.coach;
+    const line = !c.below
+      ? "Light it in the furnace room"
+      : c.carry === "wood"
+        ? L.helpers.length
+          ? "Keep feeding it"
+          : "Feed the furnace"
+        : "Grab some wood";
+    return card("furnace", "furnace", L.empty ? "SPRINGS FROZEN" : "GOING COLD", line, p.timer, L.empty);
   },
   big: (sim, p) => card("big", "big", p.title.replace(/^⭐\s*/, ""), plain(p.task), p.timer),
   boards: (sim, p) => card("linecut", "linecut", "LINE CUTTER", "Send them to the back", p.timer),

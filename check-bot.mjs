@@ -11,7 +11,8 @@ import { springGuests, onsenOutPath } from "./dist/onsen.mjs";
 import { SKILL, boardOpen, tubFull, chooseBoard } from "./dist/dive.mjs";
 import { TUB_LANE } from "./dist/dive-plan.mjs";
 import { tablesOf, tablePoint, TABLE, SPOTS } from "./dist/incidents/massage.mjs";
-import { Leak } from "./dist/incidents/leak.mjs";
+import { JOBS, roomJob, roomJobOn, underfoot } from "./dist/incidents/leak.mjs";
+import { isRoomTool } from "./dist/hands.mjs";
 import { RUNNER, runnerSpeed, runnersLoose } from "./dist/incidents/runner.mjs";
 import { ASK_TUNING } from "./dist/incidents/asks.mjs";
 import { LEAK_BASE, BELOW, LANDING, leakPlan, groundAt, swingAmplitude } from "./dist/leak-plan.mjs";
@@ -510,7 +511,7 @@ export class CoachBot {
       if (!s.putDown()) yield* this.frame$();
       return;
     }
-    if (s.fun?.drop && c.carry !== "hammer") {
+    if (s.fun?.drop && !isRoomTool(c.carry)) {
       if (!s.throwItem(...this.aside())) yield* this.frame$();
       return;
     }
@@ -544,7 +545,7 @@ export class CoachBot {
     // (down in the plant room, whatever brought him there: the leak's job, and back up: incidents/leak.mjs)
     if (c.below) return this.leak;
     // The leak: a proactive coach goes down at once; a reactive one once the pool has run dry.
-    if (Leak.isActive(s) && (this.proactive || s.leak.empty) && this.free("leak")) return this.leak;
+    if (roomJobOn(s) && (this.proactive || s.leak.empty) && this.free("leak")) return this.leak;
     if ((s.rescue?.kind === "crash" || s.people.some((p) => p.status === "injured")) && this.free("crash"))
       return this.crash;
     // (A wave knockout at the Wave Pool, a failed jump at the Jumping Pool: the cramp's rescue, which the bot otherwise never meets.)
@@ -1149,16 +1150,16 @@ export class CoachBot {
     const s = this.s,
       c = s.coach;
     if (!c.below) {
-      if (!Leak.isActive(s)) return yield* this.wait$(1);
+      if (!roomJobOn(s)) return yield* this.wait$(1);
       if (c.swimming) return yield* this.climbOut$();
       if (c.carry) return yield* this.putAway$();
       const d = s.venue.leak.door;
       yield* this.walkTo$(
         { x: d.x - d.nx * 0.45, z: d.z - d.nz * 0.45 },
         // (a door come at aslant takes him down before he is there: stop then)
-        { reach: 0.25, until: () => c.below || !Leak.isActive(s) },
+        { reach: 0.25, until: () => c.below || !roomJobOn(s) },
       );
-      for (let f = 0; f < 90 && !c.below && Leak.isActive(s) && !this.over; f++) {
+      for (let f = 0; f < 90 && !c.below && roomJobOn(s) && !this.over; f++) {
         s.setMovement(d.nx, d.nz);
         yield* this.frame$();
       }
@@ -1167,6 +1168,7 @@ export class CoachBot {
     }
     const began = this.frames,
       P = leakPlan(s.venue),
+      J = JOBS[roomJob(s.venue)],
       way = P.way,
       // (the step with the workbench on it)
       bench = way.findIndex((b) => within(b, P.hammer));
@@ -1184,9 +1186,9 @@ export class CoachBot {
         yield* this.frame$();
         continue;
       }
-      const flooded = !!L && L.flood >= 0.2,
+      const flooded = underfoot(L) >= 0.2,
         on = way.findIndex((b) => within(b, r, 0.1) && Math.abs((c.ground || 0) - b.top) < 0.05);
-      if (!L || !Leak.isActive(s) || late) {
+      if (!L || !roomJobOn(s) || late) {
         // Back up: wait for the floor to drain (it does, once fixed), then the stairs and the door.
         if (flooded) {
           yield* this.wait$(10);
@@ -1212,25 +1214,24 @@ export class CoachBot {
         yield* this.roomWalk$(centre(way[bench]), 0.3, 60);
         continue;
       }
-      if (on === bench && c.carry !== "hammer") {
-        // By the workbench: the hammer.
-        yield* this.roomWalk$({ x: P.hammer.x - 1.0, z: P.hammer.z });
+      if (on === bench && c.carry !== J.tool) {
+        // By the workbench: the hammer (by the woodpile: the wood).
+        yield* this.roomWalk$(P.hammer.from || { x: P.hammer.x - 1.0, z: P.hammer.z });
         // (E itself, an input: the bench's hammer is the nearest thing to do there)
-        if (s.nearestInteraction()?.kind === "hammer") s.interact();
+        if (s.nearestInteraction()?.kind === J.take[0]) s.interact();
         else yield* this.wait$(10);
         continue;
       }
       if (on === way.length - 1) {
         // On the plinth: to the crack, and hammer.
         yield* this.roomWalk$(P.work[0], 0.25);
-        if (s.nearestInteraction()?.kind !== "leak-fix") {
+        if (s.nearestInteraction()?.kind !== J.work[0]) {
           yield* this.wait$(5);
           continue;
         }
         s.setHold(true);
         s.interact();
-        for (let f = 0; f < 60 * 10 && c.hammering && Leak.isActive(s) && !this.over; f++)
-          yield* this.frame$();
+        for (let f = 0; f < 60 * 10 && c.hammering && roomJobOn(s) && !this.over; f++) yield* this.frame$();
         s.setHold(false);
         continue;
       }

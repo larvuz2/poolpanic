@@ -25,7 +25,8 @@
 //   machines  {model: {color, round, at: [[x, z, w, h, d, turn, y]]}}: the machinery in the band round the room. Keep every one
 //             outside the plan's walls (ROOM) or clear of the way, and nothing tall between the camera (at -x) and the way
 //   models    names of extra prop models (prop-models.mjs PROP_FILES), loaded with the venue
-//   flood     look (a water.mjs look), shallow, deep, sky, glint (the water's), base, low, high, near, crescent, web, ring (its
+//   flood     null for a room with no water at all (the furnace room's floor is frozen: its `bed` lies at y = 0 and stays); else
+//             look (a water.mjs look), shallow, deep, sky, glint (the water's), base, low, high, near, crescent, web, ring (its
 //             drawn picture, sRGB), alpha (how much of the floor under it is hidden), veil (the same far from the eye),
 //             lamps(plan) => [x, y, z, r, g, b] of the lamps' streaks on the water, streaks [[x, y, z, r, g, b, how narrow, how
 //             short]] of the room's own, glsl(U) => {uniforms, head, body}: shader code of its own run over the drawn water,
@@ -54,9 +55,10 @@ import { VIS, SUNK, WATER_Y, benchBulb, beaconAt } from "./leak-room-frame.mjs";
 import AQUATIC from "./leak-rooms/aquatic.mjs";
 import DISCO from "./leak-rooms/disco.mjs";
 import SENIOR from "./leak-rooms/senior.mjs";
+import ONSEN from "./leak-rooms/onsen.mjs";
 
 // Every room's dressing, by the plan's id.
-export const DRESSINGS = { aquatic: AQUATIC, disco: DISCO, senior: SENIOR };
+export const DRESSINGS = { aquatic: AQUATIC, disco: DISCO, senior: SENIOR, onsen: ONSEN };
 
 // ---- the kit ------------------------------------------------------------------------------------------------------------------
 const UP = new THREE.Vector3(0, 1, 0),
@@ -321,7 +323,7 @@ const vec = (x, y) => `vec2(${x.toFixed(2)}, ${y.toFixed(2)})`;
 function floodDress(boxes, drums, lamps, plan, dress, own) {
   const C = dress.flood,
     rgb = (c) => `vec3(${c.join(", ")})`,
-    SPRAY = plan.spray;
+    SPRAY = plan.spray || { x: 99, z: 99 }; // (none in a room with nothing bursting: uJet stays 0)
   const box = boxes
     .map(([x0, x1, z0, z1]) => `d = min(d, floodBox(p, ${vec(x0, z0)}, ${vec(x1, z1)}));`)
     .concat(drums.map(([x, z, radius]) => `d = min(d, length(p - ${vec(x, z)}) - ${radius.toFixed(2)});`))
@@ -580,7 +582,7 @@ function buildAir(live, plan, dress) {
     const [cx, cz, y] = puffs[i % puffs.length];
     add(cx + (s - 0.5) * 0.7, y, cz + (s2 - 0.5) * 0.7, 1, 0.8 + s * 0.5, s2, 1.3, 0.62, 0.72, 0.8);
   }
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; SPRAY && i < 26; i++) {
     const a = i * 2.399,
       r = 0.05 + 0.4 * Math.sqrt(i / 26),
       s = (i * 0.618) % 1;
@@ -723,7 +725,7 @@ export function buildPlantArt(w, room, live, plan) {
     uProbeMin: { value: new THREE.Vector3(LEAK_BASE.x + SHELL.nearX, -0.3, LEAK_BASE.z + VIS.minZ) },
     uProbeMax: { value: new THREE.Vector3(LEAK_BASE.x + VIS.maxX, SHELL.tall, LEAK_BASE.z + VIS.maxZ) },
   };
-  const flood = buildFlood(w, live, probe, U, plan, dress);
+  const flood = dress.flood ? buildFlood(w, live, probe, U, plan, dress) : null;
   const air = buildAir(live, plan, dress);
   buildShaft(live, dress.shaft);
   // the beacon's dome
@@ -761,13 +763,14 @@ function capture(w, room, flood, probe, U, again) {
   const camera = new THREE.CubeCamera(0.2, 40, target);
   camera.position.copy(probe.uProbePos.value);
   const owner = room.parent,
-    was = [owner.visible, flood.visible];
+    was = [owner.visible, flood?.visible];
   owner.visible = true;
-  flood.visible = false;
+  if (flood) flood.visible = false;
   owner.updateMatrixWorld(true);
   camera.updateMatrixWorld(true);
   camera.update(w.renderer, w.scene);
-  [owner.visible, flood.visible] = was;
+  owner.visible = was[0];
+  if (flood) flood.visible = was[1];
   probe.tProbe.value = target.texture;
   probe.uHasProbe.value = 1;
   U.tPlantProbe.value = target.texture;
@@ -797,13 +800,18 @@ export function syncPlantArt(w, art, sim, time, leaking, flood) {
     if (c && c.below) coaches[i].set(c.x, c.z, (c.ground || 0) + (c.y || 0), 1);
     else coaches[i].w = 0;
   }
-  art.floor.position.y = SUNK * flood - 0.002;
   const water = art.flood;
+  if (!water) {
+    art.floor.position.y = 0;
+    art.dress.sync?.(w, art, sim, time, leaking, flood);
+    return;
+  }
+  art.floor.position.y = SUNK * flood - 0.002;
   water.visible = flood > 0.02;
   water.position.y = WATER_Y * flood + SUNK * 0.15 * (1 - flood);
   water.material.uniforms.uFloodK.value = Math.min(1, flood * 1.4);
   water.material.uniforms.uTime.value = time;
-  water.material.uniforms.uJet.value = leaking ? 1 : 0;
+  water.material.uniforms.uJet.value = leaking && SPRAY ? 1 : 0;
   const duck = art.duck;
   duck.position.y =
     Math.max(art.floor.position.y, water.position.y - 0.1) + (calm ? 0 : Math.sin(time * 1.9) * 0.018);
@@ -821,7 +829,7 @@ export function syncPlantArt(w, art, sim, time, leaking, flood) {
     const d = drips[beat % drips.length];
     if (d) push(d[0], d[2], 0.2, -0.06, 0.1);
     if (art.dress.duck) push(duck.position.x, duck.position.z, 0.3, -0.008, 0);
-    if (leaking)
+    if (leaking && SPRAY)
       push(SPRAY.x + ((beat * 0.37) % 0.6) - 0.3, SPRAY.z + ((beat * 0.61) % 0.6) - 0.3, 0.45, -0.07, 0.8);
   }
 }

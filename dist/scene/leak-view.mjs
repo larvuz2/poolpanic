@@ -15,7 +15,7 @@ import { propModel, loadProp, carriedModel } from "./prop-models.mjs";
 import { buildPlantArt, syncPlantArt, DRESSINGS } from "./leak-art.mjs";
 import { mosaicTexture } from "./textures.mjs";
 import { leakPlan, LEAK_BASE, ROOM, UPPER_DOOR, LANDING } from "../leak-plan.mjs";
-import { waterDrop, LEAK_TUNING } from "../incidents/leak.mjs";
+import { waterDrop, roomJob, LEAK_TUNING } from "../incidents/leak.mjs";
 
 // The models of the room (prop-models.mjs PROP_FILES "leak-*"), loaded with the venue (app.mjs VENUE_LOADS).
 export const LEAK_MODELS = [
@@ -209,16 +209,19 @@ export function buildLeakRoom(w, venue) {
     sign.material.side = THREE.FrontSide;
   }
   const { crack: CRACK, spray: SPRAY, hammer: HAMMER } = plan;
-  const sprayU = {
+  // (a room whose trouble does not burst out of anything, the furnace: no spray)
+  const sprayU = SPRAY && {
     uTime: { value: 0 },
     uOn: { value: 1 },
     uFrom: { value: new THREE.Vector3(CRACK.x - 0.05, CRACK.y, CRACK.z) },
     uTo: { value: new THREE.Vector3(SPRAY.x, 0.05, SPRAY.z) },
   };
-  const { spray, jet } = buildSpray(live, sprayU);
-  const hammers = [];
+  const { spray, jet } = SPRAY ? buildSpray(live, sprayU) : { spray: null, jet: null };
+  // What he comes for, one for each coach: the hammers on the bench, or armfuls of wood on the pile.
+  const hammers = [],
+    job = roomJob(venue);
   for (let i = 0; i < 3; i++) {
-    const h = carriedModel("carry-hammer", hammerObject(w));
+    const h = job === "furnace" ? woodObject(w) : carriedModel("carry-hammer", hammerObject(w));
     h.rotation.set(0, 0, Math.PI / 2);
     h.position.set(HAMMER.x, HAMMER.y + 0.05, HAMMER.z + i * 0.32);
     live.add(h);
@@ -227,6 +230,7 @@ export function buildLeakRoom(w, venue) {
   owner.visible = false;
   w.leakRoom = {
     plan,
+    job,
     room: owner,
     art,
     spray,
@@ -289,6 +293,21 @@ export function hammerObject(w) {
   const g = new THREE.Group();
   w.cyl(0.025, 0.03, 0.36, 0x8a5a2b, 0, 0.18, 0, g, 8);
   w.box(0.22, 0.08, 0.08, 0x5d666d, 0, 0.38, 0, 0.015, g);
+  return g;
+}
+// An armful of wood, code-built: five short logs side by side and on top (what a coach carries to the furnace).
+export function woodObject(w) {
+  const g = new THREE.Group();
+  for (const [x, y] of [
+    [-0.1, 0.05],
+    [0, 0.05],
+    [0.1, 0.05],
+    [-0.05, 0.135],
+    [0.05, 0.135],
+  ]) {
+    const log = w.cyl(0.05, 0.05, 0.42, 0x7a4c28, x, y, 0, g, 9);
+    if (log) log.rotation.x = Math.PI / 2;
+  }
   return g;
 }
 // A plain steel door with its plate (the model's stand-in).
@@ -483,7 +502,7 @@ export function syncLeak(w, sim, time, dt) {
   // The pool's water: down as it leaks, back up once fixed (and the lane ropes on it).
   const drop = waterDrop(sim);
   w.waterDrop = drop;
-  if (w.water && sim.venue?.leak) {
+  if (w.water && roomJob(sim.venue) === "leak") {
     w.water.position.y = -0.25 - drop;
     // (dry: no sheet of water left, only the tiles, the ropes on them and the swimmers standing there)
     w.water.visible = drop < LEAK_TUNING.drop - 0.03;
@@ -528,9 +547,11 @@ export function syncLeak(w, sim, time, dt) {
   const flood = L ? L.flood : 0,
     on = !!L && (L.stage === "leaking" || L.stage === "empty");
   syncPlantArt(w, r.art, sim, time, on, flood);
-  r.sprayU.uTime.value = time;
-  r.sprayU.uOn.value += ((on ? 1 : 0) - r.sprayU.uOn.value) * Math.min(1, dt * 4);
-  r.spray.visible = r.jet.visible = r.sprayU.uOn.value > 0.01;
+  if (r.sprayU) {
+    r.sprayU.uTime.value = time;
+    r.sprayU.uOn.value += ((on ? 1 : 0) - r.sprayU.uOn.value) * Math.min(1, dt * 4);
+    r.spray.visible = r.jet.visible = r.sprayU.uOn.value > 0.01;
+  }
   const left = L ? L.hammers : 1;
   r.hammers.forEach((h, i) => (h.visible = i < left && i < sim.coaches.length));
   const exit = sim.coach.below && sim.coach.ground >= LANDING_TOP - 0.01;

@@ -4,7 +4,7 @@
 import { RescueController, waitingInWater } from "./rescue.mjs";
 import { ENTRY } from "./spatial.mjs";
 import { FishKid, netHome } from "./incidents/fish.mjs";
-import { Hands, dropOn, letFall, lyingOne, thingName, whereIs } from "./hands.mjs";
+import { Hands, dropOn, isRoomTool, letFall, lyingOne, thingName, whereIs } from "./hands.mjs";
 import { LooseDog } from "./incidents/dog.mjs";
 import { CannonballCarl } from "./incidents/carl.mjs";
 import { PowerOutage } from "./incidents/outage.mjs";
@@ -14,7 +14,7 @@ import { Massage } from "./incidents/massage.mjs";
 import { Runner, approachRunner } from "./incidents/runner.mjs";
 import { Asks } from "./incidents/asks.mjs";
 import { Shark } from "./incidents/shark.mjs";
-import { Leak } from "./incidents/leak.mjs";
+import { Leak, Furnace } from "./incidents/leak.mjs";
 import { planTwists, startTwist } from "./incidents/twist.mjs";
 import { WetSpots, useMop } from "./incidents/wet.mjs";
 import { CoachTips } from "./tips.mjs";
@@ -50,6 +50,7 @@ export const SYSTEMS = [
   Influencer,
   Massage,
   Leak,
+  Furnace,
   Runner,
   Asks,
   Shark,
@@ -320,7 +321,7 @@ export class ChaosController extends RescueController {
       owner = c.carryOwner;
     if (!item) return;
     // (with the drop rule it falls where he stands: hands.mjs)
-    if (dropOn(this) && item !== "hammer") {
+    if (dropOn(this) && !isRoomTool(item)) {
       letFall(this);
       return;
     }
@@ -340,7 +341,7 @@ export class ChaosController extends RescueController {
     else if (item === "mop") this.mopState.state = "bucket";
     else if (item === "flashlight") this.flashlight.state = "rack";
     else if (item === "medkit") this.medkit.state = "cabinet";
-    else if (item === "hammer") {
+    else if (isRoomTool(item)) {
       if (this.leak) this.leak.hammers++;
       c.hammering = c.hammerLatched = false;
     }

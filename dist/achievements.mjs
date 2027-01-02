@@ -82,7 +82,7 @@ export const STARS_GOAL = 30;
 export const POOLS_STARRED = 10;
 export const POOLS_GOLD = 5;
 
-// The simulation's `save` kinds that earn one. (A pool's own trouble: the shark, the leak, the massage, the influencer's and the
+// The simulation's `save` kinds that earn one. (A pool's own trouble: the shark, the leak, the furnace, the massage, the influencer's and the
 // rooftop's selfies, the snow monkey, the trampoline's patched swimmer, a swimmer helped out of the waves or off the ship's slope.)
 const SAVES = {
   rescue: "RESCUE",
@@ -95,6 +95,7 @@ const SAVES = {
   breaker: "BREAKER",
   shark: "LOCAL_KNOWLEDGE",
   leak: "LOCAL_KNOWLEDGE",
+  furnace: "LOCAL_KNOWLEDGE",
   massage: "LOCAL_KNOWLEDGE",
   influencer: "LOCAL_KNOWLEDGE",
   "selfie-stopped": "LOCAL_KNOWLEDGE",

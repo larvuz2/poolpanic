@@ -38,6 +38,15 @@ export const DEV_LINKS = [
     at: 3,
     note: "Senior Aqua Fit · its own plant room",
   },
+  {
+    id: "furnace",
+    name: "The Furnace",
+    pool: "onsen",
+    level: "easy",
+    force: "furnace",
+    at: 3,
+    note: "Mountain Hot Springs · the furnace room",
+  },
 ];
 
 // One link per incident the playtest panel can start (app.mjs TRIGGERS), at a pool where it can happen: the five every pool has
@@ -55,6 +64,7 @@ export const DEV_INCIDENTS = [
   { force: "influencer", name: "Influencer", icon: "🤳", pool: "wave" },
   { force: "shark", name: "Shark sighting", icon: "🦈", pool: "beach" },
   { force: "leak", name: "The leak", icon: "💧", pool: "aquatic" },
+  { force: "furnace", name: "The furnace", icon: "🔥", pool: "onsen" },
 ];
 
 // How long a forced incident waits for its moment (another incident, a rescue, nobody swimming yet) before it gives up.

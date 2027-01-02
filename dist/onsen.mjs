@@ -515,8 +515,10 @@ export function shooMonkey(sim, m) {
 function updateMonkeys(sim, dt) {
   const O = sim.onsen;
   if (!O || sim.status !== "playing") return;
-  // The next one, when it is time (and not too many at once).
-  O.nextMonkey -= dt;
+  // The next one, when it is time (and not too many at once; none while the springs are going cold: they come for the warm water,
+  // and the coach is down at the furnace, incidents/leak.mjs).
+  const cold = sim.leak?.kind === "furnace" && (sim.leak.stage === "leaking" || sim.leak.empty);
+  if (!cold) O.nextMonkey -= dt;
   const live = O.monkeys.filter((m) => m.stage !== "gone").length;
   if (O.nextMonkey <= 0 && sim.time < sim.config.duration - 15) {
     if (live < Math.round(byLevel(sim, MONKEY.most))) spawnMonkey(sim);

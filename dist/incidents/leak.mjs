@@ -12,11 +12,23 @@
 // and HOLDS E at the leaking tank, hammering, until the wheel fills (Karen's wheel and times: 8 s alone, 5 for two, 3 for three,
 // teamwork.mjs). The spray stops, the water comes back up, and he climbs the stairs again. The shift goes on above meanwhile.
 //
+// 🔥 The furnace (2 January 2027, the creator's: "let's build on the hot springs an engine room with a big furnace! and instead of a hammer
+// you grab some wood and have to take it to the furnace! because hot springs are getting cold!! temperature starts to drop!! …so same
+// mechanics!"): the same engine with another job (`JOBS`), at the Mountain Hot Springs only. The springs lose their heat instead of
+// their water (`level`, the same number: `springHeat`), run out of it and freeze, and the guests in them stand there shivering and
+// cross; the coach goes down through the FURNACE ROOM door, over the same kind of poles and platforms, takes an armful of wood from the
+// pile instead of a hammer, and HOLDS E at the mouth of the big furnace, feeding it, until it roars. One state (`sim.leak`, its `kind`
+// says which job), two incidents (`Leak`, `Furnace`: each answers only for its own). Instead of water its floor is frozen over and
+// bristling with spikes of ice (the creator's, the same day: "icicles bottom up so the character can't touch the icicles and has to go to
+// the poles and everything… when we have more fire, the icicles melt and you can exit the room more quickly"): a touch freezes him stiff
+// for as long as a slip lasts, then he hops back to the last dry spot; they shrink as the fire grows (`iceLeft`) and once it is lit
+// nothing stands between him and the stairs (`underfoot`). Where each one stands: leak-rooms/ice.mjs.
+//
 // Everything here is the simulation's: the room is plain data (leak-plan.mjs), the coach's steps, jumps, falls and swing are worked
 // out every tick from his input, so a recording replays it and a crew plays it in step (net.mjs). A coach down here is `below`; his
 // `y` is his height over what he stands on (`ground`), as on the deck it is his height over the deck, so a jump and a landing mean
 // what they always did. The view draws the room (scene/leak-view.mjs).
-import { dropOn, letFall } from "../hands.mjs";
+import { dropOn, letFall, isRoomTool } from "../hands.mjs";
 import { teamTime, joinTeam, teamTag } from "../teamwork.mjs";
 import {
   leakPlan,
@@ -54,6 +66,94 @@ const T = LEAK_TUNING;
 // The Hammer clip's loop and the moment in it the hammer lands (seconds: every coach's file, the clips agent's).
 export const HAMMER_BEAT = { loop: 0.71, impact: 0.333 };
 
+// What a coach does in a room under a pool, and all that differs by it: what he fetches (`tool`, what is in his hands), what the
+// E prompts are called and say, the events the view and the sound hear, the incident's words, the stats. `level` is the pool's water
+// for the one, the springs' heat for the other. (A pool's job: its `leak.job`, spatial.mjs; the leak where it says none.)
+export const JOBS = {
+  leak: {
+    tool: "hammer",
+    take: ["hammer", "Pick up the hammer"],
+    back: ["hammer-back", "Put the hammer back"],
+    work: ["leak-fix", "Hold E · hammer the crack", "Hold E · help hammer the tank"],
+    does: "Hammering",
+    oops: "Whoops!",
+    ice: false, // (what is between the dry spots: water, or the furnace room's spikes of ice)
+    events: {
+      touch: "splash",
+      start: "leak-start",
+      empty: "leak-empty",
+      swim: "leak-swim",
+      full: "leak-full",
+      fixed: "leak-fixed",
+      beat: "hammer-hit",
+    },
+    stats: { fixed: "leaksFixed", empty: "leaksDry" },
+    says: {
+      start: "💧 The pool is leaking!",
+      empty: "😱 The pool is empty!",
+      fixed: "🔧 Leak fixed!",
+    },
+    // (💦, not 💧: that one is the picture of the eye drops, pictures.mjs)
+    alerts: {
+      door: ["💦", "Plant room"],
+      tool: ["🔨", "Hammer"],
+      work: ["💦", "Leak"],
+    },
+    hints: {
+      deck: "💧 The pool is leaking · down to the plant room",
+      tool: "🔨 Get the hammer from the workbench",
+      work: "💧 Hammer the leaking tank",
+      working: "🔨 Keep hammering",
+    },
+    panel: { icon: "💧", on: "THE POOL IS LEAKING!", empty: "THE POOL IS EMPTY!" },
+    wheel: "🔨",
+    log: { level: "water", tool: "hammer in hand", working: "hammering" },
+  },
+  furnace: {
+    tool: "wood",
+    take: ["wood", "Grab some wood"],
+    back: ["wood-back", "Put the wood back"],
+    work: ["furnace-feed", "Hold E · feed the furnace", "Hold E · help feed the furnace"],
+    does: "Feeding the furnace",
+    oops: "Brrr!",
+    ice: true,
+    events: {
+      touch: "ice-touch",
+      start: "furnace-start",
+      empty: "furnace-out",
+      swim: "furnace-warm",
+      full: "furnace-hot",
+      fixed: "furnace-lit",
+      beat: "wood-in",
+    },
+    stats: { fixed: "furnacesLit", empty: "furnacesOut" },
+    says: {
+      start: "🥶 The hot springs are getting cold!",
+      empty: "🧊 The hot springs are freezing!",
+      fixed: "🔥 The furnace is roaring!",
+    },
+    alerts: {
+      door: ["🔥", "Furnace room"],
+      tool: ["🪵", "Wood"],
+      work: ["🔥", "Furnace"],
+    },
+    hints: {
+      deck: "🥶 The springs are getting cold · down to the furnace",
+      tool: "🪵 Grab some wood from the pile",
+      work: "🔥 Feed the furnace",
+      working: "🔥 Keep feeding it",
+    },
+    panel: { icon: "🥶", on: "THE SPRINGS ARE GETTING COLD!", empty: "THE SPRINGS ARE FREEZING!" },
+    wheel: "🔥",
+    log: { level: "heat", tool: "wood in hand", working: "feeding the furnace" },
+  },
+};
+// The job of the room under a venue ("leak", "furnace"), or null without one.
+export const roomJob = (venue) => {
+  const room = (venue?.base || venue)?.leak;
+  return room ? room.job || "leak" : null;
+};
+
 // Where the room's frame is in the world (the plan's numbers are its own).
 const wx = (x) => x + LEAK_BASE.x,
   wz = (z) => z + LEAK_BASE.z,
@@ -62,246 +162,281 @@ const wx = (x) => x + LEAK_BASE.x,
 // The plan's spots in the world's frame (the alerts, the stamps, the bots).
 export const leakWorld = (p) => ({ x: wx(p.x), z: wz(p.z) });
 
-// How full the pool is (1 full, 0 dry), and how far its water has fallen (metres): the view's.
-export const leakLevel = (sim) => (sim.leak ? sim.leak.level : 1);
+// How full the pool is (1 full, 0 dry), and how far its water has fallen (metres): the view's. And how warm the hot springs are (1
+// steaming, 0 frozen). Each stays whole while the trouble is the other one.
+export const leakLevel = (sim) => (sim.leak?.kind === "leak" ? sim.leak.level : 1);
 export const waterDrop = (sim) => (1 - leakLevel(sim)) * T.drop;
+export const springHeat = (sim) => (sim.leak?.kind === "furnace" ? sim.leak.level : 1);
 const active = (L) => !!L && (L.stage === "leaking" || L.stage === "empty");
+// Whether a room under the pool has its job to do now, whichever it is (the door, the bots, the sounds, the view).
+export const roomJobOn = (sim) => active(sim.leak);
+// How big the furnace's fire is, 0 (out) to 1 (roaring): embers sinking with the springs' heat, then as far as it has been fed; lit, it
+// stays so. And what is left of the room's ice, 1 to 0: it shrinks as the fire grows, is still there to be touched until the fire is lit
+// (so still there to be seen), and then is gone.
+export const furnaceFire = (sim) => {
+  const L = sim.leak;
+  if (L?.kind !== "furnace" || !active(L)) return 1;
+  return Math.max(0.3 * L.level, L.progress);
+};
+export const iceLeft = (sim) =>
+  sim.leak?.kind === "furnace" && active(sim.leak) ? 1 - 0.7 * sim.leak.progress : 0;
+// What is between the dry spots for a coach's feet, 1 to 0 (leak-plan.mjs `wetAt`): the plant rooms' water until it has drained away,
+// the furnace room's ice only until the fire is lit.
+export const underfoot = (L) => (!L || (JOBS[L.kind].ice && !active(L)) ? 0 : L.flood);
 
-function newLeak(sim) {
+function newLeak(sim, kind) {
   return {
-    stage: "leaking", // "leaking" → ("empty") → "refill" → "done"
+    kind, // which job ("leak", "furnace")
+    stage: "leaking", // "leaking" (or going cold) → ("empty") → "refill" (or warming up) → "done"
     level: 1,
     elapsed: 0,
     flood: 1, // the plant room's flood (drains once fixed)
     progress: 0, // the wheel at the tank
     helpers: [], // the coaches hammering, in the order they joined (teamwork.mjs)
-    hammers: Math.max(1, sim.coaches.length), // on the workbench (one for each coach of a crew)
+    hammers: Math.max(1, sim.coaches.length), // on the workbench (one for each coach of a crew; or armfuls on the woodpile)
     empty: false, // the pool ran dry and has not filled again enough to swim
     emptied: false, // it ran dry at some point
     fixedAt: null,
   };
 }
 
-export const Leak = {
-  key: "leak",
-  init(sim) {
-    sim.leak = null;
-  },
-  isActive: (sim) => active(sim.leak),
-  // Only where the pool has a plant room, and never while the last one's coaches are still down there.
-  canStart: (sim) => !!sim.venue.leak && !sim.leak,
-  // Once the pool has run dry, the swimmers in it stand on its floor: the lanes stop, as for a cannonball (chaos.mjs crowdPanic).
-  crowdPanic: (sim) => !!sim.leak?.empty,
-  describe(sim) {
-    const L = sim.leak;
-    if (!L) return "";
-    const below = sim.coaches.filter((c) => c.below).length;
-    return (
-      "stage " +
-      L.stage +
-      " · water " +
-      Math.round(L.level * 100) +
-      "%" +
-      (below ? ` · ${below} below` : "") +
-      (sim.coaches.some((c) => c.carry === "hammer") ? " · hammer in hand" : "") +
-      (L.helpers.length ? " · hammering" + (L.helpers.length > 1 ? ` (${L.helpers.length})` : "") : "") +
-      (sim.coaches.some((c) => c.pole) ? " · on the pipe" : "")
-    );
-  },
-  detail(sim) {
-    const L = sim.leak;
-    if (!L) return null;
-    return {
-      stage: L.stage,
-      level: +L.level.toFixed(2),
-      done: +L.progress.toFixed(2),
-      below: sim.coaches.filter((c) => c.below).length,
-      falls: sim.stats.leakFalls || 0,
-      at: sim.coaches.find((c) => c.below) && {
-        x: +rx(sim.coaches.find((c) => c.below).x).toFixed(1),
-        z: +rz(sim.coaches.find((c) => c.below).z).toFixed(1),
-      },
-    };
-  },
-  start(sim) {
-    if (!sim.venue.leak || sim.leak) return false;
-    sim.leak = newLeak(sim);
-    const door = sim.venue.leak.door;
-    sim.emit("chaos", { kind: "leak" });
-    sim.incident("leak", door, {});
-    sim.emit("leak-start", { x: door.x, z: door.z });
-    sim.emit("toast", { text: "💧 The pool is leaking!", warning: true });
-    return true;
-  },
-  update(sim, dt) {
-    const L = sim.leak;
-    if (!L) return;
-    const playing = sim.status === "playing";
-    if (playing) L.elapsed += dt;
-    if (L.stage === "leaking") {
-      L.level = Math.max(0, 1 - L.elapsed / T.clock);
-      if (L.level <= 0) runDry(sim, L);
-    }
-    if (L.empty && playing)
-      // Stranded on the dry floor: cross, and crosser the longer it lasts (and gone, if it lasts too long).
-      for (const p of sim.people) {
-        if (p.status !== "swim" || p.racer) continue;
-        p.h = Math.max(0, p.h - T.mad * dt);
-        if (p.h <= 0) sim.lose(p);
+// The incident for one job (the director knows each by its key): only at a pool whose room has that job, and blind to the other's.
+const roomIncident = (kind) => {
+  const J = JOBS[kind],
+    mine = (sim) => (sim.leak?.kind === kind ? sim.leak : null);
+  const system = {
+    key: kind,
+    init(sim) {
+      sim.leak = null;
+    },
+    isActive: (sim) => active(mine(sim)),
+    // Only where the pool has such a room, and never while the last one's coaches are still down there.
+    canStart: (sim) => roomJob(sim.venue) === kind && !sim.leak,
+    // Once the pool has run dry, the swimmers in it stand on its floor (in frozen springs: in the icy water): the lanes stop, as for
+    // a cannonball (chaos.mjs crowdPanic).
+    crowdPanic: (sim) => !!mine(sim)?.empty,
+    describe(sim) {
+      const L = mine(sim);
+      if (!L) return "";
+      const below = sim.coaches.filter((c) => c.below).length;
+      return (
+        "stage " +
+        L.stage +
+        " · " +
+        J.log.level +
+        " " +
+        Math.round(L.level * 100) +
+        "%" +
+        (below ? ` · ${below} below` : "") +
+        (sim.coaches.some((c) => c.carry === J.tool) ? " · " + J.log.tool : "") +
+        (L.helpers.length
+          ? " · " + J.log.working + (L.helpers.length > 1 ? ` (${L.helpers.length})` : "")
+          : "") +
+        (sim.coaches.some((c) => c.pole) ? " · on the pipe" : "")
+      );
+    },
+    detail(sim) {
+      const L = mine(sim);
+      if (!L) return null;
+      return {
+        stage: L.stage,
+        level: +L.level.toFixed(2),
+        done: +L.progress.toFixed(2),
+        below: sim.coaches.filter((c) => c.below).length,
+        falls: sim.stats.leakFalls || 0,
+        at: sim.coaches.find((c) => c.below) && {
+          x: +rx(sim.coaches.find((c) => c.below).x).toFixed(1),
+          z: +rz(sim.coaches.find((c) => c.below).z).toFixed(1),
+        },
+      };
+    },
+    start(sim) {
+      if (roomJob(sim.venue) !== kind || sim.leak) return false;
+      sim.leak = newLeak(sim, kind);
+      const door = sim.venue.leak.door;
+      sim.emit("chaos", { kind });
+      sim.incident(kind, door, {});
+      sim.emit(J.events.start, { x: door.x, z: door.z });
+      sim.emit("toast", { text: J.says.start, warning: true });
+      return true;
+    },
+    update(sim, dt) {
+      const L = mine(sim);
+      if (!L) return;
+      const playing = sim.status === "playing";
+      if (playing) L.elapsed += dt;
+      if (L.stage === "leaking") {
+        L.level = Math.max(0, 1 - L.elapsed / T.clock);
+        if (L.level <= 0) runDry(sim, L);
       }
-    if (active(L)) hammer(sim, L, dt);
-    else {
-      L.flood = Math.max(0, L.flood - dt / T.drain);
-      if (L.stage === "refill") {
-        L.level = Math.min(1, L.level + dt / T.refill);
-        if (L.empty && L.level >= T.resume) {
-          L.empty = false;
-          sim.emit("leak-swim", {});
+      if (L.empty && playing)
+        // Stranded on the dry floor (or in icy water): cross, and crosser the longer it lasts (and gone, if it lasts too long).
+        for (const p of sim.people) {
+          if (p.status !== "swim" || p.racer) continue;
+          p.h = Math.max(0, p.h - T.mad * dt);
+          if (p.h <= 0) sim.lose(p);
         }
-        if (L.level >= 1) {
-          L.stage = "done";
-          sim.emit("leak-full", {});
+      if (active(L)) hammer(sim, L, dt);
+      else {
+        L.flood = Math.max(0, L.flood - dt / T.drain);
+        if (L.stage === "refill") {
+          L.level = Math.min(1, L.level + dt / T.refill);
+          if (L.empty && L.level >= T.resume) {
+            L.empty = false;
+            sim.emit(J.events.swim, {});
+          }
+          if (L.level >= 1) {
+            L.stage = "done";
+            sim.emit(J.events.full, {});
+          }
         }
+        // (gone once the water is back and nobody is still down there)
+        if (L.stage === "done" && !sim.coaches.some((c) => c.below)) sim.leak = null;
       }
-      // (gone once the water is back and nobody is still down there)
-      if (L.stage === "done" && !sim.coaches.some((c) => c.below)) sim.leak = null;
-    }
-  },
-  interactions(sim, options) {
-    const L = sim.leak,
-      c = sim.coach;
-    if (!L || !c.below || c.pole || c.hammering) return;
-    const at = { x: rx(c.x), z: rz(c.z) },
-      { hammer: HAMMER, crack: CRACK } = leakPlan(sim.venue);
-    // The hammer on the workbench (from the floor beside it).
-    if (!c.carry && L.hammers > 0 && Math.hypot(at.x - HAMMER.x, at.z - HAMMER.z) <= HAMMER.reach)
-      options.push({
-        kind: "hammer",
-        label: "Pick up the hammer",
-        x: wx(HAMMER.x),
-        z: wz(HAMMER.z),
-        y: HAMMER.y,
-        rank: -300 + Math.hypot(at.x - HAMMER.x, at.z - HAMMER.z),
-        run: () => takeHammer(sim, L),
+    },
+    interactions(sim, options) {
+      const L = mine(sim),
+        c = sim.coach;
+      if (!L || !c.below || c.pole || c.hammering) return;
+      const at = { x: rx(c.x), z: rz(c.z) },
+        { hammer: HAMMER, crack: CRACK } = leakPlan(sim.venue);
+      // The hammer on the workbench (from the floor beside it), or the wood on its pile.
+      if (!c.carry && L.hammers > 0 && Math.hypot(at.x - HAMMER.x, at.z - HAMMER.z) <= HAMMER.reach)
+        options.push({
+          kind: J.take[0],
+          label: J.take[1],
+          x: wx(HAMMER.x),
+          z: wz(HAMMER.z),
+          y: HAMMER.y,
+          rank: -300 + Math.hypot(at.x - HAMMER.x, at.z - HAMMER.z),
+          run: () => takeHammer(sim, L),
+        });
+      // (put back on the bench, the hands free again)
+      if (c.carry === J.tool && Math.hypot(at.x - HAMMER.x, at.z - HAMMER.z) <= HAMMER.reach)
+        options.push({
+          kind: J.back[0],
+          label: J.back[1],
+          x: wx(HAMMER.x),
+          z: wz(HAMMER.z),
+          y: HAMMER.y,
+          rank: 30,
+          run: () => returnHammer(sim, L),
+        });
+      // The crack in the tank, the hammer in hand; the furnace's mouth, the wood in his arms.
+      if (active(L) && c.carry === J.tool && atCrack(CRACK, c))
+        options.push({
+          kind: J.work[0],
+          label: L.helpers.length ? J.work[2] : J.work[1],
+          x: wx(CRACK.x),
+          z: wz(CRACK.z),
+          y: 0.3,
+          rank: -330 + Math.hypot(at.x - CRACK.x, at.z - CRACK.z),
+          run: () => beginHammer(sim, L),
+        });
+    },
+    // Off the deck a coach goes back up by walking into the door at the top of the stairs: the hammer stays on the bench.
+    returnItem(sim) {
+      if (sim.coach.carry !== J.tool) return undefined;
+      const L = mine(sim);
+      return L ? returnHammer(sim, L) : false;
+    },
+    alert(sim, alerts) {
+      const L = mine(sim),
+        c = sim.coach;
+      if (!active(L)) return;
+      if (!c.below) {
+        const d = sim.venue.leak.door;
+        alerts.push({
+          kind,
+          icon: J.alerts.door[0],
+          label: J.alerts.door[1],
+          x: d.x,
+          z: d.z,
+          y: 2.6,
+          urgency: L.level < 0.35 ? 84 : 66,
+        });
+        return;
+      }
+      // (none once he is there: the wheel says the rest)
+      const { hammer: HAMMER, crack: CRACK } = leakPlan(sim.venue),
+        has = c.carry === J.tool;
+      if (c.hammering || (has && atCrack(CRACK, c))) return;
+      const to = has ? CRACK : HAMMER,
+        [icon, label] = has ? J.alerts.work : J.alerts.tool;
+      alerts.push({
+        kind,
+        icon,
+        label,
+        x: wx(to.x),
+        z: wz(to.z),
+        y: to === CRACK ? 2.4 : 1.8,
+        urgency: L.helpers.length ? 40 : 70,
       });
-    // (put back on the bench, the hands free again)
-    if (c.carry === "hammer" && Math.hypot(at.x - HAMMER.x, at.z - HAMMER.z) <= HAMMER.reach)
-      options.push({
-        kind: "hammer-back",
-        label: "Put the hammer back",
-        x: wx(HAMMER.x),
-        z: wz(HAMMER.z),
-        y: HAMMER.y,
-        rank: 30,
-        run: () => returnHammer(sim, L),
-      });
-    // The crack in the tank, the hammer in hand.
-    if (active(L) && c.carry === "hammer" && atCrack(CRACK, c))
-      options.push({
-        kind: "leak-fix",
-        label: L.helpers.length ? "Hold E · help hammer the tank" : "Hold E · hammer the crack",
+    },
+    hint(sim) {
+      const L = mine(sim),
+        c = sim.coach;
+      if (!active(L)) return "";
+      if (!c.below) return J.hints.deck;
+      if (c.carry !== J.tool) return J.hints.tool;
+      return L.helpers.length ? J.hints.working : J.hints.work;
+    },
+    // (the old banner: incident-cards.mjs takes whether it is on, and its gauge, the water or the warmth left, from here)
+    panel(sim) {
+      const L = mine(sim);
+      if (!active(L)) return null;
+      return {
+        icon: J.panel.icon,
+        title: L.empty ? J.panel.empty : J.panel.on,
+        task: system.hint(sim),
+        timer: L.level,
+        steps: [],
+      };
+    },
+    // The wheel over the tank's crack (app.mjs draws a system's wheel where it says).
+    wheel(sim) {
+      const L = mine(sim);
+      // (only for a coach down there, and once someone has started on it)
+      if (!active(L) || !sim.coach.below || !(L.progress > 0 || L.helpers.length)) return null;
+      const CRACK = leakPlan(sim.venue).crack;
+      return {
         x: wx(CRACK.x),
         z: wz(CRACK.z),
-        y: 0.3,
-        rank: -330 + Math.hypot(at.x - CRACK.x, at.z - CRACK.z),
-        run: () => beginHammer(sim, L),
-      });
-  },
-  // Off the deck a coach goes back up by walking into the door at the top of the stairs: the hammer stays on the bench.
-  returnItem(sim) {
-    if (sim.coach.carry !== "hammer") return undefined;
-    return sim.leak ? returnHammer(sim, sim.leak) : false;
-  },
-  alert(sim, alerts) {
-    const L = sim.leak,
-      c = sim.coach;
-    if (!active(L)) return;
-    if (!c.below) {
-      const d = sim.venue.leak.door;
-      // (💦, not 💧: that one is the picture of the eye drops, pictures.mjs)
-      alerts.push({
-        kind: "leak",
-        icon: "💦",
-        label: "Plant room",
-        x: d.x,
-        z: d.z,
         y: 2.6,
-        urgency: L.level < 0.35 ? 84 : 66,
-      });
-      return;
-    }
-    // (none once he is there: the wheel says the rest)
-    const { hammer: HAMMER, crack: CRACK } = leakPlan(sim.venue);
-    if (c.hammering || (c.carry === "hammer" && atCrack(CRACK, c))) return;
-    const to = c.carry === "hammer" ? CRACK : HAMMER;
-    alerts.push({
-      kind: "leak",
-      icon: c.carry === "hammer" ? "💦" : "🔨",
-      label: c.carry === "hammer" ? "Leak" : "Hammer",
-      x: wx(to.x),
-      z: wz(to.z),
-      y: to === CRACK ? 2.4 : 1.8,
-      urgency: L.helpers.length ? 40 : 70,
-    });
-  },
-  hint(sim) {
-    const L = sim.leak,
-      c = sim.coach;
-    if (!active(L)) return "";
-    if (!c.below) return "💧 The pool is leaking · down to the plant room";
-    if (c.carry !== "hammer") return "🔨 Get the hammer from the workbench";
-    return L.helpers.length ? "🔨 Keep hammering" : "💧 Hammer the leaking tank";
-  },
-  // (the old banner: incident-cards.mjs takes whether it is on, and its gauge, the water left, from here)
-  panel(sim) {
-    const L = sim.leak;
-    if (!active(L)) return null;
-    return {
-      icon: "💧",
-      title: L.empty ? "THE POOL IS EMPTY!" : "THE POOL IS LEAKING!",
-      task: Leak.hint(sim),
-      timer: L.level,
-      steps: [],
-    };
-  },
-  // The wheel over the tank's crack (app.mjs draws a system's wheel where it says).
-  wheel(sim) {
-    const L = sim.leak;
-    // (only for a coach down there, and once someone has started on it)
-    if (!active(L) || !sim.coach.below || !(L.progress > 0 || L.helpers.length)) return null;
-    const CRACK = leakPlan(sim.venue).crack;
-    return {
-      x: wx(CRACK.x),
-      z: wz(CRACK.z),
-      y: 2.6,
-      icon: "🔨",
-      ring: L.progress,
-      team: teamTag(sim, L.helpers),
-    };
-  },
+        icon: J.wheel,
+        ring: L.progress,
+        team: teamTag(sim, L.helpers),
+      };
+    },
+  };
+  return system;
 };
+export const Leak = roomIncident("leak");
+export const Furnace = roomIncident("furnace");
 
 // ---- the pool running dry, and the fix ----------------------------------------------------------------------------------------
 
 function runDry(sim, L) {
+  const J = JOBS[L.kind];
   L.stage = "empty";
   L.empty = L.emptied = true;
   L.level = 0;
   sim.score -= T.penalty;
-  sim.stats.leaksDry = (sim.stats.leaksDry || 0) + 1;
-  sim.breakStreak("leak");
+  sim.stats[J.stats.empty] = (sim.stats[J.stats.empty] || 0) + 1;
+  sim.breakStreak(L.kind);
   sim.emit("points", { x: 0, z: 0, value: -T.penalty });
-  sim.emit("leak-empty", { x: 0, z: 0 });
-  sim.incident("leak-empty", { x: 0, z: 0 }, {});
-  sim.emit("toast", { text: "😱 The pool is empty! −" + T.penalty, warning: true });
+  sim.emit(J.events.empty, { x: 0, z: 0 });
+  sim.incident(J.events.empty, { x: 0, z: 0 }, {});
+  sim.emit("toast", { text: J.says.empty + " −" + T.penalty, warning: true });
 }
 function fixed(sim, L) {
-  const value = L.emptied ? T.late : T.reward + T.dry,
+  const J = JOBS[L.kind],
+    value = L.emptied ? T.late : T.reward + T.dry,
     team = L.helpers.length;
   for (const c of sim.coaches) {
     c.hammering = c.hammerLatched = false;
-    // (the hammers back on the bench: the job is done)
-    if (c.carry === "hammer") {
+    // (the hammers back on the bench, or the wood all in the fire: the job is done)
+    if (c.carry === J.tool) {
       c.carry = null;
       L.hammers++;
     }
@@ -312,12 +447,12 @@ function fixed(sim, L) {
   L.progress = 1;
   const at = leakWorld(leakPlan(sim.venue).crack);
   sim.score += value;
-  sim.stats.leaksFixed = (sim.stats.leaksFixed || 0) + 1;
+  sim.stats[J.stats.fixed] = (sim.stats[J.stats.fixed] || 0) + 1;
   sim.stats.prevented++;
   sim.emit("points", { ...at, value });
-  sim.save("leak", at, value, {});
-  sim.emit("leak-fixed", { ...at, team });
-  sim.emit("toast", { text: "🔧 Leak fixed!" + (team > 1 ? " Teamwork!" : "") });
+  sim.save(L.kind, at, value, {});
+  sim.emit(J.events.fixed, { ...at, team });
+  sim.emit("toast", { text: J.says.fixed + (team > 1 ? " Teamwork!" : "") });
 }
 
 // ---- the hammer and the wheel -------------------------------------------------------------------------------------------------
@@ -328,7 +463,7 @@ function atCrack(CRACK, c) {
 function takeHammer(sim, L) {
   const c = sim.coach;
   if (!sim.canInteract() || c.carry || L.hammers <= 0) return false;
-  c.carry = "hammer";
+  c.carry = JOBS[L.kind].tool;
   c.carryOwner = null;
   L.hammers--;
   sim.feedback("pickup");
@@ -336,7 +471,7 @@ function takeHammer(sim, L) {
 }
 function returnHammer(sim, L) {
   const c = sim.coach;
-  if (c.carry !== "hammer") return false;
+  if (c.carry !== JOBS[L.kind].tool) return false;
   c.carry = null;
   c.hammering = c.hammerLatched = false;
   L.hammers++;
@@ -354,13 +489,14 @@ function beginHammer(sim, L) {
   if (joinTeam(L.helpers, sim.actor ?? 0) && before > 0)
     sim.emit("team-up", {
       ...leakWorld(leakPlan(sim.venue).crack),
-      kind: "leak",
+      kind: L.kind,
       helpers: L.helpers.length,
     });
   return true;
 }
 function hammer(sim, L, dt) {
   const playing = sim.status === "playing",
+    J = JOBS[L.kind],
     P = leakPlan(sim.venue),
     CRACK = P.crack,
     WORK = P.work;
@@ -369,7 +505,7 @@ function hammer(sim, L, dt) {
     if (!c) return false;
     const moving = !!(c.input?.x || c.input?.z),
       holding = c.holding || (c.hammerLatched && !moving),
-      on = c.below && c.hammering && holding && c.carry === "hammer" && atCrack(CRACK, c) && playing;
+      on = c.below && c.hammering && holding && c.carry === J.tool && atCrack(CRACK, c) && playing;
     if (!on) c.hammering = c.hammerLatched = false;
     return on;
   });
@@ -400,7 +536,7 @@ function hammer(sim, L, dt) {
     Math.floor((beat - HAMMER_BEAT.impact) / HAMMER_BEAT.loop) !==
     Math.floor(((L.beat || 0) - HAMMER_BEAT.impact) / HAMMER_BEAT.loop)
   )
-    sim.emit("hammer-hit", { ...leakWorld(CRACK), helpers: L.helpers.length });
+    sim.emit(J.events.beat, { ...leakWorld(CRACK), helpers: L.helpers.length });
   L.beat = beat;
   if (L.progress >= 1) fixed(sim, L);
 }
@@ -426,7 +562,7 @@ export function leakDoor(sim, c) {
 }
 function goDown(sim, c) {
   // (nothing goes down below with him: it stays on the deck, hands.mjs)
-  if (dropOn(sim) && c.carry && c.carry !== "hammer") letFall(sim);
+  if (dropOn(sim) && c.carry && !isRoomTool(c.carry)) letFall(sim);
   const door = sim.venue.leak.door;
   c.below = true;
   c.x = wx(SPAWN.x);
@@ -448,7 +584,7 @@ function goDown(sim, c) {
 function goUp(sim, c) {
   const door = sim.venue.leak.door,
     L = sim.leak;
-  if (c.carry === "hammer") {
+  if (isRoomTool(c.carry)) {
     c.carry = null;
     if (L) L.hammers++;
   }
@@ -473,7 +609,8 @@ function goUp(sim, c) {
 export function coachBelow(sim, c, dt) {
   const L = sim.leak,
     P = leakPlan(sim.venue),
-    flood = L ? L.flood : 0;
+    flood = underfoot(L),
+    J = JOBS[roomJob(sim.venue)];
   c.feedback = Math.max(0, (c.feedback || 0) - dt);
   c.landing = Math.max(0, (c.landing || 0) - dt);
   c.slipTime = Math.max(0, (c.slipTime || 0) - dt);
@@ -489,7 +626,8 @@ export function coachBelow(sim, c, dt) {
     c.x = wx(s.fx + (s.tx - s.fx) * e);
     c.z = wz(s.fz + (s.tz - s.fz) * e);
     c.ground = s.tg;
-    c.y = Math.max(0, s.fg + (s.tg - s.fg) * e + Math.sin(s.t * Math.PI) * 0.7 - s.tg);
+    // (higher over the spikes of ice)
+    c.y = Math.max(0, s.fg + (s.tg - s.fg) * e + Math.sin(s.t * Math.PI) * (J.ice ? 1.2 : 0.7) - s.tg);
     c.vx = c.vz = c.vy = 0;
     c.angle = Math.atan2(s.tx - s.fx, s.tz - s.fz) || c.angle;
     c.state = "Scrambling out";
@@ -504,14 +642,18 @@ export function coachBelow(sim, c, dt) {
   if (c.slipTime > 0) {
     c.vx = c.vz = 0;
     c.jumpBuffer = 0;
-    c.state = "Whoops!";
-    if (c.slipTime <= dt + 1e-9 && c.wetFrom) scrambleBack(c);
+    c.state = J.oops;
+    if (c.slipTime <= dt + 1e-9 && c.wetFrom) {
+      if (c.iced) sim.emit("ice-free", { x: c.x, z: c.z });
+      c.iced = false;
+      scrambleBack(c);
+    }
     return;
   }
   if (c.hammering) {
     c.vx = c.vz = 0;
     c.jumpBuffer = 0;
-    c.state = "Hammering";
+    c.state = J.does;
     return;
   }
   const x0 = rx(c.x),
@@ -603,13 +745,16 @@ export function coachBelow(sim, c, dt) {
   c.state = c.y > 0 ? "Jumping" : Math.hypot(c.vx, c.vz) > 0.2 ? "On the move" : "Ready to help";
 }
 
-// In the water: the wet spot's slip (incidents/wet.mjs), then a scramble back to where he last stood dry.
+// In the water: the wet spot's slip (incidents/wet.mjs), then a scramble back to where he last stood dry. Among the spikes of ice the
+// same, only frozen stiff for as long (`iced`: the view's).
 function slipIn(sim, c, x, z) {
+  const J = JOBS[roomJob(sim.venue)];
   c.slipTime = c.slipLength = BELOW.slip;
   c.vx = c.vz = c.vy = 0;
   c.wetFrom = { x, z };
   sim.stats.leakFalls = (sim.stats.leakFalls || 0) + 1;
-  sim.emit("splash", { x: c.x, z: c.z, below: true });
+  if (J.ice) c.iced = true;
+  sim.emit(J.events.touch, { x: c.x, z: c.z, below: true });
   sim.emit("coach-slip", { x: c.x, z: c.z, wet: true, below: true });
 }
 function scrambleBack(c) {

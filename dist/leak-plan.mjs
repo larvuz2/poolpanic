@@ -14,11 +14,13 @@
 // (`leak.room` in spatial.mjs). In every room a coach meets, in order: the door from the deck at the top of a flight of stairs
 // against the left wall; the dry floor at their foot; then the way across the flood, each step a hop or a swing on an overhead
 // pipe (`way`, `poles`): a pipe always before the workbench with the hammer, and platforms on from there to the leaking tank on
-// its plinth at the far end. Every number a jump depends on is checked against the coach's real jump by leak-check.mjs (the hops'
+// its plinth at the far end. (The Mountain Hot Springs' is a furnace room, the same game with another job, incidents/leak.mjs JOBS:
+// the workbench is a woodpile, the hammer an armful of wood, and the tank the big furnace.) Every number a jump depends on is checked against the coach's real jump by leak-check.mjs (the hops'
 // gaps 50 to 72% of a running jump; no two spots that are not next on the way within a jump of each other).
 import AQUATIC from "./leak-rooms/aquatic.mjs";
 import DISCO from "./leak-rooms/disco.mjs";
 import SENIOR from "./leak-rooms/senior.mjs";
+import ONSEN from "./leak-rooms/onsen.mjs";
 
 export const LEAK_BASE = { x: 0, z: 160 };
 export const ROOM = { minX: 0, maxX: 17, minZ: -8, maxZ: 8, wall: 6.4 };
@@ -78,6 +80,7 @@ export const PLANS = {
   aquatic: makePlan(AQUATIC),
   disco: makePlan(DISCO),
   senior: makePlan(SENIOR),
+  onsen: makePlan(ONSEN),
 };
 // The plant room under a venue (a venue rearranged by layout.mjs keeps its own in `base`), or null.
 export function leakPlan(venue) {
