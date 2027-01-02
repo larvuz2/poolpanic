@@ -254,7 +254,7 @@ export const STINGS = {
     how: "{name} pushed in at the front of the {height} line and is arguing with everyone behind. Walk over and press E beside them to send them to the back, before they win and the line is fuming.",
     tone: "warning",
   },
-  // The Aquatic Centre's plant room (incidents/leak.mjs).
+  // A plant room (incidents/leak.mjs).
   leak: {
     icon: "💧",
     title: "THE POOL IS LEAKING!",

@@ -960,7 +960,7 @@ export class PoolWorld extends SceneKit {
     this.loose.populate();
     buildMopStation(this, venue); // (every pool has the mop: incidents/wet.mjs)
     buildMassageTable(this, venue); // (only where the venue has one: incidents/massage.mjs)
-    buildLeakRoom(this, venue); // (the PLANT ROOM door and the plant room: the Aquatic Centre's, incidents/leak.mjs)
+    buildLeakRoom(this, venue); // (the PLANT ROOM door and the pool's plant room: incidents/leak.mjs)
     this.sky = venue.scenery ? new Sky(this, SCENERY[venue.scenery]) : null;
     this.closeRoom();
     this.batchStatic();

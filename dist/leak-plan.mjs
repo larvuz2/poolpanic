@@ -1,4 +1,4 @@
-// The plant room under the Aquatic Centre (5 December 2026, the creator's: "the pool is leaking… a new door… down stairs, in
+// The plant rooms under the pools with a leak (the first, the Aquatic Centre's: 5 December 2026, the creator's: "the pool is leaking… a new door… down stairs, in
 // 3D… a plant room… big tanks, heaters, pumps, pipes… a 3D platformer… the coach must not get his shoes wet… a horizontal pole…
 // the hammer… the leaking tank"). Its geometry as plain data, read by the simulation (incidents/leak.mjs: the coach's steps,
 // jumps, falls and swing, all seeded and replayable), the coach bots (check-bot.mjs) and the view (scene/leak-view.mjs).

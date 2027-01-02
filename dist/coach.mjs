@@ -186,7 +186,7 @@ export class CoachController {
     const c = this.coach;
     // Coach Cam: the coach faces wherever the player looks, not where they walk.
     if (c.lookAngle != null) c.angle = c.lookAngle;
-    // (down in the Aquatic Centre's plant room: a platformer's steps, jumps and swing instead of the deck's, incidents/leak.mjs)
+    // (down in a plant room: a platformer's steps, jumps and swing instead of the deck's, incidents/leak.mjs)
     if (c.below) return coachBelow(this, c, dt);
     if (this.updateBusy(dt)) return;
     // Calming Karen: planted, facing her, until E is let go (incidents/karen.mjs).

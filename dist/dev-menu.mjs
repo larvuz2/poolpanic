@@ -18,7 +18,7 @@ export const DEV_LINKS = [
     level: "easy",
     force: "leak",
     at: 3,
-    note: "Aquatic Centre · the plant room",
+    note: "Aquatic Centre · the first plant room",
   },
   {
     id: "leak-disco",
