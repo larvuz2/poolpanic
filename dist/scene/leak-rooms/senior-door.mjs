@@ -86,6 +86,9 @@ export function plantDeckDoor(w, door) {
     for (const dx of [-0.045, 0, 0.045]) M.box(0.016, 1.9, 0.01, 0xd6c8a4, x + dx, 1.22, 0.115, 0);
   }
   M.box(1.56, 0.14, 0.22, CREAM, 0, 2.48, 0.03, 0.04);
+  // (the frame between the piers: a head over the leaf and a jamb each side, so that no wall shows round the door)
+  M.box(1.14, 0.17, 0.12, 0xe0d3b0, 0, 2.345, 0.02, 0.01);
+  for (const x of [-0.545, 0.545]) M.box(0.035, 2.27, 0.08, 0xe0d3b0, x, 1.135, 0, 0.005);
   M.box(1.5, 0.05, 0.34, CREAM, 0, 0.025, 0.08);
   M.brass(new THREE.BoxGeometry(1.5, 0.025, 0.24), 0, 2.565, 0.04);
   // the sign's board
