@@ -1500,6 +1500,15 @@ export class PoolWorld extends SceneKit {
       this.selection.position.set(selected.x, selected.status === "swim" ? -0.11 : 0.035, selected.z);
       this.selection.scale.setScalar(1 + Math.sin(time * 5) * 0.08);
     }
+    // (2 January 2027: in the first guided shift, what the big hand points at shines more, app.mjs updateHand: the guest's
+    // ring, wider, and their lane's glow below)
+    const pointed = this.handFocus,
+      shown = pointed?.target === "swimmer" ? sim.get(pointed.id) : null;
+    if (shown) {
+      this.selection.visible = true;
+      this.selection.position.set(shown.x, 0.035, shown.z);
+      this.selection.scale.setScalar(1.4 + Math.sin(time * 5) * 0.16);
+    }
     const focus = sim.get(guide.swimmerId);
     this.guideAura.visible = !!focus;
     if (focus) {
@@ -1532,13 +1541,15 @@ export class PoolWorld extends SceneKit {
         unhappy = !danger && !open && unhappyIn[i];
       m.material.opacity = danger
         ? 0.1 + pulse * 0.16
-        : hot
-          ? 0.8
-          : open
-            ? 0.32 + pulse * 0.12
-            : unhappy
-              ? 0.07
-              : 0;
+        : open && pointed?.target === "lane" && pointed.lane === i
+          ? 0.6 + pulse * 0.22
+          : hot
+            ? 0.8
+            : open
+              ? 0.32 + pulse * 0.12
+              : unhappy
+                ? 0.07
+                : 0;
       // (a glow that is not there is not drawn: it was, with an opacity of nothing, a transparent draw call for every lane in every frame;
       // the colour is worked out when it changes, not 3 powers a lane a frame; 24 December 2026. The warm-up draws it, as it does all that is hidden.)
       m.visible = m.material.opacity > 0.001;

@@ -180,7 +180,7 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   const first = s.people.find((p) => p.status === "queue");
   s.select(first.id);
   assert.equal(tip().id, "lane", "then: a lane");
-  assert.equal(tip().text, "Now click the lane in the pool: it glows.");
+  assert.equal(tip().text, "Click the lane.");
   assert.ok(s.assign(0), "sent to the lane");
   assert.equal(s.assign(1), false, "there is no second lane");
   assert.ok(

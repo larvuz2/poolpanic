@@ -42,16 +42,13 @@ const FIRST = [
     id: "select",
     ready: (sim) => queued(sim).length > 0,
     done: (sim, seen) => seen.assigned > 0 || queued(sim).some((p) => p.id === sim.selected),
-    text: () => "A swimmer is waiting on the deck. Click them, or walk up to them and press E.",
+    text: () => "Click the swimmer.",
   },
   {
     id: "lane",
     ready: (sim, seen) => seen.selectDone,
     done: (sim, seen) => seen.assigned > 0,
-    text: (sim) =>
-      sim.lanes.length === 1
-        ? "Now click the lane in the pool: it glows."
-        : "Now click a lane in the pool: they glow. A swimmer on their own swims fastest.",
+    text: (sim) => (sim.lanes.length === 1 ? "Click the lane." : "Click a lane."),
   },
   {
     id: "more",
@@ -76,7 +73,7 @@ const SORTING = [
     text: (sim) =>
       "Two lanes now, and two speeds: 🐢 beginners swim slowly, ⚡ Pros swim fast. Send " +
       (queued(sim)[0]?.name || "this swimmer") +
-      " to a lane.",
+      ": click them, then a lane.",
   },
   {
     id: "pro",

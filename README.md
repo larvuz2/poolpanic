@@ -1046,6 +1046,25 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
 Checked by `onboarding-check.mjs`, which plays the tutorial through with a script. **Not verified:** whether a new player reads the
 tips and learns the game from them; only a first-time player can say.
 
+### The hand that shows where to click (2 January 2027)
+
+The creator: "at least the very first play, we have to actually show a hand, like click on the swimmer and then click on the
+lane… very graphic on where to click". In the guided shifts a big cartoon hand (`dist/assets/hud/hand.webp`, made by
+`tools/hud/hand.mjs`) taps the waiting swimmer, and once they are picked glides to the lane and taps that, with as few words
+as there can be beside it: **Click the swimmer**, **Click the lane** ("Tap" after a touch), then a **✓** (the creator:
+"minimalist"). The first shift's tips on the left say the same words.
+
+- **First guided shift**: the first guest as soon as they stand in the waiting line, the second after 1.5 s in which the player
+  did nothing useful, the third and fourth after 4 s. Their ring and the lane's glow are plainly stronger while it points.
+- **Second and third**: only after 3 s of nothing, swimmer first, then the lane of their speed or the empty one, never one the
+  game would call wrong. Never the fins guest before they have their fins, and nothing during the cramp.
+- Never outside the guided shifts, with the tips skipped, in co-op, the Coach Cam, a replay, the countdown, a pause or behind a
+  dialog. With reduced motion the hand and its ring stand still.
+
+`dist/hand-guide.mjs` decides (it only reads the tutor and the simulation), `dist/hand-view.mjs` draws (a transform a frame,
+the tap in CSS), `updateHand` in `dist/app.mjs` wires them, `handFocus` in `dist/scene.mjs` is the stronger ring and glow.
+`hand-guide-check.mjs` plays the three guided shifts with it.
+
 ## Core loop
 
 The loop is **the run** ([The week](#the-week-the-main-loop-11-october-2026-restructured-16-october-2026)); this is one shift of it.
