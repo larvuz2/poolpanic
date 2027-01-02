@@ -482,6 +482,18 @@ export class CoachBot {
       side === 2 ? deck.minZ + 0.3 : side === 3 ? deck.maxZ - 0.3 : c.z,
     ];
   }
+  // The nearest dry deck to the coach (every pool he can wade in has its own shape of water).
+  dry() {
+    const s = this.s,
+      c = s.coach;
+    for (let r = 0.5; r < 20; r += 0.25)
+      for (let a = 0; a < 16; a++) {
+        const x = c.x + Math.sin((a * Math.PI) / 8) * r,
+          z = c.z + Math.cos((a * Math.PI) / 8) * r;
+        if (s.venue.isDeck(x, z, s.level, 0.4)) return { x, z };
+      }
+    return s.venue.coachStart;
+  }
   // A tool: picked up where it lies, else fetched from its hook (`home`, and `kind` is what E offers there too).
   *take$(kind, home, reach) {
     const s = this.s,
@@ -501,9 +513,9 @@ export class CoachBot {
     if (c.swimming) yield* this.climbOut$();
     // (with the drop rule, 2 January 2027, hands.mjs: nothing goes home: thrown aside, toward the nearest edge of the deck,
     // away from where the guests walk. A tray of margaritas is set down, as a person would: thrown, it spills. Nothing leaves
-    // the hands in the water: out first, toward the bar.)
+    // the hands in the water: out first, onto the nearest dry deck.)
     if (s.fun?.drop && c.wading) {
-      yield* this.walkTo$(s.venue.stations.bar, { until: () => !c.wading, limit: 600 });
+      yield* this.walkTo$(this.dry(), { until: () => !c.wading, limit: 600 });
       if (c.wading) yield* this.frame$();
       return;
     }
