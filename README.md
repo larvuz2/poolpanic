@@ -2671,31 +2671,38 @@ cutting salad animation!! … add this massage table in some venues !! not all!!
 
 The creator: "we need to show more the intent of every swimmer, maybe a little bit bigger", and on the first try, which said
 more: "too much information!! Only that they want to swim and the level! Or the intent!! Minimalist". So **a tag says one thing:
-one big picture and at most one word** (12 letters), on one cream bubble with a dark-teal edge and a small tail, in all fifteen
-pools:
+one picture and at most one word** (12 letters), a cream pill with a dark-teal edge, the picture on the left and the word on the
+right:
 
-- **Wants to swim** (out of the door, and in line): only their level, 🐢 Beginner, 🏊 Intermediate, ⚡ Pro.
+- **Wants to swim** (out of the door, and in line): only their level, Beginner, Intermediate, Pro.
 - **Wants something else**: only that, instead of the level (Fins, Tube, Eye drops, Goggles, Drink, Sunbed, Cabana, Rapids,
   Lazy, Massage, a Tip, Nervous, High ten, Clear lane, Cutting). When they have it, the level is back.
-- **Wants nothing**: in the water the small picture alone (lanes are chosen by it). Walking off after being sent, or leaving:
-  no tag. Nor behind a door.
-- **Trouble** (sick, hurt, stranded, running): a red bubble, one picture, one word.
-- **Where every guest wants the same** (kids, dancers, seniors, the springs): the picture alone.
+- **Wants nothing**: in the water the small picture alone. Walking off after being sent, or leaving: no tag. Nor behind a door.
+- **Trouble** (sick, hurt, stranded, running): a red pill, one word.
+- **Where everybody wants the same** (kids and seniors: Swim; the disco: Dance; the springs: Hot tub), one tag speaks for all:
+  the guest who has waited longest says it. The others say nothing until their patience is under half, or they are selected, or
+  want something of their own. A **tube** is something the coach brings to each, so in the Lazy River and the Wave Pool every
+  guest without one keeps the picture, and the longest waiting has the word.
 
 Time running out is the edge, dark teal to orange to red, and a little shake in the last 5 seconds: no bar, no numbers, no name
-over the head, no second badge. A VIP or a golden guest has a gold edge. The selected guest's tag is a little larger, and their
-card says their name and the same picture and word, with **Send home** (the happiness and pace line went). The visitors (Karen,
-the dog, Carl, the runner) wear the same bubble, one picture each.
+over the head, no second badge. A VIP or a golden guest has a gold edge. The selected guest's tag glows, and their card says
+their name and the same picture and word, with **Send home** (the happiness and pace line went). The visitors (Karen, the dog,
+Carl) wear the same pill, one picture each; a running kid's says **Running!**.
 
-The picture is 36 px and the word 18 px heavy at a 900 px high window, by one factor (`--tag`, 0.85 at 720 to 1.45). When two
-tags would touch, **the word goes first and the picture stays**; only then does a tag step farther off, beside its guest or
-above, with a stem back when it is well away. No tag lies under the coins, the clock, the chips or the left column, nor over
-its guest's face.
+**A tag never leaves its guest**: it stands over their head or beside it, its tail touching (beside first for one in line, on
+the side away from the pool), and it never has a stem. When there is no room for the word the picture stands alone at the same
+places; when there is none for that either, it stands over its own guest and overlaps, the more important in front. Tags keep
+off the coins, the clock, the chips, the left column and the marker; and **while a guest's own tag is in the picture no marker
+points at them**. One factor sizes them (`--tag`: 0.85 at a 720 px high window, 1 at 900, up to 1.45).
+
+**The pictures are the game's own** (`dist/assets/hud/pictures.webp`, made by `tools/hud/pictures.mjs`; `dist/pictures.mjs`
+names the cells and shows them), on the tags, the chips by the clock, the markers and the card, so a wish and the place that
+answers it look the same; emoji stand in only until the sheet has loaded, or if it fails.
 
 `dist/intent.mjs` alone decides what a tag says (`intentOf`: `{ icon, word, tone, urgency, gold }`, reading the simulation and
 making nothing new); `dist/tag-layout.mjs` where it goes; `app.mjs` only draws. A new state, wish or incident is a line in
-`intent.mjs` and in `intent-check.mjs`, which holds the rule itself. Seen in Chromium with software drawing, not on the
-creator's machines, and not from a sofa.
+`intent.mjs` and in `intent-check.mjs`, which holds the rules. Seen in Chromium with software drawing, not on the creator's
+machines, and not from a sofa.
 
 ### Stickers, and no lane bar (the HUD, 13 November 2026)
 
@@ -4501,7 +4508,7 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node kids-check.mjs` | The Kids Pool: its floor plan (three open zones, a gate, no lockers, its toys and song, every station reachable), only kids each in a look of their own, kids running all over the deck (never into the water or a bench) on a stream of their own, one POOL button to the emptiest part, chaotic paddling inside the walls and out when their time is up, a packed pool past ten (room for the party while it is on), a kid's points by their mood and the bot waiting for room, no Marco, more wees, its star targets, and the bot through a shift |
 | `node progress-check.mjs` | A run worth repeating (Phase 2): the pool ladder (since 16 November 2026 every pool open from the first run, the arena the finale), the week's pools (the old draw from a list: a new pool at once, never two days running; the rotation in a run: six different pools, two weeks running sharing none, every pool by week 3, six lost runs that never start at the same pool, a week under way redrawn, an older save), difficulty by week and the smoothed levels, the first visit at the band's foot, the season finale, one money (perks out of the Date Fund, the tip jar and sponsors into it, Marina's texts once), the coach's gear by stars, what a run leaves and what a game over keeps, an older save carried over, the album's stills and scenes, the ending and its credits, and the screens wired |
 | `node phase3-check.mjs` | Depth and feel (Phase 3): the happy streak's tiers (to ×2.5), saves and tips feeding it, its breaks with who broke it and the guest putting it at risk; coaching tips (asked once a workout from their own stream, the coach's E at the lane's end, faster and happier, lapsing); the big moment (scheduled at about two thirds of a shift, never too near either end, one kind for each pool, announced, graded and stamped, waiting for a rescue); the race played start to finish (the lane kept clear, the whistle, the starter going alone, the pile-up); the Lazy River's two ways round (the rapids quicker, loved by thrill-seekers, a chiller's wipeout, too many at once); the rooftop's seating (wishes, verdicts, the cabanas, a VIP's tip in one); and a highlight played from a shift's real record, matching it tick for tick |
-| `node intent-check.mjs` | What a tag says, in every pool: one picture and at most one word of 12 letters, a guest in line or with a problem said, one walking off with no tag, the rare states by hand; the tags kept apart |
+| `node intent-check.mjs` | What a tag says, in every pool: one picture and at most one word of 12 letters, one speaking for all where all want the same, the rare states by hand; the pictures' cells; the tags always at their guest |
 | `node hand-guide-check.mjs` | The hand that shows where to click, through the three guided shifts: the first guest at once, the swimmer, then the lane, the ✓; the later guests after 1.5 s and 4 s, only after 3 s in the second and third lessons; never a lane the game would call wrong, never the fins guest before their fins nor in the cramp; nothing outside the lessons, in co-op, the Coach Cam, a replay, a pause or a dialog; the shift is the same with and without it |
 | `node layout-check.mjs` | Moving stations: in every pool each has plenty of places and is refused the water, the doors, the queue, the furniture and the others; its box, reach and use go with it; put back, the plan is the drawn one; whole shifts with things moved into the guests' way every few seconds leave nobody stuck; replays, crews, two games over the network and the save |
 | `node layout-view-check.mjs` | The same on screen, in all 15 pools built as a shift has them: each station goes in one piece with its boards, signs, labels and clicks, nothing else stirs, nothing new is made, in a few milliseconds |
