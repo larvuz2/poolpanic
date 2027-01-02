@@ -27,5 +27,6 @@ export default {
     { x: 14.6, z: -3.55 },
   ],
   spray: { x: 11.9, z: -3.2 },
-  leans: [],
+  // (the camera slides along the pipe's way where a swing starts, so the landing is in the picture: leak-plan.mjs belowRig)
+  leans: [{ x: 6.5, z: -1.9, rx: 3.6, rz: 3.6, dz: 2.4 }],
 };
