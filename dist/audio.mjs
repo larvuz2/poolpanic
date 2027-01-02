@@ -27,6 +27,27 @@ import {
 } from "./sound-mix.mjs";
 
 // The menu's recordings (ElevenLabs Music and Sound Effects, 20 October 2026; see assets/audio/README.md).
+// The menu's stage's sounds (2 January 2027): the recording's key (audio-files.mjs SFX) and a synthesised stand-in for each.
+const MENU_THINGS = {
+  fly: ["menu-fly", (a, t) => a.tone(210, t, 1.6, 0.025, "sawtooth", 240)],
+  clap: ["menu-clap", (a, t) => a.noise(t, 0.07, 0.16, 900)],
+  rustle: ["menu-rustle", (a, t) => a.noise(t, 0.7, 0.04, 2800)],
+  plop: ["menu-plop", (a, t) => a.tone(420, t, 0.12, 0.08, "sine", 900)],
+  mop: [
+    "menu-mop",
+    (a, t) => (a.noise(t, 0.3, 0.03, 1500), a.tone(190, t + 0.35, 0.12, 0.12, "triangle", 90)),
+  ],
+  bucket: [
+    "menu-bucket",
+    (a, t) => (a.tone(520, t, 0.4, 0.05, "triangle", 470), a.noise(t, 0.5, 0.03, 1200)),
+  ],
+  clock: ["menu-clock", (a, t) => (a.noise(t, 0.9, 0.02, 5000), a.tone(1760, t + 1, 0.5, 0.06))],
+  cloth: ["menu-cloth", (a, t) => a.noise(t, 0.25, 0.05, 600)],
+  knock: ["menu-knock", (a, t) => [0, 0.22].forEach((d) => a.tone(160, t + d, 0.09, 0.14, "sine", 80))],
+  birds: ["menu-birds", (a, t) => [0, 0.09, 0.18, 0.3].forEach((d) => a.noise(t + d, 0.05, 0.025, 1800))],
+  tile: ["menu-tile", (a, t) => a.tone(2300, t, 0.05, 0.05)],
+};
+
 export const MENU_AUDIO = {
   theme: new URL("./assets/audio/menu-theme.mp3", import.meta.url).href,
   return: new URL("./assets/audio/menu-return.mp3", import.meta.url).href,
@@ -1751,6 +1772,15 @@ export class PoolAudio {
   // The page hidden: the menu's music waits silent (it is not the shift's, which `playing` stops).
   menuHush(hushed) {
     if (this.menu) this.menuLevel(hushed ? 0 : this.menu.level, hushed ? 0.2 : 1.2);
+  }
+  // The little things of the menu's stage (2 January 2027): `name` is a key of MENU_THINGS ("fly", "clap", "mop"…), played from
+  // its recording, or as a small synthesised one until that is in. Returns the recording's voice (`steal` stops it early).
+  menuSound(name) {
+    const thing = MENU_THINGS[name];
+    if (!thing || !this.ctx || !this.enabled) return false;
+    const [key, standIn] = thing,
+      t = this.ctx.currentTime;
+    return this.sfx(key, t) || void standIn(this, t);
   }
   // A menu button: "hover" (a soft tick, a hair different every time) or "click" (with a short tail).
   ui(kind) {
