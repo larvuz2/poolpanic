@@ -43,7 +43,14 @@ import {
 } from "./props.mjs";
 import { THREE } from "./kit.mjs";
 import { buildPool } from "./pool.mjs";
-import { dressedVenue, dressModel, ringsFromModel, dressedFinStation, movePieces } from "./dressed.mjs";
+import {
+  dressedVenue,
+  dressModel,
+  ringsFromModel,
+  dressedFinStation,
+  movePieces,
+  cutBaked,
+} from "./dressed.mjs";
 import {
   seniorContext,
   glowDimmer,
@@ -135,6 +142,7 @@ export function buildSeniorClub(w, venue) {
       p.z += 0.12;
     },
   );
+  if (venue.leak) clearTheDoor(root);
   const at = (f, name) => (A[name]?.[0] ? { ...f, x: A[name][0][0], z: A[name][0][2] } : f);
   for (const f of venue.furniture) {
     if (f.kind === "spa") spa(ctx, at(f, "Spa"), { body: false });
@@ -201,6 +209,35 @@ export function nearGlazing(root, room) {
     meshes.push(mesh);
   }
   return meshes;
+}
+
+// The PLANT ROOM door stands in the back wall at x 7.2 (2 January 2027), so what hung and stood there moves to the left of its
+// bay, whole: the six photographs and the rules under them, and ZIMMER PARKING, which keeps three frames of four (the basket,
+// the one with the horn, the learner's) with its yellow lines and its painted name.
+function clearTheDoor(root) {
+  const classes = ["metal", "tile_teak", "signs", "satin", "matte", "gloss", "cut"];
+  const slide = (x, z, hx, hz, minY, under, by) =>
+    movePieces(root, { x, z, hx, hz }, { minY, under, classes }, (p) => {
+      p.x -= by;
+    });
+  slide(5.8, -15.92, 1.45, 0.12, 1.0, 4.2, 0.95);
+  // (the frame with the garland goes, and the line at the far end of its bay)
+  for (const area of [
+    { x: 6.3, z: -15.67, hx: 0.3, hz: 0.26 },
+    { x: 7.73, z: -15.63, hx: 0.08, hz: 0.4 },
+  ])
+    cutBaked(root, area, { whole: 0.2, minY: -0.05, maxY: 1.0, fresh: true, classes });
+  slide(4.35, -15.67, 0.3, 0.26, -0.05, 1.0, 0.4);
+  slide(5.3, -15.67, 0.3, 0.26, -0.05, 1.0, 0.45);
+  slide(7.25, -15.67, 0.3, 0.26, -0.05, 1.0, 1.5);
+  for (const [x, by] of [
+    [3.87, 0.4],
+    [4.83, 0.43],
+    [5.8, 0.5],
+    [6.77, 0.52],
+  ])
+    slide(x, -15.63, 0.08, 0.4, -0.05, 0.02, by);
+  slide(5.8, -14.75, 0.3, 0.4, -0.05, 0.05, 0.95);
 }
 
 // What the game moves or asks for: the stations' hit boxes and labels, the fin station (the shared one; the model's own rack cut out), the rings on their boards, the
