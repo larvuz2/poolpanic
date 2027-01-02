@@ -539,6 +539,7 @@ function buildAir(live, plan, dress) {
   add(...benchBulb(plan.bench), 0, 0.9, 0, 0, 1, 0.66, 0.26);
   add(...beaconAt(plan.tank), 0, 2.6, 1, 0, 1, 0.1, 0.05);
   add(CRACK.x - 0.12, 2.5, CRACK.z - 0.1, 0, 0.8, 1, 0, 1, 0.22, 0.05); // (the crack glows as it bursts: the job to do)
+  if (dress.door.halo !== null)
     add(UPPER_DOOR.x, LANDING.top + 2.5, ROOM.minZ + 0.25, 0, 1.0, 0, 0, 0.35, 1, 0.45);
   for (let i = 0; i < 40; i++) {
     const s = (i * 0.6180339) % 1,
