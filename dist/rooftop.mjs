@@ -187,7 +187,7 @@ export function roofSpawn(sim, p) {
 // are two, and a VIP's margaritas tip half as much again in one: given to someone else, the next VIP may find none. A sunbed sought
 // with none tidy means a wait for one (tidy them!). Waiting by the lift wears their patience down like any queue.
 export const SEATS = [
-  { id: "pool", icon: "💬", name: "WATER" },
+  { id: "pool", icon: "🏊", name: "WATER" }, // (the picture its guest's tag shows: intent.mjs)
   { id: "bed", icon: "🛏️", name: "SUNBED" },
   { id: "cabana", icon: "👑", name: "CABANA" },
 ];

@@ -1012,46 +1012,49 @@ kbd {
    level! Or the intent!! Minimalist"). One simple cream bubble for everybody, with one picture and at most one word
    (intent.mjs). Time running out is its edge, from dark teal to orange to red, and a shake in the last five seconds; a VIP or
    a golden guest has a gold edge; trouble is red; a guest who wants nothing is the picture alone, small. One factor sizes
-   them all, `--tag`, from the window's height (app.mjs scaleTags: 0.85 at 720, 1 at 900, up to 1.45). `.aside`: the tag stands
-   aside from over its guest, without its tail; `.stemmed`: well away, with a stem back (`--stem`, `--turn`); `.mini`: no room, so no word (tag-layout.mjs). */
+   them all, `--tag`, from the window's height (app.mjs scaleTags: 0.85 at 720, 1 at 900, up to 1.45). `.at-left`, `.at-right`: beside their guest's head,
+   the tail on the inner end; `.mini`: no room, so no word (tag-layout.mjs). */
 #world-labels {
   --tag: 1;
 }
 .bubble {
   --k: var(--tag, 1);
-  --stem: 0px;
-  --turn: 0deg;
   --edge: #16505e;
 }
+/* A pill: the picture on the left, the word on the right. */
 .bubble .face {
   position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  min-width: calc(54px * var(--k));
-  padding: calc(5px * var(--k)) calc(12px * var(--k)) calc(6px * var(--k));
+  justify-content: center;
+  gap: calc(5px * var(--k));
+  box-sizing: border-box;
+  height: calc(46px * var(--k));
+  padding: 0 calc(10px * var(--k)) 0 calc(7px * var(--k));
   border: calc(3px * var(--k)) solid var(--edge);
-  border-radius: calc(18px * var(--k));
+  border-radius: calc(23px * var(--k));
   background: #fff6dc;
   color: #123b47;
   white-space: nowrap;
   box-shadow: 0 calc(3px * var(--k)) calc(7px * var(--k)) #07222b70;
   font-family: "DM Sans", sans-serif;
-  transform-origin: 50% 100%;
 }
 .bubble .type-icon {
-  font-size: calc(36px * var(--k));
-  line-height: 1.1;
+  font-size: calc(31px * var(--k));
+  line-height: 1;
 }
 .bubble .type-label {
   font-size: calc(18px * var(--k));
   font-weight: 900;
-  line-height: 1.05;
+  line-height: 1;
 }
 .bubble .type-label:empty {
   display: none;
 }
-/* The small tail to the guest; or, when the tag stands well away from them, a stem back. */
+.bubble .face:has(.type-label:empty) {
+  padding-right: calc(7px * var(--k));
+}
+/* The tail, touching its guest's head: under a tag over them, on the inner end of one beside them. */
 .bubble .face::after {
   content: "";
   position: absolute;
@@ -1062,22 +1065,22 @@ kbd {
   border-bottom: 0;
   border-top-color: var(--edge);
 }
-.bubble.aside .face::after {
-  display: none;
+.bubble.at-left .face::after,
+.bubble.at-right .face::after {
+  top: 50%;
+  translate: 0 -50%;
+  border: calc(8px * var(--k)) solid transparent;
 }
-.bubble.stemmed .face::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: calc(50% - 1.5px);
-  top: 90%;
-  width: 3px;
-  height: calc(var(--stem) + 6px);
-  transform-origin: 50% 0;
-  rotate: var(--turn);
-  border-radius: 2px;
-  background: #fff6dc;
-  box-shadow: 0 0 3px #07222b;
+.bubble.at-left .face::after {
+  left: 100%;
+  border-right: 0;
+  border-left-color: var(--edge);
+}
+.bubble.at-right .face::after {
+  left: auto;
+  right: 100%;
+  border-left: 0;
+  border-right-color: var(--edge);
 }
 .bubble.gold {
   --edge: #d99a12;
@@ -1096,7 +1099,6 @@ kbd {
 
 /* Wants nothing: the picture alone, small. */
 .bubble.quiet .face {
-  min-width: 0;
   width: calc(34px * var(--k));
   height: calc(34px * var(--k));
   padding: 0;
@@ -1134,6 +1136,10 @@ kbd {
 .bubble[data-tone="want"] {
   z-index: 2;
 }
+.bubble.warm,
+.bubble.hot {
+  z-index: 3;
+}
 .bubble[data-tone="trouble"] {
   z-index: 4;
 }
@@ -1170,14 +1176,12 @@ kbd {
   }
 }
 
-/* No room among the others: the word goes, the picture stays, until the mouse or the selection asks for it. */
-.bubble.mini:not(:hover) .face {
-  min-width: 0;
-  padding-left: calc(7px * var(--k));
-  padding-right: calc(7px * var(--k));
-}
+/* No room by its guest with the word: the picture alone, until the mouse or the selection asks for it. */
 .bubble.mini:not(:hover) .type-label {
   display: none;
+}
+.bubble.mini:not(:hover) .face {
+  padding: 0 calc(7px * var(--k));
 }
 
 /* The visitors (Karen, the dog, Carl, the runner…) wear the same bubble; theirs that cannot wait is red. */
@@ -9083,4 +9087,15 @@ body.calm .sticker.urgent .sticker-bang {
   .booking-cards.pick-cards:has([data-drop]) {
     gap: 6px;
   }
+}
+
+/* The game's own pictures (pictures.mjs), sized by the font as an emoji is. */
+.pic {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: middle;
+  font-style: normal;
+  background-image: url("assets/hud/pictures.webp");
+  background-size: 800% 600%;
 }

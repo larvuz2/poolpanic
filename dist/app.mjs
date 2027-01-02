@@ -156,7 +156,8 @@ import { RIDE, ROUTES as RIVER_ROUTES } from "./river-ride.mjs";
 import { waveBoard } from "./waves.mjs";
 import { BATHE } from "./wave-pool.mjs";
 import { intentOf, kindOf, newIntent, RANK } from "./intent.mjs";
-import { findPlace, NEAR, notePerson, startLayout, takePlace } from "./tag-layout.mjs";
+import { findPlace, noteHead, noteWall, OVER, LEFT, RIGHT, startLayout, takePlace } from "./tag-layout.mjs";
+import { pictureHTML, pictureName, showPicture } from "./pictures.mjs";
 import { CHILL, nextDrop, SEATS, seatVerdict } from "./rooftop.mjs";
 import { ROOF_BEDS } from "./roof-plan.mjs";
 import { Achievements } from "./achievements.mjs";
@@ -661,6 +662,23 @@ function showPayoff(pay) {
 // area when that target is off screen (or behind the Coach Cam).
 let markerHalf = 0,
   markerWatch = null;
+const alertBox = [0, 0, 0, 0]; // the marker's place on screen, which the tags keep off
+// While a guest's own tag is in the picture, no marker says the same thing again over it.
+function tagSpeaks(a) {
+  const people = sim.people;
+  for (let i = 0; i < people.length; i++) {
+    const p = people[i];
+    if (a.id === p.id || (a.x === p.x && a.z === p.z)) {
+      const b = bubbles.get(p.id);
+      if (b && b._p?.seen.hidden === false && !b._hide && !b._behind && inPicture(b)) return true;
+    }
+  }
+  return false;
+}
+function inPicture(b) {
+  const view = windowSize();
+  return b._sx >= 0 && b._sx <= view.w && b._sy >= 0 && b._sy <= view.h;
+}
 function noAlert(marker, arrow) {
   putFlag(marker, "hidden", true);
   putFlag(arrow, "hidden", true);
@@ -669,7 +687,8 @@ function noAlert(marker, arrow) {
 function updateAlert() {
   const marker = $("alert-marker"),
     arrow = $("alert-arrow");
-  let a = mode === "playing" ? sim.loudestAlert() : null;
+  alertBox[2] = alertBox[0] = 0;
+  let a = mode === "playing" ? sim.loudestAlert(false, tagSpeaks) : null;
   if (!a) return noAlert(marker, arrow);
   const b = world.cameraBounds(),
     rect = { left: b.left + 28, right: b.right - 28, top: b.top + 28, bottom: b.bottom - 28 };
@@ -677,7 +696,7 @@ function updateAlert() {
     edge = edgeArrow(p, rect);
   // (`away`: one whose own tag says it all is pointed out only while out of view; in view, the next thing is)
   if (a.away && !edge) {
-    a = sim.loudestAlert(true);
+    a = sim.loudestAlert(true, tagSpeaks);
     if (!a) return noAlert(marker, arrow);
     p = world.screenPoint(a.x, a.y ?? 1.8, a.z);
     edge = edgeArrow(p, rect);
@@ -692,7 +711,7 @@ function updateAlert() {
   const el = edge ? arrow : marker;
   if (key !== alertKey) {
     alertKey = key;
-    put(part(el, "b"), a.icon);
+    showPicture(part(el, "b"), a.kind === "rescue" && a.icon === "🛟" ? "ring" : pictureName(a.icon));
     put(part(el, "span:not(.alert-chip)"), label);
     // (its words changed: the observer below hands over the new width after the browser's own layout; until then the last one stands)
   }
@@ -729,12 +748,15 @@ function updateAlert() {
       markerWatch.observe(marker);
     }
     if (!markerHalf) markerHalf = 24 + label.length * 3.4;
-    putStyle(
-      marker,
-      "left",
-      Math.max(markerHalf, Math.min(width - markerHalf, over ? over._left : p.x)) + "px",
-    );
-    putStyle(marker, "top", (over ? over._top - (over._ph || over._h) - 4 : p.y) + "px");
+    const x = Math.max(markerHalf, Math.min(width - markerHalf, over ? over._left : p.x)),
+      y = over ? over._top - (over._ph || over._h) - 4 : p.y;
+    putStyle(marker, "left", x + "px");
+    putStyle(marker, "top", y + "px");
+    // (no tag of anybody's may cover it)
+    alertBox[0] = x - markerHalf;
+    alertBox[1] = y - 68 * tagScale;
+    alertBox[2] = x + markerHalf;
+    alertBox[3] = y;
   }
 }
 const bubbles = new Map();
@@ -1977,13 +1999,16 @@ const laneWord = (sim) => (sim?.venue?.class ? "Zone" : sim?.venue?.onsen ? "Spr
 // few choices that are not a place in the pool, as small chips that show only when they are of use: the river's two ways
 // round and the rooftop's seats (while a waiting guest is selected), the bar (while a drink is ordered), the wave machine.
 const chip = (extra, attrs, icon, key, label) =>
-  `<button class="lane-btn chip ${extra}" ${attrs} aria-label="${label}" title="${label}"><span class="chip-icon" aria-hidden="true">${icon}</span><span class="lane-mode"></span><span class="lane-count"></span><span class="lane-caps"></span><kbd>${key}</kbd></button>`;
+  `<button class="lane-btn chip ${extra}" ${attrs} aria-label="${label}" title="${label}"><span class="chip-icon" aria-hidden="true" data-picture="${pictureName(icon)}">${pictureHTML(pictureName(icon))}</span><span class="lane-mode"></span><span class="lane-count"></span><span class="lane-caps"></span><kbd>${key}</kbd></button>`;
 function renderLaneControls(venue) {
   // The kit's names: the Lazy River's rack and the Wave Pool's hut hold tubes, not fins.
   const tubes = venue.river || venue.waves;
   $("fins").innerHTML = tubes
-    ? '<span>🛟</span>Tubes <b id="fin-count">' + (venue.tubes ?? 3) + "</b><kbd>F</kbd>"
-    : '<span>🦶</span>Fins <b id="fin-count">3</b><kbd>F</kbd>';
+    ? '<span></span>Tubes <b id="fin-count">' + (venue.tubes ?? 3) + "</b><kbd>F</kbd>"
+    : '<span></span>Fins <b id="fin-count">3</b><kbd>F</kbd>';
+  showPicture($("fins").firstElementChild, tubes ? "tube" : "fins");
+  for (const id of ["chlorine", "relief", "mop"])
+    showPicture($(id).firstElementChild, id === "relief" ? "drops" : id);
   $("fins").title = tubes ? "Tubes" : "Fins";
   const bar = chip("bar-btn", 'data-lane="bar" hidden', "🍹", "B", "A tray of margaritas from the bar");
   let chips = "";
@@ -1998,7 +2023,8 @@ function renderLaneControls(venue) {
       SEATS.map((s, i) =>
         chip("seat-btn when-ready", `data-lane="seat" data-seat="${i}"`, s.icon, i + 1, s.name.toLowerCase()),
       ).join("") + bar;
-    $("fins").innerHTML = '<span>🍹</span>Tray <b id="fin-count">3</b><kbd>F</kbd>';
+    $("fins").innerHTML = '<span></span>Tray <b id="fin-count">3</b><kbd>F</kbd>';
+    showPicture($("fins").firstElementChild, "drink");
     $("fins").title = "A tray of margaritas";
   }
   // (The Wave Pool's machine: stopped, or started again.)
@@ -3302,7 +3328,7 @@ function updateQueue() {
       "<b>" +
         p.name +
         "</b><span>" +
-        (says ? intent.icon : who.icon) +
+        pictureHTML(says ? intent.icon : who.icon) +
         " " +
         ((says && intent.word) || who.word) +
         "</span>",
@@ -3949,9 +3975,10 @@ function scaleTags() {
   $("world-labels").style.setProperty("--tag", tagScale.toFixed(3));
   for (const b of bubbles.values()) b._w = 0;
 }
-const TAG_MINI = 62; // px at a factor of 1: a tag without its word (style.css `.bubble.mini`)
+const TAG_MINI = 56; // px at a factor of 1: a tag without its word (style.css `.bubble.mini`)
 // Each over its person, kept on screen and below the top margin, in whole pixels, the most important first, and none over another
 // where there is room (tag-layout.mjs): measured first (one layout for all that changed), then moved.
+const poolOnScreen = { x: 0, y: 0, visible: false };
 function placeTags(tagTop) {
   for (let i = 0; i < tagQueue.length; i++) {
     const b = tagQueue[i];
@@ -3960,7 +3987,7 @@ function placeTags(tagTop) {
     // answer a guess from the text's length stands; the tag is placed by its centre, so a better size moves nothing but the clamps.
     if (!b._w) {
       b._w = Math.round(tagScale * Math.min(200, 56 + 9 * b.textContent.length));
-      b._h = Math.round(tagScale * 52);
+      b._h = Math.round(tagScale * 46);
     }
   }
   // (the most important first; an insertion sort, which makes nothing and keeps the order of equals)
@@ -3980,8 +4007,13 @@ function placeTags(tagTop) {
     // (the Coach Cam: the people near the eye, whose faces and fronts no tag of somebody else may cover)
     cover = world.tagCover?.() || null;
   startLayout(boxes, width, tagTop);
-  for (let i = 0; i < tagQueue.length; i++)
-    notePerson(tagQueue[i]._sx, tagQueue[i]._sy, 30 * tagScale, 46 * tagScale);
+  if (alertBox[2] > alertBox[0]) noteWall(alertBox[0], alertBox[1], alertBox[2], alertBox[3]);
+  // (which side of each guest is away from the pool, on screen)
+  const pool = world.projectTo(poolOnScreen, 0, 0, 0);
+  for (let i = 0; i < tagQueue.length; i++) {
+    const b = tagQueue[i];
+    if (b._head) noteHead(b._head.x, b._head.y, Math.max(7, (b._head.y - b._sy) * 0.4));
+  }
   for (let i = 0; i < tagQueue.length; i++) {
     const b = tagQueue[i];
     let left = Math.round(Math.max(b._w / 2 + 8, Math.min(width - b._w / 2 - 8, b._sx))),
@@ -4023,26 +4055,31 @@ function placeTags(tagTop) {
       }
       if (!moved) break;
     }
-    // Room among the tags already placed: over its guest with its word; else the word goes and the picture finds a place; else
-    // over another. Trouble and the selected guest keep their word and look everywhere.
+    // Beside or over its guest's head, touching it, with its word; else the picture alone at the same places; else over its
+    // own guest, overlapping a neighbour (the more important is in front). Trouble and the selected guest keep their word.
+    const head = b._head || null;
     let w = b._w,
-      h = b._h,
       mini = false,
+      spot = OVER,
       x = left,
       y = top;
+    const h = b._h;
     if (!hide) {
-      const wordy = b._rank < RANK.selected && w > small;
-      let at = wordy
-        ? findPlace(left, top, w, h, b._spot, b._mini, NEAR)
-        : findPlace(left, top, w, h, b._spot);
-      if (!at && wordy) {
-        mini = true;
-        w = small;
-        h = Math.round(h * 0.75);
-        at = findPlace(left, top, w, h, b._spot);
+      let at = null;
+      if (head) {
+        const hx = head.x,
+          hy = head.y,
+          reach = Math.max(7, (hy - b._sy) * 0.4) + 7 * tagScale,
+          away = hx < pool.x ? LEFT : RIGHT;
+        at = findPlace(left, top, hx, hy, reach, w, h, b._inLine, away, b._spot);
+        if (!at && b._rank < RANK.selected && w > small) {
+          mini = true;
+          w = small;
+          at = findPlace(left, top, hx, hy, reach, w, h, b._inLine, away, b._spot);
+        }
       }
-      b._spot = at ? at.spot : 0;
       if (at) {
+        spot = at.spot;
         x = at.left;
         y = at.top;
       }
@@ -4053,26 +4090,10 @@ function placeTags(tagTop) {
       b._mini = mini;
       b.classList.toggle("mini", mini);
     }
-    // (no tail once it stands aside from over its guest; a stem back only when it stands well away)
-    const ax = left - x,
-      ay = top - y,
-      off = ax * ax + ay * ay,
-      far = off > 2.1 * w * w ? Math.round(Math.sqrt(off)) : 0;
-    if (b._aside !== off > 36) {
-      b._aside = off > 36;
-      b.classList.toggle("aside", b._aside);
-    }
-    if (b._stem !== far) {
-      b._stem = far;
-      b.style.setProperty("--stem", far + "px");
-      b.classList.toggle("stemmed", far > 0);
-    }
-    if (far) {
-      const turn = Math.round((Math.atan2(-ax, ay) * 180) / Math.PI / 3) * 3;
-      if (b._turn !== turn) {
-        b._turn = turn;
-        b.style.setProperty("--turn", turn + "deg");
-      }
+    if (b._spot !== spot) {
+      b._spot = spot;
+      b.classList.toggle("at-left", spot === LEFT);
+      b.classList.toggle("at-right", spot === RIGHT);
     }
     // (faded out, not removed: it comes back as the person in front walks on)
     const behind =
@@ -4226,22 +4247,18 @@ function updateBubbles() {
     const parts = tagParts(b),
       selected = p.id === sim.selected,
       guided = p.id === guidedId,
-      // (where they are on screen: over a standing guest's head, lower for one in the water or lying down)
-      screen = below
-        ? null
-        : world.project(
-            p.x,
-            p.status === "swim"
-              ? p.type === "aqua"
-                ? 1.15
-                : 0.8
-              : p.status === "injured" || p.status === "lounge"
-                ? 1.15
-                : p.status === "massage" && p.massage !== "walk"
-                  ? 1.55
-                  : 2.1 + (p.y || 0),
-            p.z,
-          ),
+      // (where they are on screen: over a standing guest's head, lower for one in the water or lying down; the head under it)
+      high =
+        p.status === "swim"
+          ? p.type === "aqua"
+            ? 1.15
+            : 0.8
+          : p.status === "injured" || p.status === "lounge"
+            ? 1.15
+            : p.status === "massage" && p.massage !== "walk"
+              ? 1.55
+              : 2.1 + (p.y || 0),
+      screen = below ? null : world.projectTo((b._screen ||= { x: 0, y: 0, visible: false }), p.x, high, p.z),
       hidden =
         below || !screen.visible || (coachView && Math.hypot(p.x - sim.coach.x, p.z - sim.coach.z) > 16);
     tagHidden(b, parts, hidden);
@@ -4268,7 +4285,11 @@ function updateBubbles() {
       b.classList.toggle("quiet", quiet);
     }
     // One picture and at most one word; time running out is the edge's colour, and a shake in the last five seconds.
-    tagText(parts, "icon", parts.icon, intent.icon);
+    if (parts.seen.icon !== intent.icon) {
+      parts.seen.icon = intent.icon;
+      parts.resize = true;
+      showPicture(parts.icon, intent.icon);
+    }
     tagText(parts, "label", parts.label, intent.word);
     tagClass(parts, "cWarm", b, "warm", intent.urgency >= 0.55 && intent.urgency < 0.75);
     tagClass(parts, "cHot", b, "hot", intent.urgency >= 0.75);
@@ -4289,6 +4310,8 @@ function updateBubbles() {
       tagText(parts, "ringText", parts.ringText, holding ? "✋" : "E");
       teamWheel(ring, own.team || []);
     }
+    world.projectTo((b._head ||= { x: 0, y: 0, visible: false }), p.x, high - 0.45, p.z);
+    b._inLine = p.status === "queue" || p.status === "arriving" ? 1 : 0;
     queueTag(
       b,
       screen,
@@ -4316,7 +4339,11 @@ function updateBubbles() {
     tagHidden(b, parts, hidden);
     if (hidden) continue;
     tagClass(parts, "cUrgent", b, "urgent", !!tag.urgent);
-    tagText(parts, "icon", parts.icon, tag.icon);
+    if (parts.seen.icon !== tag.icon) {
+      parts.seen.icon = tag.icon;
+      parts.resize = true;
+      showPicture(parts.icon, pictureName(tag.icon));
+    }
     tagText(parts, "label", parts.label, tag.label || "");
     // The hold-E wheel (calming Karen), Overcooked style: it fills clockwise, with no numbers (E to start, a hand while it
     // fills). In a crew, each coach holding E on it has their face on the wheel in their colour, and once two are on it the
@@ -4360,7 +4387,11 @@ function updateBubbles() {
       hidden = !screen.visible || mode === "menu";
     tagHidden(b, parts, hidden);
     if (hidden) continue;
-    tagText(parts, "icon", parts.icon, tag.icon || "");
+    if (parts.seen.icon !== tag.icon) {
+      parts.seen.icon = tag.icon;
+      parts.resize = true;
+      showPicture(parts.icon, pictureName(tag.icon || ""));
+    }
     tagText(parts, "label", parts.label, tag.label || "");
     const ring = parts.ring,
       fill = Math.round(tag.ring * 360),

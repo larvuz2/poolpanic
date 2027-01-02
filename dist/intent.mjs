@@ -12,7 +12,7 @@
 //
 // It reads the simulation and nothing else, and makes nothing new: it is asked every frame for everybody, so it writes into the
 // object it is given and every word comes from a table made once.
-import { CHILL, SEATS } from "./rooftop.mjs";
+import { CHILL } from "./rooftop.mjs";
 import { TUB_LANE } from "./dive-plan.mjs";
 import { shownType } from "./dive.mjs";
 import { SOAK } from "./onsen.mjs";
@@ -24,23 +24,23 @@ export const TONES = ["want", "calm", "trouble", "none"];
 // Which tag keeps its word when there is no room for all of them (app.mjs placeTags): the higher, the later it loses it.
 export const RANK = { trouble: 7, selected: 5, want: 3, calm: 1 };
 
-// Who a guest is: one picture and one word each, the same everywhere (sim.mjs TYPES and swimmerLook have the same pictures;
-// intent-check.mjs holds the two together).
+// Who a guest is: one picture and one word each, the same everywhere (the pictures are pictures.mjs's names; their emoji are
+// those of sim.mjs swimmerLook, which intent-check.mjs holds together).
 const kind = (icon, word) => Object.freeze({ icon, word });
 export const KINDS = Object.freeze({
-  beginner: kind("🐢", "Beginner"),
-  intermediate: kind("🏊", "Intermediate"),
-  advanced: kind("⚡", "Pro"),
-  aqua: kind("💦", "Aqua"),
-  daredevil: kind("🤸", "Trampoline"),
-  child: kind("🧒", "Kid"),
-  senior: kind("👵", "Senior"),
-  rider: kind("🛟", "Tube"),
-  thrill: kind("⚡", "Rapids"), // (the Lazy River's two ways round)
-  chiller: kind("🐢", "Lazy"),
-  hottub: kind("♨️", "Hot tub"),
-  showoff: kind("😎", "Show-off"),
-  racer: kind("🏁", "Racer"),
+  beginner: kind("turtle", "Beginner"),
+  intermediate: kind("swimmer", "Intermediate"),
+  advanced: kind("bolt", "Pro"),
+  aqua: kind("splash", "Dance"),
+  daredevil: kind("trampoline", "Trampoline"),
+  child: kind("splash", "Swim"), // (a face is never a wish: the kids and the seniors want to swim)
+  senior: kind("splash", "Swim"),
+  rider: kind("tube", "Tube"),
+  thrill: kind("bolt", "Rapids"), // (the Lazy River's two ways round)
+  chiller: kind("turtle", "Lazy"),
+  hottub: kind("hottub", "Hot tub"),
+  showoff: kind("cool", "Show-off"),
+  racer: kind("racer", "Racer"),
 });
 export function kindOf(sim, p) {
   if (sim.venue.onsen || p.tubOnly || p.soaker) return KINDS.hottub;
@@ -49,16 +49,35 @@ export function kindOf(sim, p) {
   if (p.type === "rider" && p.thrill !== undefined) return p.thrill ? KINDS.thrill : KINDS.chiller;
   return KINDS[p.type] || KINDS.beginner;
 }
-// Nothing to choose between: no word is needed to tell one guest from another.
-const alike = (sim, p) => !!(sim.venue.kids || sim.venue.class || sim.venue.onsen) || p.type === "senior";
+// Where everybody wants the same thing, one tag speaks for all (the creator, 5 November 2026: "all of them are going to the
+// same activity"): the guest who has waited longest says it, with its word. The others say nothing until their patience is under
+// half, or they are selected, or they want something of their own. Which thing this guest shares with the rest, or null.
+function shared(sim, p) {
+  if (p.problem === "fins" ? sim.venue.river || sim.venue.waves : wavesTube(sim, p)) return "tube";
+  if (p.status !== "queue" && p.status !== "arriving") return null;
+  if (p.problem || p.nervous > 0 || p.highTen > 0 || p.queasy) return null;
+  if (sim.venue.kids || sim.venue.class || p.type === "senior") return "swim";
+  return sim.venue.onsen ? "soak" : null;
+}
+// (The Wave Pool's guests on their way in without a tube: the coach's chance to hand them one.)
+const wavesTube = (sim, p) =>
+  !!sim.venue.waves && p.needsFins && !p.hasFins && (p.status === "enter" || p.status === "arriving");
+function speaks(sim, p, what) {
+  const people = sim.people;
+  let first = null;
+  for (let i = 0; i < people.length; i++) {
+    const q = people[i];
+    if (!outOfSight(q) && shared(sim, q) === what && (!first || q.wait > first.wait)) first = q;
+  }
+  return first === p;
+}
 
 // The seats of the roof, by a guest's wish (rooftop.mjs SEATS: the numbers' chips show the same pictures for the two to lie on;
 // the water is a swimmer here, because a speech bubble over "Water" read as somebody asking for a drink of it).
-const seat = (id) => SEATS.find((s) => s.id === id).icon;
 const WISHES = Object.freeze({
-  pool: kind("🏊", "Pool"),
-  bed: kind(seat("bed"), "Sunbed"),
-  cabana: kind(seat("cabana"), "Cabana"),
+  pool: kind("swimmer", "Pool"),
+  bed: kind("sunbed", "Sunbed"),
+  cabana: kind("cabana", "Cabana"),
 });
 
 export function newIntent() {
@@ -90,8 +109,17 @@ const trouble = (out, icon, word, urgency = 0.8, left = -1) =>
   set(out, "trouble", icon, word, timed(urgency, left));
 const none = (out) => set(out, "none", "", "", 0);
 // Wanting nothing: the small picture alone, whose edge warms when their mood is low.
-const calm = (sim, p, out) =>
-  set(out, "calm", kindOf(sim, p).icon, "", p.h < 45 ? Math.min(0.9, 1 - p.h / 100) : 0);
+// (in a pool where everybody is doing the same, only one whose mood is low)
+function calm(sim, p, out) {
+  const low = p.h < 45;
+  if (
+    !low &&
+    sim.selected !== p.id &&
+    (sim.venue.kids || sim.venue.class || sim.venue.onsen || p.type === "senior")
+  )
+    return none(out);
+  return set(out, "calm", kindOf(sim, p).icon, "", low ? Math.min(0.9, 1 - p.h / 100) : 0);
+}
 
 // A guest's patience while they wait (sim.mjs: their mood falls from 100 over `waitLimit` seconds).
 const impatience = (p) => 1 - p.h / 100;
@@ -113,31 +141,40 @@ export function outOfSight(p) {
 // What a guest's tag says, written into `out` (a shared object if none is given). The tone "none" is no tag.
 export function intentOf(sim, p, out = SHARED) {
   out.gold = !!(p.vip || p.golden || p.star);
+  out.tone = "none";
   if (outOfSight(p)) return none(out);
-  return hurt(sim, p, out) || wants(sim, p, out) || doing(sim, p, out);
+  if (hurt(sim, p, out)) return out;
+  if (!wants(sim, p, out)) doing(sim, p, out);
+  const what = out.tone === "want" ? shared(sim, p) : null;
+  if (what && sim.selected !== p.id && !speaks(sim, p, what)) {
+    if (impatience(p) <= 0.5) return none(out);
+    out.word = "";
+  }
+  return out;
 }
 
 // Sick, hurt, stranded, running.
 function hurt(sim, p, out) {
-  if (p.status === "overboard") return trouble(out, "🆘", "Overboard", 1);
-  if (p.status === "fell-in") return trouble(out, "🆘", "Help", 1);
-  if (p.status === "injured" || p.problem === "injured") return trouble(out, p.healing ? "🩹" : "🤕", "Hurt");
+  if (p.status === "overboard") return trouble(out, "help", "Overboard", 1);
+  if (p.status === "fell-in") return trouble(out, "help", "Help", 1);
+  if (p.status === "injured" || p.problem === "injured")
+    return trouble(out, p.healing ? "medkit" : "hurt", "Hurt");
   if (p.stomachWarning) {
     const urgency = p.sicknessDuration > 0 ? 1 - p.sicknessTimer / p.sicknessDuration : 1;
     return p.sickKind === "pee"
-      ? trouble(out, "🚽", "Wee", urgency, p.sicknessTimer)
-      : trouble(out, "💩", "Tummy", urgency, p.sicknessTimer);
+      ? trouble(out, "wee", "Wee", urgency, p.sicknessTimer)
+      : trouble(out, "tummy", "Tummy", urgency, p.sicknessTimer);
   }
-  if (p.problem === "selfie") return trouble(out, "📸", "Selfie");
+  if (p.problem === "selfie") return trouble(out, "selfie", "Selfie");
   if (p.problem === "cramp") {
-    if (p.under) return trouble(out, "🌊", "Under", 1);
-    return isVictim(sim, p) ? trouble(out, "🛟", "Help", 1) : trouble(out, "🦵", "Cramp");
+    if (p.under) return trouble(out, "help", "Under", 1);
+    return isVictim(sim, p) ? trouble(out, "ring", "Help", 1) : trouble(out, "cramp", "Cramp");
   }
-  if (p.problem === "dizzy") return trouble(out, "💫", "Dizzy");
-  if (p.diveFail && p.status === "swim") return trouble(out, "🛟", "Winded");
-  if (p.monkeyScare && p.status === "swim") return trouble(out, "🐒", "Monkey");
-  if (p.status === "fleeing") return trouble(out, "🏃", "Running");
-  if (p.queasy && p.status === "queue") return trouble(out, "🤢", "Queasy", impatience(p));
+  if (p.problem === "dizzy") return trouble(out, "dizzy", "Dizzy");
+  if (p.diveFail && p.status === "swim") return trouble(out, "ring", "Winded");
+  if (p.monkeyScare && p.status === "swim") return trouble(out, "monkey", "Monkey");
+  if (p.status === "fleeing") return trouble(out, "runner", "Running");
+  if (p.queasy && p.status === "queue") return trouble(out, "queasy", "Queasy", impatience(p));
   return null;
 }
 
@@ -148,28 +185,30 @@ function wants(sim, p, out) {
       const tube = sim.venue.river || sim.venue.waves;
       return want(
         out,
-        tube ? "🛟" : "🦶",
+        tube ? "tube" : "fins",
         tube ? "Tube" : "Fins",
         impatience(p),
         p.status === "queue" ? secondsLeft(p) : -1,
       );
     }
     case "eyes":
-      return want(out, "👁️", "Eye drops", impatience(p));
+      return want(out, "drops", "Eye drops", impatience(p));
     case "goggles":
-      return want(out, "🥽", "Goggles", impatience(p));
+      return want(out, "goggles", "Goggles", impatience(p));
     case "drink":
-      return want(out, "🍹", "Drink", impatience(p));
+      return want(out, "drink", "Drink", impatience(p));
   }
-  if (p.ask && p.status === "swim") return want(out, "📣", "Tip", p.ask.t / TIPS.limit, TIPS.limit - p.ask.t);
-  if (p.nervous > 0) return want(out, "😰", "Nervous", 1 - p.nervous / ASK_TUNING.nervous.wait, p.nervous);
+  if (p.ask && p.status === "swim")
+    return want(out, "tip", "Tip", p.ask.t / TIPS.limit, TIPS.limit - p.ask.t);
+  if (p.nervous > 0)
+    return want(out, "nervous", "Nervous", 1 - p.nervous / ASK_TUNING.nervous.wait, p.nervous);
   if (p.highTen > 0 && !p.cheering)
-    return want(out, "🙌", "High ten", 1 - p.highTen / ASK_TUNING.highTen.wait, p.highTen);
+    return want(out, "highten", "High ten", 1 - p.highTen / ASK_TUNING.highTen.wait, p.highTen);
   if (p.status === "massage") {
     const m = massageOf(sim, p);
     return want(
       out,
-      "💆",
+      "massage",
       "Massage",
       m ? 1 - m.patience / MASSAGE_TUNING.patience : 0,
       m && p.massage !== "walk" ? m.patience : -1,
@@ -178,17 +217,16 @@ function wants(sim, p, out) {
   if (p.status === "trampoline" && p.jumpStage === "waiting")
     return want(
       out,
-      "🤸",
+      "trampoline",
       "Clear lane",
       1 - p.jumpPatience / (sim.config.jumpPatience || 15),
       p.jumpPatience,
     );
-  if (p.status === "dive" && p.cutter && sim.dive?.cut?.id === p.id) return want(out, "😤", "Cutting", 0.6);
-  // (The Wave Pool's guests on their way in without a tube: the coach's chance to hand them one.)
-  if (sim.venue.waves && p.needsFins && !p.hasFins && (p.status === "enter" || p.status === "arriving"))
-    return want(out, "🛟", "Tube", impatience(p));
+  if (p.status === "dive" && p.cutter && sim.dive?.cut?.id === p.id)
+    return want(out, "cutting", "Cutting", 0.6);
+  if (wavesTube(sim, p)) return want(out, "tube", "Tube", impatience(p));
   if (p.status === "enter" && p.goal === "waitbed")
-    return want(out, "🛏️", sim.venue.cruise ? "Lounger" : "Sunbed", (p.bedWaitT || 0) / CHILL.bedGiveUp);
+    return want(out, "sunbed", sim.venue.cruise ? "Lounger" : "Sunbed", (p.bedWaitT || 0) / CHILL.bedGiveUp);
   return null;
 }
 
@@ -225,8 +263,8 @@ function waiting(sim, p, out) {
     return want(out, wish.icon, wish.word, urgency, left);
   }
   if (sim.venue.onsen)
-    return want(out, (p.cold || 0) > SOAK.coldFrom ? "🥶" : KINDS.hottub.icon, "", urgency, left);
+    return want(out, (p.cold || 0) > SOAK.coldFrom ? "cold" : "hottub", "Hot tub", urgency, left);
   // (a show-off says Pro until checked; a diver who only wants the tub says so)
   const who = p.tubOnly && p.lane !== TUB_LANE ? KINDS.hottub : kindOf(sim, p);
-  return want(out, who.icon, alike(sim, p) ? "" : who.word, urgency, left);
+  return want(out, who.icon, who.word, urgency, left);
 }
