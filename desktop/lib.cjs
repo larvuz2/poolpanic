@@ -77,6 +77,7 @@ const PROGRESS_KEYS = [
   "pool-panic.achievements.v1",
   "pool-panic.week.v1",
   "pool-panic.free.v1",
+  "pool-panic.throwtip.v1",
 ];
 const MACHINE_KEYS = [
   "pool-panic.settings.v1", // volumes, brightness, graphics quality, full screen…: what this computer and this person's ears and eyes like

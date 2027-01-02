@@ -42,6 +42,7 @@ import {
 } from "./props.mjs";
 import { carriedModel, loadProp, propAsked, propReady, CARRY_PROPS } from "./prop-models.mjs";
 import { itemGlow, GLOW } from "./item-glow.mjs";
+import { away } from "../hands.mjs";
 import { hammerObject } from "./leak-view.mjs";
 import { warmTubes } from "./river-view.mjs";
 import { chairObject } from "./senior-view.mjs";
@@ -200,9 +201,10 @@ export class IncidentView {
     this.syncOutage(sim, time, dt);
     this.syncSplashZone(sim, time);
     this.syncDizzy(sim, time);
-    if (w.fishNetRack) w.fishNetRack.visible = sim.fishNet?.state !== "coach";
-    if (w.flashlightRack) w.flashlightRack.visible = sim.flashlight?.state !== "coach";
-    if (w.medkitRack) w.medkitRack.visible = !(sim.coaches || [sim.coach]).some((c) => c.carry === "medkit");
+    // (a hook is empty while its thing is in someone's hands, in the air or lying about: hands.mjs)
+    if (w.fishNetRack) w.fishNetRack.visible = !away(sim, "fishnet");
+    if (w.flashlightRack) w.flashlightRack.visible = !away(sim, "flashlight");
+    if (w.medkitRack) w.medkitRack.visible = !away(sim, "medkit");
     const leading = sim.dog?.stage === "following";
     const pulse = 0.5 + 0.5 * Math.sin(time * 4);
     // (a beacon that is not lit is not drawn: it was, at an opacity of nothing, a transparent draw call each, every frame; 24 December 2026)

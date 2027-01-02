@@ -56,6 +56,15 @@ const release = (...nodes) => {
     } catch {}
 };
 
+// How a thing sounds coming down on the deck.
+function landed(play, item, gain) {
+  if (item === "mop" || item === "skimmer" || item === "fishnet") return play("clatter", { gain });
+  if (item === "tray") return play("tray", { gain });
+  if (item === "lifering") return play("bonk", { gain: gain * 0.6, rate: 0.85 });
+  if (item === "chlorine" || item === "relief" || item === "treats")
+    return play("set-down", { gain, rate: 0.8 });
+  return play("set-down", { gain });
+}
 export class PoolAudio {
   constructor() {
     this.buffers = new Map();
@@ -968,6 +977,14 @@ export class PoolAudio {
       this.tone(180, t, 0.12, 0.055, "triangle", 370);
     } else if (type === "jump") {
       this.tone(210, t, 0.13, 0.075, "sine", 470);
+    } else if (type === "thing-throw") {
+      this.noise(t, 0.18, 0.05, 1400);
+    } else if (type === "thing-down" || (type === "thing-land" && !e.caught)) {
+      this.tone(190, t, 0.08, 0.08, "triangle", 90);
+      this.noise(t, 0.05, 0.06, 1800);
+    } else if (type === "trip") {
+      this.tone(140, t, 0.18, 0.17, "triangle", 55);
+      this.noise(t, 0.075, 0.13, 500);
     } else if (type === "drop") {
       this.tone(210, t, 0.1, 0.09, "triangle", 100);
     } else if (type === "land") {
@@ -1032,6 +1049,20 @@ export class PoolAudio {
         return play("thud", { gain: 0.7, rate: 0.85 });
       case "station-back":
         return play("whoosh", { gain: 0.35, rate: 1.1 });
+      // ---- what the coach puts down and throws (hands.mjs) ----
+      case "thing-throw":
+        return play("whoosh", { rate: 1.25, gain: 0.55 });
+      case "thing-down":
+        return landed(play, e.item, 0.6);
+      case "thing-land":
+        // (caught in a hand: the hand's own chime says so; a spilt tray is "tray-spill")
+        return e.caught || e.spilt || landed(play, e.item, 1);
+      case "tray-spill":
+        return play("spill");
+      case "trip": // a guest over what lies about: the fall, and the thing skidding off
+        if (!play("thud", { gain: 0.9 })) return false;
+        landed(play, e.item, 0.7);
+        return true;
       // ---- water ----
       case "splash": // a swimmer into the pool (the creator: "very mechanical now"); a small one softer and lighter
         return play("splash", e.small ? { gain: 0.55, rate: 1.12 } : undefined);

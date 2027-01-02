@@ -593,7 +593,7 @@ three, over Steam.
   is); every input method is unchanged and `inputAs(i, name, …)` plays another player's; each incident's per-tick part runs as the
   coach carrying its item or the nearest (`focus`), the deck physics and the monkeys see every coach, the life rings remember who holds
   each. A single coach plays and replays exactly as before (replay-check's hashes unchanged).
-- **A player who leaves** mid-shift: their coach stands where he is until they come back, and what he held goes back to its place
+- **A player who leaves** mid-shift: their coach stands where he is until they come back, and what he held falls where he stands
   (`standDown`, an input of the host's; chaos.mjs `letGo`; until 25 December 2026 it stayed in his hands, and with it the only mop). A
   slip or a fall in the river is told only on the screen of the player whose coach it was, and every player's own record of the shift
   plays again, so guests see their highlight too (`tickShift`: a guest's recorder counted every tick twice). All in `net-check.mjs`.
@@ -2473,13 +2473,25 @@ The coach has **one carrying slot**. Inventory and ownership must survive assign
 | Eye relief | Carry to an affected swimmer and deliver within reach. |
 | Goggles | Recover dropped goggles and return them to the correct owner. |
 | Pool skimmer | Pick up, scoop waste, empty at the bin, and return to wall hooks before chemical recovery. |
-| Life rings | Three individually tracked rings. Carry one through rescue, recover it from the bench, and return it to its own hook. |
-| Fish net | Hangs on its wall hook. Grab it when a fish is loose, dive in, net the fish, hand it back to the kid, hang it up. |
+| Life rings | Three individually tracked rings. Carry one through rescue and recover it from the bench; throw it anywhere or hang it back. |
+| Fish net | Hangs on its wall hook. Grab it when a fish is loose, dive in, net the fish, hand it back to the kid. |
 | Dog treats | A jar on a table (club) or at the kiosk (Splash Park). Lures a loose dog; the treat is spent when the dog leaves. |
-| Flashlight | Needed to find the right breakers in a blackout. Return it to its holder afterwards. |
-| Medical kit | Splash Park cabinet. Carry it to each crash victim lying on the deck, kneel (E or click) to bandage them, then put it back. |
+| Flashlight | Needed to find the right breakers in a blackout. Afterwards it may be thrown anywhere. |
+| Medical kit | Splash Park cabinet. Carry it to each crash victim lying on the deck, kneel (E or click) to bandage them. |
 
-Equipment handoff reach is 3.6 world units; ordinary station interaction is generally 1.8. Service supports either end of each lane and side access for the outer lanes. E delivers fins when possible and otherwise drops them, including near the rack; the explicit return action handles rack return. Clicking distant equipment provides guidance, not remote fulfillment.
+Equipment handoff reach is 3.6 world units; ordinary station interaction is generally 1.8. Service supports either end of each lane and side access for the outer lanes. E delivers fins when possible; at their own rack it puts them back, elsewhere it puts them down ([Drop it, throw it](#drop-it-throw-it-grab-the-next-thing-2-january-2027)). Clicking distant equipment provides guidance, not remote fulfillment.
+
+## Drop it, throw it, grab the next thing (2 January 2027)
+
+The creator: "I need to be able to drop it anywhere. Same for all of the articles and things… people are getting mad that they have to go all the way back and put the broom in the same place. They should just be able to throw it and grab the next thing… It's chaos. And of course, if a swimmer walks over any item, they fall and we have minus points for that."
+
+- **Anything in the hands goes down or flies** (fins, tubes, goggles, chlorine, eye drops, skimmer, life ring, mop, fish net, dog treats, torch, medical kit, tray; not the leak's hammer, and not while swimming, wading, sliding or busy). **X** throws it 3 m ahead; **hold the right mouse button** to aim (a dotted arc and a ring, gold on a guest who wants it) and let go; the chip by the hand says **Throw**. A throw reaches 5 m and never lands in water, off the deck or out of a coach's reach (over furniture if need be).
+- **Caught:** a guest who wants just that (fins, tube, eye drops, their own goggles, a margarita off a tray) gets it as if handed over; in co-op a coach with free hands catches it. A thrown tray that nobody catches spills (a wet spot).
+- **Taken again** by anyone: walk to it and press E, press its station's key (it swaps), or click it. E with full hands uses what he holds, puts it back if he stands at its station, does a job that wants empty hands (he drops it first), or takes another thing; else he puts it down.
+- **Nothing walks home:** after the bin, chlorine; the fish net, torch, medical kit and life rings wait for nobody. A hint or marker for a tool points at where it lies. One mop, skimmer, net, torch and kit, three pairs of fins, as before; chlorine, eye drops, treats and trays are endless, at most ten lie about.
+- **Guests fall over it:** −25 points, their mood and the streak, like a wet spot; the thing skids aside. Long things are fallen over along their length, and the same guest never twice over the same thing. Coaches only fall over what swimmers left (their fins), and inner tubes that riders leave trip nobody. On the Cruise Ship lying things slide with the swell; the dog may carry off small ones.
+- **A station that is moved** (`makeRoom`) pushes what lies where it lands to the nearest free floor.
+- **In the code:** `dist/hands.mjs` (the rules), `dist/scene/hands-view.mjs` (lying and flying things, the arc; built ahead), switched on by `FUN.drop` (an older shift or recording plays as before); `putDown` and `throwItem` are replayed and shared inputs. Checked by `node hands-check.mjs`.
 
 ## Incidents and recovery
 
@@ -2507,7 +2519,7 @@ Level 2 introduces an early cramp-prone swimmer. Later shifts vary susceptibilit
 4. Swim with normal movement controls, holding the floating ring ahead. It transfers automatically within reach of the victim.
 5. The coach swims back to an edge and climbs out, anywhere along it (where there is no room to stand, a step along: `EDGE_STEPS`, 25 December 2026). The victim floats to an end, climbs out, and walks to the recovery bench.
 6. The pool resumes when the victim climbs out. The victim rests for four seconds, then returns to their original lane and unfinished workout with equipment preserved.
-7. Retrieve the ring beside the bench and return it to its original hook.
+7. Retrieve the ring beside the bench, and throw it out of the way or hang it on its hook.
 
 During rescue, water swimmers' workout, sickness, and frustration progression pause; the shift clock and arrivals continue. Ordinary lane assignment is blocked during the rescue. Water entry is a mission-specific capability (a life ring during a rescue, or the net while a fish is loose), not general free swimming. Rescue must not count as a completed customer or create duplicate score.
 
@@ -2523,7 +2535,7 @@ If the warning expires:
 2. Swimmers evacuate to the deck and panic with raised hands/jumping. The affected swimmer returns to the locker. Others retain their workout, equipment, and original lane.
 3. Music changes to a faster, dissonant alarm arrangement.
 4. Fetch the wall skimmer, approach the water within reach of the drifting floater, and press E or SCOOP. A cast takes 0.42 seconds and can miss if the target or coach leaves the valid range.
-5. Carry the loaded skimmer to the waste bin, empty it, then return it to its hooks.
+5. Carry the loaded skimmer to the waste bin and empty it; the skimmer can be dropped anywhere.
 6. Fetch chlorine and treat the water only after the skimmer workflow is complete. Incident doses add 22 chlorine and remove 60 contamination. The displayed chlorine target is 40–65.
 7. Once contamination is at most 25, chlorine is at least 40, and evacuation is complete, allow a three-second settling period before reentry.
 8. Swimmers return to their original lanes and resume unfinished workouts. Excess chlorine does not block reopening; it can create subsequent eye-treatment work.
@@ -2534,7 +2546,7 @@ There is no automatic timed cleanup. The player must perform the complete recove
 
 ### Wet spots and the mop (every pool, 16 October 2026)
 
-The creator: "a probability that each swimmer that goes out of the pool leaves a wet spot… one out of five… it's always there, I can go grab a mop… if kids slip or walk or run over the wet spots they get mad and we don't get as much points" (`dist/incidents/wet.mjs`, `dist/scene/wet-view.mjs`). **One swimmer in five climbing out drips a wet spot** where they got out (`WET_TUNING.chance`, from a random stream of its own so the rest of the shift is the same), a glossy blue puddle with a rim that pulses; spots close together merge, there are never more than ten, and **a spot never dries**. A guest (a kid above all) who walks or runs over one **slips**, falls on their back, is cross (−12 mood) and it costs 25 points ("Slipped on a wet spot!"). **The coach slips in one too** (the creator, 17 October 2026: "if the coach steps over them, the coach needs to slip… a second or a second and a half"): on his back for 1.3 s (`WET_TUNING.coachSlip`), unable to move, then up again, and he can step off the spot he fell in without falling again; it costs time, not points. **Jumping over a spot** (Space) is safe, or go round it. **The mop** stands in a yellow bucket on every deck (`fixtures.mop`, a solid obstacle; the mop and its bucket are Tripo models): grab it with E at the bucket or with **Q** (the 🧽 Mop button, which shows how many spots are out and walks you to the bucket), walk onto a spot and press E to mop it (0.8 s, +10, "SQUEAKY CLEAN!"), and put the mop back in the bucket. The first spot of a shift is announced ("WET SPOT!"); it is a chore, never counted as one of the incidents a shift may run at once. The coach bot mops when it is coaching well.
+The creator: "a probability that each swimmer that goes out of the pool leaves a wet spot… one out of five… it's always there, I can go grab a mop… if kids slip or walk or run over the wet spots they get mad and we don't get as much points" (`dist/incidents/wet.mjs`, `dist/scene/wet-view.mjs`). **One swimmer in five climbing out drips a wet spot** where they got out (`WET_TUNING.chance`, from a random stream of its own so the rest of the shift is the same), a glossy blue puddle with a rim that pulses; spots close together merge, there are never more than ten, and **a spot never dries**. A guest (a kid above all) who walks or runs over one **slips**, falls on their back, is cross (−12 mood) and it costs 25 points ("Slipped on a wet spot!"). **The coach slips in one too** (the creator, 17 October 2026: "if the coach steps over them, the coach needs to slip… a second or a second and a half"): on his back for 1.3 s (`WET_TUNING.coachSlip`), unable to move, then up again, and he can step off the spot he fell in without falling again; it costs time, not points. **Jumping over a spot** (Space) is safe, or go round it. **The mop** stands in a yellow bucket on every deck (`fixtures.mop`, a solid obstacle; the mop and its bucket are Tripo models): grab it with E at the bucket or with **Q** (the 🧽 Mop button, which shows how many spots are out and walks you to the bucket), walk onto a spot and press E to mop it (0.8 s, +10, "SQUEAKY CLEAN!"), and drop the mop where you like. The first spot of a shift is announced ("WET SPOT!"); it is a chore, never counted as one of the incidents a shift may run at once. The coach bot mops when it is coaching well.
 
 ## Chaos incidents — level 4 onward
 
@@ -2542,7 +2554,7 @@ Each shift from level 4 schedules incidents from a seeded plan (`chaos` entries 
 
 | Incident | Warning and prevention | If missed | Recovery |
 | --- | --- | --- | --- |
-| 🐟 Fish Kid | A kid walks in carrying a bucket with a big fish and dodges once. Catch the kid on the deck and press E (+100). | The fish goes in (−200). Everyone races to the walls, leaps out and runs around in panicked circles. The pool closes and the shift clock holds while queue patience keeps draining. | Grab the fish net and walk to the edge to dive in. The fish flees, darts when cornered and tires; cut it off and net it (+75). Swimmers return to their lanes and unfinished workouts. Hand the fish back to the kid (+50) and hang up the net. |
+| 🐟 Fish Kid | A kid walks in carrying a bucket with a big fish and dodges once. Catch the kid on the deck and press E (+100). | The fish goes in (−200). Everyone races to the walls, leaps out and runs around in panicked circles. The pool closes and the shift clock holds while queue patience keeps draining. | Grab the fish net and walk to the edge to dive in. The fish flees, darts when cornered and tires; cut it off and net it (+75). Swimmers return to their lanes and unfinished workouts. Hand the fish back to the kid (+50). |
 | 🐕 Loose Dog | A dog trots in and starts sniffing around. | It steals fins and clutter (fins stay counted), bowls walkers over, jumps in and shakes out slippery puddles, and gets the zoomies. | Grab the treats; the dog follows while you keep them close. Lead it to a locker door (+150). |
 | 😡 Karen | A woman in a pink tank top storms out of a locker door and marches **straight at the coach**, shouting. Everyone on deck within 3.3 m of her stops, covers their ears and loses points (−20 and 6 happiness each, once per person; the streak breaks). Run to her and hold E (+100, +50 if nobody was annoyed). | She never swims and never gives up: she follows the coach round the deck (to the pool edge when the coach is in the water) and keeps annoying everyone she passes. | Hold E beside her for eight seconds while the ring over her head fills (five with two coaches, three with three). Let go or step away and it drains. Calmed, she sighs and leaves through a locker door. See [Karen](#karen--level-4-onward). |
 | 💣 Cannonball Carl | Carl (or the leopard man, on every other level) barrels toward the edge yelling. Red-card him first (E, +100) and he joins the queue as an ordinary customer. | Each cannonball costs 60 and breaks the streak, stalls nearby swimmers, knocks goggles onto the deck and floods the edge with puddles. While he is in the water the swimmers in the pool stand still and everyone idle on the deck panics. He climbs out and runs to a new spot. | Red-card him on dry land (+150) and he leaves. |

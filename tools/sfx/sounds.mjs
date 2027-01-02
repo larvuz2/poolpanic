@@ -419,6 +419,21 @@ export const SOUNDS = [
     loop: true,
     text: `${what}, continuous ambience, no music`,
   })),
+  // ---- what the coach puts down and throws (2 January 2027, dist/hands.mjs) ----
+  {
+    key: "clatter",
+    takes: 2,
+    seconds: 1,
+    gain: 0.5,
+    text: `a mop with a long aluminium pole dropped flat onto a tiled floor, one short clattering bounce, ${QUIET}`,
+  },
+  {
+    key: "set-down",
+    takes: 3,
+    seconds: 0.6,
+    gain: 0.45,
+    text: `a small plastic object tossed onto a wet tiled floor, one light hollow tap and a short skid, ${QUIET}`,
+  },
   // ---- the incidents' own sounds as they begin (4 November 2026, the creator: "every time we have an incident, add a sound
   // effect: the dog, the barks. The cannonball, we need a signature sound for Carl") ----
   {

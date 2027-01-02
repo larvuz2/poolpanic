@@ -211,17 +211,9 @@
           </button>
         </div>
         <div id="coach-state" class="coach-state">
-          <span class="coach-dot"></span>
-          <div><small>IN HAND</small><strong id="carry">Empty hands</strong></div>
-          <button
-            id="return-item"
-            title="Return item at its station"
-            aria-label="Return item at its station"
-            hidden
-          >
-            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M7 2 1.5 6.5 7 11V8.3h3a2.2 2.2 0 0 1 0 4.4H8V15h2a4.5 4.5 0 0 0 0-9H7z" />
-            </svg>
+          <strong id="carry" hidden>Empty hands</strong>
+          <button id="return-item" class="throw-chip" title="Throw it" aria-label="Throw what you hold" hidden>
+            <span id="carry-icon" aria-hidden="true">🧽</span>Throw<kbd>X</kbd>
           </button>
         </div>
       </aside>
@@ -532,6 +524,10 @@
             <b>Carry one thing at a time.</b> Press <b>E</b> at the gear to pick it up, then <b>E</b> beside
             the swimmer, the water or the mess to use it. Fins and tubes come from their rack (<b>F</b>),
             chlorine (<b>C</b>), eye relief (<b>R</b>), the mop (<b>Q</b>).
+          </li>
+          <li>
+            <b>Nothing has to go back.</b> Press <b>X</b> or hold the right mouse button to throw what you
+            hold (hold to aim), and mind the guests' feet: they fall over what lies about.
           </li>
           <li>
             <b>Trouble shows as a sticker</b> at the top left. Hover it to see what to do; a marker or an edge

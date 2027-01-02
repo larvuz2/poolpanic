@@ -453,15 +453,13 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   go(s, ring.x, ring.z);
   assert.ok(s.interact());
   assert.equal(s.coach.carry, "lifering");
-  assert.match(tip().text, /Hang the life ring back/);
-  assert.deepEqual(
-    [s.loudestAlert()?.label, s.loudestAlert()?.x, s.loudestAlert()?.z],
-    ["Its hook", ring.mount.x, ring.mount.z],
-    "then on its hook",
-  );
-  go(s, ring.mount.x, ring.mount.z);
-  wait(() => s.returnItem() || ring.state === "wall", 5);
-  assert.equal(ring.state, "wall");
+  // (2 January 2027, hands.mjs: nothing has to go back to its hook: the tip teaches the throw, and no hook is pointed at)
+  assert.match(tip().text, /Throw the ring anywhere: press X/);
+  assert.notEqual(s.loudestAlert()?.label, "Its hook");
+  assert.ok(s.throwItem());
+  wait(() => s.flying.length === 0, 5);
+  assert.equal(ring.state, "deck");
+  wait(() => tip()?.id === "finale", 5);
   assert.equal(tip()?.id, "finale", "then the well done");
   assert.match(tip().text, /real lifeguard/);
   assert.ok(s.lessonsDone() && s.summary().lessons, "the lessons done: the summary says so");
@@ -950,7 +948,8 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     app,
     /putFlag\(\$\("relief"\), "hidden", !holding\("relief"\) && !sim\.people\.some\(\(p\) => p\.problem === "eyes"\)\)/,
   );
-  assert.match(app, /putFlag\(\$\("clean"\), "hidden", !sim\.clutter\.length\)/);
+  // (2 January 2027, hands.mjs: only for what a swimmer left: what a coach threw lights nothing)
+  assert.match(app, /putFlag\(\$\("clean"\), "hidden", !swimmersLeft\(\)/);
   assert.match(app, /putFlag\(\$\("mop"\), "hidden", !wet && !holding\("mop"\)\)/);
   assert.match(app, /b\.classList\.toggle\(\s*"quiet"/);
   assert.match(css, /\.bubble\.quiet \{/);
@@ -969,7 +968,8 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     /putFlag\(\$\("water-check"\), "hidden", !waterTrouble\);\s*putFlag\(\$\("chlorine"\), "hidden", !waterTrouble\);/,
   );
   assert.match(app, /putFlag\(\$\("fins"\), "hidden", !gearWanted\)/);
-  assert.match(app, /putFlag\(\$\("coach-state"\), "hidden", !sim\.coach\.carry && !sim\.coach\.job\)/);
+  // (2 January 2027, hands.mjs: the chip shows only with a thing in the hands)
+  assert.match(app, /putFlag\(\$\("coach-state"\), "hidden", !sim\.coach\.carry \|\|/);
   assert.match(app, /\["water-check", "care-actions", "coach-state"\]\.every\(\(id\) => \$\(id\)\.hidden\)/);
   assert.match(html, /<button id="assist"[^>]*hidden>/);
   // (no status box at all since 13 November 2026: an incident is a sticker in the column on the left, stickers-check.mjs)

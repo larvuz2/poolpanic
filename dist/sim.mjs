@@ -1,3 +1,4 @@
+import { dropOn, makeRoom, tripThing, trippedOver } from "./hands.mjs";
 import { crewConfig, normalCrew } from "./crew.mjs";
 import { canPlace, fitting, rearranged, slideRound, freeSpot } from "./layout.mjs";
 import { prepareDeck, resolveDeck, deckHeading } from "./deck-physics.mjs";
@@ -645,14 +646,18 @@ export class PoolSimulation extends ChaosController {
     x = Math.round(x * 100) / 100;
     z = Math.round(z * 100) / 100;
     if (!canPlace(this, key, x, z)) return false;
-    this.setPlan(rearranged(this.venue, { ...this.venue.places, [key]: { x, z } }));
+    const was = this.venue;
+    this.setPlan(rearranged(was, { ...was.places, [key]: { x, z } }));
+    makeRoom(this, was); // (what lay there moves aside)
     this.emit("station-moved", { key, x, z });
     return true;
   }
   // Everything back where the venue drew it.
   resetStations() {
-    if (!this.venue.places) return false;
-    this.setPlan(this.venue.base);
+    const was = this.venue;
+    if (!was.places) return false;
+    this.setPlan(was.base);
+    makeRoom(this, was);
     this.emit("stations-reset");
     return true;
   }
@@ -1437,9 +1442,8 @@ export class PoolSimulation extends ChaosController {
     if (this.coach.carry === "chlorine" && p?.status !== "queue" && p?.status !== "swim") {
       return this.deliverWater(lane);
     }
-    // (Where every guest goes to the same thing, the Aqua Disco's zones and the springs, and they wear no tags to click (app.mjs
-    // updateBubbles), a place with nobody selected takes the guest who has waited longest: 5 November 2026. Not the Kids Pool,
-    // where the coach catches a kid first.)
+    // (Where every guest goes to the same thing, the Aqua Disco's zones and the springs, a place with nobody selected takes
+    // the guest who has waited longest: 5 November 2026. Not the Kids Pool, where the coach catches a kid first.)
     if (p?.status !== "queue" && p?.status !== "swim" && (this.venue.class || this.venue.onsen)) {
       const next = this.people
         .filter(
@@ -1887,14 +1891,17 @@ export class PoolSimulation extends ChaosController {
     const wet = wetSpotAt(this, p.x, p.z),
       // (and the influencer filming in the middle of the deck: they walk straight into them, incidents/influencer.mjs)
       snap = wet ? null : influencerAt(this, p);
-    if (!p.stunned && (wet || snap || this.slipperyAt(p.x, p.z, 0.6))) {
+    // (and whatever lies about the deck, hands.mjs: a fall over it costs points, and the thing skids out of the way)
+    const thing = !p.stunned && !wet && !snap && dropOn(this) ? tripThing(this, p) : null;
+    if (!p.stunned && (thing || wet || snap || this.slipperyAt(p.x, p.z, 0.6, true))) {
       p.slipTime = 0.65;
       p.stunned = 3;
       p.annoyedTime = 0.85;
       p.deckPenalty = (p.deckPenalty || 0) + 6;
       p.h = Math.max(0, p.h - 6);
       this.emit("slip", { id: p.id, x: p.x, z: p.z });
-      if (wet) slippedInWet(this, p, wet);
+      if (thing) trippedOver(this, p, thing);
+      else if (wet) slippedInWet(this, p, wet);
       else if (snap) trippedOverInfluencer(this, p, snap);
       return true;
     }

@@ -2377,6 +2377,7 @@ export function shiftPay(stars, chapter, card) {
 // What the simulation plays by in every shift of a week and of free play (`config.fun`; a shift recorded before has none, and
 // replays as it was): the last call, making it up, and the director's hold, breath and fill (sim.mjs, chaos.mjs).
 export const FUN = {
+  drop: true, // whatever a coach holds can be put down or thrown anywhere, and guests fall over what lies about (hands.mjs)
   lastCall: 25, // the last seconds of a shift, when everything scores more
   lastCallScale: 1.5,
   makeUp: 12, // seconds to make up for a broken streak: the next good thing pays double and gives half the streak back

@@ -5,8 +5,8 @@
 //   NODE_PATH=$(npm root -g) node tools/perf/replays.cjs [--dist dist] [--pools club,onsen] [--level hard] [--idle] [--coachcam]
 //   NODE_PATH=$(npm root -g) node tools/perf/replays.cjs --run 4        a new player's first shifts instead, from START, each by the results' button
 //
-// Every shift is played at real speed to its end in a real browser (the drawing left out), with the coach bot (check-bot.mjs), stray keys and
-// clicks and a pause on the game's own inputs. Then its record is played again beside it and everybody's place compared at every tick, and the
+// Every shift is played at real speed to its end in a real browser (the drawing left out), with the coach bot (check-bot.mjs), stray keys,
+// clicks, throws (the right button) and stations dragged about, and a pause, on the game's own inputs. Then its record is played again beside it and everybody's place compared at every tick, and the
 // highlight is watched to its end. What the game caught and only wrote in its own log is read too: such an error is a fault nobody sees.
 // `--incidents` starts every incident the pool can have, one after another; `--coachcam` plays in the Coach Cam, looking where the coach walks. One line a shift; the exit code says whether all was well.
 const { chromium } = require("playwright"),
@@ -81,8 +81,10 @@ function rider({ idle, incidents, coachcam }) {
   const key = (type, k) =>
     document.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true }));
   window.__ride = { look, trail: [], late: 0, said: "", rec: null, begun: [] };
-  let bot = null;
+  let bot = null,
+    layout = null;
   import("/__bot/check-bot.mjs").then((m) => (bot = m.CoachBot));
+  import("/layout.mjs").then((m) => (layout = m));
   setInterval(() => {
     const rec = window.__pool?.playtest.recorder,
       ride = window.__ride;
@@ -149,11 +151,36 @@ function rider({ idle, incidents, coachcam }) {
     key("keydown", k);
     setTimeout(() => key("keyup", k), 40 + random() * 300);
     ride.stray++;
-    if (random() < 0.4) {
-      const canvas = pool.world.renderer.domElement,
-        at = { clientX: innerWidth * random(), clientY: innerHeight * (0.2 + 0.7 * random()), bubbles: true };
-      for (const type of ["pointerdown", "pointerup", "click"])
-        canvas.dispatchEvent(new PointerEvent(type, { ...at, pointerId: 1, button: 0, isPrimary: true }));
+    const mouse = (type, at, button = 0) =>
+        pool.world.renderer.domElement.dispatchEvent(
+          new PointerEvent(type, { ...at, bubbles: true, pointerId: 1, button, isPrimary: true }),
+        ),
+      anywhere = () => ({ clientX: innerWidth * random(), clientY: innerHeight * (0.2 + 0.7 * random()) }),
+      what = random();
+    if (what < 0.4) {
+      const at = anywhere();
+      for (const type of ["pointerdown", "pointerup", "click"]) mouse(type, at);
+      ride.stray++;
+    } else if (what < 0.65) {
+      // (the right button held, aimed somewhere else and let go: what the coach holds flies there)
+      const to = anywhere();
+      mouse("pointerdown", anywhere(), 2);
+      setTimeout(() => mouse("pointermove", to, -1), 120);
+      setTimeout(() => mouse("pointerup", to, 2), 260);
+      ride.stray++;
+    } else if (what < 0.85 && layout) {
+      // (a station pressed on, carried across the deck and let go; in the Coach Cam held, and the look carries it)
+      const { venue } = pool.sim,
+        items = layout.movables(venue),
+        p = layout.placeOf(venue, items[Math.floor(random() * items.length)].key),
+        seen = pool.world.project(p.x, 0.3, p.z),
+        from = coachcam
+          ? { clientX: innerWidth / 2, clientY: innerHeight / 2 }
+          : { clientX: seen.x, clientY: seen.y },
+        to = coachcam ? from : anywhere();
+      mouse("pointerdown", from);
+      if (!coachcam) setTimeout(() => mouse("pointermove", to, -1), 120);
+      setTimeout(() => mouse("pointerup", to), 450);
       ride.stray++;
     }
     if (!ride.paused && pool.sim.time > 30) {
@@ -228,6 +255,8 @@ async function compare() {
     ticks: record.ticks,
     inputs: record.inputs.length,
     looks: record.inputs.filter((e) => e[1] === "look" && e[2] !== null).length,
+    thrown: record.inputs.filter((e) => e[1] === "throwItem" || e[1] === "putDown").length,
+    moved: record.inputs.filter((e) => e[1] === "moveStation").length,
     stray,
     paused,
     said,
@@ -317,7 +346,7 @@ async function compare() {
       r.first += ` | kept in ${file}`;
     }
     console.log(
-      `${ok ? "same  " : "DRIFTS"} ${name.padEnd(9)} ${String(r.ticks).padStart(5)} ticks, ${r.inputs} inputs (${r.stray} stray, ${r.paused} pause${r.looks ? `, ${r.looks} looks` : ""}) · ${clip}` +
+      `${ok ? "same  " : "DRIFTS"} ${name.padEnd(9)} ${String(r.ticks).padStart(5)} ticks, ${r.inputs} inputs (${r.stray} stray, ${r.paused} pause, ${r.thrown} thrown, ${r.moved} moved${r.looks ? `, ${r.looks} looks` : ""}) · ${clip}` +
         (r.begun.length ? ` · ${r.begun.join(" ")}` : "") +
         (r.said ? ` · the bot stopped: ${r.said}` : "") +
         (r.broken ? ` · ${r.broken}` : "") +

@@ -661,42 +661,41 @@ kbd {
   border-color: var(--yellow) !important;
   background: #426953 !important;
 }
+/* What the coach holds (hands.mjs, 2 January 2027): one chip, the thing's picture and Throw, with its key in the corner. */
 .coach-state {
+  display: flex;
+  justify-content: flex-end;
+}
+.coach-state button.throw-chip {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 10px;
+  min-height: 40px;
+  padding: 2px 14px;
   background: #123c47e8;
   border: 1px solid #71a89e;
   border-radius: 6px 6px 12px 12px;
-  min-height: 45px;
+  font-size: 13px;
+  font-weight: 800;
 }
-.coach-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  rotate: 45deg;
+.coach-state button.throw-chip span {
+  font-size: 22px;
+}
+.coach-state button.throw-chip kbd {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  border: 2px solid #133e48;
+  border-radius: 50%;
   background: var(--yellow);
-}
-.coach-state small {
-  display: block;
-  font-size: 7px;
-  letter-spacing: 1.3px;
-  color: #a5c5bd;
-}
-.coach-state strong {
-  font-size: 10px;
-  display: block;
-  margin-top: 2px;
-}
-.coach-state button {
-  margin-left: auto;
-  width: 44px;
-  min-height: 32px;
-  border: 1px solid #699d9a;
-  background: #245864;
-  border-radius: 5px;
-  font-size: 19px;
+  color: var(--ink);
+  font:
+    900 10px/14px "DM Sans",
+    sans-serif;
+  text-align: center;
 }
 /* Lane plaques echo the real starting blocks. */
 .bottom-bar {
@@ -1856,22 +1855,6 @@ body.touchpad-off .touch-controls {
   }
   .coach-state {
     margin-top: 12px;
-    padding: 7px 9px;
-    border: 0;
-    border-top: 1px solid #598482;
-    border-radius: 0;
-    background: none;
-    min-height: 39px;
-  }
-  .coach-state small {
-    font-size: 6px;
-  }
-  .coach-state strong {
-    font-size: 9px;
-  }
-  .coach-state button {
-    width: 44px;
-    min-height: 35px;
   }
   .bottom-bar {
     bottom: 14px;
@@ -3130,6 +3113,14 @@ body.sting-on .toast {
   align-items: center;
   gap: 3px;
   transform: translate(-50%, -100%);
+}
+/* In view, only the little picture over the thing; the name and the metres are the edge arrow's. */
+.alert-marker.bare .alert-chip {
+  padding: 3px;
+  gap: 0;
+}
+.alert-marker.bare .alert-chip span {
+  display: none;
 }
 .alert-ring {
   width: 30px;

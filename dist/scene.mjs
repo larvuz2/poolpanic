@@ -69,6 +69,8 @@ import { carriedModel, propModel, propReady, loadProp, propAsked, CARRY_HD } fro
 import { furnish } from "./scene/furniture.mjs";
 import { buildDoorways } from "./scene/doorways.mjs";
 import { itemGlow, GLOW } from "./scene/item-glow.mjs";
+import { HandsView } from "./scene/hands-view.mjs";
+import { away } from "./hands.mjs";
 import { roofPose, roofFloorAt } from "./scene/roof-view.mjs";
 import { surfaceAt } from "./waves.mjs";
 import { seatState, seated, syncWheelchairs, clearWheelchairs, stockChairs } from "./scene/senior-view.mjs";
@@ -835,6 +837,7 @@ export class PoolWorld extends SceneKit {
     for (const chair of this.chairSpare || []) chair.traverse?.((o) => o.geometry?.dispose());
     for (const shape of this.castShapes || []) shape.dispose();
     this.castShapes = null;
+    this.handsView?.dispose();
     for (const rings of this.waterTargets || []) rings.dispose(); // (the water's ripple targets, scene/water.mjs)
     this.waterTargets = [];
   }
@@ -916,7 +919,8 @@ export class PoolWorld extends SceneKit {
     this.scene = new THREE.Scene();
     this.clickables = [];
     this.people = new Map();
-    this.drops = new Map();
+    this.handsView = null;
+    this.aim = null;
     this.particles = [];
     this.dropHitShape();
     this.chairSpare = []; // (wheelchairs made ahead: scene/senior-view.mjs stockChairs)
@@ -1015,6 +1019,8 @@ export class PoolWorld extends SceneKit {
       });
     this.buildGuidance();
     this.incidentView = new IncidentView(this);
+    // (the throw's arc, ring and puffs: on the scene from here, so its list does not grow in a shift; hands.mjs)
+    this.handsView = new HandsView(this);
     const look = this.coachCam && {
       yaw: this.coachCam.yaw,
       pitch: this.coachCam.pitch,
@@ -1600,7 +1606,8 @@ export class PoolWorld extends SceneKit {
       }
     }
     this.fx.begin();
-    this.syncClutter(sim);
+    this.clock = time;
+    this.syncClutter(sim, dt);
     this.updateEnvironment(sim, time, dt);
     this.loose?.update(sim, dt);
     if (this.cinematic) this.updateCinematic(this.realDt ?? dt);
@@ -2213,7 +2220,8 @@ export class PoolWorld extends SceneKit {
       this.coachHalo.position.set(cg.position.x, (c.below ? c.ground || 0 : 0) + 0.034, cg.position.z);
       this.coachHalo.scale.setScalar(c.dashTime > 0 ? 1.18 : 1);
       this.coachHalo.visible = sim.status !== "ready" && !firstPerson && !this.cinematic;
-      const nearby = sim.nearestInteraction(),
+      const offered = this.offer(sim),
+        nearby = offered?.kind === "put-down" ? null : offered,
         marker = nearby || c.goal;
       this.actionHalo.visible = !!marker && sim.status === "playing";
       if (marker) {
@@ -2376,7 +2384,7 @@ export class PoolWorld extends SceneKit {
         hit = this.ringHits[r.id],
         glow = this.ringGlows[r.id],
         light = this.ringLights[r.id];
-      g.visible = r.state !== "coach";
+      g.visible = r.state !== "coach" && r.state !== "air"; // (in the air: scene/hands-view.mjs)
       g.rotation.set(0, 0, 0);
       g.scale.setScalar(1);
       const pulse = this.reducedMotion.matches ? 1 : 0.5 + 0.5 * Math.sin(time * 5);
@@ -2425,41 +2433,27 @@ export class PoolWorld extends SceneKit {
     }
   }
 
-  syncClutter(sim) {
-    const dropIds = new Set();
-    for (const f of sim.clutter) {
-      dropIds.add(f.id);
-      if (!this.drops.has(f.id)) {
-        const tube = f.type === "fins" && (this.venue.river || this.venue.waves);
-        // (what the coach picks up looks as it will in his hands: the carried items' models, prop-models.mjs)
-        const g = new THREE.Group();
-        if (tube) g.add(tubeObject(this, f.id, 0.9));
-        else if (f.type === "fins") g.add(carriedModel("carry-fins", finsObject(this)));
-        else if (f.type === "goggles") g.add(carriedModel("carry-goggles", gogglesObject(this, COLORS.blue)));
-        g.position.set(f.x, 0.08, f.z);
-        if (!tube) {
-          g.rotation.x = -Math.PI / 2;
-          g.rotation.z = 0.5;
-        } else g.rotation.y = f.id * 1.3;
-        const hit = new THREE.Mesh(this.dropHitShape(), new THREE.MeshBasicMaterial({ visible: false }));
-        hit.userData = { kind: "clutter", id: f.id };
-        g.add(hit);
-        g.userData.hit = hit;
-        this.clickables.push(hit);
-        this.scene.add(g);
-        this.drops.set(f.id, g);
-      }
-      const g = this.drops.get(f.id);
-      g.position.set(f.x, (this.venue.river || this.venue.waves) && f.type === "fins" ? 0.17 : 0.08, f.z);
-    }
-    for (const [id, g] of this.drops)
-      if (!dropIds.has(id)) {
-        this.scene.remove(g);
-        this.clickables = this.clickables.filter((x) => x !== g.userData.hit);
-        this.drops.delete(id);
-      }
+  // What lies about the deck and what is in the air (hands.mjs), and where a throw would land while the player aims
+  // (scene/hands-view.mjs).
+  syncClutter(sim, dt) {
+    const view = (this.handsView ||= new HandsView(this));
+    view.prepare();
+    view.sync(sim, this.clock, dt);
   }
-
+  // Where the mouse points on the floor, or the guest under it: where a thrown thing goes (the right button, app.mjs).
+  aimAt(x, y) {
+    this.pointer.set(x, y);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const over = this.raycaster.intersectObjects(this.clickables, false)[0]?.object;
+    if (over?.userData.kind === "swimmer") {
+      const p = over.getWorldPosition(new THREE.Vector3());
+      return { x: p.x, z: p.z };
+    }
+    const ray = this.raycaster.ray;
+    if (ray.direction.y > -0.05) return null; // (above the floor's horizon: straight ahead)
+    const k = -ray.origin.y / ray.direction.y;
+    return { x: ray.origin.x + ray.direction.x * k, z: ray.origin.z + ray.direction.z * k };
+  }
   showIncident(x, z) {
     if (!this.incident) {
       this.incident = pooObject(this);
@@ -2472,7 +2466,7 @@ export class PoolWorld extends SceneKit {
     const q = sim.cleanup,
       c = sim.coach;
     this.sanitationGroup.visible = sim.level >= 3;
-    this.skimmerRack.visible = c.carry !== "skimmer";
+    this.skimmerRack.visible = !away(sim, "skimmer");
     if (q?.stage === "floating") {
       this.showIncident(q.x, q.z);
       this.incident.position.y = (this.floatY ?? -0.15) + Math.sin(time * 3) * 0.065;
@@ -3245,6 +3239,44 @@ export class PoolWorld extends SceneKit {
       },
       { passive: false },
     );
+    // 🧹 Throwing (hands.mjs, 2 January 2027): the right button held aims at the floor under the mouse (or the guest under it),
+    // let go and it flies. These listen first (capture) and keep the right button from the clicks above.
+    const right = (e) => e.button === 2,
+      screen = (e) => (this.viewMode === "coach" && locked() ? [0, 0] : ndc(e));
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    canvas.addEventListener(
+      "pointerdown",
+      (e) => {
+        // (a station being dragged is put back by the right button: that listener's, not a throw)
+        if (!right(e) || this.hand?.held) return;
+        e.stopImmediatePropagation();
+        if (!this.canThrow?.()) return;
+        this.aim = { screen: screen(e) };
+        try {
+          canvas.setPointerCapture?.(e.pointerId);
+        } catch {}
+      },
+      true,
+    );
+    canvas.addEventListener(
+      "pointermove",
+      (e) => {
+        if (this.aim?.screen) this.aim.screen = screen(e);
+      },
+      true,
+    );
+    canvas.addEventListener(
+      "pointerup",
+      (e) => {
+        if (!right(e) || this.hand?.held) return;
+        e.stopImmediatePropagation();
+        const aim = this.aim;
+        if (!aim?.screen) return;
+        this.aim = null;
+        this.onThrow?.(this.aimAt(...screen(e)));
+      },
+      true,
+    );
   }
   // A light that is not a number (from anywhere) would turn every lit thing black: the venue's own are put back. And the
   // room's light is taken once more, early in the shift, if pictures came in after it was taken.
@@ -3395,6 +3427,14 @@ export class PoolWorld extends SceneKit {
   // every hidden thing shown, nothing left out for being off screen, and one of everything an incident brings (warmCast), then
   // the frame is drawn again as it really is before the page shows it. The shaders are kept (a material is never thrown away),
   // so nothing compiles mid-shift.
+  // What E would do, asked once in a frame and handed to everyone who draws it (with full hands the list is built twice over,
+  // hands.mjs). The frame opens it after its ticks and shuts it when drawn (app.mjs frame): at any other time it is asked
+  // afresh, so a click or a tick is never answered with what was true before it.
+  offer(sim) {
+    if (!this.offering) return sim.nearestInteraction();
+    if (this.offered === undefined) this.offered = sim.nearestInteraction();
+    return this.offered;
+  }
   warmShaders() {
     const t0 = performance.now(),
       before = this.renderer.info.programs?.length ?? 0;
@@ -3408,6 +3448,7 @@ export class PoolWorld extends SceneKit {
     // middle of the view, taking the clicks of the lanes behind them)
     const clickable = new Set(this.clickables);
     const cast = this.incidentView?.warmCast?.() || [];
+    cast.push(...(this.handsView?.warm() || [])); // (and what can be put down or thrown, off the scene again after: hands.mjs)
     const ahead = new THREE.Vector3();
     this.camera.getWorldDirection(ahead);
     ahead.multiplyScalar(8).add(this.camera.position);

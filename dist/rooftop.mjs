@@ -21,6 +21,7 @@
 // The DJ plays all shift, and every so often the set builds to **the drop** (the music's own bar line: 120 BPM, a bar is 2 s). On
 // the drop everyone in the water jumps and cheers, and the water slops over the near edge and the ends onto the deck: wet spots
 // to mop. Anyone up on the edge for a selfie when the drop hits goes straight over.
+import { dropOn, putDown, whereIs } from "./hands.mjs";
 import { ROOF } from "./roof-plan.mjs";
 import { WetSpots, addWetSpot, wetEnough } from "./incidents/wet.mjs";
 import { bigTime } from "./big-moment.mjs";
@@ -644,7 +645,7 @@ export function takeTray(sim) {
   if (distance(c, bar) > 1.8)
     return sim.guideTo(bar, "Walk to the bar and press E for a tray of margaritas.");
   if (!sim.canInteract()) return false;
-  if (c.carry && c.carry !== "tray") {
+  if (c.carry && c.carry !== "tray" && !(dropOn(sim) && putDown(sim))) {
     sim.emit("toast", { text: "Hands full. Put that down first." });
     return false;
   }
@@ -669,6 +670,16 @@ export function serveDrink(sim, p) {
   if (distance(c, p) > ROOF_REACH)
     return sim.guideTo(roofServicePoint(sim, p), "Get next to " + p.name + " and press E.");
   if (!sim.canInteract()) return false;
+  c.tray--;
+  drinkGiven(sim, p, c.tray);
+  if (c.tray === 0) {
+    c.carry = null;
+    sim.emit("toast", { text: "Tray empty! Back to the bar for more." });
+  }
+  return true;
+}
+// A margarita in the guest's hand, off the coach's tray or off a thrown one (hands.mjs): the tip, and whether it goes to their head.
+export function drinkGiven(sim, p, left = 0) {
   const waited = p.orderT || 0;
   p.problem = null;
   p.orderT = 0;
@@ -681,15 +692,10 @@ export function serveDrink(sim, p) {
   );
   sim.score += tip;
   sim.stats.drinks = (sim.stats.drinks || 0) + 1;
-  c.tray--;
   sim.emit("points", { x: p.x, z: p.z, value: tip });
-  sim.feedback("serve", { id: p.id, to: { x: p.x, z: p.z }, left: c.tray });
+  sim.feedback("serve", { id: p.id, to: { x: p.x, z: p.z }, left });
   // (A VIP served before they minded is a little moment; every margarita would be too many.)
   if (waited < CHILL.grace && p.vip) sim.save("margarita", p, tip, { id: p.id, name: p.name });
-  if (c.tray === 0) {
-    c.carry = null;
-    sim.emit("toast", { text: "Tray empty! Back to the bar for more." });
-  }
   if (!p.tipsy && p.drinks >= CHILL.tipsy) {
     p.tipsy = true;
     sim.emit("tipsy", { id: p.id, x: p.x, z: p.z });
@@ -701,7 +707,6 @@ export function serveDrink(sim, p) {
       });
     }
   }
-  return true;
 }
 
 // ---- the sunbeds -------------------------------------------------------------------------------------------------------
@@ -1099,8 +1104,11 @@ export const RooftopParty = {
           id: p.id,
         });
     }
-    if (!c.carry && sim.people.some((p) => p.problem === "drink"))
-      alerts.push({ kind: "bar", icon: "🍹", label: "Bar", ...sim.venue.stations.bar, y: 1.8, urgency: 31 });
+    // (a tray put down half full is taken up again where it lies, hands.mjs)
+    if ((dropOn(sim) ? c.carry !== "tray" : !c.carry) && sim.people.some((p) => p.problem === "drink")) {
+      const at = dropOn(sim) ? whereIs(sim, "tray", c) : sim.venue.stations.bar;
+      alerts.push({ kind: "bar", icon: "🍹", label: "Bar", x: at.x, z: at.z, y: 1.8, urgency: 31 });
+    }
     for (const b of R.beds)
       if (b.messy)
         alerts.push({
@@ -1148,7 +1156,9 @@ export const RooftopParty = {
           label: "Serve " + p.name + " a margarita",
           x: p.x,
           z: p.z,
-          rank: distance(c, p) - (p.vip ? 0.5 : 0),
+          // (a drink in hand for a guest who asked beats every job beside them, which would set the tray down first; only
+          // the edge comes before: hands.mjs, 2 January 2027)
+          rank: (dropOn(sim) ? -50 : 0) + distance(c, p) - (p.vip ? 0.5 : 0),
           run: () => serveDrink(sim, p),
         });
     }
