@@ -92,7 +92,7 @@ export class MenuPlay {
       floor: 0,
     }));
     this.ringMesh = makeRings(stage);
-    this.rings = Array.from({ length: RINGS }, () => ({ t: -1, x: 0, z: 0, delay: 0 }));
+    this.rings = Array.from({ length: RINGS }, () => ({ t: -1, x: 0, z: 0, size: 0, shine: 0 }));
     this.ripples = 0;
     this.ropeWaves = []; // {x, z, t}
     this.birds = makeBirds(stage);
@@ -397,7 +397,7 @@ export class MenuPlay {
             if (speed > 0.6) {
               if (!hits++) {
                 this.sound?.("mop");
-                this.deckRing(foot.x + fallen.x * half * 1.7, foot.z + fallen.z * half * 1.7, 0.35);
+                this.deckRing(foot.x + fallen.x * half * 1.7, foot.z + fallen.z * half * 1.7, 0.3, 0.28);
               }
               speed = -speed * (this.calm ? 0.12 : 0.32);
             } else speed = 0;
@@ -815,13 +815,15 @@ export class MenuPlay {
       d.v.set(Math.cos(a) * out + drift, random(1, 2.3) * speed, Math.sin(a) * out);
     }
   }
-  deckRing(x, z, size) {
+  // (`shine`: how brightly it shows on the wet tiles)
+  deckRing(x, z, size, shine = 0.75) {
     let k = 0;
     for (const r of this.rings) {
       r.x = x;
       r.z = z;
       r.size = size * (1 - k * 0.22);
       r.t = -k * 0.14;
+      r.shine = shine;
       k++;
     }
     this.ringMesh.visible = true;
@@ -864,7 +866,7 @@ export class MenuPlay {
         const s = on ? 0.04 + r.size * Math.sqrt(u) : 0;
         this.m.makeScale(s, 1, s).setPosition(r.x, 0.008, r.z);
         this.ringMesh.setMatrixAt(i, this.m);
-        const k = on ? (1 - u) * 0.75 : 0;
+        const k = on ? (1 - u) * r.shine : 0;
         this.ringMesh.setColorAt(i, this.colour.setRGB(k, k * 0.92, k * 0.74));
       }
       this.ringMesh.instanceMatrix.needsUpdate = true;

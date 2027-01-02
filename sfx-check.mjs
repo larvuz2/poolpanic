@@ -11,7 +11,9 @@ const audio = readFileSync("dist/audio.mjs", "utf8");
 // (the footsteps, the coaches' voices and the ambience beds are named from the mix's tables: sound-mix.mjs)
 // … and the main menu's by what is tapped on its stage (menu-play.mjs, menu-coach-play.mjs: `menuTap(name)` in audio.mjs)
 const tapped = ["menu-play", "menu-coach-play"].flatMap((file) =>
-  [...readFileSync(`dist/scene/${file}.mjs`, "utf8").matchAll(/\bsound\?\.\("(\w+)"/g)].map((m) => "menu-" + m[1]),
+  [...readFileSync(`dist/scene/${file}.mjs`, "utf8").matchAll(/\bsound\?\.\("(\w+)"/g)].map(
+    (m) => "menu-" + m[1],
+  ),
 );
 assert.ok(tapped.length > 10, "the menu's sounds are found: " + tapped.length);
 const played = new Set([
