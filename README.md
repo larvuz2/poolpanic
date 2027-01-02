@@ -3401,6 +3401,9 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   in the flood joins `buildFlood`'s boxes or drums, or it has no rim. The pool's drop reads from the overview: white tiles with dark
   grout under the water, a dark wet band just above the falling water, a dark line where it stood, the drain's whirlpool turning on
   the surface while it empties, and no sheet of water once it is dry.
+- **What is on the screen down there** (2 January 2027): the hammer's marker, then the tank's, and nothing that belongs to the deck:
+  no pointer to a mop a pool's depth away (`loudestAlert` in `dist/coach.mjs`) and none of the deck's chips (the mop, the chlorine,
+  the fins). The leak and a wet spot are marked with the splash; they had worn the eye drops' bottle.
 - **Sounds.** `leak-spray` (a loop down there), `pool-drain` (a loop on the deck while it leaks), `hammer-hit`, `pool-refill`
   (ElevenLabs, `tools/sfx/sounds.mjs`), each with a synthesised stand-in.
 - **The bots.** `check-bot.mjs` `leak$`: a scripted way through the room with the real input only (movement, jump, E): a run-up
@@ -3642,7 +3645,9 @@ takes, trims their leading silence, makes them mono, fades their ends, brings th
   mop, the bucket, the clock, the bunting, a knock on the doors, birds outside and a tap on a tile; eleven sounds of two takes each
   (about 220 KB), soft, loaded with the rest, played by `audio.menuTap("fly")`, which has a synthesised stand-in for each. The
   fly's buzz stops as the coach claps, so that he thinks he has it, and while it sits on his cap. A sound with an `end` in `sounds.mjs` is two generations, the second laid
-  over the first (the clock's ding, which asked for in one go came before its ticking).
+  over the first (the clock's ding, which asked for in one go came before its ticking). One marked `even` (the fly) is
+  levelled and joined end to end, so that it goes round for as long as the fly is near, and its level follows the fly: louder before
+  his face, softer behind his head.
 - **Animals**: the dog's bark (made again on 4 November 2026, the creator: "a more natural barking, a little bit more neutral or
   deep": a big friendly dog's two deep woofs), growl and shake; the snow monkeys' chatter and screech.
 - **Crowds**: the cheer and the big roar for a save, laughter at a flop, a groan at a bored jump.
