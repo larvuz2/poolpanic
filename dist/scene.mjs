@@ -1,7 +1,8 @@
 // Presentation layer: builds a venue with Three.js and mirrors simulation state every frame. Rendering never
 // advances gameplay; cosmetic motion (bobbing, flapping, wagging) never feeds back into the simulation.
 import { arrange, carried } from "./scene/parts.mjs";
-import { StationHand } from "./scene/hand.mjs";
+import { StationHand, HAND } from "./scene/hand.mjs";
+import { clearShade } from "./scene/floor-shade.mjs";
 import { LooseProps } from "./scene/loose.mjs";
 import { planCinematic, cinematicAt, COACH_SHOTS, FADE_OUT } from "./scene/intro-cinematic.mjs";
 import { buildMopStation } from "./scene/wet-view.mjs";
@@ -906,6 +907,7 @@ export class PoolWorld extends SceneKit {
     this.parts = null; // (what belongs to each station, and the plan they stand by: scene/parts.mjs)
     this.partKey = null;
     this.arranged = null;
+    clearShade(this);
     this.bunting = false;
     this.things = null; // (the shared things of this pool, one batch: scene/things.mjs)
     this.signBoard = null;
@@ -1053,7 +1055,8 @@ export class PoolWorld extends SceneKit {
     for (const [part, x, z] of was)
       if ((part.x !== x || part.z !== z) && !this.hand.eases.has(part.key))
         this.hand.easeFrom(part.key, x, z);
-    this.picture?.shadows.drop();
+    // (the shadows that never move are drawn again with the station where it is now; `drop` would stop them being kept at all)
+    if (this.picture) this.picture.shadows.key = null;
     if (this.loose) this.loose.makeRoom(venue);
   }
 
@@ -3136,6 +3139,7 @@ export class PoolWorld extends SceneKit {
         } catch {}
     });
     canvas.addEventListener("pointercancel", letGo);
+    window.addEventListener("blur", letGo); // (a button let go while the window was away is never heard of)
     // (Esc and the right button put what is in hand back, and do nothing else: ahead of the pause menu's Esc)
     window.addEventListener(
       "keydown",
@@ -3181,7 +3185,8 @@ export class PoolWorld extends SceneKit {
         start = null;
         return;
       }
-      if (!start || Math.hypot(start.x - e.clientX, start.y - e.clientY) > 10) return;
+      const slop = this.hand.sloppy ? HAND.far : 10;
+      if (!start || Math.hypot(start.x - e.clientX, start.y - e.clientY) > slop) return;
       this.pickAt(...ndc(e));
       start = null;
     });

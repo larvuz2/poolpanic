@@ -8,15 +8,21 @@ import { lift } from "./parts.mjs";
 import { movables, canPlace, nearestPlace, footprintOf, placeOf } from "../layout.mjs";
 
 export const HAND = {
-  drag: 10, // pixels the pointer moves before a press becomes a drag
+  // A press becomes a drag when the pointer has gone `far` pixels at once, or `drag` pixels after `quick` seconds: a hurried,
+  // sloppy click on a life ring or the mop is still a click.
+  drag: 10,
+  far: 24,
+  quick: 0.15,
   hold: 0.2, // seconds a still press takes to lift
   height: 0.35,
   reach: 12, // metres, in the Coach Cam
   ease: 0.25, // seconds a thing moved by someone else takes to get there
   settle: 0.16, // seconds to come down
 };
-const GREEN = 0x5be37a,
-  RED = 0xff5a4d;
+const MARGIN = 0.22, // (how far the footprint on screen stands out round the thing)
+  EDGE = 0.09;
+const GREEN = 0x3dff6e,
+  RED = 0xff3b30;
 const smooth = (t) => t * t * (3 - 2 * t);
 
 export class StationHand {
@@ -38,21 +44,26 @@ export class StationHand {
     this.time = 0;
   }
 
-  // Made with the pool (never mid-shift): the footprint's fill and edge.
+  // Made with the pool (never mid-shift): the footprint, a soft fill inside a thick bright edge (four bars: a line is one pixel
+  // wide, and could not be seen under a mop).
   build() {
     const w = this.world,
       plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      edge = new THREE.EdgesGeometry(plane),
-      fill = new THREE.MeshBasicMaterial({
-        color: GREEN,
-        transparent: true,
-        opacity: 0.32,
-        depthWrite: false,
-      }),
-      line = new THREE.LineBasicMaterial({ color: GREEN, transparent: true, opacity: 0.95 });
+      paint = (opacity) =>
+        new THREE.MeshBasicMaterial({
+          color: GREEN,
+          transparent: true,
+          opacity,
+          depthWrite: false,
+          toneMapped: false,
+          fog: false,
+        }),
+      fill = paint(0.4),
+      line = paint(0.95);
     this.mark = new THREE.Group();
     this.mark.name = "station-footprint";
-    this.mark.add(new THREE.Mesh(plane, fill), new THREE.LineSegments(edge, line));
+    this.mark.add(new THREE.Mesh(plane, fill));
+    for (let i = 0; i < 4; i++) this.mark.add(new THREE.Mesh(plane, line));
     this.mark.children.forEach((c) => (c.renderOrder = 3));
     this.mark.visible = false;
     this.fill = fill;
@@ -102,7 +113,8 @@ export class StationHand {
   // ---- the pointer -----------------------------------------------------------------------------------------------------------
   down(nx, ny, x, y) {
     const key = this.pick(nx, ny);
-    this.press = key ? { key, x, y, t: 0, moved: false } : null;
+    this.press = key ? { key, x, y, t: 0, at: performance.now(), moved: false } : null;
+    this.sloppy = false; // (set when a press on a station ends as a click: a little travel is forgiven)
     this.ndc.set(nx, ny);
     this.nx = nx;
     this.ny = ny;
@@ -114,24 +126,33 @@ export class StationHand {
     this.nx = nx;
     this.ny = ny;
     const p = this.press;
-    if (p && !this.held && Math.hypot(x - p.x, y - p.y) > HAND.drag) {
+    if (!p) return !!this.held;
+    const gone = Math.hypot(x - p.x, y - p.y);
+    if (this.held) {
+      if (gone > HAND.drag) p.moved = true;
+    } else if (gone > HAND.far || (gone > HAND.drag && performance.now() - p.at > HAND.quick * 1000)) {
       if (drags) {
         p.moved = true;
         this.grab(p.key);
       } else this.press = null;
-    } else if (p && this.held && Math.hypot(x - p.x, y - p.y) > HAND.drag) p.moved = true;
+    }
     return !!this.held;
   }
   // The button let go. True when the hand used it (no click follows); a thing only held and set back still counts as a click.
   up() {
     const p = this.press;
     this.press = null;
-    if (!this.held) return false;
+    if (!this.held) {
+      this.sloppy = !!p;
+      return false;
+    }
     const key = this.held,
       w = this.world,
       sim = w.drag.sim(),
       now = placeOf(sim.venue, key),
-      still = p && !p.moved;
+      // (held and let go where it stood, the pointer never moved: a long click. In the Coach Cam the look moves it, not the
+      // pointer.)
+      still = !!p && !p.moved && Math.hypot(this.land.x - now.x, this.land.z - now.z) < 0.35;
     this.held = null;
     this.mark.visible = false;
     const from = { x: this.shown.x, z: this.shown.z },
@@ -206,7 +227,19 @@ export class StationHand {
         w.drag?.sound("station-landed", to.x, to.z);
         w.fx?.dust(to.x, to.z, 6, 0.4);
       }
-      w.picture?.shadows.drop();
+      if (w.picture) w.picture.shadows.key = null;
+    }
+  }
+  // The footprint at (x, z), half sizes hx and hz.
+  frame(x, z, hx, hz) {
+    const c = this.mark.children;
+    this.mark.position.set(x, 0.06, z);
+    c[0].scale.set(hx * 2, 1, hz * 2);
+    for (let i = 1; i < 5; i++) {
+      const along = i < 3, // (the two bars along x, then the two along z)
+        side = i % 2 ? 1 : -1;
+      c[i].position.set(along ? 0 : side * hx, 0.004, along ? side * hz : 0);
+      c[i].scale.set(along ? hx * 2 + EDGE : EDGE, 1, along ? EDGE : hz * 2 + EDGE);
     }
   }
   hover(sim, dt) {
@@ -232,8 +265,7 @@ export class StationHand {
     lift(w, key, this.shown.x, this.shown.z, HAND.height, wobble);
     const b = footprintOf(sim.venue, key, land.x, land.z, this.box);
     this.mark.visible = true;
-    this.mark.position.set(b.x, 0.045, b.z);
-    this.mark.scale.set(b.hx * 2, 1, b.hz * 2);
+    this.frame(b.x, b.z, b.hx + MARGIN, b.hz + MARGIN);
     const color = this.ok ? GREEN : RED;
     this.fill.color.setHex(color);
     this.line.color.setHex(color);

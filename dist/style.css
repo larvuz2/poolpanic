@@ -9143,3 +9143,7 @@ body.calm .sticker.urgent .sticker-bang {
 .drag-tip .floor {
   opacity: 0.35;
 }
+
+#reset-stations {
+  margin-top: 8px;
+}

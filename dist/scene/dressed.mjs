@@ -8,6 +8,7 @@
 // The venue's shader: caustics on whatever lies under the water; on the deck its paint and its contact shadows (elsewhere the vertex
 // colours' alpha, on the ambient light only); the lamps' light on everything near them after dusk (`uLamps`, the 24 strongest of
 // the model's Light_* places); by day the shade of slow clouds over the sun's light.
+import { shadeUniforms, SHADE_GLSL } from "./floor-shade.mjs";
 import { thickenWires } from "./wires.mjs";
 import { strip } from "./trial.mjs";
 import { THREE } from "./kit.mjs";
@@ -636,6 +637,7 @@ function venueShader(material, w, U, model, { deck = false, set = null, flat = n
       shader.uniforms.uPaint = { value: T.floor_paint };
       shader.uniforms.uFloorAO = { value: T.floor_ao };
       shader.uniforms.uPaintRect = { value: new THREE.Vector3(P.x0, P.z0, P.span) };
+      shadeUniforms(w, shader); // (a dragged station takes its shade with it: floor-shade.mjs)
     }
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vDressed;\nuniform mat4 uFrame;")
@@ -660,7 +662,7 @@ function venueShader(material, w, U, model, { deck = false, set = null, flat = n
         f = f * f * (3.0 - 2.0 * f);
         return mix(mix(cloudHash(i), cloudHash(i + vec2(1, 0)), f.x), mix(cloudHash(i + vec2(0, 1)), cloudHash(i + vec2(1, 1)), f.x), f.y);
       }
-      ${deck ? "uniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;" : ""}`,
+      ${deck ? "uniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;" + SHADE_GLSL : ""}`,
     );
     if (deck)
       fragment = fragment
@@ -674,7 +676,7 @@ function venueShader(material, w, U, model, { deck = false, set = null, flat = n
         .replace(
           "#include <aomap_fragment>",
           `#include <aomap_fragment>
-          float floorAO = texture2D(uFloorAO, paintUv).r;
+          float floorAO = movedShade(vDressed.xz, texture2D(uFloorAO, paintUv).r);
           reflectedLight.indirectDiffuse *= floorAO;
           reflectedLight.indirectSpecular *= floorAO;
           float contact = floorAO;

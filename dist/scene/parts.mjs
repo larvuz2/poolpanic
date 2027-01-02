@@ -4,6 +4,7 @@
 // the plan has it, and `lift` shows one in the player's hand. Nothing is built or compiled by either.
 import { THREE } from "./kit.mjs";
 import { layoutOf } from "../layout.mjs";
+import { shadeFor } from "./floor-shade.mjs";
 
 const UP = new THREE.Vector3(0, 1, 0);
 const FACING = -Math.PI / 2; // (a moved board faces the camera: layout.mjs)
@@ -97,6 +98,7 @@ function put(w, part, item, x, z, lift, turn, force = false) {
     s = Math.sin(turn);
   part.moved = !home;
   part.home = item;
+  shadeFor(w, item, x, z, !(x === item.x && z === item.z));
   qTurn.setFromAxisAngle(UP, turn);
   for (let i = 0; i < part.objects.length; i++) {
     const e = part.objects[i],
@@ -150,7 +152,11 @@ function turnAt(part, item, x, z) {
   if (x === item.x && z === item.z) return 0;
   if (item.board) return FACING - (part.facing ?? (item.key === "skimmer" ? Math.PI / 2 : item.angle));
   const f = part.facing;
-  return f !== null && Math.sin(f) * x + Math.cos(f) * z > 1 ? Math.PI : 0;
+  if (f === null) return 0;
+  // (a station whose front looks along the camera's line faces the camera wherever it is set down, as the boards do: its
+  // footprint is the same either way round. One that faces along z only turns its back to stay facing the pool.)
+  if (Math.abs(Math.sin(f)) > 0.7) return FACING - f;
+  return Math.sin(f) * x + Math.cos(f) * z > 1 ? Math.PI : 0;
 }
 
 function arrangePart(w, part, venue, force = false) {

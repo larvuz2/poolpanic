@@ -45,8 +45,10 @@ export function installStations({ $, sim, mode, coop, shift, ui, sound }) {
     // For world.drag (scene.mjs).
     drag: {
       sim,
+      // (at every moment of play, a closed pool too: that is when the chlorine or the net is wanted nearer. Not while the coach
+      // is down in the plant room: the camera is not on the deck.)
       allowed: () =>
-        !!sim() && (mode() === "playing" || (mode() === "countdown" && !coop())) && !sim().closed,
+        !!sim() && (mode() === "playing" || (mode() === "countdown" && !coop())) && !sim().coach?.below,
       move(key, x, z) {
         hide();
         sim().moveStation(key, x, z);

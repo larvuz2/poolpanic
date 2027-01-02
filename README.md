@@ -2994,6 +2994,36 @@ Thursday: **the week's goals were left as the creator set them** on 16 November 
 two and three, all fifteen pools in the real page, the code), and what they found is in it. **Not verified**: how any of it feels to a
 person, on a real graphics card, or over Steam; the new sounds were not listened to.
 
+### Arrange the deck: drag any station (2 January 2027)
+
+The creator: "If I want to bring the broom closer, I can just grab it and bring it closer. And same for every station… Same as
+Overcooked." In every pool, at any moment of a shift (a closed pool too: that is when the chlorine or the net is wanted nearer),
+the fin station, chlorine, eye care, mop, skimmer, bin, life rings, fishing net, dog treats, torch and medical kit can be picked
+up with the mouse and set down somewhere else. There is no menu, mode or pause.
+
+- **The hand** (`dist/scene/hand.mjs`): press a station and drag it (24 px at once, or 10 px after 0.15 s, so a hurried click
+  on a ring is still a click), or hold it 0.2 s. It lifts, wobbles and follows the pointer; its footprint on the floor is green
+  where it will land and red where it cannot (near a free spot it lands there). Let go: a thump and a puff. Nowhere to stand: it
+  slides home. Esc or the right button puts it back. In the Coach Cam, hold the button on it, look where it goes (12 m at most)
+  and let go.
+- **Where it may stand** (`dist/layout.mjs`, pure): 0.7 m from other things, furniture and water; clear of doors, queue places,
+  lane ends, docks, ladders, boards and evacuation spots. A station that is part of the building stays (the surf park's tube hut,
+  the towel racks of the hot springs and the Jumping Pool). Moved boards turn to face the camera, and so do moved stations.
+- **The shift** (`sim.moveStation`, `sim.resetStations`, inputs like any other, so replays and co-op follow): the plan the coach
+  and guests walk by is rebuilt with the new furniture (`refurnished` in `spatial.mjs`; `setPlan` in `sim.mjs` is the only place
+  the plan changes), and a walker slides round a moved thing. With nothing moved the plan is the venue's own object, so old
+  recordings replay to the last bit.
+- **The view** (`dist/scene/parts.mjs`): every station's builder records what it added (`inPart`), and `arrange` moves it
+  rigidly. The pool is never rebuilt and nothing is made mid-shift. A new station must be built inside `inPart`.
+- **Remembered** (`save.layouts`, by pool): week shifts and Free Play start arranged. Guided shifts start as drawn; co-op starts as
+  drawn and shares moves live without keeping them. The pause menu's **Put the stations back** (shown once something moved)
+  resets and forgets. Help has a line, and once in a save, after a walk of 8 m or more to a station, a card says *Too far? Drag a
+  station closer.* (`dist/stations-app.mjs`).
+- **Known:** the soft shade painted on the floor stays where a station used to stand.
+
+Checks: `layout-check.mjs` (every pool: free places, whole shifts with things moved, replays, crews, co-op, the save) and
+`layout-view-check.mjs` (every pool's scene: each station's parts move in one piece and nothing else does).
+
 ### The intro cinematic (every pool, 5 November 2026)
 
 The creator: "a system that I can turn off later in a toggle for game cinematics as intro… a close-up of the coach always, and
