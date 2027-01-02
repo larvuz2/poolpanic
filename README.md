@@ -2790,14 +2790,15 @@ press does, `week.mjs` the rules, unchanged):
 
 - the title, then three big cards: the icon, the name, what it does, and the price on a pill (**FREE** in green; what it takes
   from the Date Fund otherwise; one the fund cannot pay is greyed and says *$20 more*). A perk with a catch says **With a catch**
-  and has the sentence that is the catch in another colour (`down` in `PERKS`). At 1600x900 the names are 40 px and the lines 27;
-  at 1280x720, 32 and 22; at 1024x600, 26 and 18; on a phone the cards stand one under the other;
+  and has the sentence that is the catch in another colour (`down` in `PERKS`). At 1600x900 the names are 56 px and the lines 40 (four lines at most);
+  at 1280x720, 45 and 32; at 1024x600, 36 and 26; on a phone the cards stand one under the other;
 - a slim line under them: the Date Fund, the build so far, **Three others** and **No thanks**;
-- keys: 1, 2, 3, the arrows and Enter; **Esc** goes back to the results, where the pick waits. A press in the first third of a
+- nothing is chosen when it opens; keys: 1, 2, 3, the arrows (or Tab) and Enter; **Esc** goes back to the results, where the pick waits. A press in the first third of a
   second is ignored (the end of the last screen's double click);
 - a card taken jumps and is stamped, the others fade, and the next day's screen follows: two clicks, as before;
 - **the build full**: *Which one makes room?*, the new one big, the six beside it; *Keep my build*;
 - **a gift** (a veteran's Monday, Marina's after a deluxe date) is the same window; Esc keeps it for the next START;
+- **a pick left behind** (Back to the menu, or the game closed) is not lost: the next START offers it first;
 - with Reduce motion nothing jumps. The results' own small print is 14 px or more on a window of 901x700 and up.
 
 `reward-check.mjs` presses it all through (taken and paid once, three others, no thanks, the full build, Esc, a reload, the

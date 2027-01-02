@@ -64,7 +64,7 @@ assert.match(css, /\.pause-quick \{\s*display: flex;/);
     view,
     /addEventListener\("cancel", \(e\) => \{\s*e\.preventDefault\(\);\s*if \(!busy\) on\.back\(\);/,
   );
-  assert.match(back, /reward\.close\(\);\s*if \(gift\) return returnMenu\(\);/);
+  assert.match(back, /reward\.close\(\);\s*if \(waiting\) return returnMenu\(\);/);
   assert.ok(!/closeGift|skipPick/.test(back), "Esc never throws the gift away");
 }
 console.log(

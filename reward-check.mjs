@@ -131,7 +131,7 @@ const button = (p) => {
   assert.match(p.$("rw-pick-cards").innerHTML, /rw-price free">FREE</, "one is free");
   assert.equal(p.$("rw-skip").textContent, "No thanks");
   assert.match(p.$("rw-reroll").textContent, /Three others · \$/);
-  assert.match(p.$("rw-build").innerHTML, new RegExp(`Your build 0 / ${BUILD_SLOTS}`));
+  assert.ok(p.$("rw-build").hidden, "nothing said about an empty build");
 
   // A press at once is the end of the last screen's double click: nothing.
   const first = pickOffer(p.ui.save).find((o) => o.free).id;
@@ -305,9 +305,68 @@ const button = (p) => {
   assert.equal(p.$("next-level").textContent, "Tuesday ▶");
 }
 
+// 9) A pick left behind (Back to the menu, the game closed) is offered at the next START, in the same window, once; Esc keeps it
+// waiting, No thanks drops it; never one already taken, nor after a week that ended.
+{
+  const leave = (p) => {
+    p.log.menu = 0;
+    p.$("results-dialog").close();
+    p.ui.dismiss();
+  };
+  for (const how of ["menu", "reload"]) {
+    let p = page(seeded());
+    pass(p);
+    const hand = pickOffer(p.ui.save).map((o) => o.id);
+    if (how === "menu") leave(p);
+    else p = page(p.stored);
+    p.ui.go();
+    assert.ok(p.$("reward-dialog").open && !p.$("week-dialog").open, how + ": offered first");
+    assert.equal(p.$("rw-pick-title").textContent, "CHOOSE YOUR REWARD");
+    assert.deepEqual(p.cards(), hand, "the same three");
+    p.$("reward-dialog").emit("cancel");
+    assert.equal(p.log.menu, 1, "Esc: the menu");
+    assert.ok(p.saved().week.pick, "still waiting");
+    p.ui.go();
+    p.wait(ARM_MS);
+    const id = pickOffer(p.ui.save).find((o) => o.free).id;
+    p.press({ pick: id });
+    p.wait(STAMP_MS);
+    assert.deepEqual(p.saved().week.perks, [id]);
+    assert.ok(p.$("week-dialog").open && !p.$("reward-dialog").open, "then the day's screen");
+    p.$("week-dialog").close();
+    p.ui.go();
+    assert.ok(p.$("week-dialog").open && !p.$("reward-dialog").open, "not twice");
+    const again = page(p.stored);
+    again.ui.go();
+    assert.ok(!again.$("reward-dialog").open, "never one taken");
+  }
+  const p = page(seeded());
+  pass(p);
+  leave(p);
+  p.ui.go();
+  p.wait(ARM_MS);
+  p.press({ id: "rw-skip" });
+  assert.equal(p.saved().week.pick, null, "No thanks drops it");
+  assert.ok(p.$("week-dialog").open);
+  // (the week's last shift, lost: nothing waits in the next run)
+  const q = page(seeded());
+  pass(q);
+  leave(q);
+  q.ui.save.week.pick = null;
+  q.ui.save.week.shift = 5;
+  q.ui.save.week.fund = 0;
+  pass(q, 0);
+  assert.equal(q.ui.save.week, null);
+  leave(q);
+  q.ui.go();
+  assert.ok(!q.$("reward-dialog").open, "a week that ended leaves nothing");
+}
+
 // 8) Every perk with a catch names the sentence that is its catch, and the card marks it; the sizes asked for have their floors.
 {
   for (const [id, perk] of Object.entries(PERKS)) {
+    // (a card holds its line in four rows at the sizes below: measured in a page with every perk, 70 characters the longest)
+    assert.ok(perk.text.length <= 70, id + ": too long for its card");
     assert.equal(!!perk.down, !!perk.catch, id);
     if (!perk.down) continue;
     assert.ok(perk.text.includes(perk.down), id + ": the catch is a part of its line");
@@ -316,10 +375,10 @@ const button = (p) => {
   const css = readFileSync("dist/style.css", "utf8");
   for (const size of [
     "clamp(34px, calc(60 * var(--u))", // the title
-    "clamp(26px, calc(40 * var(--u))", // a name
-    "clamp(18px, calc(25 * var(--u) + 2px)", // what it does
-    "clamp(20px, calc(28 * var(--u))", // the price
-    "clamp(48px, calc(110 * var(--u))", // the icon
+    "clamp(28px, calc(56 * var(--u))", // a name
+    "clamp(20px, calc(40 * var(--u))", // what it does
+    "clamp(20px, calc(30 * var(--u))", // the price
+    "clamp(44px, calc(96 * var(--u))", // the icon
   ])
     assert.ok(css.includes(size), size);
 }

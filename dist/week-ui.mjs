@@ -266,8 +266,9 @@ export function installWeek({
   function openPicker() {
     const w = save.week;
     if (!w) return menu();
-    // A gift comes first: a veteran's Monday, or Marina's after a deluxe date (three perks, one to take, for nothing).
-    if (w.pick?.gift && pickOffer(save).length) return openGift();
+    // A reward waiting comes first, in its own window: a gift (a veteran's Monday, or Marina's after a deluxe date), or the pick
+    // of a shift whose results were left before it was made (2 January 2027: it is not lost).
+    if (w.pick && pickOffer(save).length) return openWaiting();
     const ch = chapterNow();
     shift = build(w, null);
     // (the doors are off for now, week.mjs PICK_A_DOOR: the day's own door alone)
@@ -415,8 +416,7 @@ export function installWeek({
   function take(id, drop = null) {
     const w = save.week;
     if (!w?.pick || reward.busy) return;
-    const offer = pickOffer(save).find((o) => o.id === id),
-      gift = !!w.pick.gift;
+    const offer = pickOffer(save).find((o) => o.id === id);
     if (!offer || w.fund < offer.price) return renderReward();
     if (w.perks.length >= BUILD_SLOTS && !drop) {
       dropFor = id;
@@ -426,7 +426,7 @@ export function installWeek({
     persist();
     crumb("week", "picked " + id + (drop ? " for " + drop : "") + " · -" + offer.price + " → " + w.fund);
     reward.stamp(id, () => {
-      if (!gift) return moveOn();
+      if (result) return moveOn(); // (the shift's results are still there behind the window)
       reward.close();
       toast(`${PERKS[id].icon} ${PERKS[id].name}: ${PERKS[id].text}`);
       openPicker();
@@ -444,10 +444,12 @@ export function installWeek({
   }
   function skipReward() {
     if (!save.week?.pick) return;
-    if (save.week.pick.gift) return closeGift();
     skipPick(save);
     persist();
-    moveOn();
+    if (result) return moveOn();
+    dropFor = null;
+    reward.close();
+    openPicker();
   }
   function reroll() {
     if (!rerollPick(save)) return;
@@ -457,13 +459,13 @@ export function installWeek({
     renderReward();
   }
   // Esc: from "which one makes room" back to the three; from the three back to the results (the pick waits on their button), or,
-  // for a gift, to the menu (the gift kept for the next START. "No thanks" is the way to leave it: until 24 December 2026 one press
-  // of Esc threw it away)
+  // for a gift or a pick left behind, to the menu (it is kept for the next START. "No thanks" is the way to leave it: until 24
+  // December 2026 one press of Esc threw a gift away)
   function backFromReward() {
     if (dropFor) return keepBuild();
-    const gift = !!save.week?.pick?.gift;
+    const waiting = !result;
     reward.close();
-    if (gift) return returnMenu();
+    if (waiting) return returnMenu();
     $("next-level").focus?.({ preventScroll: true });
   }
   // Fills the week's part of the results and sets the buttons. Returns what happened.
@@ -627,18 +629,11 @@ export function installWeek({
     openPicker();
   }
 
-  // ---- a gift: three perks for nothing, one to take (a veteran's Monday, Marina's after a deluxe date) -------------------
-  function openGift() {
-    if (!save.week?.pick?.gift) return menu();
+  // ---- a reward waiting at START: a gift (three perks for nothing), or a shift's pick left behind -------------------------
+  function openWaiting() {
+    if (!save.week?.pick) return menu();
     dropFor = null;
     renderReward();
-  }
-  function closeGift() {
-    dropFor = null;
-    skipPick(save);
-    persist();
-    reward.close();
-    openPicker();
   }
 
   // ---- the coach's locker: what lasts across runs (Phase 2) ----------------------------------------------------------------
@@ -831,7 +826,6 @@ export function installWeek({
     hudTag,
     pill,
     openPicker,
-    openGift,
     openReward,
     get rewardDue() {
       return rewardDue();

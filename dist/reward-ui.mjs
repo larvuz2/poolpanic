@@ -78,8 +78,9 @@ export function installReward({
     grid.innerHTML = full ? fullHtml(m.add, m.have) : offerHtml(m.cards);
     $("rw-fund").innerHTML = m.fund;
     const build = $("rw-build");
-    build.hidden = full;
-    build.innerHTML = full
+    // (nothing to say about an empty build: 2 January 2027, the creator wants every screen minimalist)
+    build.hidden = full || !m.build.length;
+    build.innerHTML = build.hidden
       ? ""
       : `<b>Your build ${m.build.length} / ${m.slots}</b>` +
         m.build
@@ -95,8 +96,8 @@ export function installReward({
     armed = now() + ARM_MS;
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    const first = enabled()[0] || $("rw-skip");
-    first.focus?.({ preventScroll: true });
+    // Nothing looks chosen: the window itself has the focus until an arrow or Tab goes to a card (Enter before that does nothing).
+    dialog.focus?.({ preventScroll: true });
   }
   // The chosen card jumps and is stamped, the others fade, and `then` follows. (Nothing else can be pressed meanwhile.)
   function stamp(id, then) {

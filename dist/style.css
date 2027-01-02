@@ -9018,7 +9018,7 @@ body.calm .sticker.urgent .sticker-bang {
 /* ---- The reward's window (2 January 2027, reward-ui.mjs): the biggest text in the game ---------------------------------
    The creator: "that should be the biggest text size… people are struggling to read". A full window: the title, three big cards,
    one slim line under them. Every size follows the window (`--u`: one pixel of a 1600x900 window), with a floor, so the names are
-   40 px and what they do 27 px at 1600x900, 32 and 22 at 1280x720, 26 and 18 at 1024x600. */
+   56 px and what they do 40 px at 1600x900, 45 and 32 at 1280x720, 36 and 26 at 1024x600. */
 .reward {
   --u: min(0.0625vw, 0.1111vh);
   position: fixed;
@@ -9040,17 +9040,18 @@ body.calm .sticker.urgent .sticker-bang {
     repeating-linear-gradient(90deg, #ffffff0a 0 2px, transparent 2px 64px),
     linear-gradient(160deg, #1f606a, #123846 55%, #0a2735);
 }
-.reward:focus {
+.reward:focus,
+.reward:focus-visible {
   outline: none;
 }
 .rw-pick {
-  min-height: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: safe center;
-  gap: clamp(14px, calc(38 * var(--u)), 70px);
-  padding: clamp(10px, calc(24 * var(--u)), 40px) 16px;
+  gap: clamp(14px, calc(32 * var(--u)), 60px);
+  padding: clamp(8px, calc(16 * var(--u)), 30px) 16px;
 }
 .rw-head {
   text-align: center;
@@ -9075,22 +9076,23 @@ body.calm .sticker.urgent .sticker-bang {
   text-wrap: balance;
 }
 .rw-cards {
+  /* (tall, and giving way to a footer with a long build: never below what the cards hold) */
+  flex: 0 1 72vh;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, max(25vw, 250px)));
+  grid-template-columns: repeat(3, minmax(0, max(31vw, 250px)));
   justify-content: center;
   width: 100%;
-  gap: clamp(10px, 1.8vw, 44px);
+  gap: clamp(8px, 1.2vw, 32px);
 }
 .rw-card {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(6px, calc(12 * var(--u)), 22px);
+  gap: clamp(5px, calc(12 * var(--u)), 22px);
   min-width: 0;
-  min-height: 50vh;
-  padding: clamp(14px, calc(30 * var(--u)), 52px) clamp(10px, calc(18 * var(--u)), 32px)
-    clamp(12px, calc(22 * var(--u)), 38px);
+  padding: clamp(14px, calc(30 * var(--u)), 52px) clamp(6px, calc(8 * var(--u)), 16px)
+    clamp(10px, calc(20 * var(--u)), 34px);
   text-align: center;
   color: var(--cream);
   background: linear-gradient(180deg, #1c5360, #0b2a36);
@@ -9154,18 +9156,18 @@ button.rw-card:focus-visible {
   border-color: #ff9b7c;
 }
 .rw-icon {
-  font-size: clamp(48px, calc(110 * var(--u)), 180px);
+  font-size: clamp(44px, calc(96 * var(--u)), 170px);
   line-height: 1.1;
   filter: drop-shadow(0 6px 8px #0006);
 }
 .rw-name {
-  font: 900 clamp(26px, calc(40 * var(--u)), 68px) / 1.02 var(--display);
+  font: 900 clamp(28px, calc(56 * var(--u)), 100px) / 1 var(--display);
   letter-spacing: 0.01em;
   text-wrap: balance;
 }
 .rw-text {
   font:
-    700 clamp(18px, calc(25 * var(--u) + 2px), 44px) / 1.22 "DM Sans",
+    700 clamp(20px, calc(40 * var(--u)), 70px) / 1.18 "DM Sans",
     sans-serif;
   color: #fff;
   text-wrap: balance;
@@ -9178,7 +9180,7 @@ button.rw-card:focus-visible {
   margin-top: auto;
   padding: 0.22em 0.75em 0.28em;
   border-radius: 999px;
-  font: 900 clamp(20px, calc(28 * var(--u)), 46px) / 1.1 var(--display);
+  font: 900 clamp(20px, calc(30 * var(--u)), 50px) / 1.1 var(--display);
   letter-spacing: 0.03em;
   color: var(--ink);
   background: var(--yellow);
@@ -9208,7 +9210,7 @@ button.rw-card:disabled {
   align-items: center;
   justify-content: center;
   gap: 10px clamp(14px, calc(34 * var(--u)), 60px);
-  max-width: 96vw;
+  max-width: 98vw;
   padding: clamp(8px, calc(12 * var(--u)), 20px) clamp(12px, calc(24 * var(--u)), 40px);
   border-radius: 18px;
   background: #06222dcc;
@@ -9223,6 +9225,10 @@ button.rw-card:disabled {
   letter-spacing: 0.03em;
 }
 .rw-build {
+  /* (a row of its own over the fund and the buttons) */
+  order: -1;
+  flex-basis: 100%;
+  font-size: 0.9em;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -9269,28 +9275,29 @@ button.rw-card:disabled {
 
 /* The build is full: the new one big, the six in two rows of three beside it. */
 .reward.full .rw-cards {
-  grid-template-columns: minmax(0, 24vw) minmax(0, 68vw);
-  gap: clamp(12px, 2vw, 40px);
+  grid-template-columns: minmax(0, 27vw) minmax(0, 69vw);
+  gap: clamp(10px, 1.4vw, 32px);
 }
 .rw-six {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: clamp(8px, 1vw, 22px);
 }
 .rw-card.small {
   min-height: 0;
   gap: clamp(3px, calc(6 * var(--u)), 12px);
-  padding: clamp(8px, calc(14 * var(--u)), 24px) clamp(8px, calc(12 * var(--u)), 22px);
+  padding: clamp(8px, calc(14 * var(--u)), 24px) clamp(6px, calc(8 * var(--u)), 18px);
   border-radius: 14px 14px 20px 20px;
 }
 .rw-card.small .rw-icon {
   font-size: clamp(28px, calc(50 * var(--u)), 90px);
 }
 .rw-card.small .rw-name {
-  font-size: clamp(19px, calc(27 * var(--u)), 46px);
+  font-size: clamp(21px, calc(34 * var(--u)), 58px);
 }
 .rw-card.small .rw-text {
-  font-size: clamp(14px, calc(19 * var(--u)), 32px);
+  font-size: clamp(15px, calc(24 * var(--u)), 42px);
 }
 .rw-card.small .rw-key {
   top: 6px;
@@ -9383,6 +9390,13 @@ button.rw-card.small:focus-visible .rw-out {
 
 /* A phone: one card under the other. */
 @media (max-width: 620px) {
+  .rw-pick {
+    height: auto;
+    min-height: 100%;
+  }
+  .rw-cards {
+    flex: none;
+  }
   .rw-cards,
   .reward.full .rw-cards {
     grid-template-columns: minmax(0, 1fr);
