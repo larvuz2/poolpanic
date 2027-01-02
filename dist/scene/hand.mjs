@@ -5,7 +5,7 @@
 // told when it is let go (`moveStation`); everything before that is on screen only (scene/parts.mjs).
 import { THREE } from "./kit.mjs";
 import { lift } from "./parts.mjs";
-import { movables, canPlace, nearestPlace, footprintOf, placeOf } from "../layout.mjs";
+import { movables, canPlace, nearestPlace, footprintOf, placeOf, layoutOf } from "../layout.mjs";
 
 export const HAND = {
   // A press becomes a drag when the pointer has gone `far` pixels at once, or `drag` pixels after `quick` seconds: a hurried,
@@ -99,7 +99,13 @@ export class StationHand {
     const top = w.raycaster.intersectObjects(w.clickables, false)[0];
     if (top) {
       const key = top.object.userData.part;
-      return key && w.parts?.has(key) && (w.viewMode !== "coach" || top.distance <= HAND.reach) ? key : null;
+      // (a station that stays, like the tube hut or a rack of towels, is on screen but never picked up)
+      return key &&
+        layoutOf(sim.venue).byKey[key] &&
+        w.parts?.has(key) &&
+        (w.viewMode !== "coach" || top.distance <= HAND.reach)
+        ? key
+        : null;
     }
     if (!floor) return null;
     for (const item of movables(sim.venue)) {

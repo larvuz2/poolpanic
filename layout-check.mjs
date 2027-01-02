@@ -504,6 +504,20 @@ console.log(
   assert.equal(quick.up(far.x / 10, far.z / 10), true);
   assert.ok(asked.length === 1 && dist(asked[0], far) < 0.08, "set down where it was let go");
 
+  // a station that is part of the building is drawn, but the hand leaves it alone
+  for (const [id, venue] of PLANS.filter(([, v]) => v.waves || v.onsen || v.dive)) {
+    const s = new PoolSimulation(3, 2, { venue }),
+      stays = new StationHand({
+        viewMode: "overview",
+        parts: new Map([["fins", {}]]),
+        clickables: [],
+        drag: { sim: () => s, allowed: () => true },
+        raycaster: { intersectObjects: () => [{ object: { userData: { part: "fins" } }, distance: 1 }] },
+      });
+    stays.floorAt = () => ({ x: 0, z: 0 });
+    assert.equal(stays.pick(0, 0), null, id + ": what stays cannot be picked up");
+  }
+
   // from the deck out over the water: the last place that will do, then 2.5 m further still lands on the deck, 4 m does not
   const water = sim.venue.obstacles.find((o) => o.kind === "pool"),
     side = water.x - water.hx;
