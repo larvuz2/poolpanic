@@ -227,7 +227,7 @@ function treatsOnCounter(w, p, { top = 1.24, out = 0.55 } = {}) {
 }
 
 // A table of their own for the treats once they are dragged off the counter (parts.mjs `stand`).
-function spareTable(w, p, jar) {
+export function spareTable(w, p, jar, y = 1.19) {
   const part = partOf(w);
   if (!part) return;
   let show = null;
@@ -236,7 +236,7 @@ function spareTable(w, p, jar) {
     batch.setVisibleAt(id, part.moved);
     show = (on) => batch.setVisibleAt(id, on);
   });
-  part.stand = { item: jar, y: 1.19, show: (on) => show?.(on) };
+  part.stand = { item: jar, y, show: (on) => show?.(on) };
 }
 
 function lawn(w, venue) {
