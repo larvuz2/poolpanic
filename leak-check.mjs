@@ -43,6 +43,7 @@ import { incidentCards, STICKERS, stingSticker, stingLine } from "./dist/inciden
 import { STINGS, SAVES } from "./dist/moments.mjs";
 import { SFX } from "./dist/audio-files.mjs";
 import { CARRY_ITEMS } from "./dist/scene/prop-models.mjs";
+import { addWetSpot } from "./dist/incidents/wet.mjs";
 
 const T = LEAK_TUNING;
 const ROOMS = ["aquatic", "disco", "senior"];
@@ -535,6 +536,27 @@ venue = "aquatic";
   const s = new PoolSimulation(8, 3, { venue: "club", config: config({ venue: "club" }) });
   s.start();
   assert.ok(!s.triggerChaos("leak"), "no leak where there is no plant room");
+}
+// Down there only what is down there is pointed at (2 January 2027): the hammer, then the tank, never a mop a deck away.
+{
+  const s = fresh();
+  s.start();
+  s.triggerChaos("leak");
+  addWetSpot(s, 9, -10.2);
+  const shown = () => s.loudestAlert()?.label ?? null,
+    plan = PLANS.aquatic;
+  assert.ok(s.wetSpots.length, "a wet spot waits on the deck");
+  const c = below(s, 1.2, -6.9, plan.landing?.top ?? 2.6);
+  assert.equal(shown(), "Hammer");
+  c.carry = "hammer";
+  assert.equal(shown(), "Leak");
+  below(s, plan.work[0].x, plan.work[0].z, plan.way.at(-1).top);
+  assert.equal(shown(), null, "at the tank, nothing");
+  for (const id of ["leak", "wet"])
+    assert.ok(
+      !readFileSync(`dist/incidents/${id}.mjs`, "utf8").match(/kind: "\w+",\s*icon: [^\n]*"💧"/),
+      id + ": no pointer with the eye drops' picture",
+    );
 }
 
 // ---- 7) wired --------------------------------------------------------------------------------------------------------------------

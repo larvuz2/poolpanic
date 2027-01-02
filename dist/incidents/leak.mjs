@@ -218,9 +218,10 @@ export const Leak = {
     if (!active(L)) return;
     if (!c.below) {
       const d = sim.venue.leak.door;
+      // (💦, not 💧: that one is the picture of the eye drops, pictures.mjs)
       alerts.push({
         kind: "leak",
-        icon: "💧",
+        icon: "💦",
         label: "Plant room",
         x: d.x,
         z: d.z,
@@ -235,7 +236,7 @@ export const Leak = {
     const to = c.carry === "hammer" ? CRACK : HAMMER;
     alerts.push({
       kind: "leak",
-      icon: c.carry === "hammer" ? "💧" : "🔨",
+      icon: c.carry === "hammer" ? "💦" : "🔨",
       label: c.carry === "hammer" ? "Leak" : "Hammer",
       x: wx(to.x),
       z: wz(to.z),

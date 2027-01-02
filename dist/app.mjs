@@ -3548,10 +3548,13 @@ function updateUI() {
     "hidden",
     ["chlorine", "relief", "fins", "clean", "mop"].every((id) => $(id).hidden),
   );
+  // (nor down in a plant room, where there is nothing to mop, dose or tidy: incidents/leak.mjs)
   putFlag(
     $("care-panel"),
     "hidden",
-    mode === "menu" || ["water-check", "care-actions", "coach-state"].every((id) => $(id).hidden),
+    mode === "menu" ||
+      !!sim.coach.below ||
+      ["water-check", "care-actions", "coach-state"].every((id) => $(id).hidden),
   );
   putFlag($("assist"), "disabled", mode !== "playing");
   put(part($("assist"), ".interact-label"), world.offer(sim)?.label || "Interact");
