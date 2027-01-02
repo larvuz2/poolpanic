@@ -1,6 +1,7 @@
 // Presentation layer: builds a venue with Three.js and mirrors simulation state every frame. Rendering never
 // advances gameplay; cosmetic motion (bobbing, flapping, wagging) never feeds back into the simulation.
 import { arrange, carried } from "./scene/parts.mjs";
+import { StationHand } from "./scene/hand.mjs";
 import { LooseProps } from "./scene/loose.mjs";
 import { planCinematic, cinematicAt, COACH_SHOTS, FADE_OUT } from "./scene/intro-cinematic.mjs";
 import { buildMopStation } from "./scene/wet-view.mjs";
@@ -774,6 +775,9 @@ export class PoolWorld extends SceneKit {
     this.autoZoom = 1;
     // "overview" is the classic across-the-pool camera; "coach" is the first-person Coach Cam.
     this.viewMode = "overview";
+    // The player's hand on the stations (scene/hand.mjs). `drag` is the app's: which shift, whether it may, the move, the sounds.
+    this.hand = new StationHand(this);
+    this.drag = null;
     this.effectSeed = 719;
     this.clock = 0;
     this.version = 0;
@@ -951,6 +955,7 @@ export class PoolWorld extends SceneKit {
     // (a garden sky behind the conservatory's glass, where there was one flat colour)
     this.backdrop = venue.id === "senior" ? backdrop(this, SENIOR_SKY) : null;
     if (this.backdrop) this.scene.add(this.backdrop);
+    this.hand.build();
     this.fx = new Effects(this); // (after the batching: its two meshes are its own, scene/effects.mjs)
     // (the Aquatic Centre's windows throw their light across its deck, with the pipeline)
     if (this.picture && venue.id === "aquatic") this.layLight(sunPatches(AQUATIC_SUN));
@@ -1042,7 +1047,12 @@ export class PoolWorld extends SceneKit {
   }
   // Every station where `venue` (the simulation's plan) has it.
   rearrange(venue) {
+    // (what somebody else moved, a crew mate or "put the stations back", glides there: scene/hand.mjs)
+    const was = this.arranged ? [...(this.parts?.values() || [])].map((p) => [p, p.x, p.z]) : [];
     if (!arrange(this, venue)) return;
+    for (const [part, x, z] of was)
+      if ((part.x !== x || part.z !== z) && !this.hand.eases.has(part.key))
+        this.hand.easeFrom(part.key, x, z);
     this.picture?.shadows.drop();
     if (this.loose) this.loose.makeRoom(venue);
   }
@@ -1460,6 +1470,7 @@ export class PoolWorld extends SceneKit {
     // (a station dragged somewhere else, by this player or a crew mate)
     if (sim.venue !== this.arranged && (sim.venue.base || sim.venue) === this.venue)
       this.rearrange(sim.venue);
+    this.hand.update(sim, realDt);
     if (this.moment) this.moment.left -= realDt;
     this.shake = Math.max(0, (this.shake || 0) - dt * 1.4);
     for (const door of this.lockerDoors)
@@ -3111,10 +3122,48 @@ export class PoolWorld extends SceneKit {
       ];
     };
     const locked = () => document.pointerLockElement === canvas;
+    // Where the hand is: the pointer, or the crosshair once the mouse is captured.
+    const aim = (e) => (this.viewMode === "coach" && locked() ? [0, 0] : ndc(e));
+    const letGo = () => {
+      this.hand.cancel();
+      start = null;
+    };
     canvas.addEventListener("pointerdown", (e) => {
       start = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: 0 };
+      if (e.button === 0 && this.hand.down(...aim(e), e.clientX, e.clientY) && !locked())
+        try {
+          canvas.setPointerCapture?.(e.pointerId);
+        } catch {}
     });
+    canvas.addEventListener("pointercancel", letGo);
+    // (Esc and the right button put what is in hand back, and do nothing else: ahead of the pause menu's Esc)
+    window.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key !== "Escape" || !this.hand.held) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        letGo();
+      },
+      { capture: true },
+    );
+    window.addEventListener(
+      "mousedown",
+      (e) => {
+        if (e.button !== 2 || !this.hand.held) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        letGo();
+      },
+      { capture: true },
+    );
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("pointerup", (e) => {
+      if (e.button > 0) return;
+      if (this.hand.up()) {
+        start = null;
+        return;
+      }
       if (this.viewMode === "coach") {
         // Coach Cam: with the mouse captured, a click acts on whatever the crosshair names. Otherwise a click
         // captures the mouse for looking around, and a tap acts on what was tapped.
@@ -3137,6 +3186,7 @@ export class PoolWorld extends SceneKit {
       start = null;
     });
     canvas.addEventListener("pointermove", (e) => {
+      const holding = this.hand.move(...aim(e), e.clientX, e.clientY, this.viewMode !== "coach");
       if (this.viewMode === "coach") {
         if (locked()) this.coachCam.look(e.movementX || 0, e.movementY || 0);
         else if (start && (e.buttons || e.pointerType !== "mouse")) {
@@ -3155,10 +3205,16 @@ export class PoolWorld extends SceneKit {
         canvas.style.cursor = locked() ? "none" : "grab";
         return;
       }
+      if (holding) {
+        canvas.style.cursor = "grabbing";
+        this.hoverLane = -1;
+        return;
+      }
+      const grab = this.hand.pick(...ndc(e));
       this.pointer.set(...ndc(e));
       this.raycaster.setFromCamera(this.pointer, this.camera);
       const over = this.raycaster.intersectObjects(this.clickables, false)[0]?.object.userData;
-      canvas.style.cursor = over ? "pointer" : "default";
+      canvas.style.cursor = grab ? "grab" : over ? "pointer" : "default";
       // (the lane, zone, spring or board under the mouse: its glow answers, sync)
       this.hoverLane = over?.kind === "lane" ? over.lane : -1;
     });

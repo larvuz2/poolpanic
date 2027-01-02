@@ -1023,6 +1023,15 @@ export class PoolAudio {
   recorded(type, e, t) {
     const play = (key, opts) => this.sfx(key, t, opts);
     switch (type) {
+      // ---- a station in the player's hand (scene/hand.mjs) ----
+      case "station-lift":
+        return play("whoosh", { gain: 0.45, rate: 1.5 });
+      case "station-drop":
+        return play("flop", { gain: 0.6, rate: 0.8 });
+      case "station-landed":
+        return play("thud", { gain: 0.7, rate: 0.85 });
+      case "station-back":
+        return play("whoosh", { gain: 0.35, rate: 1.1 });
       // ---- water ----
       case "splash": // a swimmer into the pool (the creator: "very mechanical now"); a small one softer and lighter
         return play("splash", e.small ? { gain: 0.55, rate: 1.12 } : undefined);

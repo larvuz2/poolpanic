@@ -28,6 +28,7 @@
 //               the challenges (`CHALLENGES`: counted over every run, each adds perks and day rules to the decks) and the
 //               scrapbook (`SCRAP`).
 
+import { KEYS as STATION_KEYS } from "./layout.mjs";
 import { SHIFTS, MARCO, STAR_CHANCE } from "./sim.mjs";
 import { VENUES } from "./spatial.mjs";
 import { planBig, bigTime } from "./big-moment.mjs";
@@ -2553,6 +2554,23 @@ export const chapterOfDate = (id) => {
 // The fun plan (14 November 2026) adds the run's build (`build`), what a week left over (`carry`), Marina's gift (`gift`), the
 // overtime used (`overtimeUsed`), the pools whose intro cinematic the run has shown (`shown`), and what lasts: the challenges'
 // counts and the ones done (`tally`, `done`), the scrapbook (`scrap`) and the gold dates (`gold`).
+// Only known pools and stations, each a pair of sensible numbers to the centimetre: a spoiled save arranges nothing.
+function savedLayouts(saved) {
+  const out = {};
+  for (const [pool, places] of Object.entries(saved && typeof saved === "object" ? saved : {})) {
+    if (!Object.hasOwn(POOLS, pool) || !places || typeof places !== "object") continue;
+    const kept = {};
+    for (const key of STATION_KEYS) {
+      const x = places[key]?.x,
+        z = places[key]?.z;
+      if (typeof x === "number" && typeof z === "number" && Math.abs(x) < 100 && Math.abs(z) < 100)
+        kept[key] = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 };
+    }
+    if (Object.keys(kept).length) out[pool] = kept;
+  }
+  return out;
+}
+
 export function normalizeWeekSave(saved = {}) {
   const s = saved && typeof saved === "object" ? saved : {};
   const known = Array.isArray(s.known) ? s.known.filter((k) => INCIDENTS[k]) : [];
@@ -2636,6 +2654,9 @@ export function normalizeWeekSave(saved = {}) {
   }
   return {
     v: 2,
+    // The pools as the player has arranged their stations (layout.mjs), and whether they have been told they can.
+    layouts: savedLayouts(s.layouts),
+    dragTip: !!s.dragTip,
     chapter: s.v === 2 ? chapter : 1,
     known: [...new Set(known)],
     dates: s.v === 2 ? dates : [],

@@ -423,3 +423,43 @@ console.log(
     Math.min(...Object.values(tally)) +
     " places each",
 );
+
+// ---- the save (week.mjs): the arrangement of each pool survives a round trip, and a spoiled one arranges nothing -----------------
+{
+  const { normalizeWeekSave, freePlayShift } = await import("./dist/week.mjs");
+  const saved = {
+    layouts: { club: { mop: { x: 3.25, z: -4 } }, resort: { fins: { x: 1, z: 2 } } },
+    dragTip: true,
+  };
+  const back = normalizeWeekSave(JSON.parse(JSON.stringify(normalizeWeekSave(saved))));
+  assert.deepEqual(back.layouts, saved.layouts);
+  assert.equal(back.dragTip, true);
+  for (const spoiled of [
+    null,
+    7,
+    "x",
+    [],
+    { nowhere: { mop: { x: 1, z: 1 } } },
+    { club: 4 },
+    { club: { mop: { x: "1", z: 2 } } },
+    { club: { mop: { x: 1e9, z: 0 }, sofa: { x: 1, z: 1 } } },
+    { __proto__: { mop: {} }, constructor: { mop: { x: 1, z: 1 } } },
+  ])
+    assert.deepEqual(normalizeWeekSave({ layouts: spoiled }).layouts, {}, JSON.stringify(spoiled));
+  assert.deepEqual(normalizeWeekSave({}).layouts, {});
+  // a shift built with the saved arrangement starts arranged; a place that no longer fits stays as drawn
+  const shift = freePlayShift("club", "easy", 5);
+  const plain = new PoolSimulation(shift.tier, 5, { config: shift.config, perks: shift.perks });
+  const items = (await import("./dist/layout.mjs")).movables(plain.venue);
+  const mop = items.find((i) => i.key === "mop");
+  let to = null;
+  for (let x = plain.venue.deck.minX; x < plain.venue.deck.maxX && !to; x += 0.25)
+    for (let z = plain.venue.deck.minZ; z < plain.venue.deck.maxZ && !to; z += 0.25)
+      if (Math.hypot(x - mop.x, z - mop.z) > 3 && plain.moveStation("mop", x, z)) to = plain.venue.places.mop;
+  const arranged = new PoolSimulation(shift.tier, 5, {
+    config: { ...shift.config, layout: { mop: to, bin: { x: 0, z: 0 } } },
+    perks: shift.perks,
+  });
+  assert.deepEqual(arranged.venue.places, { mop: to });
+  console.log("layout-check: the arrangement is kept in the save");
+}

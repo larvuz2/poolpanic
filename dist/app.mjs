@@ -118,6 +118,7 @@ import { installTitle, normalizeSettings, volumesOf, grainOpacity, motionReduced
 import { installFreePlay } from "./free-ui.mjs";
 import { installDevMenu, forceStep, FORCE_AT, crampCandidate as devCrampCandidate } from "./dev-menu.mjs";
 import { freePlayShift, freeLevel, POOLS, RULES } from "./week.mjs";
+import { installStations } from "./stations-app.mjs";
 import { installCoop } from "./coop-ui.mjs";
 import { CoopGuest, Predictor } from "./net.mjs";
 import { coachInfo } from "./crew.mjs";
@@ -329,6 +330,7 @@ let input,
   devUi = null, // the DEV menu's window (dev-menu.mjs, dev mode only)
   coopUi = null, // PLAY WITH FRIENDS' window (coop-ui.mjs)
   // A co-op shift being played (net.mjs): { session, shift, predictor }. Its shift never pauses, nobody's machine slows it.
+  stations = null, // the stations the player moves (stations-app.mjs)
   coop = null,
   freeChoice = null, // the pool and difficulty of the free-play shift being played (play again plays it again)
   level = 1,
@@ -2291,6 +2293,7 @@ function leaveCoop() {
 function startNow(bookingId = null, week = null) {
   audio.stopMenu(1);
   freeChoice = week?.free ? { pool: week.free.pool, level: week.free.level } : null;
+  week = stations.dress(week); // (the pool as the player left it: stations-app.mjs)
   weekShift = week;
   audio.panic = false;
   clearTimeout(toastTimer);
@@ -2811,6 +2814,7 @@ document.addEventListener("pointerdown", skipCinematic, { capture: true });
 function pause() {
   if (!["playing", "countdown"].includes(mode)) return;
   fillPauseShift();
+  stations.pauseMenu();
   // (a co-op shift goes on for the others: the menu opens over it, as the settings)
   if (coop) {
     releaseMouse();
@@ -4969,6 +4973,7 @@ function events() {
       else if (!isNoisy(e)) crashlog.crumb("event", describeEvent(e));
       if (e.type === "save" && mode !== "replay") achievements.save(e.kind); // (not the highlight's replay of a shift)
       world.coachMoment?.(e.type); // (his face and his jolt: scene.mjs)
+      stations.event(e);
       if (e.type === "countdown") {
         $("countdown-number").textContent = e.value;
         if (!reducedMotion.matches)
@@ -5538,6 +5543,7 @@ function frame(t) {
     // is 1; with a switch back on it is the share of real time the game runs at.)
     speed = mode === "playing" && !coop ? moments.timeScale(seconds()) : 1;
   previous = t;
+  if (mode === "playing") stations.frame(dt);
   // What the frame draws: the time the world's animations and the camera move on (made of ticks, never of the screen's jitter, so it is
   // even where the screen is), and how far between the simulation's last two ticks (0 to 1; -1: as it is, a screen whose frames fall
   // on ticks). pace.mjs.
@@ -6196,6 +6202,17 @@ try {
   );
   if (!(await lettering)) crashlog.crumb("venue", "the signs' font is not in: a stand-in letters them");
   world = new PoolWorld($("world"), pick);
+  stations = installStations({
+    $,
+    sim: () => sim,
+    mode: () => mode,
+    coop: () => coop,
+    shift: () => weekShift,
+    ui: () => weekUi,
+    sound: (type, x, z) => audio.effect?.(type, { x, z }),
+  });
+  world.drag = stations.drag;
+  $("reset-stations").onclick = () => stations.reset();
   launchCrumb("the 3D world built");
   // (the scene reads Reduce motion from the same place as the page: Settings' switch, or the system's on Auto)
   world.reducedMotion = reducedMotion;

@@ -9108,3 +9108,38 @@ body.calm .sticker.urgent .sticker-bang {
     gap: 6px;
   }
 }
+
+/* The one hint about dragging the stations (2 January 2027, stations-app.mjs), in the left column with the other messages. */
+.drag-tip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 10px;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 #0a2a3566;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.drag-tip[hidden] {
+  display: none;
+}
+.drag-tip svg {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drag-tip rect.thing {
+  fill: #fff;
+}
+.drag-tip .floor {
+  opacity: 0.35;
+}

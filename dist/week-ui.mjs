@@ -811,6 +811,7 @@ export function installWeek({
     persist();
   }
   return {
+    persist,
     skipTutorial,
     dismiss,
     freePlay,

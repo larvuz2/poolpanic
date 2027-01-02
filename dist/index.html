@@ -90,6 +90,15 @@
           </div>
         </div>
         <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+        <div id="drag-tip" class="drag-tip" role="status" hidden>
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path class="floor" d="M6 40h36" />
+            <rect class="thing" x="5" y="20" width="17" height="15" rx="3" />
+            <path d="M26 27h14m-5-6 6 6-6 6" />
+            <path d="M12 20v-6a5 5 0 0 1 10 0" />
+          </svg>
+          <span>Too far? Drag a station closer.</span>
+        </div>
         <aside id="queue-panel" class="queue-panel" aria-label="Selected guest" hidden>
           <div id="selected-detail"></div>
           <button id="send-home" class="eject" hidden>Send home ↗</button>
@@ -210,7 +219,9 @@
             aria-label="Return item at its station"
             hidden
           >
-            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2 1.5 6.5 7 11V8.3h3a2.2 2.2 0 0 1 0 4.4H8V15h2a4.5 4.5 0 0 0 0-9H7z" /></svg>
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M7 2 1.5 6.5 7 11V8.3h3a2.2 2.2 0 0 1 0 4.4H8V15h2a4.5 4.5 0 0 0 0-9H7z" />
+            </svg>
           </button>
         </div>
       </aside>
@@ -227,7 +238,11 @@
           <div class="clock-bar"><i id="clock-fill"></i></div>
         </div>
         <img class="plaque-icon" src="assets/hud/stopwatch.webp" alt="" width="192" height="192" />
-        <button id="pause-btn" class="pause-btn" aria-label="Pause · Esc" title="Pause · Esc"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h4.5v12H2zM9.5 2H14v12H9.5z" /></svg></button>
+        <button id="pause-btn" class="pause-btn" aria-label="Pause · Esc" title="Pause · Esc">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 2h4.5v12H2zM9.5 2H14v12H9.5z" />
+          </svg>
+        </button>
       </div>
       <footer class="bottom-bar">
         <div id="lane-controls" class="lane-controls"></div>
@@ -240,10 +255,15 @@
       <div id="crosshair" class="crosshair" aria-hidden="true" hidden><i></i><span></span></div>
       <div id="touch-controls" class="touch-controls" hidden>
         <div class="move-pad" aria-label="Move coach">
-          <button data-move="0,-1" class="move-up" aria-label="Move forward"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3l6 10H2z" /></svg></button
-          ><button data-move="-1,0" class="move-left" aria-label="Move left"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8l10-6v12z" /></svg></button
-          ><button data-move="1,0" class="move-right" aria-label="Move right"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8L3 14V2z" /></svg></button
-          ><button data-move="0,1" class="move-down" aria-label="Move backward"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13L2 3h12z" /></svg></button>
+          <button data-move="0,-1" class="move-up" aria-label="Move forward">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3l6 10H2z" /></svg></button
+          ><button data-move="-1,0" class="move-left" aria-label="Move left">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8l10-6v12z" /></svg></button
+          ><button data-move="1,0" class="move-right" aria-label="Move right">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8L3 14V2z" /></svg></button
+          ><button data-move="0,1" class="move-down" aria-label="Move backward">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13L2 3h12z" /></svg>
+          </button>
         </div>
         <div class="touch-actions">
           <button id="touch-dash">Dash</button><button id="touch-jump">Jump</button
@@ -499,6 +519,10 @@
             <b>1–5</b>). Click one already in the water to move them.
           </li>
           <li>
+            <b>Arrange the deck your way.</b> Drag any station (fins, chlorine, the mop, a life ring…) to
+            where you want it. It stays there next time; the pause menu puts them all back.
+          </li>
+          <li>
             <b>Carry one thing at a time.</b> Press <b>E</b> at the gear to pick it up, then <b>E</b> beside
             the swimmer, the water or the mess to use it. Fins and tubes come from their rack (<b>F</b>),
             chlorine (<b>C</b>), eye relief (<b>R</b>), the mop (<b>Q</b>).
@@ -604,6 +628,7 @@
           </div>
           <div class="pause-right">
             <button id="resume" class="primary">BACK IN ▶</button>
+            <button id="reset-stations" class="secondary" hidden>Put the stations back</button>
             <div class="settings-list">
               <button id="help" class="setting">
                 <i aria-hidden="true">?</i><span>How to play</span><kbd>H</kbd></button
