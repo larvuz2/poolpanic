@@ -178,15 +178,18 @@ export function buildLeakRoom(w, venue) {
   room.add(live);
   w.liveProps.push(live);
   const art = buildPlantArt(w, room, live, plan);
-  // The door at the top of the stairs (the way back up), in the left wall.
-  const upper = fitted(w, "leak-door", { w: 1.1, h: 2.2, d: 0.12 }, 0, (stand) => doorStandIn(w, stand));
-  upper.position.set(UPPER_DOOR.x, LANDING_TOP, ROOM.minZ + 0.07);
-  live.add(upper);
+  // The door at the top of the stairs (the way back up), in the left wall. (A dressing with a door of its own, `door.ownUpper`,
+  // builds it with the rest of the room, 2 January 2027.)
+  if (!dress.door.ownUpper) {
+    const upper = fitted(w, "leak-door", { w: 1.1, h: 2.2, d: 0.12 }, 0, (stand) => doorStandIn(w, stand));
+    upper.position.set(UPPER_DOOR.x, LANDING_TOP, ROOM.minZ + 0.07);
+    live.add(upper);
+  }
   const exitGlow = w.decal(w.glowMap, 1.8, 1.4, 0x9dff9a, 0, true);
   exitGlow.rotation.x = -Math.PI / 2;
   exitGlow.position.set(UPPER_DOOR.x, LANDING_TOP + 0.03, ROOM.minZ + 0.7);
   live.add(exitGlow);
-  if (!w.headless) {
+  if (!w.headless && dress.door.upperSign) {
     const S = dress.door.upperSign,
       sign = w.textPlane(
         S.text,
@@ -343,14 +346,17 @@ function buildDeckDoor(w, d, D) {
   g.name = "plant-room-door";
   g.position.set(d.x + d.nx * D.set, 0, d.z + d.nz * D.set);
   g.rotation.y = Math.atan2(-d.nx, -d.nz); // (facing the hall)
-  const leaf = fitted(w, "leak-door", { w: 1.05, h: 2.25, d: 0.14 }, 0, (stand) => doorStandIn(w, stand));
+  // (`door.leaf`: a dressing's own, hung on its left-hand side: a group whose y turn opens it)
+  const leaf = D.leaf
+    ? D.leaf(w)
+    : fitted(w, "leak-door", { w: 1.05, h: 2.25, d: 0.14 }, 0, (stand) => doorStandIn(w, stand));
   g.add(leaf);
   // (a lamp over it that blinks while the pool leaks)
   const lamp = new THREE.Mesh(
     new THREE.SphereGeometry(0.09, 12, 8),
     new THREE.MeshBasicMaterial({ color: 0xff9b2e }),
   );
-  lamp.position.set(0.3, 2.45, 0.1);
+  lamp.position.set(...(D.lampAt || [0.3, 2.45, 0.1]));
   g.add(lamp);
   if (D.surround) D.surround(w, g);
   else buildDoorSurround(w, g, D);

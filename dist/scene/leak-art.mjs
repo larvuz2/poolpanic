@@ -32,7 +32,10 @@
 //   sync      (w, art, sim, time, leaking, flood) every frame a coach is down: make nothing here
 //   door      the deck's door: set (how far behind the walk-in spot it stands), frame, sill, stripes, pipes, collar, sign, upperSign,
 //             surround(w, group) to build your own instead, room(w, venue) run once while the pool is built (for the venue's own
-//             wall to make room for the door: cutBaked, movePieces on the venue's model)
+//             wall to make room for the door: cutBaked, movePieces on the venue's model), leaf(w) (the deck's own door leaf, hung
+//             on its left), lampAt [x, y, z] (the blinking lamp over it), ownUpper (the room builds the door at the top of the
+//             stairs itself), upperSign: null for no lettered plate there
+//   shaft     [r, g, b] of the light that falls from that door (cool by default)
 //   basin     the pool's dry floor while the water is down (leak-view.mjs): lining (false: the venue's model has its own floor),
 //             tile, plain, mark, wet, lines; or build(w, venue) => a Group (may set userData.wet, a group moved with the water)
 // Programs: each room's materials have their own cache keys (the dressing's id), since their lamps and colours differ. Nothing
@@ -579,7 +582,7 @@ function buildAir(live, plan, dress) {
   return u;
 }
 // The shaft of light from the door at the top of the stairs: three soft sheets slanting down.
-function buildShaft(live) {
+function buildShaft(live, tint = [0.62, 0.78, 1.0]) {
   const pos = [],
     uv = [];
   const top = LANDING.top + 2.3;
@@ -613,7 +616,7 @@ function buildShaft(live) {
     fragmentShader: `varying vec2 vUv;
 void main() {
   float a = smoothstep(0.0, 0.35, vUv.x) * smoothstep(0.0, 0.35, 1.0 - vUv.x) * smoothstep(0.0, 0.45, vUv.y);
-  gl_FragColor = vec4(0.62, 0.78, 1.0, a * 0.13);
+  gl_FragColor = vec4(${tint.map((v) => v.toFixed(2)).join(", ")}, a * 0.13);
 }`,
     transparent: true,
     depthWrite: false,
@@ -685,7 +688,7 @@ export function buildPlantArt(w, room, live, plan) {
   };
   const flood = buildFlood(w, live, probe, plan, dress);
   const air = buildAir(live, plan, dress);
-  buildShaft(live);
+  buildShaft(live, dress.shaft);
   // the beacon's dome
   const beacon = new THREE.Mesh(
     new THREE.SphereGeometry(0.13, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),

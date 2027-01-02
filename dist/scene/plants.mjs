@@ -41,6 +41,8 @@ const BASE = "./assets/plants/";
 let atlas = null,
   loading = null;
 export const plantsReady = () => !!atlas;
+// (for a room lit by its own lamps, which makes its own materials: Senior Aqua Fit's plant room)
+export const plantAtlas = () => atlas;
 // (for the checks, which have no pictures)
 export function primePlants(texture) {
   atlas = texture;
