@@ -9403,6 +9403,11 @@ button.rw-card.small:focus-visible .rw-out {
   .rw-key {
     display: none;
   }
+  /* (a smaller lift: the gaps are small) */
+  button.rw-card:hover:not(:disabled),
+  button.rw-card:focus-visible {
+    translate: 0 -4px;
+  }
 }
 
 /* The results: with the pick gone to its own window the week's part is short, so it stands beside the score, not at the top of
