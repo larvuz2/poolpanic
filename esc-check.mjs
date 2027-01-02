@@ -54,13 +54,18 @@ assert.match(app, /crashlog\.crumb\("quit", "quit asked from the main menu"\)/);
 // 6) it fits: two columns on a wide window, the quick row of small buttons, a smaller heading
 assert.match(css, /@media \(min-width: 820px\) \{\s*\.pause-modal \{\s*max-width: 760px;/);
 assert.match(css, /\.pause-quick \{\s*display: flex;/);
-// 7) Marina's gift: Esc is "back" (the menu, the gift kept for the next START), only "No, thanks" leaves it
+// 7) Marina's gift: Esc is "back" (the menu, the gift kept for the next START), only "No thanks" leaves it. (The reward's window,
+// reward-ui.mjs, 2 January 2027; reward-check.mjs presses it.)
 {
   const ui = readFileSync("dist/week-ui.mjs", "utf8"),
-    esc = ui.slice(ui.indexOf('$("shop-dialog").addEventListener("cancel"')).slice(0, 400);
-  assert.match(esc, /e\.preventDefault\(\);[\s\S]*\$\("shop-dialog"\)\.close\(\);\s*returnMenu\(\);/);
-  assert.ok(!/closeGift|skipPick/.test(esc.slice(0, esc.indexOf("});"))), "Esc never throws the gift away");
-  assert.match(ui, /\$\("shop-next"\)\.onclick = closeGift;/);
+    view = readFileSync("dist/reward-ui.mjs", "utf8"),
+    back = ui.slice(ui.indexOf("function backFromReward()")).split("\n  }\n")[0];
+  assert.match(
+    view,
+    /addEventListener\("cancel", \(e\) => \{\s*e\.preventDefault\(\);\s*if \(!busy\) on\.back\(\);/,
+  );
+  assert.match(back, /reward\.close\(\);\s*if \(gift\) return returnMenu\(\);/);
+  assert.ok(!/closeGift|skipPick/.test(back), "Esc never throws the gift away");
 }
 console.log(
   "Esc checks passed: every Esc that opens a window stops the browser's default first; the pause menu has Main menu (not in co-op), two columns when wide, the quit asked is logged; Marina's gift survives Esc.",

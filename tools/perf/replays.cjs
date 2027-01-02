@@ -337,7 +337,7 @@ async function compare() {
               const seen = (e) => e.offsetParent && !e.disabled;
               for (const place of [
                 "#cinematic .cine-next",
-                "#shop-dialog [data-pick], #shop-dialog [data-drop]", // (Marina's gift after a deluxe date)
+                "#reward-dialog [data-pick]:not(:disabled), #reward-dialog [data-drop]", // (a reward, or Marina's gift)
                 "#week-dialog .wd-start, #week-dialog [data-card], #week-dialog .primary",
                 "#next-level",
                 "#wk-go",
@@ -352,12 +352,8 @@ async function compare() {
       await begun.finally(() => clearInterval(press));
       const { chapter, shift } = await page.evaluate(() => __pool.week.save.week);
       await judge(`w${chapter} day ${shift + 1}`);
-      // (a perk on the way, the first the fund can pay)
-      await page.evaluate(() => {
-        document.querySelector("#rw-pick-cards [data-pick]:not(:disabled)")?.click();
-        document.querySelector('#rw-pick-cards [data-drop=""]')?.click();
-        document.getElementById("next-level").click();
-      });
+      // (the results' button opens the reward when there is one: the press above takes a perk there, the first the fund can pay)
+      await page.evaluate(() => document.getElementById("next-level").click());
     }
   } else
     for (const pool of pools) {

@@ -867,7 +867,7 @@ const end = (save, shift, stars, stats = {}, more = {}) =>
     "wd-heat",
     "locker-challenges",
     "locker-scrap",
-    "shop-note",
+    "reward-dialog",
   ])
     assert.ok(html.includes(`id="${id}"`), id + " is on the page");
   for (const call of [
