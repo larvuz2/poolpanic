@@ -2174,7 +2174,7 @@ export class PoolWorld extends SceneKit {
       this.coachHalo.position.set(cg.position.x, (c.below ? c.ground || 0 : 0) + 0.034, cg.position.z);
       this.coachHalo.scale.setScalar(c.dashTime > 0 ? 1.18 : 1);
       this.coachHalo.visible = sim.status !== "ready" && !firstPerson && !this.cinematic;
-      const offered = sim.nearestInteraction(),
+      const offered = this.offer(sim),
         nearby = offered?.kind === "put-down" ? null : offered,
         marker = nearby || c.goal;
       this.actionHalo.visible = !!marker && sim.status === "playing";
@@ -3327,6 +3327,14 @@ export class PoolWorld extends SceneKit {
   // every hidden thing shown, nothing left out for being off screen, and one of everything an incident brings (warmCast), then
   // the frame is drawn again as it really is before the page shows it. The shaders are kept (a material is never thrown away),
   // so nothing compiles mid-shift.
+  // What E would do, asked once in a frame and handed to everyone who draws it (with full hands the list is built twice over,
+  // hands.mjs). The frame opens it after its ticks and shuts it when drawn (app.mjs frame): at any other time it is asked
+  // afresh, so a click or a tick is never answered with what was true before it.
+  offer(sim) {
+    if (!this.offering) return sim.nearestInteraction();
+    if (this.offered === undefined) this.offered = sim.nearestInteraction();
+    return this.offered;
+  }
   warmShaders() {
     const t0 = performance.now(),
       before = this.renderer.info.programs?.length ?? 0;

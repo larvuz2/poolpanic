@@ -3778,7 +3778,7 @@ function updateUI() {
     mode === "menu" || ["water-check", "care-actions", "coach-state"].every((id) => $(id).hidden),
   );
   putFlag($("assist"), "disabled", mode !== "playing");
-  put(part($("assist"), ".interact-label"), sim.nearestInteraction()?.label || "Interact");
+  put(part($("assist"), ".interact-label"), world.offer(sim)?.label || "Interact");
   // (No lane buttons to keep up since 13 November 2026: a lane's state is in the pool itself. The chips that are left follow.)
   const p = sim.get(sim.selected);
   // The Lazy River's one button: who is riding, who is round the loop, and whether the selected guest has a tube yet.
@@ -4059,7 +4059,7 @@ function updateContext() {
     q = sim.cleanup,
     active = mode === "playing",
     // (putting down what he holds is not news: no prompt for it, nor a ring round him, hands.mjs)
-    offered = active ? sim.nearestInteraction() : null,
+    offered = active ? world.offer(sim) : null,
     near = offered?.kind === "put-down" ? null : offered,
     scooping = active && q?.stage === "floating" && sim.coach.carry === "skimmer";
   putFlag(floater, "hidden", !scooping);
@@ -5730,6 +5730,9 @@ function frame(t) {
     }
   }
   viewClock += worldDt;
+  // (the ticks are done: what E would do holds for the rest of the frame, scene.mjs offer)
+  world.offering = true;
+  world.offered = undefined;
   if (!covered) {
     // (The crash hunt's two last suspects: `nosync` leaves the 3D scene alone, neither updated nor drawn, `norender` updates it
     // and draws nothing. The simulation, the page and the sound go on in both.)
@@ -5749,7 +5752,10 @@ function frame(t) {
       );
   }
   stage("sound", soundFrame);
-  if (mode === "replay") return; // (the highlight: no HUD, no tags, no log of its own)
+  if (mode === "replay") {
+    world.offering = false;
+    return; // (the highlight: no HUD, no tags, no log of its own)
+  }
   // (the E prompt under the coach's feet follows his drawn body between two ticks, like the tags and the alert: on a 75, 144 or 165 Hz
   // screen it stepped 5 to 7 px behind it, 24 December 2026; the prompt's words read nothing the blend would change)
   blended(alpha, () => {
@@ -5763,6 +5769,7 @@ function frame(t) {
       stage("ui", updateUI);
     }
   }
+  world.offering = false;
   // The log's own housekeeping: what the shift looks like now (every 2 s) and how the GPU and heap are doing (10 s).
   logClock += dt;
   perfClock += dt;
