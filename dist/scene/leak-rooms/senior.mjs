@@ -886,7 +886,7 @@ export default {
     set: 0.78,
     surround: plantDeckDoor,
     leaf: plantDoorLeaf,
-    lampAt: [0, 2.98, 0.14],
+    lampAt: [0, 3.16, 0.1],
     ownUpper: true,
     upperSign: null,
   },

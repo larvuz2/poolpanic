@@ -12,12 +12,11 @@ const GREEN = 0x1c503a,
   CREAM = 0xeadfc2,
   GLASS = 0xbfdccd;
 
-// Boxes and rods gathered into two meshes: the painted ones and the brass.
+// Boxes and rods gathered into one mesh (one draw for a whole group: paint and brass share a satin finish).
 function maker() {
-  const paint = [],
-    metal = [],
+  const parts = [],
     colour = new THREE.Color();
-  const add = (list, geometry, hex, x, y, z) => {
+  const add = (geometry, hex, x, y, z) => {
     const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
     geometry.dispose();
     g.deleteAttribute("uv");
@@ -27,30 +26,24 @@ function maker() {
       c = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) c.set([colour.r, colour.g, colour.b], i * 3);
     g.setAttribute("color", new THREE.BufferAttribute(c, 3));
-    list.push(g);
+    parts.push(g);
   };
   return {
     box(w, h, d, hex, x, y, z, r = 0.015) {
-      add(paint, new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2, h / 2, d / 2)), hex, x, y, z);
+      add(new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2, h / 2, d / 2)), hex, x, y, z);
     },
     brass(geometry, x, y, z) {
-      add(metal, geometry, BRASS, x, y, z);
+      add(geometry, BRASS, x, y, z);
     },
     meshes(to) {
-      for (const [list, rough, metalness] of [
-        [paint, 0.38, 0],
-        [metal, 0.32, 0.75],
-      ]) {
-        if (!list.length) continue;
-        const g = mergeGeometries(list);
-        for (const one of list) one.dispose();
-        const mesh = new THREE.Mesh(
-          g,
-          new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness }),
-        );
-        mesh.receiveShadow = true;
-        to.add(mesh);
-      }
+      const g = mergeGeometries(parts);
+      for (const one of parts) one.dispose();
+      const mesh = new THREE.Mesh(
+        g,
+        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.25 }),
+      );
+      mesh.receiveShadow = true;
+      to.add(mesh);
     },
   };
 }
@@ -97,17 +90,16 @@ export function plantDeckDoor(w, door) {
   M.brass(new THREE.BoxGeometry(1.5, 0.025, 0.24), 0, 2.565, 0.04);
   // the sign's board
   M.box(1.36, 0.44, 0.06, 0x3b2a18, 0, 2.8, 0.01, 0.03);
-  // an opal globe each side, on a brass arm
-  const globe = new THREE.SphereGeometry(0.11, 16, 12),
-    glow = new THREE.MeshBasicMaterial({ color: 0xfff0c8 });
+  // an opal globe each side, on a brass arm (the two globes one mesh)
+  const globes = [];
   for (const x of [-0.9, 0.9]) {
     M.brass(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 12).rotateX(Math.PI / 2), x, 1.62, 0.0);
     M.brass(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 8).rotateX(Math.PI / 2), x, 1.62, 0.08);
     M.brass(new THREE.CylinderGeometry(0.075, 0.03, 0.07, 12), x, 1.67, 0.15);
-    const lamp = new THREE.Mesh(globe, glow);
-    lamp.position.set(x, 1.8, 0.15);
-    still.add(lamp);
+    globes.push(new THREE.SphereGeometry(0.11, 16, 12).translate(x, 1.8, 0.15));
   }
+  still.add(new THREE.Mesh(mergeGeometries(globes), new THREE.MeshBasicMaterial({ color: 0xfff0c8 })));
+  for (const one of globes) one.dispose();
   M.meshes(still);
   const signs = makeSigns(w);
   if (signs) {
