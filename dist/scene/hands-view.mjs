@@ -5,8 +5,20 @@
 import { THREE } from "./kit.mjs";
 import { HANDS, LONG, aimThrow, canLet } from "../hands.mjs";
 
-// How many of each are built ahead (the endless ones lie about more than once); more are made if a shift ever asks for them.
-const AHEAD = { fins: 3, tube: 6, goggles: 3, chlorine: 3, relief: 3, treats: 2, tray: 2 };
+// How many of each are built ahead: as many as can ever be lying or flying at once, so none is made in a shift. A kind not
+// here is the only one of its tool (a life ring: one in each coach's throw). The endless ones: `HANDS.endless` lying and one in
+// the air for each of three coaches; fins and tubes: the fullest rack's pairs; goggles: one a guest who has lost them.
+const MORE = HANDS.endless + 3,
+  AHEAD = {
+    fins: 8,
+    tube: 8,
+    goggles: 8,
+    lifering: 3,
+    chlorine: MORE,
+    relief: MORE,
+    treats: MORE,
+    tray: MORE,
+  };
 const FLAT = 1.6, // a model longer than it is thin by this much is laid down
   DOTS = 14,
   PUFFS = 6,
@@ -222,6 +234,10 @@ export class HandsView {
     u.near.visible = false;
     u.behind.visible = false;
     u.born = 0;
+    // (straight and on its origin again, whatever its last flight turned it to)
+    g.position.set(0, 0, 0);
+    g.rotation.set(0, 0, 0);
+    u.lay.position.y = u.y;
     let spare = this.pool.get(u.kind);
     if (!spare) this.pool.set(u.kind, (spare = []));
     spare.push(g);
@@ -239,9 +255,20 @@ export class HandsView {
   sync(sim, time, dt) {
     const seen = this.seen;
     seen.clear();
+    for (const f of sim.clutter) seen.add(f.id);
+    for (const f of sim.flying || []) seen.add(f.id);
+    // (what is gone goes back to the spares first: the model that flew is the one that lies, and nothing is built)
+    for (const [id, g] of this.live)
+      if (!seen.has(id)) {
+        this.release(g);
+        this.live.delete(id);
+      }
     for (const f of sim.clutter) {
       let g = this.live.get(f.id);
-      if (g && g.userData.kind !== this.kindOf(f)) g = null;
+      if (g && g.userData.kind !== this.kindOf(f)) {
+        this.release(g);
+        g = null;
+      }
       if (!g) {
         g = this.take(this.kindOf(f));
         this.live.set(f.id, g);
@@ -251,7 +278,6 @@ export class HandsView {
         g.userData.hit.layers.mask = 1;
         g.userData.at = null;
       }
-      seen.add(f.id);
       // (asked again only when it has been moved)
       if (g.userData.at !== f.x + f.z) {
         g.userData.at = f.x + f.z;
@@ -262,8 +288,7 @@ export class HandsView {
       const k = Math.min(1, dt * 11);
       g.position.x += (f.x - g.position.x) * k;
       g.position.z += (f.z - g.position.z) * k;
-      g.rotation.y = f.angle ?? f.id * 1.3;
-      g.rotation.z = 0;
+      g.rotation.set(0, f.angle ?? f.id * 1.3, 0);
       // (a small bounce as it lands)
       const u = g.userData;
       u.born = Math.max(0, u.born - dt);
@@ -281,7 +306,6 @@ export class HandsView {
         this.live.set(f.id, g);
         g.userData.hit.layers.mask = 0;
       }
-      seen.add(f.id);
       this.dress(g, f);
       const k = Math.min(1, f.t / f.duration),
         d = Math.hypot(f.x - f.fromX, f.z - f.fromZ),
@@ -293,14 +317,8 @@ export class HandsView {
       );
       g.rotation.set(0, f.angle, 0);
       // (end over end)
-      g.userData.lay.position.y = g.userData.y;
       g.rotateX(k * Math.PI * 2);
     }
-    for (const [id, g] of this.live)
-      if (!seen.has(id)) {
-        this.release(g);
-        this.live.delete(id);
-      }
     for (let i = 0; i < this.puffs.length; i++) {
       const p = this.puffs[i];
       if (!p.m.visible) continue;
