@@ -422,6 +422,26 @@ export class LooseProps {
     this.prev = new Map(); // the pushers' last places
     this.level = 3;
   }
+  // The stations have been dragged somewhere else (parts.mjs): the plan's floor is what it is now, and a loose thing under one
+  // is set down beside it.
+  makeRoom(venue) {
+    this.venue = venue;
+    for (const b of venue.boxes || [])
+      for (const it of this.items) {
+        const o = it.object.position,
+          hx = b.hx + 0.45,
+          hz = b.hz + 0.45,
+          dx = o.x - b.x,
+          dz = o.z - b.z;
+        if (Math.abs(dx) >= hx || Math.abs(dz) >= hz) continue;
+        if (hx - Math.abs(dx) < hz - Math.abs(dz)) o.x = b.x + (Math.sign(dx) || 1) * hx;
+        else o.z = b.z + (Math.sign(dz) || 1) * hz;
+        it.home.x = o.x;
+        it.home.z = o.z;
+        this.reset1(it);
+      }
+    this.follow();
+  }
   // A builder's own loose thing (already in its scene): it joins the physics from where it stands.
   adopt(object, kind, extra = {}) {
     const k = KINDS[kind];

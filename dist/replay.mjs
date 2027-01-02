@@ -12,6 +12,8 @@
 // Pure, no DOM. It wraps the simulation's input methods on the instance and logs only the outermost call of each, so what an input does
 // inside the simulation (calling other methods of it) is not recorded twice.
 
+import { KEYS } from "./layout.mjs";
+
 // The simulation's methods that the game, or a tester, calls to act on it. Anything the simulation does by itself is not in this list.
 export const INPUTS = [
   "setMovement",
@@ -42,6 +44,9 @@ export const INPUTS = [
   "triggerChaos",
   "startCramp",
   "toggleWaves",
+  // a station dragged somewhere else, and all of them put back (layout.mjs)
+  "moveStation",
+  "resetStations",
   // co-op: another player's input, on their coach (sim.inputAs), and the coach of one who has left (standDown)
   "inputAs",
   "standDown",
@@ -78,6 +83,16 @@ export function stateHash(sim) {
     mix(c.x * 100);
     mix(c.z * 100);
   }
+  // (where stations have been dragged to: only when something has moved, so older records hash as they did)
+  const places = sim.venue?.places;
+  if (places)
+    for (let i = 0; i < KEYS.length; i++) {
+      const at = places[KEYS[i]];
+      if (!at) continue;
+      mix(i);
+      mix(at.x * 100);
+      mix(at.z * 100);
+    }
   mix(sim.people.length);
   mix(sim.visitors?.length ?? 0);
   for (const p of sim.people) {

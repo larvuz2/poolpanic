@@ -16,6 +16,7 @@
 // The light (LIGHTING.harbour, scene.mjs): a low golden afternoon sun through the long window wall and the skylight (the roof is
 // drawn only into the sun's shadow), a warm bounce in the ambient, soft shafts through the windows (`beams`), dust sparkling
 // only inside them (`motes`), the lamps' glows (`glows`), caustics on everything under the water.
+import { shadeUniforms, SHADE_GLSL } from "./floor-shade.mjs";
 import { THREE } from "./kit.mjs";
 import { buildPool } from "./pool.mjs";
 import { mergeGeos, paint, placed } from "./geom.mjs";
@@ -154,6 +155,7 @@ function venueShader(material, w, { deck = false, set = null, flat = null } = {}
       shader.uniforms.uPaintRect = { value: new THREE.Vector3(P.x0, P.z0, P.span) };
       shader.uniforms.uNarrow = { value: w.narrowFloor || NO_NARROW };
       shader.uniforms.uStill = { value: STILL };
+      shadeUniforms(w, shader); // (a dragged station takes its shade with it: floor-shade.mjs)
     }
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vHarbour;")
@@ -166,7 +168,8 @@ function venueShader(material, w, { deck = false, set = null, flat = null } = {}
       "#include <common>\nvarying vec3 vHarbour;\nuniform vec4 uCausticBox[4];\n" +
         CAUSTIC_BOX_GLSL +
         (deck
-          ? "\nuniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;\nuniform vec4 uNarrow;\nuniform vec4 uStill;"
+          ? "\nuniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;\nuniform vec4 uNarrow;\nuniform vec4 uStill;" +
+            SHADE_GLSL
           : ""),
     );
     if (deck)
@@ -200,7 +203,7 @@ function venueShader(material, w, { deck = false, set = null, flat = null } = {}
         .replace(
           "#include <aomap_fragment>",
           `#include <aomap_fragment>
-          float floorAO = mix(texture2D(uFloorAO, paintUv).r, 1.0, bare);
+          float floorAO = movedShade(floorAt, mix(texture2D(uFloorAO, paintUv).r, 1.0, bare));
           reflectedLight.indirectDiffuse *= floorAO;
           reflectedLight.indirectSpecular *= floorAO;`,
         );

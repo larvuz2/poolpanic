@@ -647,7 +647,7 @@ export class IncidentView {
     if (v.status === "leap") y = Math.sin(v.leapT * Math.PI) * 0.9 - 0.55 * v.leapT;
     else if (v.status === "climb") y = Math.sin(v.leapT * Math.PI) * 0.6 - 0.55 * (1 - v.leapT);
     else if (inWater) y = -0.55;
-    else if (!w.venue.isDeck(v.x, v.z, sim.level, 0.05)) y = reduced ? 0 : 0.5; // hop over furniture
+    else if (!sim.venue.isDeck(v.x, v.z, sim.level, 0.05)) y = reduced ? 0 : 0.5; // hop over furniture
     // (the model, as soon as it is in: the shift's warm-up has drawn it already, so it costs nothing new here)
     if (!u.dogModel && dogReady() && !w.headless) attachDogModel(g);
     const speed = u.lastAt ? Math.hypot(v.x - u.lastAt.x, v.z - u.lastAt.z) / Math.max(dt, 1e-3) : 0;

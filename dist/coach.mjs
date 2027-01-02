@@ -1,3 +1,4 @@
+import { inStation, dry } from "./layout.mjs";
 import { ENTRY, COACH_TUNING as T } from "./spatial.mjs";
 import { riverServicePoint, riverWaterPoint } from "./river-ride.mjs";
 import { batherInReach, batherServicePoint } from "./wave-pool.mjs";
@@ -220,7 +221,13 @@ export class CoachController {
     // Sliding collision resolution keeps diagonals and tight passages responsive. At the Lazy River a coach in the air can sail over
     // the water (the stepping stones' jumps); where he comes down is another matter (below).
     const air = !!this.venue.river && (c.y > 0 || c.vy > 0),
-      free = (x, z) => this.isDeck(x, z) || (air && this.overRiver(x, z)) || this.wadeable(x, z);
+      // (And one who is somehow inside a station may always walk out of it, never into the water: layout.mjs.)
+      stuck = !!this.fun?.stepOut && !this.isDeck(c.x, c.z) && inStation(this.venue, c.x, c.z),
+      free = (x, z) =>
+        this.isDeck(x, z) ||
+        (air && this.overRiver(x, z)) ||
+        this.wadeable(x, z) ||
+        (stuck && dry(this.venue, x, z) && inStation(this.venue, x, z));
     // (On a rolling ship the deck carries him downhill too: ship.mjs.)
     const drift = this.ship ? coachDrift(this) : 0;
     const slices = Math.max(1, Math.ceil((Math.max(Math.abs(c.vx), Math.abs(c.vz + drift)) * dt) / 0.12));

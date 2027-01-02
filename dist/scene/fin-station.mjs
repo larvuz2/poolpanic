@@ -6,6 +6,7 @@
 // occlusion in the vertex colours, the pairs Fins_1..3 their own nodes); each venue puts it where its plan says (spatial.mjs:
 // by the pool's lower-left corner as the camera sees it), and a dressed venue lends it its own materials, so it takes the venue's
 // light. It loads behind the menu; until it has (and with ?nomodels) the classic table of boxes stands in (props.mjs finRack).
+import { inPart } from "./parts.mjs";
 import { THREE } from "./kit.mjs";
 import { thingsReady, placeThing } from "./things.mjs";
 
@@ -77,6 +78,9 @@ export function placeFinStation(w, point, { material = null } = {}) {
 // The station as one of the shared things (scene/things.mjs): the table and a pair in each bay, blue, yellow and coral. A pair
 // taken is hidden: `finPairs` answer to `visible` as the model's own nodes did.
 export function sharedStation(w, point) {
+  inPart(w, "fins", () => sharedStationHere(w, point));
+}
+function sharedStationHere(w, point) {
   const turn = FIN_STATION_ANGLE;
   placeThing(w, "fin-station", { x: point.x, z: point.z, turn });
   placeThing(w, "goggles-box", {

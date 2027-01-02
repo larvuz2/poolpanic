@@ -72,7 +72,7 @@ const CELL = 0.35,
 const laps = new WeakMap();
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-function deckGrid(venue) {
+function* deckGrid(venue) {
   const d = venue.deck,
     nx = Math.floor((d.maxX - d.minX) / CELL) + 1,
     nz = Math.floor((d.maxZ - d.minZ) / CELL) + 1,
@@ -86,6 +86,7 @@ function deckGrid(venue) {
   for (let k = 0; k < open.length; k++) {
     const p = grid.at(k);
     open[k] = venue.isDeck(p.x, p.z, 3, CLEAR) ? 1 : 0;
+    if (k % 150 === 149) yield;
   }
   return grid;
 }
@@ -130,7 +131,7 @@ function nearestCell(grid, p, among = grid.open) {
   return { k: best, d: far };
 }
 // A* over the grid, then pulled straight wherever the straight line stays on the deck.
-function walkWay(venue, grid, from, to) {
+function* walkWay(venue, grid, from, to) {
   const cost = new Float32Array(grid.open.length).fill(Infinity),
     prev = new Int32Array(grid.open.length).fill(-1),
     goal = grid.at(to),
@@ -160,7 +161,8 @@ function walkWay(venue, grid, from, to) {
       }
       return top;
     };
-  while (heap.length) {
+  for (let popped = 1; heap.length; popped++) {
+    if (popped % 60 === 0) yield;
     const k = pop()[1];
     if (k === to) break;
     const a = grid.at(k);
@@ -179,7 +181,7 @@ function walkWay(venue, grid, from, to) {
   const out = [cells[0]];
   for (let i = 0; i < cells.length - 1;) {
     let j = cells.length - 1;
-    while (j > i + 1 && !straight(venue, cells[i], cells[j])) j--;
+    for (; j > i + 1 && !straight(venue, cells[i], cells[j]); j--) if (j % 2 === 0) yield;
     out.push(cells[j]);
     i = j;
   }
@@ -240,29 +242,57 @@ function measured(pts) {
 export function runnerLap(venue) {
   let lap = laps.get(venue);
   if (lap) return lap;
-  const grid = deckGrid(venue),
+  const steps = laying.get(venue) || lay(venue);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return laps.get(venue);
+  }
+}
+// The same a few milliseconds at a time (2 January 2027): a station moved makes a new plan, and the whole lap worked out in the
+// frame the next runner arrived in took 60 ms. The page calls this from its idle time until it says true; a runner who comes
+// first finishes it.
+const laying = new WeakMap();
+export function prepareRunnerLap(venue, budget = 3) {
+  if (laps.has(venue)) return true;
+  let steps = laying.get(venue);
+  if (!steps) laying.set(venue, (steps = lay(venue)));
+  const from = performance.now();
+  do if (steps.next().done) return true;
+  while (performance.now() - from < budget);
+  return false;
+}
+function* lay(venue) {
+  const grid = yield* deckGrid(venue),
     door = venue.arrival,
     starts = [-1, 1].map((side) => nearestCell(grid, door.at(side, "outside")).k),
     reach = component(grid, starts[0]),
     cells = [];
+  yield;
   for (const a of anchors(venue)) {
     const near = nearestCell(grid, a, reach);
+    yield;
     if (near.k >= 0 && near.d < 3.6 && near.k !== cells.at(-1)) cells.push(near.k);
   }
   const loop = [];
   for (let i = 0; i < cells.length; i++) {
-    const way = walkWay(venue, grid, cells[i], cells[(i + 1) % cells.length]);
+    yield;
+    const way = yield* walkWay(venue, grid, cells[i], cells[(i + 1) % cells.length]);
     if (way) loop.push(...way.slice(loop.length ? 1 : 0));
   }
   if (loop.length > 1 && gap(loop[0], loop.at(-1)) < 0.05) loop.pop();
   const routes = {};
   for (const [s, side] of [-1, 1].entries())
     for (const dir of [-1, 1]) {
+      yield;
       const out = door.at(side, "outside");
-      let start = nearestCell(grid, out, component(grid, starts[s])).k,
+      const own = component(grid, starts[s]);
+      yield;
+      let start = nearestCell(grid, out, own).k,
         join = 0;
       for (let i = 1; i < loop.length; i++) if (gap(loop[i], out) < gap(loop[join], out)) join = i;
-      const lead = walkWay(venue, grid, start, nearestCell(grid, loop[join], reach).k) || [loop[join]],
+      const lead = (yield* walkWay(venue, grid, start, nearestCell(grid, loop[join], reach).k)) || [
+          loop[join],
+        ],
         pts = [{ x: out.x, z: out.z }, ...lead];
       for (let n = 1; n < loop.length * 2; n++) {
         const p = loop[(((join + dir * n) % loop.length) + loop.length) % loop.length];
@@ -270,9 +300,7 @@ export function runnerLap(venue) {
       }
       routes[side + "," + dir] = measured(pts);
     }
-  lap = { loop, routes };
-  laps.set(venue, lap);
-  return lap;
+  laps.set(venue, { loop, routes });
 }
 // The point `s` metres along a route, into `v` (its angle the way it goes), with nothing made: `r.seg` remembers where it was.
 function place(v, r, s) {
