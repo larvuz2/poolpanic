@@ -9119,6 +9119,13 @@ button.rw-card:focus-visible {
     0 0 48px #ffc93a80,
     0 24px 40px #03141ccc;
 }
+/* On a window squarer than 16:9 (a Mac's, an iPad's) the cards are taller: their words grow with them, over more lines if they must. */
+@media (max-aspect-ratio: 17/10) {
+  .reward:not(.full) .rw-card {
+    --u: min(0.078vw, 0.1111vh);
+    padding-inline: max(10px, 1.1vw);
+  }
+}
 .rw-key {
   position: absolute;
   top: 10px;

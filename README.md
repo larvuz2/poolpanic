@@ -2852,7 +2852,8 @@ press does, `week.mjs` the rules, unchanged):
 - the title, then three big cards: the icon, the name, what it does, and the price on a pill (**FREE** in green; what it takes
   from the Date Fund otherwise; one the fund cannot pay is greyed and says *$20 more*). A perk with a catch says **With a catch**
   and has the sentence that is the catch in another colour (`down` in `PERKS`). At 1600x900 the names are 56 px and the lines 40 (four lines at most);
-  at 1280x720, 45 and 32; at 1024x600, 36 and 26; on a phone the cards stand one under the other;
+  at 1280x720, 45 and 32; at 1024x600, 36 and 26. On a window squarer than 16:9 (a Mac's, an iPad's) the cards are taller and their words grow
+  with them, five lines at most: 56 and 40 at 1440x900, 51 and 36 at 1180x820. On a phone the cards stand one under the other;
 - a slim line under them: the Date Fund, the build so far, **Three others** and **No thanks**;
 - nothing is chosen when it opens; keys: 1, 2, 3, the arrows (or Tab) and Enter; **Esc** goes back to the results, where the pick waits. A press in the first third of a
   second is ignored (the end of the last screen's double click);
