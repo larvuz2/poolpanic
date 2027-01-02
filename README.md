@@ -635,7 +635,10 @@ painting and the stage goes through the picture pipeline ([The new look](#the-ne
 - **The stage** (`dist/scene/menu-stage.mjs`, drawn by the game's own renderer while the menu is up, in place of the venue): the
   Old Town Baths at five to seven. The far wall is a painting (`assets/menu/hall-wall.webp`, GPT Image 2 with a style reference:
   arched windows on a sunrise, bunting, a clock at seven, OPEN 7:00, and the first guests' shadows waiting behind frosted doors),
-  shaded in its shader so the room is dimmer up high and at the corners and warmer round the doors. In front of it everything is 3D:
+  shaded in its shader so the room is dimmer up high and at the corners and warmer round the doors. The middle window, high over the
+  doors, shows only sky (2 January 2027, the creator's: the roofs that had been painted along its sill were a mistake, and only the
+  two side windows look out on the town): an image edit's sky, taken through a mask of those two panes (`tools/art/menu/sky.py`). In
+  front of it everything is 3D:
   the tiled deck and side walls, the coping, three lane ropes riding a slow swell, light shafts from the windows, dust in them, and
   Coach Waters (his own model and clips: Walk at a stroll, IdleScan, IdleScratch) pacing the deck, stopping at the ends to look over
   the pool, sometimes at the doors. The water is a planar mirror (the hall drawn again from under it into a half-size target, only
@@ -660,6 +663,24 @@ painting and the stage goes through the picture pipeline ([The new look](#the-ne
   tried for a gap the creator saw under him, and taken back the next day: "it broke the legs". Re-snapping his height each frame
   dropped the whole body by up to 2.5 cm whenever the lowest sole went from one shoe to the other, a jolt at every step. Do not
   ground him per frame; his clips stand on y = 0 at rest (measured) and lift up to 2.4 cm in the walk.
+- **Everything on the stage answers a click** (2 January 2027, `dist/scene/menu-play.mjs`). A click or a finger on the picture
+  (never on a button, the logo or an open window) does something small and physical, and every reaction ends by itself and leaves
+  the stage as it was. **The coach**: a fly comes in, buzzes round his head, he stops, follows it with head and eyes, swats,
+  misses, claps, opens his hands, and it sits on his cap until he shakes it off (`menu-coach-play.mjs`: the path is one table,
+  `FLIGHT`, timed to the clip `SwatFly`; without that clip his IdleScratch and Startle stand in); the next clicks are a start and a
+  wry look, then the fly again. **Palms** sway from where they were pushed and now and then drop a leaf; **the water** rings and
+  bends its mirror; a **lane rope** dips and the wave runs along its floats; the **mop** falls, and hops back after a click or nine
+  seconds; the **bucket** rocks and slops; the **clock's** hands whirl and come back with a ding; the **bunting** waves from the
+  place touched; the **ring** and **towels** swing; the **OPEN sign** drops off one screw and swings back; the **doors** rattle and
+  a guest or two comes closer; **birds** cross a window; a click on the **deck** sends the coach for a look; a **wall tile** tinks
+  and glints. Picking is the camera's ray against plain shapes, never the models; a hand cursor shows over what can be touched
+  (not the deck and the tiles, which are nearly everywhere). `dist/menu-tap.mjs` is the page's side, and in a browser the first
+  click both lets the sound begin and gets its reaction. With reduced motion the reactions are smaller and the clock does not
+  whirl. Its sounds go through `audio.menuTap(name)`: the recording `menu-<name>` when there is one, else a synthesised stand-in.
+  START ends them all (`reset()` restores); at rest nothing of it is drawn or stepped but the sign, which is now a slab of its own.
+  The pool that is built behind the stage takes no mouse meanwhile (`world.unseen`, scene.mjs `bindInput`): it used to answer the same
+  click with a message over the logo, and the wheel zoomed it for the next shift.
+  `menu-play-check.mjs` holds it: each thing hit on four screen shapes, each reaction ending and leaving the stage as it found it.
 - **START** (once the shift is chosen, from the week or from FREE PLAY): the coach runs to the doors and turns to them, the view
   glides back to the middle, the doors swing open (1.3 s) and there the guests are, as they are, lit by a warm fill from the hall; they
   turn to the doors and step up, casting shadows into the hall now, while the coach sees who is coming, spins round and runs at the
@@ -730,7 +751,8 @@ painting and the stage goes through the picture pipeline ([The new look](#the-ne
   free-play shift at once (`startDev` → `startFree` → `freePlayShift`, the doors opening as for FREE PLAY, no day screen, **no intro
   cinematic**): **Venues**, every pool in `POOLS` whatever the save has opened, at a difficulty picked in the window (Easy by
   default, remembered in `pool-panic.devmenu.v1`, a convenience the desktop app does not mirror); **Challenges**, the sub-levels
-  (`DEV_LINKS`: *The Leak*, the Aquatic Centre with the leak forced three seconds in, what `?leak` does), a new one a single line
+  (`DEV_LINKS`: *The Leak*, *The Leak: Aqua Disco* and *The Leak: Senior Aqua Fit*, each pool with the leak forced three seconds
+  in, what `?leak` does), a new one a single line
   `{ id, name, pool, level, force, at }`; **Incidents**, the playtest panel's nine (cramp, dog, fish kid, Carl, power cut and Karen
   at the Community Pool, the massage at the Sunset Lagoon, the influencer at the Wave Pool, the leak at the Aquatic Centre), each
   forced three seconds in. A forced incident (`forceStep`) waits until it can start (`chaosBlocker`; a cramp for a swimmer in the
@@ -1340,9 +1362,9 @@ the flat disc and its beads did.
 
 ### The plant room, the main menu, the venues' walls and views
 
-- **The leak's plant room** (`leak-art.mjs`, `leak-light.mjs`): tiled walls, pipes, caged lamps and the shared water as the flood,
-  lit by **its own painted light, no three.js light**. A new thing down there takes `kitMaterial` or `modelMaterial`, or it is lit
-  by the hall's sun. About 35 to 45 draw calls down there (it was about 280).
+- **The leak's plant rooms** (`leak-art.mjs`, `leak-light.mjs`, one dressing a room in `scene/leak-rooms/`): tiled walls, pipes,
+  caged lamps and the shared water as the flood, lit by **its own painted light, no three.js light**. A new thing down there takes
+  `kitMaterial`, `modelMaterial` or `ctx.lit`, or it is lit by the hall's sun. About 35 to 45 draw calls down there (it was about 280).
 - **The main menu**: the painted far wall is kept and everything on it that should stand out is real (`menu-hall.mjs`: the camera
   never moves, so each front face wears its own pixels of the painting), with the wet deck, coping, basin, palms and clock hands
   (`menu-things.mjs`). Its mirrored water is its own. Made again with `tools/art/menu/wall.py`.
@@ -3055,7 +3077,10 @@ for the ring to be hung up, and the coach climbs out where he used to be stuck).
   the edge swims him along it to the nearest place (`alongEdge`). At Senior Aqua Fit a metre of the edge never let him out, at the
   Jumping Pool half of each end, and at the Lazy River no push at a bank ever did, only Space.
 - **Stars** were measured again with a coach at a person's pace (`week.mjs FLOW_SCALE`, `crew.mjs CREW_FLOW.stars`; 2.5 on average):
-  `node tools/flow-stars.mjs` (about three minutes) prints the factors, near 1.00 while they still hold.
+  `node tools/flow-stars.mjs` (about three minutes) prints the factors, near 1.00 while they still hold. Measured again with the
+  two new plant rooms (2 January 2027): the Aqua Disco's went from 1.56 to 1.49, since a leak there takes a coach's time, and Senior
+  Aqua Fit's held. The Aquatic Centre's measured 4% higher, which is the test player's doing (it no longer dawdles at the PLANT ROOM
+  door; recorded shifts there play back exactly as before), so its number stays.
 
 Measured over all fifteen pools and three weeks with test players (`node tools/flow-report.mjs --crews 1,2,3 --bots person,casual`;
 `person` thinks 0.8 s before a job and takes 1.2 s to send a guest, `casual` 1.8 s and 2.2 s with one guest in seven sent wrong). They
@@ -3288,36 +3313,53 @@ as one of the incidents a shift may run at once; both have a `filler` for the fl
 run is pointed out by the marker only while out of view (`away`). The sticker is drawn from the logo's own sign
 (`tools/hud/runner-sticker.py`). `runner-check.mjs`, `asks-check.mjs`; the DEV menu has a line for each.
 
-### The leak: the Aquatic Centre's plant room (5 December 2026)
+### The leak: the plant rooms (5 December 2026)
 
 The creator's design: the pool leaks, its water visibly drops and every swimmer in it with it; a PLANT ROOM door; down stairs, in 3D,
 to a plant room flooded by a leaking tank, played as a little 3D platformer ("think Super Mario 3D World"): the coach must not get
 his shoes wet, swings across a stream on an overhead pipe (a real pendulum), takes the hammer and jumps from dry spot to dry spot
 with it, and holds E at the tank; then back up the stairs and the water comes back (`dist/incidents/leak.mjs`,
-`dist/leak-plan.mjs`, `dist/scene/leak-view.mjs`). **Reordered and made bigger on 11 December 2026** after the creator played it
+`dist/leak-plan.mjs`, `dist/leak-rooms/`, `dist/scene/leak-view.mjs`). **Reordered and made bigger on 11 December 2026** after the creator played it
 ("it's kind of weird that we first go grab the hammer item and then we grab the pole… make bigger platforms so it's easier to
 jump… increase the size of the overall room"): the pipe first, then the workbench and the hammer, then the platforms.
 
-- **Where and when.** The Aquatic Centre only (its `leak` in `dist/spatial.mjs`), a venue incident like the massage
+- **Three rooms** (2 January 2027, the creator: "let's work on 2 more on the indoor pools… the exact same, it's a leak, but… a
+  different kind of arrangement. But it has to be the same mechanic"). One engine, each room's arrangement plain data
+  (`dist/leak-rooms/<id>.mjs`, made into a plan by `makePlan`; a venue names its own with `leak.room` in `spatial.mjs`, and the
+  simulation, the bots, the camera and the view ask `leakPlan(venue)`). In every room: the door, the stairs, the dry floor, the
+  rules of the jumps, the pipe's pendulum, the hammer, the tank; always a pipe before the hammer and only platforms after it;
+  hops of 1.7 m; no step skipped.
+
+  | Room | The way from the dry floor | Pipes | Scripted / clumsy run |
+  | --- | --- | --- | --- |
+  | Aquatic Centre | pipe → workbench island → pallet → pallets → crate → tank's plinth (far right) | 1 | 22.8 / 32.7 s |
+  | Aqua Disco | pallets → pipe → island with the workbench → pallets (right) → crate (back) → plinth (far left) | 1 | 21.9 / 30.6 s |
+  | Senior Aqua Fit | pipe → island → pallets → a second pipe swung back to the left → pier with the workbench → pallets → crate → plinth (far right) | 2 | 26.1 / 34.8 s |
+
+  In the two newer rooms the plan has `leans`: where a swing starts the camera slides along the pipe's way, so the landing is in
+  the picture. A room's look is its dressing (`dist/scene/leak-rooms/<id>.mjs`; the hooks are written at the top of
+  `leak-art.mjs`).
+- **Where and when.** The pools with a plant room (their `leak` in `dist/spatial.mjs`), a venue incident like the massage
   (`VENUE_INCIDENTS` in `dist/week.mjs`, never in `INCIDENT_ORDER`), drawn at random among the others there. The playtest panel's
-  💧 The leak starts it; in dev mode **`?leak`** starts it three seconds into any shift at the Aquatic Centre (FREE PLAY > Aquatic
-  Centre), so does the menu's **DEV > Challenges > The Leak** (6 December 2026, "The Dev menu"), and with `?debug` **`__pool.leak()`** starts it at once (both through `triggerChaos`, an input: a recording replays it).
+  💧 The leak starts it; in dev mode **`?leak`** starts it three seconds into any shift at one of these pools (FREE PLAY > Aqua
+  Disco, say), so do the menu's three **DEV > Challenges > The Leak** lines (6 December 2026, "The Dev menu"), and with `?debug` **`__pool.leak()`** starts it at once (both through `triggerChaos`, an input: a recording replays it).
 - **The warning.** The pool's water falls (55 s from full to dry, `LEAK_TUNING.clock`), the swimmers go down with it, the lane
   ropes too; the dressed hall's basin is lined with pale dry tiles while the water is down (a dark line where it stood), so the
   band it has left shows from above. The sticker 💧 (LEAK) carries the water left as its gauge; the sting THE POOL IS LEAKING!; the
   door's floor glows and its lamp blinks; the loud alert points at the door. The drain gurgles on the deck.
-- **The door.** In the timing wall between the pace clock and the WOMEN door, past the deck's edge (the deck is as it was). Walked
+- **The door.** Past the deck's edge in the venue's far wall (the deck is as it was; at the Aquatic Centre in the timing wall
+  between the pace clock and the WOMEN door, at the Aqua Disco and Senior Aqua Fit in a bay of the back wall). Walked
   into while the pool leaks, the coach comes out on the landing at the top of the plant room's stairs; walked into again from the
   landing, he is back on the deck. The hammer stays downstairs. The stick that took him through one door points into the other
   too (both are to the left on screen), so a door takes him only once that stick has let go (`upHeld`, `downHeld`): held, he
   stays where he came out.
-- **The plant room.** Plain data in `dist/leak-plan.mjs`: a 17 × 16 m room (since 11 December 2026; it was 14 × 12) far from
+- **The plant room** (the Aquatic Centre's, the first). A 17 × 16 m room (since 11 December 2026; it was 14 × 12) far from
   every deck in the simulation's world (`LEAK_BASE`). The way, in order: (1) the stairs (twelve steps of 0.2 m) down to the dry
-  floor (`DRY`); (2) **the overhead pipe** (`POLE`, 2.8 m up) over the first stream, 3.6 m wide, too wide for any jump: a running
-  jump from the dry floor catches it; (3) the swing drops him on **the workbench island** (`ISLAND`, 5.6 × 3 m), the workbench at
-  its far end with the hammer; (4–6) with the hammer held overhead, **a chain of big platforms** across the flood (`CHAIN`: a
+  floor; (2) **the overhead pipe** (2.8 m up) over the first stream, 3.6 m wide, too wide for any jump: a running
+  jump from the dry floor catches it; (3) the swing drops him on **the workbench island** (5.6 × 3 m), the workbench at
+  its far end with the hammer; (4–6) with the hammer held overhead, **a chain of big platforms** across the flood (a
   pallet, a double pallet, a crate, each 2 × 2 m or more, every one a few pallets side by side in the view), every hop 1.7 to 1.8 m,
-  about 60% of the running jump, and no hop can be skipped; (7) **the tank's plinth** (`PLINTH`, 4 × 4.4 m), hold E at the crack.
+  about 60% of the running jump, and no hop can be skipped; (7) **the tank's plinth** (4 × 4.4 m), hold E at the crack.
   The coach is slower down here (4.5 m/s, a jump of about 2.85 m on the flat, `BELOW`, a little more control in the air than at
   first), so a jump is a choice. **Water underfoot** is the wet spot's slip (1.3 s down) and a scramble back to the last dry spot
   he stood on, the hammer still in his hands. **The pipe** is a pendulum in the simulation (`swingStep`: angle, angular speed,
@@ -3343,7 +3385,7 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   navy left half, the camera standing outside the room's open side and above its walls). The shell round the room is closed: the floor and the side
   walls run back to `SHELL.nearX` (9 m behind the open side), a back wall behind the camera, and the walls go on dark up to 12 m
   (the camera on the landing stands above their 6.4 m and looks over them), so a picture's edge is the floor, a wall or dark wall,
-  never the void. `leak-camera-check.mjs` sweeps it: the camera at 7,131 places (every reachable spot on the plan standing,
+  never the void. `leak-camera-check.mjs` sweeps each room: the camera at over 7,000 places (every reachable spot on the plan standing,
   mid-jump and on the pipe, at rest and running every way, in four window shapes), 96 rays along each picture's edge marched
   through the shell: 596k of 3.2M saw the void before, none now (`--before` reruns the old camera and shell). While a coach is
   down here the swimmers' and visitors' tags on the deck are not drawn (`updateBubbles`: this machine's coach, so in a crew it
@@ -3364,6 +3406,12 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   in the flood joins `buildFlood`'s boxes or drums, or it has no rim. The pool's drop reads from the overview: white tiles with dark
   grout under the water, a dark wet band just above the falling water, a dark line where it stood, the drain's whirlpool turning on
   the surface while it empties, and no sheet of water once it is dry.
+- **A pipe's hangers thin away close to the camera** (2 January 2027): in Senior Aqua Fit's room the first pipe's far rod hung a metre
+  before the camera and crossed the coach as he lined up the second swing. The uprights (`KIND.hanger` in `dist/scene/leak-light.mjs`)
+  are whole from 2.7 m away and gone at 1.9, in every room, worked out in the vertex shader.
+- **What is on the screen down there** (2 January 2027): the hammer's marker, then the tank's, and nothing that belongs to the deck:
+  no pointer to a mop a pool's depth away (`loudestAlert` in `dist/coach.mjs`) and none of the deck's chips (the mop, the chlorine,
+  the fins). The leak and a wet spot are marked with the splash; they had worn the eye drops' bottle.
 - **Sounds.** `leak-spray` (a loop down there), `pool-drain` (a loop on the deck while it leaks), `hammer-hit`, `pool-refill`
   (ElevenLabs, `tools/sfx/sounds.mjs`), each with a synthesised stand-in.
 - **The bots.** `check-bot.mjs` `leak$`: a scripted way through the room with the real input only (movement, jump, E): a run-up
@@ -3376,16 +3424,46 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   every time and scores 4,234 against 3,903 (easy), 6,517 against 6,108 (hard), stars 3.00 and 2.83 against 2.67; the novice, going
   only once it is dry, loses about 150 (stars 1.33 against 1.50 on hard). The star targets are left as they were. The fun report's
   numbers before and after are in the work's report.
-- **Checks.** `leak-check.mjs`: the plan (a bigger room; every hop 50 to 72% of the coach's real running jump, no hop skipped,
-  every landing at least 1.6 m; the island and the hammer on it only over the pipe), the pendulum (energy kept without a push, grown
+- **Checks** (every one over all three rooms). `leak-check.mjs`: the plans (a bigger room; every hop 50 to 72% of the coach's real running jump, no hop skipped,
+  every landing at least 2 m; the hammer only over a pipe), the pendulum (energy kept without a push, grown
   with it, lost against it; let go at once: the water; on the way over: the island; on the way back: the dry floor), a slip and the
   scramble back with the hammer kept, the doors not bouncing him back while the stick is held, a scripted run that takes the pipe
-  before the hammer and fixes it in time and a clumsy one that still does, a pool run dry and fixed late, a recorded run replayed to the same hash, the Aquatic
-  Centre alone, two coaches hammering faster, its wiring. `net-check.mjs` plays a crew's shift at the Aquatic Centre with the leak,
+  before the hammer and fixes it in time and a clumsy one that still does, a pool run dry and fixed late, a recorded run replayed to the same hash, those three
+  pools alone, two coaches hammering faster, its wiring. `net-check.mjs` plays crews' shifts at the Aquatic Centre and Senior Aqua Fit with the leak,
   the host's coach running and jumping about the plant room, every guest's shift the host's to the last tick. Seen in Chromium with
   software drawing (the pool going down, the door, the stairs, the room, the swing, the hammering, the water back; the reordered,
   bigger room again on 11 December 2026: the dry floor facing the pipe, the swing, the island, the hammer on the platforms, the
   hammering); not yet on the creator's machines. Its look and its cost since the art pass: [The new look](#the-new-look-26-december-2026).
+
+#### The Aqua Disco's plant room: the machine room under the dance floor (2 January 2027)
+
+The same challenge, engine and rules in a room of the nightclub's own (`dist/scene/leak-rooms/disco.mjs`, with
+`disco-shell.mjs`, `disco-glow.mjs`, `disco-signs.mjs` and `disco-door.mjs`; its way is `dist/leak-rooms/disco.mjs`; target
+paintings `docs/art/targets/leak-disco-*.webp`). Buttoned violet velvet over a dado of mirror tile, gold rails, cornices and
+columns, neon, gold sconces, black marble with gold veins edged in little lit squares (the next two steps of the way brightest), a
+dance floor under the flood whose squares glow through it, long neon streaks on the water, and a mirror ball whose specks wander
+over everything. Three things to find: a duck in sunglasses, a boiler gauge that reads SLOW · GROOVY · TOO GROOVY and a padlocked
+fuse box labelled BASS (and sequinned costumes drying, and a crate of spare mirror balls). On the deck its PLANT ROOM door stands
+in the back wall, violet with a porthole in a stepped gold surround with running bulbs while the pool leaks; the two cocktail
+tables move to its sides, the banquette between them goes and SYNCHRO NIGHT moves a bay along (`makeRoom` in `disco-door.mjs`).
+It reuses the club's quilt, mirror tile and black marble pictures; its signs are painted on one canvas. Hooks it uses (all
+optional): `door.leaf`, `door.upper`, `door.lampAt`, `door.halo: null`, and `flood.glsl` (a room's own shader code over the
+flood). Measured in software: below, 42 to 55 draw calls and 235,000 to 254,000 triangles from six spots (with `?nomodels`, 71
+calls and 52,000 triangles at the hammer); on the deck, no more draw calls than before (146 against 150 over the pool).
+
+#### Senior Aqua Fit's plant room: the waterworks under the palm house (2 January 2027)
+
+The same challenge, engine and rules in a room of the conservatory's own (`dist/scene/leak-rooms/senior.mjs`, with
+`senior-kit.mjs` and `senior-door.mjs`; its way is `dist/leak-rooms/senior.mjs`; target paintings
+`docs/art/targets/leak-senior-*.webp`). Cream stucco over bottle-green tiles with the club's gold-diamond band and a brass rail,
+warm brick round the boilers, white fluted iron columns, fanlights onto the garden in the late sun, pale stone stands rimmed in
+green and gold mosaic, clear emerald water over the pool's fan mosaic, ferns, and brass and copper kept bright. Three things to
+find: knitted cosies on the pipes, a gauge that reads COLD · TEPID · LOVELY · TOO HOT FOR GERALD, and a deck chair under QUIET
+PLEASE · NAP IN PROGRESS (and slippers at the top of the stairs). On the deck its PLANT ROOM door stands in the back wall, in
+bottle-green panels with a cream surround and two opal globes; the club's photographs and rules and ZIMMER PARKING move aside for
+it (`clearTheDoor` in `dist/scene/seniorclub.mjs`; ZIMMER PARKING keeps three frames of four). Its surfaces are the venue's own
+pictures and the surface library: no new pictures. Hooks a room can use for this (all optional): `door.leaf`, `door.lampAt`,
+`door.ownUpper`, `door.halo: null`, `shaft`, and on the flood `streaks` (long soft reflections) and `veil` (thicker water far off).
 
 ### View fixes of 24 December 2026 (the look check of every venue)
 
@@ -3587,6 +3665,13 @@ takes, trims their leading silence, makes them mono, fades their ends, brings th
 - **Weather, machines and the sea**: thunder, the ship's timbers creaking, its bell and foghorn, the Wave Pool's air horn and the
   monster wave's siren, the blackout. (The power coming back and the lights flickering were recorded too, and went back to their
   synthesised sounds on 4 November 2026: the creator, "leave the original".)
+- **The main menu's little things** (2 January 2027): a fly round the coach, a clap, the palm's rustle, a flick of the water, the
+  mop, the bucket, the clock, the bunting, a knock on the doors, birds outside and a tap on a tile; eleven sounds of two takes each
+  (about 220 KB), soft, loaded with the rest, played by `audio.menuTap("fly")`, which has a synthesised stand-in for each. The
+  fly's buzz stops as the coach claps, so that he thinks he has it, and while it sits on his cap. A sound with an `end` in `sounds.mjs` is two generations, the second laid
+  over the first (the clock's ding, which asked for in one go came before its ticking). One marked `even` (the fly) is
+  levelled and joined end to end, so that it goes round for as long as the fly is near, and its level follows the fly: louder before
+  his face, softer behind his head.
 - **Animals**: the dog's bark (made again on 4 November 2026, the creator: "a more natural barking, a little bit more neutral or
   deep": a big friendly dog's two deep woofs), growl and shake; the snow monkeys' chatter and screech.
 - **Crowds**: the cheer and the big roar for a save, laughter at a flop, a groan at a bored jump.
@@ -3723,7 +3808,9 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/scene/onsen-rocks.mjs`, `city-roofs.mjs` | The Hot Springs' boulders and flat stones, on the model's own places; what stands on the roofs below the Rooftop Pool, and its streets |
 | `dist/scene/wires.mjs`, `trial.mjs` | Thread-thin wires drawn a little fatter at load, so that FXAA does not break them into dashes; the trial switches that take one thing out of the lit materials |
 | `dist/scene/beach-kit.mjs`, `beach-jetty.mjs`, `beach-shore.mjs`, `beach-things.mjs`, `beach-sea.mjs` | Sharkfin Beach's boards, jetties, sand, things and sea |
-| `dist/scene/leak-art.mjs`, `leak-light.mjs` | The plant room's things and its own painted light |
+| `dist/leak-rooms/*.mjs` | The plant rooms' arrangements as plain data (aquatic, disco, senior) |
+| `dist/scene/leak-art.mjs`, `leak-light.mjs`, `leak-room-frame.mjs` | The plant rooms' engine: their things and their own painted light |
+| `dist/scene/leak-rooms/*.mjs` | Each plant room's dressing (the hooks: top of `leak-art.mjs`) |
 | `dist/scene/menu-hall.mjs`, `menu-things.mjs`, `tools/art/menu/` | The main menu's built wall, deck, basin and palms |
 | `tools/art/shoot.cjs`, `fal.mjs`, `glb-info.mjs`, `clouds.py`, `water-textures.py`, `water-bench/` | The art pass's camera, paid generations with their cost log, what is in a model, the sky's clouds, the water's pictures |
 | `tools/perf/gpu-cost.mjs`, `tools/perf/start.mjs`, `.github/workflows/perf.yml` | What a frame costs a graphics card, how long the game takes to open, and the measurement on GitHub's machines |

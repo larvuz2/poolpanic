@@ -104,3 +104,7 @@ layered, not a row of small things); one **strong light idea**; the **sky or cei
 
 - The menu's Old Town Baths: the same light, water and materials as the Community Pool; it is the first picture of the game.
 - The plant room: wet concrete and painted iron, warm caged lamps, steam, deep green water; the same surfaces and water.
+- The Aqua Disco's plant room (`targets/leak-disco-first.webp`, `leak-disco-hammer.webp`): the machine room of an art-deco
+  nightclub: violet velvet, mirror mosaic, gold, black marble, neon and a mirror ball over clear indigo water with lit squares in it.
+- Senior Aqua Fit's plant room (`targets/leak-senior-first.webp`, `leak-senior-pads.webp`): Victorian waterworks looked after since
+  1926: cream and bottle-green, brass, copper, white iron, ferns, late golden sun through fanlights, clear emerald water.

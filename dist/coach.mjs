@@ -186,7 +186,7 @@ export class CoachController {
     const c = this.coach;
     // Coach Cam: the coach faces wherever the player looks, not where they walk.
     if (c.lookAngle != null) c.angle = c.lookAngle;
-    // (down in the Aquatic Centre's plant room: a platformer's steps, jumps and swing instead of the deck's, incidents/leak.mjs)
+    // (down in a plant room: a platformer's steps, jumps and swing instead of the deck's, incidents/leak.mjs)
     if (c.below) return coachBelow(this, c, dt);
     if (this.updateBusy(dt)) return;
     // Calming Karen: planted, facing her, until E is let go (incidents/karen.mjs).
@@ -463,7 +463,8 @@ export class CoachController {
   }
   // The one problem that gets the loud marker: most urgent first, then nearest. (`inView`: without the ones that are pointed out only
   // while they are out of view, `away`, a kid on the run.)
-  // (`said`: whether one is already on the screen some other way, a guest's own tag: app.mjs.)
+  // (`said`: whether one is already on the screen some other way, a guest's own tag: app.mjs.) Down in a plant room only what is
+  // down there is pointed at, never a mop a pool's depth away (2 January 2027).
   loudestAlert(inView = false, said = null) {
     if (this.status !== "playing") return null;
     const alerts = [],
@@ -471,7 +472,14 @@ export class CoachController {
     this.collectAlerts(alerts);
     return (
       alerts
-        .filter((a) => Number.isFinite(a.x) && Number.isFinite(a.z) && !(inView && a.away) && !said?.(a))
+        .filter(
+          (a) =>
+            Number.isFinite(a.x) &&
+            Number.isFinite(a.z) &&
+            !(c.below && a.kind !== "leak") &&
+            !(inView && a.away) &&
+            !said?.(a),
+        )
         .sort((a, b) => b.urgency - a.urgency || distance(c, a) - distance(c, b))[0] || null
     );
   }

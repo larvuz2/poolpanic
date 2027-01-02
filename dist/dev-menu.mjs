@@ -18,7 +18,25 @@ export const DEV_LINKS = [
     level: "easy",
     force: "leak",
     at: 3,
-    note: "Aquatic Centre · the plant room",
+    note: "Aquatic Centre · the first plant room",
+  },
+  {
+    id: "leak-disco",
+    name: "The Leak: Aqua Disco",
+    pool: "disco",
+    level: "easy",
+    force: "leak",
+    at: 3,
+    note: "Aqua Disco · its own plant room",
+  },
+  {
+    id: "leak-senior",
+    name: "The Leak: Senior Aqua Fit",
+    pool: "senior",
+    level: "easy",
+    force: "leak",
+    at: 3,
+    note: "Senior Aqua Fit · its own plant room",
   },
 ];
 

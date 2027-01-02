@@ -44,7 +44,7 @@ export const WetSpots = {
     const c = sim.coach;
     if (c.carry === "mop") {
       const spot = nearest(sim, c);
-      alerts.push({ kind: "wet", icon: "💧", label: "Wet spot", x: spot.x, z: spot.z, y: 0.9, urgency: 34 });
+      alerts.push({ kind: "wet", icon: "💦", label: "Wet spot", x: spot.x, z: spot.z, y: 0.9, urgency: 34 });
     } else {
       const at = dropOn(sim) ? whereIs(sim, "mop", sim.coach) : sim.venue.fixtures.mop;
       alerts.push({ kind: "wet", icon: "🧽", label: "Mop", x: at.x, z: at.z, y: 1.7, urgency: 30 });

@@ -111,6 +111,11 @@ assert.ok(
   leak && leak.pool === "aquatic" && leak.force === "leak",
   "The Leak is a challenge at the Aquatic Centre",
 );
+assert.deepEqual(
+  DEV_LINKS.filter((c) => c.force === "leak").map((c) => c.pool),
+  ["aquatic", "disco", "senior"],
+  "a Leak challenge for every pool with a plant room",
+);
 for (const c of [...DEV_LINKS, ...DEV_INCIDENTS]) {
   assert.ok(POOLS[c.pool], c.name + ": its pool exists");
   if (c.level)

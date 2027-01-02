@@ -219,20 +219,23 @@ export const STRINGS = [
   ],
 ];
 
+// What is the bunting, for the shader's wave: its phase starts here (ten whole turns, so its swaying is as it was).
+const BUNTING = Math.PI * 20;
 function bunting(b) {
   const Z = 0.14;
   for (const line of STRINGS) {
     for (let i = 0; i + 1 < line.length; i++) {
       const [a, c] = [line[i], line[i + 1]];
-      for (let k = 0; k < 4; k++) {
-        const p = [a[0] + ((c[0] - a[0]) * k) / 4, a[1] + ((c[1] - a[1]) * k) / 4],
-          q = [a[0] + ((c[0] - a[0]) * (k + 1)) / 4, a[1] + ((c[1] - a[1]) * (k + 1)) / 4];
+      // (cut fine, so a click's wave bends the string and does not kink it)
+      for (let k = 0; k < 14; k++) {
+        const p = [a[0] + ((c[0] - a[0]) * k) / 14, a[1] + ((c[1] - a[1]) * k) / 14],
+          q = [a[0] + ((c[0] - a[0]) * (k + 1)) / 14, a[1] + ((c[1] - a[1]) * (k + 1)) / 14];
         b.quad(
           at(p[0], p[1] + 2.4, Z),
           at(q[0], q[1] + 2.4, Z),
           at(q[0], q[1] - 2.4, Z),
           at(p[0], p[1] - 2.4, Z),
-          { kind: 1, color: color("#8a6630") },
+          { kind: 1, color: color("#8a6630"), phase: BUNTING },
         );
       }
     }
@@ -257,7 +260,7 @@ function bunting(b) {
   }
   FLAGS.forEach(([ax, ay, bx, by, cx, cy, hex], n) => {
     const c = color(hex),
-      phase = n * 1.7,
+      phase = n * 1.7 + BUNTING,
       // the cloth at u across and t down: its top sags a little, its sides draw in, and it hangs in a soft double wave
       p = (u, t, lift = 0) => {
         const top = [ax + (bx - ax) * u, ay + (by - ay) * u + Math.sin(Math.PI * u) * 4.5 * (1 - t)],
@@ -351,7 +354,16 @@ function doorway(b) {
     gloss: 0.8,
   });
   b.slab(744, 519, 1301, 533, 0, 0.19, { bevel: 4, side: brass, gloss: 1 });
+}
+// The OPEN sign, a mesh of its own about the screw it hangs by (`pivot`, in the painting's pixels) so that it can swing
+// (2 January 2027, menu-play.mjs); behind it the wall's shader shows plain tiles while it does (`uSignGone`).
+export function signGeometry(pivot) {
+  const b = new Builder();
   b.slab(920, 449, 1125, 505, 0, 0.07, { bevel: 7, side: color("#4a3c1e"), gloss: 0.6 });
+  const g = b.geometry(),
+    [x, y, z] = at(pivot[0], pivot[1], 0.07);
+  g.translate(-x, -y, -z);
+  return { geometry: g, position: [x, y, z] };
 }
 
 function clock(b) {
@@ -514,6 +526,7 @@ const VERTEX = /* glsl */ `
   attribute vec3 aMove;
   uniform float uTime;
   uniform float uLeaf;
+  uniform vec3 uWave; // a click's wave along the bunting: where it began (x), its age, its height (menu-play.mjs)
   varying vec2 vUv;
   varying vec3 vWorld;
   varying vec3 vNormal2;
@@ -529,6 +542,14 @@ const VERTEX = /* glsl */ `
     float s = aMove.x * sin(uTime * 1.25 + aMove.y + w.x * 0.9);
     w.z += abs(s) * 0.8 + s * 0.3;
     w.x += s * 0.6;
+    if (uWave.z > 0.0 && aMove.y > 50.0) {
+      float d = abs(w.x - uWave.x) - uWave.y * 2.6;
+      // (held at the strings' ends)
+      float pin = smoothstep(0.93, 1.5, abs(w.x)) * (1.0 - smoothstep(4.4, 4.92, abs(w.x)));
+      float wave = uWave.z * exp(-d * d * 2.2) * sin(d * 4.2 - 1.2) * pin;
+      w.y += wave;
+      w.z += abs(wave) * 0.9;
+    }
     vWorld = w.xyz;
     vNormal2 = normalize(mat3(modelMatrix) * normal);
     gl_Position = projectionMatrix * viewMatrix * w;
@@ -544,6 +565,7 @@ const FRAGMENT = /* glsl */ `
   uniform vec2 uMaskTexel;
   uniform float uMasked; // 0 until there are guests to draw
   uniform float uTime;
+  uniform float uSignGone; // 1 while the OPEN sign hangs from one screw: the wall behind it is plain tile
   varying vec2 vUv;
   varying vec3 vWorld;
   varying vec3 vNormal2;
@@ -564,9 +586,12 @@ const FRAGMENT = /* glsl */ `
     vec2 px = vec2(vUv.x * 2048.0, (1.0 - vUv.y) * 1152.0);
     if (vKind > 2.5 && uLeaf < 0.5 && px.x > 786.0 && px.x < 1260.0 && px.y > 560.0 && px.y < 1080.0) discard;
     bool plain = vKind > 0.5 && vKind < 1.5;
-    vec3 painted = texture2D(map, vUv).rgb;
+    // (the painted sign, taken off the flat wall: the tiles four along to the left of it)
+    float gone = vKind > 2.5 ? uSignGone * step(916.0, px.x) * step(px.x, 1130.0) * step(442.0, px.y) * step(px.y, 512.0) : 0.0;
+    vec2 uv = vUv - vec2(gone * 232.0 / 2048.0, 0.0);
+    vec3 painted = texture2D(map, uv).rgb;
     // (the painted tile joints and mouldings a touch crisper)
-    painted = max(painted + (painted - texture2D(map, vUv, 2.5).rgb) * 0.45, 0.0);
+    painted = max(painted + (painted - texture2D(map, uv, 2.5).rgb) * 0.45, 0.0);
     vec3 tex = plain ? vColor : painted * vColor;
     float lum = dot(tex, vec3(0.299, 0.587, 0.114));
     float side = pow(clamp(abs(vWorld.x) / 5.4, 0.0, 1.0), 1.8);
@@ -589,7 +614,7 @@ const FRAGMENT = /* glsl */ `
     float ao = mix(0.55, 1.0, smoothstep(0.0, 0.42, vWorld.y));
     if (vWorld.z < 0.03) {
       ao *= 1.0 - 0.42 * max(max(under(-4.64, -2.87, 0.83, 0.34), under(3.0, 4.69, 0.83, 0.34)), under(-1.0, 1.0, 3.29, 0.3));
-      ao *= 1.0 - 0.3 * max(under(-1.44, 1.3, 2.75, 0.2), under(-0.52, 0.42, 2.9, 0.18));
+      ao *= 1.0 - 0.3 * max(under(-1.44, 1.3, 2.75, 0.2), under(-0.52, 0.42, 2.9, 0.18) * (1.0 - uSignGone));
       vec2 c = vec2(vWorld.x - 2.17 + 0.05, vWorld.y - 2.7 + 0.11);
       ao *= 1.0 - 0.3 * (1.0 - smoothstep(0.4, 0.62, length(c)));
     }

@@ -118,5 +118,17 @@ export const SFX = {
   "hammer-hit": { takes: 2, gain: 0.5 },
   "pool-drain": { takes: 1, gain: 0.35 },
   "pool-refill": { takes: 1, gain: 0.45 },
+  // The main menu's little things (2 January 2027): small and soft.
+  "menu-fly": { takes: 2, gain: 0.18 },
+  "menu-clap": { takes: 2, gain: 0.5 },
+  "menu-rustle": { takes: 2, gain: 0.28 },
+  "menu-plop": { takes: 2, gain: 0.25 },
+  "menu-mop": { takes: 2, gain: 0.6 },
+  "menu-bucket": { takes: 2, gain: 0.24 },
+  "menu-clock": { takes: 2, gain: 0.35 },
+  "menu-cloth": { takes: 2, gain: 0.39 },
+  "menu-knock": { takes: 2, gain: 0.45 },
+  "menu-birds": { takes: 2, gain: 0.26 },
+  "menu-tile": { takes: 2, gain: 0.2 },
 };
 export const sfxUrl = (key, n) => `./assets/sfx/${key}-${n}.mp3`;

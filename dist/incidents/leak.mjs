@@ -1,8 +1,9 @@
 // 💧 The leak (5 December 2026, the creator's: "the pool is leaking, its water level visibly drops… a new door… down stairs, in 3D,
 // to the plant room… a 3D platformer, think Super Mario 3D World… the coach must not get his shoes wet… a horizontal pole… a real
 // pendulum… the hammer… the leaking tank… hold E… then back up the stairs… the pool's water comes back up").
-// A venue incident of the Aquatic Centre only (its `leak`, spatial.mjs; the director draws it there like the massage: week.mjs
-// VENUE_INCIDENTS). The warning: the pool's water drops, and every swimmer in it with it, and the sticker's gauge with it. The
+// A venue incident of the pools with a plant room only (their `leak`, spatial.mjs: the Aquatic Centre, and since 2 January 2027
+// the Aqua Disco and Senior Aqua Fit, each room its own arrangement, leak-plan.mjs `leakPlan`; the director draws it there like
+// the massage: week.mjs VENUE_INCIDENTS). The warning: the pool's water drops, and every swimmer in it with it, and the sticker's gauge with it. The
 // prevention window: LEAK_TUNING.clock seconds until the pool is empty. The comic failure: the pool runs dry, the swimmers stand on
 // its floor, cross and going nowhere (no laps, so no points from them), and it costs points. The recovery is physical: a coach walks
 // into the PLANT ROOM door on the deck and comes out at the top of the stairs in the plant room (leak-plan.mjs), runs and jumps
@@ -18,13 +19,10 @@
 import { dropOn, letFall } from "../hands.mjs";
 import { teamTime, joinTeam, teamTag } from "../teamwork.mjs";
 import {
+  leakPlan,
   LEAK_BASE,
   BELOW,
   SWING,
-  POLE,
-  HAMMER,
-  CRACK,
-  WORK,
   LANDING,
   SPAWN,
   UPPER_DOOR,
@@ -90,7 +88,7 @@ export const Leak = {
     sim.leak = null;
   },
   isActive: (sim) => active(sim.leak),
-  // Only where the pool has a plant room (the Aquatic Centre), and never while the last one's coaches are still down there.
+  // Only where the pool has a plant room, and never while the last one's coaches are still down there.
   canStart: (sim) => !!sim.venue.leak && !sim.leak,
   // Once the pool has run dry, the swimmers in it stand on its floor: the lanes stop, as for a cannonball (chaos.mjs crowdPanic).
   crowdPanic: (sim) => !!sim.leak?.empty,
@@ -173,7 +171,8 @@ export const Leak = {
     const L = sim.leak,
       c = sim.coach;
     if (!L || !c.below || c.pole || c.hammering) return;
-    const at = { x: rx(c.x), z: rz(c.z) };
+    const at = { x: rx(c.x), z: rz(c.z) },
+      { hammer: HAMMER, crack: CRACK } = leakPlan(sim.venue);
     // The hammer on the workbench (from the floor beside it).
     if (!c.carry && L.hammers > 0 && Math.hypot(at.x - HAMMER.x, at.z - HAMMER.z) <= HAMMER.reach)
       options.push({
@@ -197,7 +196,7 @@ export const Leak = {
         run: () => returnHammer(sim, L),
       });
     // The crack in the tank, the hammer in hand.
-    if (active(L) && c.carry === "hammer" && atCrack(c))
+    if (active(L) && c.carry === "hammer" && atCrack(CRACK, c))
       options.push({
         kind: "leak-fix",
         label: L.helpers.length ? "Hold E · help hammer the tank" : "Hold E · hammer the crack",
@@ -219,9 +218,10 @@ export const Leak = {
     if (!active(L)) return;
     if (!c.below) {
       const d = sim.venue.leak.door;
+      // (💦, not 💧: that one is the picture of the eye drops, pictures.mjs)
       alerts.push({
         kind: "leak",
-        icon: "💧",
+        icon: "💦",
         label: "Plant room",
         x: d.x,
         z: d.z,
@@ -231,11 +231,12 @@ export const Leak = {
       return;
     }
     // (none once he is there: the wheel says the rest)
-    if (c.hammering || (c.carry === "hammer" && atCrack(c))) return;
+    const { hammer: HAMMER, crack: CRACK } = leakPlan(sim.venue);
+    if (c.hammering || (c.carry === "hammer" && atCrack(CRACK, c))) return;
     const to = c.carry === "hammer" ? CRACK : HAMMER;
     alerts.push({
       kind: "leak",
-      icon: c.carry === "hammer" ? "💧" : "🔨",
+      icon: c.carry === "hammer" ? "💦" : "🔨",
       label: c.carry === "hammer" ? "Leak" : "Hammer",
       x: wx(to.x),
       z: wz(to.z),
@@ -268,6 +269,7 @@ export const Leak = {
     const L = sim.leak;
     // (only for a coach down there, and once someone has started on it)
     if (!active(L) || !sim.coach.below || !(L.progress > 0 || L.helpers.length)) return null;
+    const CRACK = leakPlan(sim.venue).crack;
     return {
       x: wx(CRACK.x),
       z: wz(CRACK.z),
@@ -308,7 +310,7 @@ function fixed(sim, L) {
   L.stage = "refill";
   L.fixedAt = L.elapsed;
   L.progress = 1;
-  const at = leakWorld(CRACK);
+  const at = leakWorld(leakPlan(sim.venue).crack);
   sim.score += value;
   sim.stats.leaksFixed = (sim.stats.leaksFixed || 0) + 1;
   sim.stats.prevented++;
@@ -320,7 +322,7 @@ function fixed(sim, L) {
 
 // ---- the hammer and the wheel -------------------------------------------------------------------------------------------------
 
-function atCrack(c) {
+function atCrack(CRACK, c) {
   return !c.pole && c.y < 0.08 && Math.hypot(rx(c.x) - CRACK.x, rz(c.z) - CRACK.z) <= CRACK.reach + 1e-9;
 }
 function takeHammer(sim, L) {
@@ -350,17 +352,24 @@ function beginHammer(sim, L) {
   c.vx = c.vz = 0;
   const before = L.helpers.length;
   if (joinTeam(L.helpers, sim.actor ?? 0) && before > 0)
-    sim.emit("team-up", { ...leakWorld(CRACK), kind: "leak", helpers: L.helpers.length });
+    sim.emit("team-up", {
+      ...leakWorld(leakPlan(sim.venue).crack),
+      kind: "leak",
+      helpers: L.helpers.length,
+    });
   return true;
 }
 function hammer(sim, L, dt) {
-  const playing = sim.status === "playing";
+  const playing = sim.status === "playing",
+    P = leakPlan(sim.venue),
+    CRACK = P.crack,
+    WORK = P.work;
   L.helpers = L.helpers.filter((i) => {
     const c = sim.coaches[i];
     if (!c) return false;
     const moving = !!(c.input?.x || c.input?.z),
       holding = c.holding || (c.hammerLatched && !moving),
-      on = c.below && c.hammering && holding && c.carry === "hammer" && atCrack(c) && playing;
+      on = c.below && c.hammering && holding && c.carry === "hammer" && atCrack(CRACK, c) && playing;
     if (!on) c.hammering = c.hammerLatched = false;
     return on;
   });
@@ -369,7 +378,7 @@ function hammer(sim, L, dt) {
     L.beat = 0;
     return;
   }
-  // Each to a place of his own at the tank (WORK, the first in front), facing it.
+  // Each to a place of his own at the tank (the plan's `work`, the first in front), facing it.
   L.helpers.forEach((i, k) => {
     const c = sim.coaches[i],
       spot = WORK[Math.min(k, WORK.length - 1)],
@@ -377,7 +386,7 @@ function hammer(sim, L, dt) {
       dz = wz(spot.z) - c.z,
       d = Math.hypot(dx, dz),
       step = Math.min(d, 2.4 * dt);
-    if (d > 1e-4 && !blockedAt(rx(c.x) + (dx / d) * step, rz(c.z) + (dz / d) * step, c.ground)) {
+    if (d > 1e-4 && !blockedAt(P, rx(c.x) + (dx / d) * step, rz(c.z) + (dz / d) * step, c.ground)) {
       c.x += (dx / d) * step;
       c.z += (dz / d) * step;
     }
@@ -463,6 +472,7 @@ function goUp(sim, c) {
 // One tick of a coach who is down here (coach.mjs updateCoach, instead of the deck's). Reads his input; moves him by the plan.
 export function coachBelow(sim, c, dt) {
   const L = sim.leak,
+    P = leakPlan(sim.venue),
     flood = L ? L.flood : 0;
   c.feedback = Math.max(0, (c.feedback || 0) - dt);
   c.landing = Math.max(0, (c.landing || 0) - dt);
@@ -490,7 +500,7 @@ export function coachBelow(sim, c, dt) {
     }
     return;
   }
-  if (c.pole) return swing(sim, c, dt);
+  if (c.pole) return swing(sim, P, c, dt);
   if (c.slipTime > 0) {
     c.vx = c.vz = 0;
     c.jumpBuffer = 0;
@@ -540,31 +550,31 @@ export function coachBelow(sim, c, dt) {
   let x = x0,
     z = z0;
   // (a body already caught in something, an edge stepped off at a slant, walks free of it)
-  const caught = blockedAt(x0, z0, feet, step);
+  const caught = blockedAt(P, x0, z0, feet, step);
   for (let i = 0; i < slices; i++) {
     const nx = x + (c.vx * dt) / slices;
-    if (caught || !blockedAt(nx, z, feet, step)) x = nx;
+    if (caught || !blockedAt(P, nx, z, feet, step)) x = nx;
     else c.vx = 0;
     const nz = z + (c.vz * dt) / slices;
-    if (caught || !blockedAt(x, nz, feet, step)) z = nz;
+    if (caught || !blockedAt(P, x, nz, feet, step)) z = nz;
     else c.vz = 0;
   }
   if (Math.hypot(c.vx, c.vz) > 0.12) c.angle = Math.atan2(c.vx, c.vz);
   // Up and down: a step up or down walked onto, or a fall (and a landing) under gravity.
   let ground;
   if (!air) {
-    ground = groundAt(x, z, feet + BELOW.step);
+    ground = groundAt(P, x, z, feet + BELOW.step);
     if (ground < feet - BELOW.step - 0.05) {
       // (off an edge: he falls)
       c.vy = 0;
     } else feet = ground;
-  } else ground = groundAt(x, z, feet + 0.02);
+  } else ground = groundAt(P, x, z, feet + 0.02);
   if (feet > ground + 1e-6 || c.vy > 0) {
     c.vy -= BELOW.gravity * dt;
     const next = feet + c.vy * dt;
-    const under = groundAt(x, z, Math.max(feet, next) + 0.001);
+    const under = groundAt(P, x, z, Math.max(feet, next) + 0.001);
     // The overhead pipe: his hands reach it on the way up or down, near enough under it.
-    if (grab(sim, c, x, z, next)) {
+    if (grab(sim, P, c, x, z, next)) {
       c.x = wx(x);
       c.z = wz(z);
       return;
@@ -587,7 +597,7 @@ export function coachBelow(sim, c, dt) {
   if (c.y <= 1e-6) {
     c.y = 0;
     // Feet in the water: down he goes, and back to the last dry spot. On dry ground: this is the last dry spot.
-    if (ground <= 0.001 && wetAt(x, z, flood)) slipIn(sim, c, x, z);
+    if (ground <= 0.001 && wetAt(P, x, z, flood)) slipIn(sim, c, x, z);
     else c.lastDry = { x, z, ground };
   }
   c.state = c.y > 0 ? "Jumping" : Math.hypot(c.vx, c.vz) > 0.2 ? "On the move" : "Ready to help";
@@ -608,36 +618,42 @@ function scrambleBack(c) {
   c.wetFrom = null;
 }
 
-// The pipe: caught when his hands come within reach of it from under it, near enough across it, within its length.
-function grab(sim, c, x, z, feet) {
-  if (c.regrab > 0 || x < POLE.minX || x > POLE.maxX) return false;
-  const hands = feet + SWING.hang;
-  if (hands < POLE.y - SWING.reach || hands > POLE.y + SWING.over) return false;
-  const across = z - POLE.z;
-  if (Math.abs(across) > SWING.grab) return false;
-  const a = Math.asin(clamp(across / SWING.hang, -0.9, 0.9)),
-    // (a share of his run-up becomes the swing: along it, at his middle)
-    w = ((c.vz * Math.cos(a) + c.vy * Math.sin(a)) / SWING.arm) * SWING.carry;
-  c.pole = { a, w, x };
-  c.vx = c.vz = c.vy = 0;
-  c.angle = c.vz >= 0 && w >= 0 ? 0 : Math.PI;
-  placeOnSwing(c);
-  sim.stats.leakSwings = (sim.stats.leakSwings || 0) + 1;
-  sim.emit("pole-grab", { x: c.x, z: c.z });
-  return true;
+// A pipe: caught when his hands come within reach of it from under it, near enough across it, within its length.
+function grab(sim, P, c, x, z, feet) {
+  if (c.regrab > 0) return false;
+  for (let i = 0; i < P.poles.length; i++) {
+    const pole = P.poles[i];
+    if (x < pole.minX || x > pole.maxX) continue;
+    const hands = feet + SWING.hang;
+    if (hands < pole.y - SWING.reach || hands > pole.y + SWING.over) continue;
+    const across = z - pole.z;
+    if (Math.abs(across) > SWING.grab) continue;
+    const a = Math.asin(clamp(across / SWING.hang, -0.9, 0.9)),
+      // (a share of his run-up becomes the swing: along it, at his middle)
+      w = ((c.vz * Math.cos(a) + c.vy * Math.sin(a)) / SWING.arm) * SWING.carry;
+    // (`at`: which of the room's pipes)
+    c.pole = { a, w, x, at: i };
+    c.vx = c.vz = c.vy = 0;
+    c.angle = c.vz >= 0 && w >= 0 ? 0 : Math.PI;
+    placeOnSwing(P, c);
+    sim.stats.leakSwings = (sim.stats.leakSwings || 0) + 1;
+    sim.emit("pole-grab", { x: c.x, z: c.z });
+    return true;
+  }
+  return false;
 }
-function placeOnSwing(c) {
+function placeOnSwing(P, c) {
   const s = c.pole,
-    f = swingFeet(s);
+    f = swingFeet(s, P.poles[s.at]);
   c.x = wx(s.x);
   c.z = wz(f.z);
-  c.ground = groundAt(s.x, f.z, f.y);
+  c.ground = groundAt(P, s.x, f.z, f.y);
   c.y = Math.max(0.001, f.y - c.ground);
   c.vz = SWING.hang * s.w * Math.cos(s.a);
 }
-// Hanging from the pipe: the pendulum, pushed along by leaning with it (left or right, along the swing), let go with a jump.
+// Hanging from a pipe: the pendulum, pushed along by leaning with it (left or right, along the swing), let go with a jump.
 const SUBSTEPS = 4;
-function swing(sim, c, dt) {
+function swing(sim, P, c, dt) {
   const s = c.pole,
     push = clamp(c.input.z || 0, -1, 1);
   for (let i = 0; i < SUBSTEPS; i++) swingStep(s, push, dt / SUBSTEPS);
@@ -646,13 +662,13 @@ function swing(sim, c, dt) {
   c.state = "Swinging";
   if (c.jumpBuffer > 0) {
     c.jumpBuffer = 0;
-    const f = swingFeet(s),
+    const f = swingFeet(s, P.poles[s.at]),
       v = swingRelease(s);
     c.pole = null;
     c.regrab = SWING.regrab;
     c.x = wx(s.x);
     c.z = wz(f.z);
-    c.ground = groundAt(s.x, f.z, f.y);
+    c.ground = groundAt(P, s.x, f.z, f.y);
     c.y = Math.max(0.001, f.y - c.ground);
     c.vx = 0;
     c.vz = v.vz;
@@ -660,5 +676,5 @@ function swing(sim, c, dt) {
     sim.emit("pole-release", { x: c.x, z: c.z });
     return;
   }
-  placeOnSwing(c);
+  placeOnSwing(P, c);
 }

@@ -12,19 +12,9 @@
 import { THREE } from "./kit.mjs";
 import { mergeGeometries } from "../assets/BufferGeometryUtils.js";
 import { propModel, loadProp, carriedModel } from "./prop-models.mjs";
-import { buildPlantArt, syncPlantArt } from "./leak-art.mjs";
+import { buildPlantArt, syncPlantArt, DRESSINGS } from "./leak-art.mjs";
 import { mosaicTexture } from "./textures.mjs";
-import {
-  LEAK_BASE,
-  ROOM,
-  PLATFORMS,
-  POLE,
-  HAMMER,
-  CRACK,
-  SPRAY,
-  UPPER_DOOR,
-  LANDING,
-} from "../leak-plan.mjs";
+import { leakPlan, LEAK_BASE, ROOM, UPPER_DOOR, LANDING } from "../leak-plan.mjs";
 import { waterDrop, LEAK_TUNING } from "../incidents/leak.mjs";
 
 // The models of the room (prop-models.mjs PROP_FILES "leak-*"), loaded with the venue (app.mjs VENUE_LOADS).
@@ -41,7 +31,12 @@ export const LEAK_MODELS = [
   "leak-door",
   "duck",
 ];
-export const loadLeakModels = () => Promise.all(LEAK_MODELS.map((name) => loadProp(name)));
+export const loadLeakModels = () =>
+  Promise.all(
+    [...new Set([...LEAK_MODELS, ...Object.values(DRESSINGS).flatMap((d) => d.models)])].map((name) =>
+      loadProp(name),
+    ),
+  );
 
 const STREAM_VERTEX = `
 varying vec2 vUv;
@@ -164,7 +159,11 @@ export function buildLeakRoom(w, venue) {
   w.leakDoor = null;
   w.leakFits = [];
   if (!venue.leak) return;
-  buildDeckDoor(w, venue.leak.door);
+  // (the room under this pool, and how it is dressed)
+  const plan = leakPlan(venue),
+    dress = DRESSINGS[plan.id];
+  dress.door.room?.(w, venue);
+  buildDeckDoor(w, venue.leak.door, dress.door);
   // (its meshes merge into batches of its own, hidden with it: `owner`, at the world's origin, as batchStatic puts every batch in
   // world space; the room inside it at its place)
   const owner = new THREE.Group();
@@ -178,30 +177,38 @@ export function buildLeakRoom(w, venue) {
   live.name = "plant-room-live";
   room.add(live);
   w.liveProps.push(live);
-  const art = buildPlantArt(w, room, live);
-  // The door at the top of the stairs (the way back up), in the left wall.
-  const upper = fitted(w, "leak-door", { w: 1.1, h: 2.2, d: 0.12 }, 0, (stand) => doorStandIn(w, stand));
-  upper.position.set(UPPER_DOOR.x, LANDING_TOP, ROOM.minZ + 0.07);
-  live.add(upper);
-  const exitGlow = w.decal(w.glowMap, 1.8, 1.4, 0x9dff9a, 0, true);
+  const art = buildPlantArt(w, room, live, plan);
+  // The door at the top of the stairs (the way back up), in the left wall. (A dressing may bring its own leaf, `door.upper`, or
+  // build the whole door with the rest of its room, `door.ownUpper`; `door.leaf` is the same for the deck's.)
+  if (!dress.door.ownUpper) {
+    const upper =
+      dress.door.upper?.(w, art) ??
+      fitted(w, "leak-door", { w: 1.1, h: 2.2, d: 0.12 }, 0, (stand) => doorStandIn(w, stand));
+    upper.position.set(UPPER_DOOR.x, LANDING_TOP, ROOM.minZ + 0.07);
+    live.add(upper);
+  }
+  // (the way back up, a glow on the landing while he stands there: the emergency lamp's green, or gold in a room without that lamp)
+  const exitGlow = w.decal(w.glowMap, 1.8, 1.4, dress.door.halo === null ? 0xffcf7d : 0x9dff9a, 0, true);
   exitGlow.rotation.x = -Math.PI / 2;
   exitGlow.position.set(UPPER_DOOR.x, LANDING_TOP + 0.03, ROOM.minZ + 0.7);
   live.add(exitGlow);
-  if (!w.headless) {
-    const sign = w.textPlane(
-      "PLANT ROOM",
-      0.9,
-      0.24,
-      "#0d2036",
-      "#d9a91c",
-      UPPER_DOOR.x,
-      LANDING_TOP + 2.8,
-      ROOM.minZ + 0.03,
-      live,
-      60,
-    );
+  if (dress.door.upperSign && !w.headless) {
+    const S = dress.door.upperSign,
+      sign = w.textPlane(
+        S.text,
+        0.9,
+        0.24,
+        S.ink,
+        S.plate,
+        UPPER_DOOR.x,
+        LANDING_TOP + 2.8,
+        ROOM.minZ + 0.03,
+        live,
+        60,
+      );
     sign.material.side = THREE.FrontSide;
   }
+  const { crack: CRACK, spray: SPRAY, hammer: HAMMER } = plan;
   const sprayU = {
     uTime: { value: 0 },
     uOn: { value: 1 },
@@ -218,7 +225,19 @@ export function buildLeakRoom(w, venue) {
     hammers.push(h);
   }
   owner.visible = false;
-  w.leakRoom = { room: owner, art, spray, jet, sprayU, hammers, exitGlow, shell: buildShell(w, venue) };
+  w.leakRoom = {
+    plan,
+    room: owner,
+    art,
+    spray,
+    jet,
+    sprayU,
+    hammers,
+    exitGlow,
+    caustics: !dress.basin.lining,
+    wet: 1,
+    shell: (dress.basin.build || buildBasin)(w, venue, dress.basin),
+  };
 }
 // The leak from the crack: a solid jet along the drops' arc (a tube, its froth running down it) with the drops round it.
 function buildSpray(live, sprayU) {
@@ -263,8 +282,7 @@ function buildSpray(live, sprayU) {
   live.add(jet);
   return { spray, jet };
 }
-const LANDING_TOP = LANDING.top,
-  TANK = PLATFORMS.find((b) => b.kind === "tank");
+const LANDING_TOP = LANDING.top;
 
 // The hammer, code-built (the stand-in until its model is in: prop-models.mjs carry-hammer).
 export function hammerObject(w) {
@@ -283,7 +301,7 @@ function doorStandIn(w, g) {
 
 // A steel frame with hazard stripes, a header sign and two pipes going down beside the deck's door: a way into the works, not a
 // cupboard. None of it moves: one mesh with its colours in its vertices, and the sign.
-function buildDoorSurround(w, door) {
+function buildDoorSurround(w, door, D) {
   const still = new THREE.Group();
   still.position.copy(door.position);
   still.rotation.copy(door.rotation);
@@ -303,17 +321,18 @@ function buildDoorSurround(w, door) {
   };
   const box = (bw, bh, bd, hex, x, y, z) => add(new THREE.BoxGeometry(bw, bh, bd), hex, x, y, z);
   for (const x of [-0.6, 0.6]) {
-    box(0.13, 2.36, 0.2, 0x2f3b42, x, 1.18, -0.02);
-    for (let i = 0; i < 9; i++) box(0.134, 0.09, 0.02, i % 2 ? 0x1b1d20 : 0xf0b21a, x, 0.1 + i * 0.09, 0.085);
+    box(0.13, 2.36, 0.2, D.frame, x, 1.18, -0.02);
+    for (let i = 0; i < 9; i++)
+      box(0.134, 0.09, 0.02, i % 2 ? D.stripes[1] : D.stripes[0], x, 0.1 + i * 0.09, 0.085);
   }
-  box(1.33, 0.14, 0.2, 0x2f3b42, 0, 2.36, -0.02);
-  box(1.34, 0.05, 0.36, 0x6c767c, 0, 0.025, 0.06);
+  box(1.33, 0.14, 0.2, D.frame, 0, 2.36, -0.02);
+  box(1.34, 0.05, 0.36, D.sill, 0, 0.025, 0.06);
   for (const [x, hex] of [
-    [-0.77, 0xb45f2a],
-    [-0.93, 0x2f6f74],
+    [-0.77, D.pipes[0]],
+    [-0.93, D.pipes[1]],
   ]) {
     add(new THREE.CylinderGeometry(0.055, 0.055, 2.3, 10), hex, x, 1.15, 0);
-    for (const y of [0.4, 1.9]) add(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 12), 0x4a555c, x, y, 0);
+    for (const y of [0.4, 1.9]) add(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 12), D.collar, x, y, 0);
   }
   const mesh = new THREE.Mesh(
     mergeGeometries(parts),
@@ -322,25 +341,29 @@ function buildDoorSurround(w, door) {
   for (const g of parts) g.dispose();
   mesh.receiveShadow = true;
   still.add(mesh);
-  if (!w.headless) w.textPlane("PLANT ▼", 0.62, 0.22, "#0d2036", "#ffd34a", -0.22, 2.56, 0.07, still, 62);
+  const S = D.sign;
+  if (S && !w.headless) w.textPlane(S.text, 0.62, 0.22, S.ink, S.plate, -0.22, 2.56, 0.07, still, 62);
   w.scene.add(still);
 }
 // The PLANT ROOM door on the deck, in the far wall, and the glow on the floor before it while the pool leaks.
-function buildDeckDoor(w, d) {
+function buildDeckDoor(w, d, D) {
   const g = new THREE.Group();
   g.name = "plant-room-door";
-  g.position.set(d.x + d.nx * 0.85, 0, d.z + d.nz * 0.85);
+  g.position.set(d.x + d.nx * D.set, 0, d.z + d.nz * D.set);
   g.rotation.y = Math.atan2(-d.nx, -d.nz); // (facing the hall)
-  const leaf = fitted(w, "leak-door", { w: 1.05, h: 2.25, d: 0.14 }, 0, (stand) => doorStandIn(w, stand));
+  // (`door.leaf`: a dressing's own, hung on its left-hand side: a group whose y turn opens it)
+  const leaf =
+    D.leaf?.(w) ?? fitted(w, "leak-door", { w: 1.05, h: 2.25, d: 0.14 }, 0, (stand) => doorStandIn(w, stand));
   g.add(leaf);
   // (a lamp over it that blinks while the pool leaks)
   const lamp = new THREE.Mesh(
     new THREE.SphereGeometry(0.09, 12, 8),
     new THREE.MeshBasicMaterial({ color: 0xff9b2e }),
   );
-  lamp.position.set(0.3, 2.45, 0.1);
+  lamp.position.set(...(D.lampAt || [0.3, 2.45, 0.1]));
   g.add(lamp);
-  buildDoorSurround(w, g);
+  if (D.surround) D.surround(w, g);
+  else buildDoorSurround(w, g, D);
   w.scene.add(g);
   w.liveProps.push(g);
   const glow = w.decal(w.glowMap, 2.6, 2.6, 0x7fd8ff, 0, true);
@@ -350,27 +373,29 @@ function buildDeckDoor(w, d) {
   w.leakDoor = { group: g, leaf, lamp, glow, open: 0 };
 }
 
-// A plain tiled lining for the basin (walls and floor, a little inside the model's), shown only while the water is down: the
-// dressed hall's model is made for full water, so what lies under the water line is the game's.
-function buildShell(w, venue) {
+// A plain tiled lining for the basin (walls and floor, a little inside the model's), shown only while the water is down: a
+// dressed hall's model may be made for full water, so what lies under the water line is the game's. Where the model has its own
+// floor (the dressing's `basin.lining` false) only the drain's whirlpool is made.
+function buildBasin(w, venue, B) {
   const P = venue.pool;
   if (!P?.halfX) return null;
   const g = new THREE.Group();
   g.name = "leak-shell";
   // (white dry tiles with dark grout, so the band the water has left shows plainly from above; a dark line where the water stood,
   // and a wet band that follows the water down)
-  const map = w.headless ? null : mosaicTexture({ base: "#f4fbfd", grout: "#7fa9b6", seed: 7, tiles: 6 });
+  const map = w.headless || !B.lining ? null : mosaicTexture({ ...B.tile, seed: 7, tiles: 6 });
   if (map) {
     map.repeat.set(6, 6);
     w.textures.push(map);
   }
-  const tile = new THREE.MeshStandardMaterial({ color: map ? 0xffffff : 0xe8f5f9, map, roughness: 0.35 });
+  const tile = new THREE.MeshStandardMaterial({ color: map ? 0xffffff : B.plain, map, roughness: 0.35 });
   const floorY = -1.42,
     top = -0.27,
     h = top - floorY,
     hx = P.halfX - 0.02,
     hz = P.halfZ - 0.02;
   const add = (geo, x, y, z, ry = 0, rx = 0) => {
+    if (!B.lining) return geo.dispose();
     const m = new THREE.Mesh(geo, tile);
     m.position.set(x, y, z);
     m.rotation.set(rx, ry, 0);
@@ -382,13 +407,14 @@ function buildShell(w, venue) {
   add(new THREE.PlaneGeometry(hz * 2, h), hx, floorY + h / 2, 0, -Math.PI / 2);
   add(new THREE.PlaneGeometry(hx * 2, h), 0, floorY + h / 2, -hz, 0);
   add(new THREE.PlaneGeometry(hx * 2, h), 0, floorY + h / 2, hz, Math.PI);
-  const mark = new THREE.MeshBasicMaterial({ color: 0x23464f });
+  const mark = new THREE.MeshBasicMaterial({ color: B.mark });
   for (const [x, z, ry, len] of [
     [-hx + 0.01, 0, Math.PI / 2, hz * 2],
     [hx - 0.01, 0, -Math.PI / 2, hz * 2],
     [0, -hz + 0.01, 0, hx * 2],
     [0, hz - 0.01, Math.PI, hx * 2],
   ]) {
+    if (!B.lining) break;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.1), mark);
     m.position.set(x, top - 0.07, z);
     m.rotation.y = ry;
@@ -396,7 +422,7 @@ function buildShell(w, venue) {
   }
   // the wet band just above the falling water, on all four walls (moved with it: syncLeak)
   const wetMat = new THREE.MeshBasicMaterial({
-    color: 0x1f5866,
+    color: B.wet,
     transparent: true,
     opacity: 0.55,
     depthWrite: false,
@@ -408,6 +434,7 @@ function buildShell(w, venue) {
     [0, -hz + 0.015, 0, hx * 2],
     [0, hz - 0.015, Math.PI, hx * 2],
   ]) {
+    if (!B.lining) break;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.32), wetMat);
     m.position.set(x, 0, z);
     m.rotation.y = ry;
@@ -416,8 +443,8 @@ function buildShell(w, venue) {
   g.add(wet);
   g.userData.wet = wet;
   // the lane lines on its floor
-  const line = new THREE.MeshBasicMaterial({ color: 0x0c2240 });
-  for (const x of venue.lanes) {
+  const line = new THREE.MeshBasicMaterial({ color: B.lines });
+  for (const x of B.lining ? venue.lanes : []) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, hz * 2 - 2.6), line);
     m.rotation.x = -Math.PI / 2;
     m.position.set(x, floorY + 0.01, 0);
@@ -462,18 +489,25 @@ export function syncLeak(w, sim, time, dt) {
     w.water.visible = drop < LEAK_TUNING.drop - 0.03;
   }
   if (w.laneRopes) w.laneRopes.position.y = -drop;
+  // (2 January 2027: where the venue's own floor is the basin, its ripples of light go with the water, or a dry floor looks wet)
+  // (scene.mjs sets the light's caustics after this, times `wet`)
+  if (r?.caustics) r.wet = Math.min(1, Math.max(0, LEAK_TUNING.drop - drop) / 0.4);
   if (r?.shell) {
     const sh = r.shell,
       waterY = -0.25 - drop;
     sh.visible = drop > 0.004;
-    sh.userData.wet.position.y = waterY + 0.17;
-    sh.userData.wet.visible = drop > 0.05;
+    if (sh.userData.wet) {
+      sh.userData.wet.position.y = waterY + 0.17;
+      sh.userData.wet.visible = drop > 0.05;
+    }
     const draining = !!L && L.stage === "leaking" && L.level > 0.04,
       su = sh.userData.swirlU;
-    su.uTime.value = time;
-    su.uOn.value += ((draining ? 1 : 0) - su.uOn.value) * Math.min(1, dt * 2);
-    sh.userData.swirl.visible = su.uOn.value > 0.01;
-    sh.userData.swirl.position.set(0, waterY + 0.015, 1.5);
+    if (su) {
+      su.uTime.value = time;
+      su.uOn.value += ((draining ? 1 : 0) - su.uOn.value) * Math.min(1, dt * 2);
+      sh.userData.swirl.visible = su.uOn.value > 0.01;
+      sh.userData.swirl.position.set(0, waterY + 0.015, 1.5);
+    }
   }
   // The door on the deck: its glow and lamp while the pool leaks, open a moment as a coach goes through.
   const d = w.leakDoor;
@@ -538,10 +572,11 @@ export const GRIPS = {
   fontaine: [-0.005, 1.541, 0.258],
   marsh: [-0.007, 1.713, 0.217],
 };
-export function poseCoachBelow(cg, c, look = "waters") {
+export function poseCoachBelow(cg, c, look = "waters", plan = null) {
   if (!c.below) return false;
-  if (c.pole) {
-    const a = c.pole.a,
+  if (c.pole && plan) {
+    const POLE = plan.poles[c.pole.at],
+      a = c.pole.a,
       g = GRIPS[look] || GRIPS.waters,
       back = c.angle > Math.PI / 2 || c.angle < -Math.PI / 2,
       vx = back ? -g[0] : g[0],

@@ -8,48 +8,20 @@ import { THREE } from "./kit.mjs";
 import { waterPictures } from "./water.mjs";
 import { LEAK_BASE } from "../leak-plan.mjs";
 
-// [x, y, z, reach, r, g, b] in the room's frame: first the caged lamps on the walls (seen, drawn by leak-art.mjs), then the warm
-// light that falls on the way (no lamp is drawn: it would stand in the camera's view).
-export const WALL_LAMPS = [
-  [19.35, 3.1, -7.2],
-  [19.35, 3.1, -1.4],
-  [19.35, 3.1, 3.4],
-  [19.35, 3.1, 8.2],
-  [4.0, 3.1, 10.4],
-  [11.6, 3.1, 10.4],
-  [17.2, 3.1, 10.4],
-  [9.0, 3.1, -10.4],
-  [15.4, 3.1, -10.4],
-];
-const LIGHTS = [
-  ...WALL_LAMPS.map(([x, y, z]) => [
-    x - (x > 19 ? 0.65 : 0),
-    y,
-    z - Math.sign(z) * (Math.abs(z) > 10 ? 0.65 : 0),
-    4.6,
-    3.4,
-    1.85,
-    0.62,
-  ]),
-  [1.6, 4.4, -7.0, 4.5, 0.9, 1.05, 1.25], // the door at the top of the stairs
-  [5.0, 3.6, -6.0, 5.0, 1.05, 0.82, 0.55], // the dry floor before the pole
-  [6.8, 3.8, 0.2, 5.2, 1.15, 0.88, 0.55], // the island
-  [9.0, 1.9, 1.2, 2.4, 2.4, 1.5, 0.6], // the bench's own lamp
-  [4.2, 3.6, 5.6, 5.0, 1.0, 0.8, 0.55], // the pallets
-  [9.6, 3.6, 6.4, 4.5, 1.0, 0.8, 0.55], // the crate
-  [13.4, 3.4, 5.0, 4.8, 1.25, 1.0, 0.75], // the plinth, and the crack
-];
-
-export function plantUniforms(w) {
+// (the lamps, their places and colours, are each room's dressing's: scene/leak-rooms/, `lights`)
+export function plantUniforms(w, plan, dress) {
   const at = [],
     colour = [];
-  for (const [x, y, z, reach, r, g, b] of LIGHTS) {
+  for (const [x, y, z, reach, r, g, b] of dress.lights(plan)) {
     at.push(new THREE.Vector4(x + LEAK_BASE.x, y, z + LEAK_BASE.z, reach));
     colour.push(new THREE.Vector3(r, g, b));
   }
   const noise = noiseTexture();
   w.textures?.push(noise);
   return {
+    // (the shader's own numbers: how many lamps, where the tank's red beacon glows)
+    count: at.length,
+    beacon: [plan.tank.minX - 0.6, 3.2, plan.tank.minZ - 0.4],
     uPlantAt: { value: at },
     uPlantColour: { value: colour },
     uPlantTime: { value: 0 },
@@ -100,9 +72,10 @@ function noiseTexture(size = 256) {
 }
 
 const f = (n) => n.toFixed(3);
-const HEAD = `
-uniform vec4 uPlantAt[${LIGHTS.length}];
-uniform vec3 uPlantColour[${LIGHTS.length}];
+const vec3 = (c) => `vec3(${c.join(", ")})`;
+const head = (count, beacon, S) => `
+uniform vec4 uPlantAt[${count}];
+uniform vec3 uPlantColour[${count}];
 uniform float uPlantTime, uPlantFlood, uPlantRed;
 uniform vec4 uPlantCoach[3];
 uniform sampler2D tPlantNoise, tPlantWeb;
@@ -117,13 +90,13 @@ vec3 plantShade(vec3 albedo, vec3 P, vec3 N, float rough, float metal) {
   vec3 room = P - vec3(${f(LEAK_BASE.x)}, 0.0, ${f(LEAK_BASE.z)});
   vec3 V = normalize(cameraPosition - P);
   float up = N.y * 0.5 + 0.5;
-  vec3 light = mix(vec3(0.11, 0.155, 0.2), vec3(0.24, 0.3, 0.38), up);
+  vec3 light = mix(${vec3(S.low)}, ${vec3(S.high)}, up);
   // a soft key from the camera's side and above: every round thing has a lit side and a cool side
-  light += vec3(0.42, 0.37, 0.32) * max(dot(N, vec3(-0.53, 0.72, 0.44)), 0.0);
+  light += ${vec3(S.key)} * max(dot(N, vec3(-0.53, 0.72, 0.44)), 0.0);
   vec3 spec = vec3(0.0);
   float gloss = (1.0 - rough) * (1.0 - rough);
   float power = mix(90.0, 6.0, rough);
-  for (int i = 0; i < ${LIGHTS.length}; i++) {
+  for (int i = 0; i < ${count}; i++) {
     vec3 d = uPlantAt[i].xyz - P;
     float r2 = dot(d, d), R = uPlantAt[i].w;
     float fall = clamp(1.0 - r2 / (R * R), 0.0, 1.0);
@@ -136,9 +109,9 @@ vec3 plantShade(vec3 albedo, vec3 P, vec3 N, float rough, float metal) {
   }
   // the cool shaft that falls from the door at the top of the stairs, down the stairs to the floor
   vec2 across = vec2(room.z + 7.0 - max(0.0, 3.0 - room.y) * 0.15, room.x - 1.3 - max(0.0, 4.2 - room.y) * 0.9);
-  light += vec3(0.45, 0.66, 0.95) * exp(-dot(across * vec2(0.8, 0.55), across * vec2(0.8, 0.55))) * (0.35 + 0.65 * max(N.y, 0.0));
+  light += ${vec3(S.shaft)} * exp(-dot(across * vec2(0.8, 0.55), across * vec2(0.8, 0.55))) * (0.35 + 0.65 * max(N.y, 0.0));
   // the beacon's red on the tank and round it
-  vec3 rd = vec3(14.4, 3.2, 4.2) - room;
+  vec3 rd = vec3(${beacon.map(f).join(", ")}) - room;
   float rf = clamp(1.0 - dot(rd, rd) / 13.0, 0.0, 1.0);
   light += vec3(1.5, 0.05, 0.03) * (rf * rf * uPlantRed * max((dot(N, normalize(rd)) + 0.5) / 1.5, 0.0));
   // the water's web of light, thrown up onto what stands in it
@@ -147,11 +120,11 @@ vec3 plantShade(vec3 albedo, vec3 P, vec3 N, float rough, float metal) {
     vec2 q = vec2(room.x + room.z, room.y * 1.6) * 0.23;
     float a = texture2D(tPlantWeb, q + vec2(uPlantTime * 0.021, uPlantTime * 0.013)).r;
     float b = texture2D(tPlantWeb, q * 0.83 - vec2(uPlantTime * 0.017, -uPlantTime * 0.019)).r;
-    light += vec3(0.22, 0.75, 0.8) * (min(a, b) * low * low * 1.3);
+    light += ${vec3(S.web)} * (min(a, b) * low * low * 1.3);
   }
   vec3 c = albedo * light * (1.0 - metal * 0.35) + spec * (gloss * 1.6 + 0.02) * mix(vec3(1.0), albedo * 2.0, metal);
   // a cool edge of light on what turns away
-  c += vec3(0.05, 0.11, 0.17) * pow(1.0 - max(dot(N, V), 0.0), 4.0) * (0.25 + gloss);
+  c += ${vec3(S.rim)} * pow(1.0 - max(dot(N, V), 0.0), 4.0) * (0.25 + gloss);
   // darker where things meet the water and the floor, and up where a ceiling would be
   float wall = 1.0 - max(N.y, 0.0);
   c *= 1.0 - wall * 0.5 * (1.0 - smoothstep(0.02, 0.5, room.y));
@@ -170,9 +143,17 @@ vec3 plantShade(vec3 albedo, vec3 P, vec3 N, float rough, float metal) {
 }
 `;
 
-// The kit: every code-built thing of the room in one mesh, each vertex its colour and (roughness, kind).
-export const KIND = { paint: 0, concrete: 1, tiles: 2, hazard: 3, wood: 4, glow: 5, steel: 6 };
-const KIT = `
+// The kit: every code-built thing of the room in one mesh, each vertex its colour and (roughness, kind). `hanger` is steel too: the
+// upright rods a pipe hangs by, which thin away to nothing where they would hang right before the camera, across the coach.
+export const KIND = { paint: 0, concrete: 1, tiles: 2, hazard: 3, wood: 4, glow: 5, steel: 6, hanger: 6.25 };
+export const HANGER = { r: 0.016, gone: 1.9, whole: 2.7 }; // its radius; metres from the camera, seen from above
+const hangers = `
+  if (aSurf.y > 6.1 && aSurf.y < 6.4) {
+    float near = distance((modelMatrix * vec4(transformed, 1.0)).xz, cameraPosition.xz);
+    transformed -= normal * ${HANGER.r} * (1.0 - smoothstep(${HANGER.gone}, ${HANGER.whole}, near));
+  }
+`;
+const kitSurfaces = (T) => `
 {
   float kind = floor(vPlantSurf.y + 0.5);
   vec3 room = vPlantP - vec3(${f(LEAK_BASE.x)}, 0.0, ${f(LEAK_BASE.z)});
@@ -211,7 +192,7 @@ const KIT = `
     float h = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
     vec2 e = min(in2, 1.0 - in2) * size;
     float joint = 1.0 - smoothstep(0.006, 0.014, min(e.x, e.y));
-    vec3 dado = vec3(0.028, 0.165, 0.135), cream = vec3(0.3, 0.29, 0.22);
+    vec3 dado = ${vec3(T.dado)}, cream = ${vec3(T.cream)};
     vec3 tile = room.y < 1.38 ? dado : cream;
     tile *= 0.8 + 0.38 * h + 0.12 * (m.r - 0.5);
     if (h > 0.93) tile = mix(tile, dado * 1.7, 0.45);
@@ -220,12 +201,12 @@ const KIT = `
     vec2 tilt = (1.0 - smoothstep(vec2(0.0), vec2(0.035), e)) * sign(in2 - 0.5);
     vec3 side = an.x > an.z ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
     plantN = normalize(wn + side * tilt.x * 0.55 + vec3(0.0, 1.0, 0.0) * tilt.y * 0.55);
-    plantAlbedo = mix(tile, vec3(0.055, 0.06, 0.05), joint);
+    plantAlbedo = mix(tile, ${vec3(T.grout)}, joint);
     plantRough = mix(plantRough, 0.9, joint);
-    if (abs(room.y - 1.43) < 0.055) { plantAlbedo = vec3(0.3, 0.045, 0.025) * (0.8 + 0.4 * n.g); plantRough = 0.2; plantN = wn; }
+    if (abs(room.y - 1.43) < 0.055) { plantAlbedo = ${vec3(T.rail)} * (0.8 + 0.4 * n.g); plantRough = 0.2; plantN = wn; }
     if (abs(room.y - 1.665) < 0.175) {
       float s = step(0.5, fract((q.x + q.y) * 1.7));
-      plantAlbedo = mix(vec3(0.018, 0.018, 0.02), vec3(0.72, 0.42, 0.015), s) * (0.7 + 0.6 * m.g);
+      plantAlbedo = mix(${vec3(T.stripeDark)}, ${vec3(T.stripeLight)}, s) * (0.7 + 0.6 * m.g);
       plantAlbedo = mix(plantAlbedo, cream * 0.7, smoothstep(0.66, 0.74, m.b * 0.6 + n.a * 0.4));
       plantRough = 0.45;
       plantN = wn;
@@ -235,7 +216,7 @@ const KIT = `
     float streak = smoothstep(0.55, 0.85, run.g) * smoothstep(0.4, 4.0, room.y);
     plantAlbedo = mix(plantAlbedo, vec3(0.09, 0.04, 0.015), streak * 0.6);
     float scum = 1.0 - smoothstep(0.12, 0.3 + 0.25 * n.b, room.y);
-    plantAlbedo = mix(plantAlbedo, vec3(0.02, 0.045, 0.025), scum * 0.85);
+    plantAlbedo = mix(plantAlbedo, ${vec3(T.scum)}, scum * 0.85);
     plantAlbedo *= 0.8 + 0.4 * n.r;
   } else if (kind == 3.0) {
     // old yellow and black paint on the edges of where the coach stands: faded, scuffed, chipped to the concrete
@@ -251,9 +232,13 @@ const KIT = `
 }
 `;
 
-function patch(material, U, kit) {
+// `style`: "kit" (the code-built mesh), "model" (a prop model, its daylight paint toned down) or "lit" (a dressing's own
+// material, as it is).
+function patch(material, U, dress, style, key = "") {
+  const kit = style === "kit";
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, U);
+    const { count, beacon, ...uniforms } = U;
+    Object.assign(shader.uniforms, uniforms);
     const define = kit ? "#define PLANT_KIT\n" : "";
     shader.vertexShader =
       define +
@@ -261,7 +246,8 @@ function patch(material, U, kit) {
       "varying vec3 vPlantP;\n" +
       shader.vertexShader.replace(
         "#include <project_vertex>",
-        `#include <project_vertex>
+        `${kit ? hangers : ""}
+  #include <project_vertex>
   vec4 plantAt = vec4(transformed, 1.0);
   #ifdef USE_INSTANCING
   plantAt = instanceMatrix * plantAt;
@@ -270,16 +256,18 @@ function patch(material, U, kit) {
       );
     shader.fragmentShader =
       define +
-      shader.fragmentShader.replace("#include <common>", "#include <common>\n" + HEAD).replace(
-        "#include <opaque_fragment>",
-        `vec3 plantN = inverseTransformDirection(normal, viewMatrix);
+      shader.fragmentShader
+        .replace("#include <common>", "#include <common>\n" + head(count, beacon, dress.shade))
+        .replace(
+          "#include <opaque_fragment>",
+          `vec3 plantN = inverseTransformDirection(normal, viewMatrix);
   vec3 plantAlbedo = diffuseColor.rgb;
   float plantRough = roughnessFactor;
   float plantWet = 0.0;
   ${
     kit
       ? "plantRough = vPlantSurf.x;\n" +
-        KIT +
+        (dress.kit ? dress.kit(kitSurfaces(dress.tiles)) : kitSurfaces(dress.tiles)) +
         `
   float plantKind = floor(vPlantSurf.y + 0.5);
   outgoingLight = plantKind == 5.0
@@ -291,7 +279,9 @@ function patch(material, U, kit) {
     float fresnel = 0.1 + 0.9 * pow(1.0 - max(V.y, 0.0), 3.0);
     outgoingLight += min(textureCube(tPlantProbe, R, 1.0).rgb, vec3(1.5)) * fresnel * plantWet * 0.8;
   }`
-      : `// (the models' colour was painted for daylight: a little deeper down here, and glossy enamel)
+      : style === "lit"
+        ? `outgoingLight = plantShade(plantAlbedo, vPlantP, plantN, plantRough, metalnessFactor) + totalEmissiveRadiance;`
+        : `// (the models' colour was painted for daylight: a little deeper down here, and glossy enamel)
   float grey = dot(plantAlbedo, vec3(0.3, 0.6, 0.1));
   plantAlbedo = mix(vec3(grey), plantAlbedo, 0.9);
   {
@@ -309,19 +299,22 @@ function patch(material, U, kit) {
   outgoingLight = plantShade(plantAlbedo, vPlantP, plantN, plantRough, 0.0) + totalEmissiveRadiance;`
   }
   #include <opaque_fragment>`,
-      );
+        );
   };
-  material.customProgramCacheKey = () => (kit ? "plant-kit" : "plant-model");
+  material.customProgramCacheKey = () => `plant-${style}-${dress.id}-${U.count}-${key}`;
   return material;
 }
 
-export const kitMaterial = (U) =>
-  patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), U, true);
+export const kitMaterial = (U, dress) =>
+  patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), U, dress, "kit");
 // A model's own material, lit as the room is. `rough`: enamelled tanks shine, wood and rubber do not.
-export function modelMaterial(source, U, rough = 0.42) {
+export function modelMaterial(source, U, rough = 0.42, dress) {
   const m = source.clone();
   m.roughness = rough;
   m.metalness = 0;
   m.roughnessMap = m.metalnessMap = null;
-  return patch(m, U, false);
+  return patch(m, U, dress, "model");
 }
+// A dressing's own material (textured walls, floors), lit by the room's lamps as it is. Materials whose shaders differ by
+// more than their settings pass a `key`.
+export const litMaterial = (material, U, dress, key = "") => patch(material, U, dress, "lit", key);

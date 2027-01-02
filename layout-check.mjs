@@ -16,6 +16,7 @@ import {
   footprintOf,
   placeOf,
   slideRound,
+  fitting,
 } from "./dist/layout.mjs";
 import { Recorder, stateHash } from "./dist/replay.mjs";
 import { ClipPlayer } from "./dist/highlight.mjs";
@@ -90,6 +91,19 @@ for (const [id, venue] of PLANS) {
   assert.equal(canPlace(sim, "mop", to.x, to.z), false, id + ": nothing on a station that has moved");
   assert.ok(nearestPlace(sim, "mop", to.x + 1.2, to.z), id + ": let go on a station, it lands beside it");
   sim.resetStations();
+}
+
+// ---- a plant room's door (the leak, 2 January 2027: at three pools): nothing is set down on it or on where the coach comes up,
+// and a saved arrangement that would gives way
+for (const id of ["aquatic", "disco", "senior"]) {
+  const venue = VENUES[id],
+    door = venue.leak.door,
+    up = { x: r2(door.x - door.nx * 0.75), z: r2(door.z - door.nz * 0.75) },
+    sim = new PoolSimulation(3, 1, { venue });
+  for (const key of ["chlorine", "mop", "skimmer", "bin"]) {
+    assert.equal(canPlace(sim, key, up.x, up.z), false, `${id}: ${key} not on the plant room's door`);
+    assert.deepEqual(fitting(venue, { [key]: up }), {}, `${id}: a saved ${key} there stays at home`);
+  }
 }
 
 // ---- the box, the reach and the use go with it -------------------------------------------------------------------------------

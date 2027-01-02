@@ -179,7 +179,11 @@ table glaring round the hall, `dist/scene/officials.mjs`), the **Aqua
    the middle, Valentina and three swimmers on their waiting clips; no fish kid, no Karen; nobody near enough to the doors to come
    through the glass), seen through the frosted glass as their shadows (a mask of them drawn each frame) and as they are when the
    doors open; the choices at the bottom left; in a browser, which holds sound until the first click, *Click anywhere for sound* in
-   the corner until then. **In a shift every message stands in a column on the left** (the incident's sting and the incidents' stickers, the
+   the corner until then. **Since 2 January 2027 everything on the menu's stage answers a click**, small and physical (the creator:
+   "the world interacts… like if a fly was flying through the character… subtle details"): the coach and his fly (his clip SwatFly),
+   the plants, the water, the mop, the clock and the rest (`dist/scene/menu-play.mjs`, `dist/menu-tap.mjs`; README "The main menu").
+   Every reaction ends by itself and leaves the stage as it was, and START clears them all; a new thing on the stage gets one too.
+   Its middle window shows only sky. **In a shift every message stands in a column on the left** (the incident's sting and the incidents' stickers, the
    tutorial's tip, the streak, the toasts, the selected guest: `#hud-rail`, 21 October 2026, "never block the central view"),
    inside the strip the camera keeps clear, so the middle of the view is the pool's alone. The creator's choices: the ladder, one money, an ending, a guided first shift, **no new pools until
    Phase 2 is done**, and **keep the reward (the Sunday date) as it is for now** ("we'll change it later").
@@ -201,11 +205,17 @@ like chopping a salad), each made for the table's height (`--massage-lift`), Coa
 incident like the massage, drawn at random at the Wave Pool, the Aqua Disco, the Lazy River and the Grand Gala Arena only
 (`selfieSpots`): a guest stands filming on the deck's busiest walk (the Selfie clip, the pink phone), guests and coaches who walk
 into them trip, and a coach holds E (Karen's wheel, 8/5/3 s, many hands) until they put the phone away and leave. **The leak** (5 December 2026,
-`dist/incidents/leak.mjs`, `dist/leak-plan.mjs`, `dist/scene/leak-view.mjs`, README "The leak"): the Aquatic Centre only, a venue
+`dist/incidents/leak.mjs`, `dist/leak-plan.mjs`, `dist/scene/leak-view.mjs`, README "The leak"): the indoor pools with a plant
+room only (the Aquatic Centre; since 2 January 2027 the Aqua Disco and Senior Aqua Fit too), a venue
 incident like the massage; the pool's water drops (55 s to dry) and the swimmers with it, the coach walks into the PLANT ROOM door
 and plays a little 3D platformer in the flooded plant room (since 11 December 2026 the creator's order in a room half as big
 again: a real pendulum on the overhead pipe first, the hammer on the workbench's island, big pallets to hop with it, a slip in
-the water, hold E at the leaking tank, Karen's times), its own camera; `?leak` in dev mode forces it. A crew of two or three gets more guests, tips and incidents and higher
+the water, hold E at the leaking tank, Karen's times), its own camera; `?leak` in dev mode forces it. **One engine, a plant room
+per pool** (the creator: "the exact same… but just a different kind of arrangement… the interior… in the same textures and
+materials" as its pool): a room's arrangement is plain data (`dist/leak-rooms/<id>.mjs`; always a pipe before the hammer and only
+platforms after it, hops of 1.7 m) and its look a dressing (`dist/scene/leak-rooms/<id>.mjs`, the hooks at the top of
+`leak-art.mjs`), with the same tanks, heaters, pipes and hammer; a new one is those two files, a door in the venue (`leak`) and a
+line in `DEV_LINKS`. A crew of two or three gets more guests, tips and incidents and higher
    star targets (`CREW`, measured with crews of bots, `CrewBot`). The network is `dist/net.mjs`: the host plays the seeded shift and
    shares every player's input stamped with its tick; each guest plays the same shift in step (hashes catch a drift). **Anything that
    changes the simulation must stay deterministic and go through an input method** (in `INPUTS`, replay.mjs), or co-op drifts;

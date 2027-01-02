@@ -227,7 +227,8 @@ const FORCES = [
   "leak",
   "cramp",
 ];
-function play(id, seconds = LONG ? 240 : 36) {
+// (a pool with a plant room plays its leak first, and longer: in the suite's 36 s its turn never came, 2 January 2027)
+function play(id, seconds = LONG ? 240 : VENUES[id].leak ? 66 : 36) {
   const shift = freePlayShift(id, "hard", 11),
     world = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, {
       headless: true,
@@ -254,7 +255,8 @@ function play(id, seconds = LONG ? 240 : 36) {
   const play = bot.run$();
   bot.cap = Math.ceil(seconds * 60) + 400;
   // (one incident at a time, each as the one before has been dealt with: they would only wait for each other)
-  const forces = FORCES.map((kind) => ({ kind, at: Infinity }));
+  const order = VENUES[id].leak ? ["leak", ...FORCES.filter((kind) => kind !== "leak")] : FORCES,
+    forces = order.map((kind) => ({ kind, at: Infinity }));
   let turn = 0;
   const seen = new Set();
   let time = 0,
