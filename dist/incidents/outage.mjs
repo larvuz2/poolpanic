@@ -213,11 +213,13 @@ export const PowerOutage = {
       icon: "🔦",
       title: "BLACKOUT!",
       task: PowerOutage.hint(sim),
-      steps: ["FLASHLIGHT", "FUSE BOX", "PUT BACK"].map((label, i) => ({
-        label: i + 1 + " · " + label,
-        active: i === step,
-        done: i < step,
-      })),
+      steps: (dropOn(sim) ? ["FLASHLIGHT", "FUSE BOX"] : ["FLASHLIGHT", "FUSE BOX", "PUT BACK"]).map(
+        (label, i) => ({
+          label: i + 1 + " · " + label,
+          active: i === step,
+          done: i < step,
+        }),
+      ),
     };
   },
 };

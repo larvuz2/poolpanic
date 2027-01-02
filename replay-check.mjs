@@ -506,7 +506,8 @@ const viaJson = (record) => JSON.parse(JSON.stringify(record));
 {
   const { record } = playShift({ pool: "wave", levelId: "expert", seed: 1, clear: 8 });
   assert.ok(
-    record.inputs.some((e) => e[1] === "dropCarriedFins"),
+    // (since 2 January 2027 the bot throws what it has no more use for, hands.mjs: it put fins down with dropCarriedFins)
+    record.inputs.some((e) => e[1] === "throwItem" || e[1] === "dropCarriedFins"),
     "the case: fins put down by hand",
   );
   assert.equal(verify(record), null, "the bot's shift replays at every checkpoint");

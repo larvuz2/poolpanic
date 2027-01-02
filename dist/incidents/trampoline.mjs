@@ -157,7 +157,7 @@ export const Trampoline = {
             ? `PATCH UP ${injured.length} SWIMMERS`
             : "PATCH UP " + injured[0].name.toUpperCase(),
         task: Trampoline.hint(sim),
-        steps: ["MED KIT", "BANDAGE", "PUT BACK"].map((label, i) => {
+        steps: (dropOn(sim) ? ["MED KIT", "BANDAGE"] : ["MED KIT", "BANDAGE", "PUT BACK"]).map((label, i) => {
           const step = sim.coach.carry === "medkit" ? 1 : 0;
           return { label: i + 1 + " · " + label, active: i === step, done: i < step };
         }),
@@ -472,7 +472,11 @@ function heal(sim, p) {
     }
   }
   if (!sim.people.some((q) => q.status === "injured"))
-    sim.emit("toast", { text: "Everyone is patched up! Put the medical kit and the life rings back." });
+    sim.emit("toast", {
+      text: dropOn(sim)
+        ? "Everyone is patched up!"
+        : "Everyone is patched up! Put the medical kit and the life rings back.",
+    });
 }
 
 function returnMedkit(sim) {

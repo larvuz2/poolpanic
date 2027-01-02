@@ -637,6 +637,8 @@ function returnFish(sim, kid) {
   sim.emit("points", { x: kid.x, z: kid.z, value: 50 });
   sim.save("fish-returned", kid, 50, { name: kid.name });
   sim.feedback("handoff", { item: "fish", to: { x: kid.x, z: kid.z } });
-  sim.emit("toast", { text: `${kid.name} is thrilled! 🐟 +50 · Hang the net back up.` });
+  sim.emit("toast", {
+    text: `${kid.name} is thrilled! 🐟 +50${dropOn(sim) ? "" : " · Hang the net back up."}`,
+  });
   return true;
 }
