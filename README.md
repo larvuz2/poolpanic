@@ -3076,7 +3076,9 @@ for the ring to be hung up, and the coach climbs out where he used to be stuck).
   Jumping Pool half of each end, and at the Lazy River no push at a bank ever did, only Space.
 - **Stars** were measured again with a coach at a person's pace (`week.mjs FLOW_SCALE`, `crew.mjs CREW_FLOW.stars`; 2.5 on average):
   `node tools/flow-stars.mjs` (about three minutes) prints the factors, near 1.00 while they still hold. Measured again with the
-  two new plant rooms: only the Aqua Disco moved (1.56 to 1.49, a leak there takes a coach's time).
+  two new plant rooms (2 January 2027): the Aqua Disco's went from 1.56 to 1.49, since a leak there takes a coach's time, and Senior
+  Aqua Fit's held. The Aquatic Centre's measured 4% higher, which is the test player's doing (it no longer dawdles at the PLANT ROOM
+  door; recorded shifts there play back exactly as before), so its number stays.
 
 Measured over all fifteen pools and three weeks with test players (`node tools/flow-report.mjs --crews 1,2,3 --bots person,casual`;
 `person` thinks 0.8 s before a job and takes 1.2 s to send a guest, `casual` 1.8 s and 2.2 s with one guest in seven sent wrong). They
