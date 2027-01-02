@@ -753,6 +753,104 @@ for (const carry of [null, "chlorine"]) {
   assert.deepEqual(goal(), [torch.x, torch.z], "the empty holder too");
 }
 
+// 13) On screen: every kind of every pool thrown, caught, picked up and thrown again, turned every way: nothing is built after
+// `prepare`, and what lies stands upright, its click box with it. Then two coaches' worth at once, a swap at a station and a
+// thing slid away by a fall, which is only a thing moved.
+{
+  const { createCanvas } = await import("@napi-rs/canvas");
+  globalThis.document ||= { createElement: () => createCanvas(256, 128) };
+  globalThis.window ||= { matchMedia: () => ({ matches: false }) };
+  const THREE = await import("./dist/assets/three.module.js"),
+    { PoolWorld } = await import("./dist/scene.mjs"),
+    up = new THREE.Vector3(),
+    turn = new THREE.Quaternion();
+  const tilt = (o) => {
+    o.updateWorldMatrix(true, false);
+    up.set(0, 1, 0).applyQuaternion(o.getWorldQuaternion(turn));
+    return (Math.acos(Math.min(1, up.y)) * 180) / Math.PI;
+  };
+  const pools = [];
+  for (const venue of ["club", "river", "roof", "cruise", "arena", "lagoon", "onsen", "dive"]) {
+    const s = quiet(venue, 12),
+      w = new PoolWorld({ clientWidth: 1440, clientHeight: 900 }, () => {}, {
+        headless: true,
+        venue: s.venue,
+      });
+    w.syncClutter(s, 1 / 60);
+    const view = w.handsView,
+      kinds = new Set(view.pool.keys()),
+      make = view.build.bind(view);
+    let built = 0;
+    view.build = (k) => (built++, make(k));
+    const frame = (flying) => {
+      view.sync(s, 1, 1 / 60);
+      if (flying) return;
+      for (const g of view.live.values()) {
+        assert.ok(tilt(g) < 1, venue + ": a lying " + g.userData.kind + " leans " + tilt(g).toFixed(0) + "°");
+        assert.ok(tilt(g.userData.hit) < 1, "and its click box");
+      }
+    };
+    let id = 90000;
+    for (const kind of kinds) {
+      const type = kind === "tube" ? "fins" : kind;
+      for (let i = 0; i < 50; i++) {
+        const angle = i * 0.9,
+          x = s.venue.coachStart.x,
+          z = s.venue.coachStart.z;
+        s.flying = [
+          {
+            id: ++id,
+            type,
+            x: x + Math.sin(angle) * 3,
+            z: z + Math.cos(angle) * 3,
+            fromX: x,
+            fromZ: z,
+            angle,
+            t: 0.1,
+            duration: 0.4,
+            glasses: 2,
+          },
+        ];
+        frame(true);
+        s.flying[0].t = 0.3;
+        frame(true);
+        // (caught: gone from the air into a guest's hands; else it lands, is picked up and goes again)
+        s.flying = [];
+        s.clutter = i % 5 === 0 || type === "lifering" ? [] : [{ id: ++id, type, x, z, angle, glasses: 2 }];
+        frame(false);
+        if (s.clutter.length && i % 3 === 0) {
+          s.clutter[0].x += 0.7;
+          frame(false);
+        }
+        s.clutter = [];
+        frame(false);
+      }
+      // (as many as can be at once: two coaches' throws of it together, then as many as may lie)
+      const many =
+        { fins: 3, tube: 6, goggles: 6, chlorine: 10, relief: 10, treats: 10, tray: 10 }[kind] || 1;
+      s.flying = Array.from({ length: many > 1 ? 2 : 0 }, () => ({
+        id: ++id,
+        type,
+        x: 0,
+        z: 9,
+        fromX: 1,
+        fromZ: 9,
+        angle: 1,
+        t: 0.2,
+        duration: 0.4,
+      }));
+      s.clutter = Array.from({ length: many }, () => ({ id: ++id, type, x: -8, z: 5, angle: 2 }));
+      if (type === "lifering") s.clutter = [];
+      view.sync(s, 1, 1 / 60);
+      s.flying = [];
+      s.clutter = [];
+      frame(false);
+    }
+    assert.equal(built, 0, venue + ": nothing built after prepare");
+    pools.push(venue + " " + kinds.size);
+  }
+}
+
 console.log(
   `hands checks passed: ${counts.thrown} throws and ${counts.picked} pick-ups in ${counts.pools} pools, falls, jobs, replay and crews`,
 );
