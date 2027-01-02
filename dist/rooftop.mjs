@@ -670,6 +670,16 @@ export function serveDrink(sim, p) {
   if (distance(c, p) > ROOF_REACH)
     return sim.guideTo(roofServicePoint(sim, p), "Get next to " + p.name + " and press E.");
   if (!sim.canInteract()) return false;
+  c.tray--;
+  drinkGiven(sim, p, c.tray);
+  if (c.tray === 0) {
+    c.carry = null;
+    sim.emit("toast", { text: "Tray empty! Back to the bar for more." });
+  }
+  return true;
+}
+// A margarita in the guest's hand, off the coach's tray or off a thrown one (hands.mjs): the tip, and whether it goes to their head.
+export function drinkGiven(sim, p, left = 0) {
   const waited = p.orderT || 0;
   p.problem = null;
   p.orderT = 0;
@@ -682,15 +692,10 @@ export function serveDrink(sim, p) {
   );
   sim.score += tip;
   sim.stats.drinks = (sim.stats.drinks || 0) + 1;
-  c.tray--;
   sim.emit("points", { x: p.x, z: p.z, value: tip });
-  sim.feedback("serve", { id: p.id, to: { x: p.x, z: p.z }, left: c.tray });
+  sim.feedback("serve", { id: p.id, to: { x: p.x, z: p.z }, left });
   // (A VIP served before they minded is a little moment; every margarita would be too many.)
   if (waited < CHILL.grace && p.vip) sim.save("margarita", p, tip, { id: p.id, name: p.name });
-  if (c.tray === 0) {
-    c.carry = null;
-    sim.emit("toast", { text: "Tray empty! Back to the bar for more." });
-  }
   if (!p.tipsy && p.drinks >= CHILL.tipsy) {
     p.tipsy = true;
     sim.emit("tipsy", { id: p.id, x: p.x, z: p.z });
@@ -702,7 +707,6 @@ export function serveDrink(sim, p) {
       });
     }
   }
-  return true;
 }
 
 // ---- the sunbeds -------------------------------------------------------------------------------------------------------

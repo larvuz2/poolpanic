@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { PoolSimulation, SHIFTS } from "./dist/sim.mjs";
 import { VENUES, COACH_TUNING } from "./dist/spatial.mjs";
-import { HANDS, LONG, aimThrow, nearestPoint, tripThing, homeOf, whereIs } from "./dist/hands.mjs";
+import { HANDS, LONG, aimThrow, nearestPoint, tripThing, homeOf, whereIs, makeRoom } from "./dist/hands.mjs";
 import { FUN } from "./dist/week.mjs";
 import { Recorder, stateHash, apply, INPUTS } from "./dist/replay.mjs";
 import { CoopHost, CoopGuest, createHub } from "./dist/net.mjs";
@@ -584,6 +584,73 @@ for (const guests of [1, 2]) {
     assert.equal(g.stats.desyncs, 0);
   }
   assert.ok(caught >= 0);
+}
+
+// 9) A margarita thrown to a guest who ordered one is caught: their tip, no spill, and no tray left lying.
+{
+  const s = quiet("roof", 12),
+    bar = s.venue.stations.bar,
+    p = {
+      id: ++s.uid,
+      name: "Rosie",
+      status: "chill",
+      x: bar.x,
+      z: bar.z - 2,
+      h: 60,
+      angle: 0,
+      path: [],
+      problem: "drink",
+      orderT: 2,
+    };
+  s.people.push(p);
+  at(s, { x: p.x, z: p.z - 2.5 });
+  s.coach.carry = "tray";
+  s.coach.tray = 3;
+  const score = s.score;
+  assert.ok(s.throwItem(p.x, p.z));
+  flights(s);
+  assert.equal(p.problem, null, "served");
+  assert.ok(p.sipping > 0 && s.score > score, "with its tip");
+  assert.equal(s.wetSpots.length, 0, "nothing spilt");
+  assert.ok(!s.clutter.length && !s.coach.carry);
+}
+
+// 10) A station dragged onto what lies about (a made-up plan over the pool's own): those things make way, the others stay to the
+// last bit; with nothing moved nothing changes.
+{
+  const s = quiet("club", 12);
+  at(s, { x: -9, z: 6 });
+  s.coach.carry = "mop";
+  s.mopState.state = "coach";
+  assert.ok(s.putDown());
+  at(s, { x: -9, z: -6 });
+  s.coach.carry = "chlorine";
+  assert.ok(s.putDown());
+  const [mop, bottle] = s.clutter,
+    was = JSON.stringify(s.clutter),
+    base = s.venue;
+  assert.equal(makeRoom(s), 0, "nothing moved, nothing changes");
+  s.venue = Object.create(base, {
+    base: { value: base },
+    obstacles: { value: [...base.obstacles] },
+    isDeck: { configurable: true, value: (x, z, l, c = 0) => base.isDeck(x, z, l, c) },
+  });
+  assert.equal(makeRoom(s), 0);
+  assert.equal(JSON.stringify(s.clutter), was);
+  const box = { x: mop.x, z: mop.z + 0.5, hx: 0.6, hz: 0.6, kind: "station" };
+  s.venue.obstacles.push(box);
+  Object.defineProperty(s.venue, "isDeck", {
+    value: (x, z, l, c = 0) =>
+      base.isDeck(x, z, l, c) && !(Math.abs(x - box.x) < box.hx + c && Math.abs(z - box.z) < box.hz + c),
+  });
+  const kept = JSON.stringify(bottle);
+  assert.equal(makeRoom(s), 1);
+  assert.equal(JSON.stringify(bottle), kept, "what was not in the way stays");
+  for (let k = -1; k <= 1; k += 0.25) {
+    const x = mop.x + Math.sin(mop.angle) * (LONG.mop / 2) * k,
+      z = mop.z + Math.cos(mop.angle) * (LONG.mop / 2) * k;
+    assert.ok(s.venue.isDeck(x, z, s.level, 0), "the mop is clear of the station along its whole length");
+  }
 }
 
 console.log(

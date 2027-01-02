@@ -13,6 +13,7 @@
 //
 // A thing lying about is an entry of `sim.clutter` (a life ring stays a life ring, in `sim.lifeRings`, state "deck"); one in the air
 // is an entry of `sim.flying`. `put` says a coach left it there: the coaches never fall over those.
+import { drinkGiven } from "./rooftop.mjs";
 import { COACH_TUNING } from "./spatial.mjs";
 import { addWetSpot } from "./incidents/wet.mjs";
 
@@ -116,13 +117,14 @@ export function away(sim, kind) {
   return false;
 }
 
-// Where a coach can walk to in this pool: a grid flooded from where he starts, made once at the shift's start (and again if the
-// furniture is moved: a sum over it says so). A thing only lies within reach of one of its cells, so it can always be picked up.
+// Where a coach can walk to in this pool: a grid flooded from where he starts, made once at the shift's start, from the pool's own
+// plan (`venue.base` once a station has been moved: never again in the middle of a shift). A thing only lies within reach of one
+// of its cells, so it can be picked up; the exact place is asked of the plan as it is now.
 const CELL = 0.2,
   REACH = 4; // (cells: 0.8 m, inside `HANDS.pick`)
 const maps = new WeakMap();
 function walkMap(sim) {
-  const v = sim.venue;
+  const v = sim.venue.base || sim.venue;
   let sum = sim.level;
   for (const b of v.obstacles) sum = (sum * 31 + b.x * 7 + b.z * 13 + b.hx + b.hz) % 1000003;
   let m = maps.get(v);
@@ -174,7 +176,7 @@ export function landable(sim, x, z, m = walkMap(sim)) {
       if (m.cells[a * m.nz + b] && (a - i) * (a - i) + (b - j) * (b - j) <= REACH * REACH) return true;
   return false;
 }
-// A long thing lies the way it was thrown, turned until both its ends are on the deck (eight tries).
+// A long thing lies the way it was thrown, turned until it is clear of furniture and water all along (eight tries).
 function layDown(sim, t, heading) {
   t.angle = heading;
   const half = (LONG[t.type] || 0) / 2;
@@ -184,7 +186,9 @@ function layDown(sim, t, heading) {
     const a = heading + ((k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI) / 8,
       dx = Math.sin(a) * half,
       dz = Math.cos(a) * half;
-    if (onDeck(sim, t.x + dx, t.z + dz) && onDeck(sim, t.x - dx, t.z - dz)) {
+    let clear = true;
+    for (let s = -1; s <= 1 && clear; s += 0.25) clear = onDeck(sim, t.x + dx * s, t.z + dz * s);
+    if (clear) {
       t.angle = a;
       return;
     }
@@ -341,6 +345,51 @@ function nearestFree(sim, from) {
     }
   return { x: from.x, z: from.z };
 }
+// A station has been dragged somewhere else (`venue.places`, a new `sim.venue` over `venue.base`): what lies where something now
+// stands is moved to the nearest place it may lie. With nothing in the way, nothing changes. Call it from the move itself.
+export function makeRoom(sim) {
+  const v = sim.venue,
+    base = v.base;
+  if (!base || !dropOn(sim)) return 0;
+  const moved = v.obstacles.filter(
+    (o) =>
+      sim.level >= (o.minLevel || 0) &&
+      !base.obstacles.some((b) => b.x === o.x && b.z === o.z && b.hx === o.hx && b.hz === o.hz),
+  );
+  if (!moved.length) return 0;
+  const under = (x, z) =>
+    moved.some((o) => Math.abs(x - o.x) < o.hx + HANDS.clear && Math.abs(z - o.z) < o.hz + HANDS.clear);
+  // (a long one by its whole length)
+  const blocked = (t) => {
+    const half = (LONG[t.type] || 0) / 2,
+      sx = Math.sin(t.angle || 0),
+      sz = Math.cos(t.angle || 0);
+    for (let s = -1; s <= 1; s += 0.25) if (under(t.x + sx * half * s, t.z + sz * half * s)) return true;
+    return false;
+  };
+  let n = 0;
+  const shift = (t, type) => {
+    const at = { type, x: t.x, z: t.z, angle: t.angle || 0 };
+    if (!blocked(at)) return;
+    // (nearest first, ring by ring)
+    search: for (let r = 0.3; r <= 14; r += 0.3)
+      for (let k = 0; k < 16; k++) {
+        at.x = t.x + Math.sin((k * Math.PI) / 8) * r;
+        at.z = t.z + Math.cos((k * Math.PI) / 8) * r;
+        if (!landable(sim, at.x, at.z)) continue;
+        layDown(sim, at, t.angle || 0);
+        if (!blocked(at)) break search;
+      }
+    t.x = at.x;
+    t.z = at.z;
+    if (t.angle !== undefined) t.angle = at.angle;
+    n++;
+  };
+  for (const f of sim.clutter) shift(f, f.type);
+  for (const r of sim.lifeRings) if (r.state === "deck") shift(r, "lifering");
+  for (const f of sim.flying || []) shift(f, f.type);
+  return n;
+}
 export function putDown(sim) {
   if (!canLet(sim)) return false;
   const c = sim.coach,
@@ -483,7 +532,8 @@ function land(sim, f) {
   if (guest) {
     const to = { x: guest.x, z: guest.z };
     sim.emit("thing-land", { x: to.x, z: to.z, item: f.type, thing: f.id, caught: true });
-    if (f.type === "tray") sim.serveThrown(guest);
+    // (one margarita is caught; the rest of a thrown tray is gone, the bar has more)
+    if (f.type === "tray") drinkGiven(sim, guest);
     else {
       sim.handOver(guest, f.type);
       sim.emit("handoff", { x: to.x, z: to.z, id: guest.id, item: f.type, to, thrown: true, coach: f.by });

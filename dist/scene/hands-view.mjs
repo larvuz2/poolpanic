@@ -13,6 +13,13 @@ const FLAT = 1.6, // a model longer than it is thin by this much is laid down
   GREEN = 0x5be08a,
   GOLD = 0xffcf3a;
 
+// The player's camera looks from the pool's −x side, so what lies just past a piece of furniture (toward +x) cannot be seen.
+function hiddenFromCamera(venue, f) {
+  for (const o of venue.obstacles)
+    if (o.kind !== "pool" && Math.abs(f.z - o.z) < o.hz && f.x > o.x && f.x - (o.x + o.hx) < 0.7) return true;
+  return false;
+}
+
 export class HandsView {
   constructor(w) {
     this.w = w;
@@ -27,6 +34,13 @@ export class HandsView {
       transparent: true,
       opacity: 0.55,
       depthWrite: false,
+    });
+    this.behindMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.4,
+      depthWrite: false,
+      depthTest: false,
     });
     // the preview: dots along the arc, and a ring where it will come down
     this.dotMaterial = new THREE.MeshBasicMaterial({ color: GREEN, transparent: true, opacity: 0.95 });
@@ -128,6 +142,12 @@ export class HandsView {
     hit.position.y = 0.3;
     hit.userData = { kind: "clutter", id: 0 };
     root.add(hit);
+    // one drawn through the furniture, for what came down behind it (seen from the player's camera)
+    const behind = new THREE.Mesh(this.ring, this.behindMaterial);
+    behind.position.y = 0.03;
+    behind.renderOrder = 4;
+    behind.visible = false;
+    root.add(behind);
     // a soft ring under it while a coach is beside it
     const near = new THREE.Mesh(this.ring, this.nearMaterial);
     near.position.y = 0.025;
@@ -138,6 +158,7 @@ export class HandsView {
       lay,
       hit,
       near,
+      behind,
       y: lay.position.y,
       born: 0,
       glasses: null,
@@ -166,6 +187,7 @@ export class HandsView {
     g.visible = false;
     u.hit.layers.mask = 0;
     u.near.visible = false;
+    u.behind.visible = false;
     u.born = 0;
     let spare = this.pool.get(u.kind);
     if (!spare) this.pool.set(u.kind, (spare = []));
@@ -194,8 +216,14 @@ export class HandsView {
         g.position.set(f.x, 0, f.z);
         g.userData.hit.userData.id = f.id;
         g.userData.hit.layers.mask = 1;
+        g.userData.at = null;
       }
       seen.add(f.id);
+      // (asked again only when it has been moved)
+      if (g.userData.at !== f.x + f.z) {
+        g.userData.at = f.x + f.z;
+        g.userData.behind.visible = hiddenFromCamera(sim.venue, f);
+      }
       this.dress(g, f);
       // (a thing a guest fell over, or the ship's swell, slides to where the shift has it)
       const k = Math.min(1, dt * 11);

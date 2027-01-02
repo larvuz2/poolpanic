@@ -472,11 +472,39 @@ export class CoachBot {
     }
     s.clearInput();
   }
+  aside() {
+    const { deck } = this.s.venue,
+      c = this.s.coach,
+      gaps = [c.x - deck.minX, deck.maxX - c.x, c.z - deck.minZ, deck.maxZ - c.z],
+      side = gaps.indexOf(Math.min(...gaps));
+    return [
+      side === 0 ? deck.minX + 0.3 : side === 1 ? deck.maxX - 0.3 : c.x,
+      side === 2 ? deck.minZ + 0.3 : side === 3 ? deck.maxZ - 0.3 : c.z,
+    ];
+  }
+  // A tool: picked up where it lies, else fetched from its hook (`home`, and `kind` is what E offers there too).
+  *take$(kind, home, reach) {
+    const s = this.s,
+      lying = s.fun?.drop && s.clutter.find((f) => f.type === kind);
+    if (lying) {
+      yield* this.walkTo$(lying, { reach: 1.1, limit: 900 });
+      if (s.canInteract()) s.pickup(lying.id);
+      return s.coach.carry === kind;
+    }
+    yield* this.approach$(home, reach);
+    return yield* this.use$(kind);
+  }
   *putAway$() {
     const s = this.s,
       c = s.coach,
       fx = s.venue.fixtures;
     if (c.swimming) yield* this.climbOut$();
+    // (with the drop rule, 2 January 2027, hands.mjs: nothing goes home: thrown aside, toward the nearest edge of the deck,
+    // away from where the guests walk)
+    if (s.fun?.drop && c.carry !== "hammer") {
+      if (!s.throwItem(...this.aside())) yield* this.frame$();
+      return;
+    }
     const home = {
       fishnet: () => this.wallPoint(fx.fishNet),
       flashlight: () => fx.flashlight,
@@ -972,8 +1000,7 @@ export class CoachBot {
     const s = this.s,
       c = s.coach;
     if (c.carry !== "mop") {
-      yield* this.approach$(s.venue.fixtures.mop, 1.0);
-      if (!(yield* this.use$("mop"))) return yield* this.wait$(1);
+      if (!(yield* this.take$("mop", s.venue.fixtures.mop, 1.0))) return yield* this.wait$(1);
     }
     const spot = [...s.wetSpots].sort((a, b) => distance(a, c) - distance(b, c))[0];
     if (spot) {
@@ -1007,8 +1034,8 @@ export class CoachBot {
     if (!c.swimming) {
       if (c.carry && c.carry !== "fishnet") return yield* this.putAway$();
       if (c.carry !== "fishnet") {
-        yield* this.approach$(this.wallPoint(s.venue.fixtures.fishNet), 0.6);
-        if (!(yield* this.use$("fishnet"))) return yield* this.wait$(1);
+        if (!(yield* this.take$("fishnet", this.wallPoint(s.venue.fixtures.fishNet), 0.6)))
+          return yield* this.wait$(1);
       }
       if (!(yield* this.diveNear$(s.fish))) return;
     }
@@ -1319,8 +1346,7 @@ export class CoachBot {
     }
     if (s.coach.carry !== "flashlight") {
       if (s.coach.carry) return yield* this.putAway$();
-      yield* this.approach$(fx.flashlight, 1.0);
-      if (!(yield* this.use$("flashlight"))) return yield* this.wait$(1);
+      if (!(yield* this.take$("flashlight", fx.flashlight, 1.0))) return yield* this.wait$(1);
     }
     yield* this.walkTo$(box, { reach: 0.6 });
     if (yield* this.use$("reset-breaker")) yield* this.putAway$();
@@ -1330,8 +1356,7 @@ export class CoachBot {
       fx = s.venue.fixtures;
     if (s.coach.carry !== "treats") {
       if (s.coach.carry) return yield* this.putAway$();
-      yield* this.approach$(fx.treats, 1.0);
-      if (!(yield* this.use$("treats"))) return yield* this.wait$(1);
+      if (!(yield* this.take$("treats", fx.treats, 1.0))) return yield* this.wait$(1);
     }
     const v = s.visitor(s.dog.id);
     if (!v) return yield* this.wait$(1);
@@ -1414,8 +1439,7 @@ export class CoachBot {
     if (!injured.length) return;
     if (c.carry !== "medkit") {
       if (c.carry) return yield* this.putAway$();
-      yield* this.approach$(s.venue.fixtures.medkit, 1.0);
-      if (!(yield* this.use$("medkit"))) return yield* this.wait$(1);
+      if (!(yield* this.take$("medkit", s.venue.fixtures.medkit, 1.0))) return yield* this.wait$(1);
     }
     const p = injured.sort((a, b) => distance(a, c) - distance(b, c))[0];
     if (p.path.length) return yield* this.wait$(10);

@@ -2171,7 +2171,8 @@ export class PoolWorld extends SceneKit {
       this.coachHalo.position.set(cg.position.x, (c.below ? c.ground || 0 : 0) + 0.034, cg.position.z);
       this.coachHalo.scale.setScalar(c.dashTime > 0 ? 1.18 : 1);
       this.coachHalo.visible = sim.status !== "ready" && !firstPerson && !this.cinematic;
-      const nearby = sim.nearestInteraction(),
+      const offered = sim.nearestInteraction(),
+        nearby = offered?.kind === "put-down" ? null : offered,
         marker = nearby || c.goal;
       this.actionHalo.visible = !!marker && sim.status === "playing";
       if (marker) {
@@ -3143,7 +3144,8 @@ export class PoolWorld extends SceneKit {
     canvas.addEventListener(
       "pointerdown",
       (e) => {
-        if (!right(e)) return;
+        // (a station being dragged is put back by the right button: that listener's, not a throw)
+        if (!right(e) || this.hand?.held) return;
         e.stopImmediatePropagation();
         if (!this.canThrow?.()) return;
         this.aim = { screen: screen(e) };
@@ -3163,7 +3165,7 @@ export class PoolWorld extends SceneKit {
     canvas.addEventListener(
       "pointerup",
       (e) => {
-        if (!right(e)) return;
+        if (!right(e) || this.hand?.held) return;
         e.stopImmediatePropagation();
         const aim = this.aim;
         if (!aim?.screen) return;

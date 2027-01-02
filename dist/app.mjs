@@ -3289,6 +3289,10 @@ function throwTip() {
     toast("You can throw it anywhere. Mind the guests' feet!");
   }
 }
+function swimmersLeft() {
+  for (const f of sim.clutter) if (!f.put) return true;
+  return false;
+}
 const CARRY_NAMES = {
   lifering: "life ring",
   relief: "eye relief",
@@ -3717,7 +3721,8 @@ function updateUI() {
   // their keys (R, X, Q) always work.
   const holding = (item) => sim.coach.carry === item || sim.coach.job?.item === item;
   putFlag($("relief"), "hidden", !holding("relief") && !sim.people.some((p) => p.problem === "eyes"));
-  putFlag($("clean"), "hidden", !sim.clutter.length);
+  // (only for what a swimmer left: what a coach threw is nothing the HUD need say)
+  putFlag($("clean"), "hidden", !swimmersLeft() || (!!sim.coach.carry && !!sim.fun?.drop));
   putFlag($("mop"), "hidden", !wet && !holding("mop"));
   // Only what the coach needs now (5 November 2026, the creator: "we don't need to see that chlorine always there. We just need to
   // see it when we have a problem… in hands, empty hands, there's no need for that… too much UI"). The Water Check and the
@@ -4026,7 +4031,9 @@ function updateContext() {
   const floater = $("scoop-target"),
     q = sim.cleanup,
     active = mode === "playing",
-    near = active ? sim.nearestInteraction() : null,
+    // (putting down what he holds is not news: no prompt for it, nor a ring round him, hands.mjs)
+    offered = active ? sim.nearestInteraction() : null,
+    near = offered?.kind === "put-down" ? null : offered,
     scooping = active && q?.stage === "floating" && sim.coach.carry === "skimmer";
   putFlag(floater, "hidden", !scooping);
   if (scooping) {

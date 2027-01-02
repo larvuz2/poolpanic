@@ -895,7 +895,8 @@ export class CoachController {
       f = this.clutter.find((f) => f.id === id);
     if (!f || (c.carry && !dropOn(this)) || !this.canInteract()) return false;
     const at = nearestPoint(f, c.x, c.z);
-    if (at.d > HANDS.pick) return this.guideTo({ x: at.x, z: at.z }, "Walk to the dropped gear and press E.");
+    if (at.d > HANDS.pick)
+      return this.guideTo({ x: at.x, z: at.z }, "Walk to the " + thingName(this, f.type) + " and press E.");
     if (!takeUp(this, f)) return false;
     this.feedback();
     return true;
