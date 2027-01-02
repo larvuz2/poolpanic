@@ -151,8 +151,8 @@ const SECOND = [
     text: (sim) =>
       sim.fun?.drop
         ? sim.coach.carry === "lifering"
-          ? "Throw the ring anywhere: press X, or hold the right mouse button to aim. Mind the guests' feet!"
-          : "Pick up the life ring by the bench (E) and throw it out of the way."
+          ? "Throw the ring anywhere: press X. Mind the guests' feet!"
+          : "Pick up the life ring by the bench (E), then throw it (X)."
         : sim.coach.carry === "lifering"
           ? "Hang the life ring back on its hook on the wall: walk up to it and press E."
           : "Pick up the life ring by the bench (E), then hang it back on its hook.",

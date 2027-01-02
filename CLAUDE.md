@@ -252,6 +252,18 @@ the water, hold E at the leaking tank, Karen's times), its own camera; `?leak` i
    and its star targets with `node tools/flow-stars.mjs`: the aim is under a tenth of a shift with nothing to do for one coach, next to
    nothing for a crew, about 2.5 stars for `person` and 2 for `casual`, 95% of shifts passed. All of them make every date, most by
    Thursday: the week's goals are as the creator set them on 16 November, and theirs to raise after playing.
+   **Five things from watching people play (2 January 2027)**, all the creator's. **A hand shows where to click** in the guided
+   shifts, the swimmer, then the lane, then a ✓ (`dist/hand-guide.mjs` decides, `dist/hand-view.mjs` draws; README "The hand that
+   shows where to click"). **A guest's tag says one thing: one picture and at most one word**, their level if they want to swim, else
+   what they want; of a first version that said more: "Number two has too much information!! Only that they want to swim and the
+   level! Or the intent!! **Minimalist**" (`dist/intent.mjs` alone decides, `dist/tag-layout.mjs` keeps the tag beside its own guest,
+   the pictures are our own, `dist/pictures.mjs`; README "What every guest wants"). **The reward after a shift has a full window of
+   its own with the biggest text in the game** ("people are struggling to read": `dist/reward-ui.mjs`, README "The reward's window");
+   nothing small and nothing else goes in it. **Whatever is in the hands goes down or flies, anywhere** (E puts it down, X or the
+   right mouse button throws it), the next thing is taken straight away and **nothing has to go back to its place**; a guest who
+   walks over it falls (−25), one who wants it catches it ("It's chaos": `dist/hands.mjs`, `FUN.drop`, README "Drop it, throw it").
+   **Any station is dragged somewhere else with the mouse, at any moment, in every pool** ("Same as Overcooked"), each pool
+   remembers it and the pause menu puts it all back (`dist/layout.mjs`, `dist/scene/station-drag.mjs`, README "Arrange the deck").
    **The Godot test (27 October 2026, `godot/README.md`)**: the creator wants to see how the game feels and looks in Godot instead
    of three.js, so `godot/` holds a Godot 4.7 project of one venue (the Community Pool), Coach Waters and one shift, no menu, built
    from numbers exported from `dist/` (`godot/tools/export-data.mjs`), with its own downloads (`godot-latest`). Nothing in the real game
@@ -429,6 +441,16 @@ the app and depot ids, the store page, the price, written proof that the AI tool
   `dist/incident-cards.mjs` (`WORDS`: a title of a word or three and one short line; `STING_LINES` for its sting):
   `stickers-check.mjs` fails without them, and for a line that names a key. No new banner, steps, status line or button row:
   a choice that is a place in the pool is made by clicking that place, which glows (`laneHighlights`).
+- **Every screen stays bare** (2 January 2027, the creator's "Minimalist"): one picture and one word where that will do. A new thing
+  a guest can want gets a line in `dist/intent.mjs` (a word of 12 letters at most, `intent-check.mjs`) and a cell in the sheet of
+  pictures (`tools/hud/pictures.mjs`), never an emoji, a bar, a number or a second word on the tag.
+- **`sim.venue` can change in the middle of a shift** (2 January 2027: a station dragged somewhere else makes a new plan,
+  `setPlan`): ask it each time, never keep a station's place in an incident or a view. A new station is built inside `inPart`
+  (scene/parts.mjs) and its furniture comes from the plan, or it cannot be moved (`layout-check.mjs`, `layout-view-check.mjs`). A
+  new fixed place somebody must stand at or walk through goes in `usePlaces` (`dist/layout.mjs`), or a station can be set down on
+  it; what is kept per plan is made ready again in idle time after a move (`prepare` in `dist/stations-app.mjs`), never in the
+  frame somebody arrives in. A new thing a coach can carry gets its line in `dist/hands.mjs` (how long it lies, who catches it)
+  and its picture on the Throw chip.
 - **One look, shared** (26 December 2026): every venue, a new one too, uses the one picture pipeline, water, surface library, plant
   library and props batch, never a shader, sky or station of its own in their place; a new venue needs its grade (`grades.mjs`),
   water row (`WATER_LOOKS`), surface design (`VENUE_SURFACES`), planting and paint (README "Adding a pool in the new look").
@@ -462,6 +484,7 @@ the app and depot ids, the store page, the price, written proof that the AI tool
 | Every incident, how a shift picks them, the level table, the director proposal | `docs/incidents.md` |
 | The fun plan (14 November 2026, approved and built the same day: doors and day rules, a pick of perks, overtime, the last call), what each step became and what is still open | `docs/fun-plan.md`, README "The fun plan, built", `fun-check.mjs`, `tools/fun-report.mjs` |
 | Whether there is always something to do: the flow director, the runner, the asks, the crews' numbers, and the reports that measure it | `dist/flow.mjs`, `dist/incidents/runner.mjs`, `dist/incidents/asks.mjs`, `tools/flow-report.mjs`, `tools/flow-stars.mjs`, README "Always something to do" |
+| What a guest wants and their tags, the hand that teaches, throwing, moving stations, the reward's window (2 January 2027) | `dist/intent.mjs`, `dist/hand-guide.mjs`, `dist/hands.mjs`, `dist/layout.mjs`, `dist/reward-ui.mjs`; `intent-check`, `hand-guide-check`, `hands-check`, `layout-check`, `reward-check` |
 | The week: chapters, the director, cards, wishes, pay, the shop, Marina's scenes | `dist/week.mjs`, `dist/week-ui.mjs`, `dist/marina.mjs`, README "The week" |
 | The road to a Steam release, step by step for the creator (24 December 2026): the submission kit | `marketing/steam/SUBMIT.md`, `marketing/steam/desk/` (a page of it all, to keep open beside Steamworks), `desktop/steam/checklist.md` |
 | The Steam build (release and reviewers' variant on Windows, the channel, the packed app tested), the upload, the achievements list | `desktop/README.md`, `desktop/scripts/`, `dist/channel.mjs`, `.github/workflows/steam-build.yml`, `steam-qa.yml`, `tools/qa/`, `desktop/steam/` |

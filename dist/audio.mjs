@@ -1040,7 +1040,7 @@ export class PoolAudio {
   recorded(type, e, t) {
     const play = (key, opts) => this.sfx(key, t, opts);
     switch (type) {
-      // ---- a station in the player's hand (scene/hand.mjs) ----
+      // ---- a station in the player's hand (scene/station-drag.mjs) ----
       case "station-lift":
         return play("whoosh", { gain: 0.45, rate: 1.5 });
       case "station-drop":

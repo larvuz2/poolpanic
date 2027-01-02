@@ -574,9 +574,9 @@ console.log(
   console.log("layout-check: the arrangement is kept in the save");
 }
 
-// ---- the hand (scene/hand.mjs): the spot it is taken by, and letting go over a bad place ------------------------------------------
+// ---- the hand (scene/station-drag.mjs): the spot it is taken by, and letting go over a bad place ------------------------------------------
 {
-  const { StationHand } = await import("./dist/scene/hand.mjs");
+  const { StationHand } = await import("./dist/scene/station-drag.mjs");
   const sim = new PoolSimulation(3, 2, { venue: PLANS.find(([id]) => id === "club")[1] });
   sim.start({ countdown: false });
   const mop = movables(sim.venue).find((i) => i.key === "mop");

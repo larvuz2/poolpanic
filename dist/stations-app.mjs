@@ -1,4 +1,4 @@
-// The page's side of moving the stations (2 January 2027, layout.mjs, scene/hand.mjs): the hand's way into the shift, the
+// The page's side of moving the stations (2 January 2027, layout.mjs, scene/station-drag.mjs): the hand's way into the shift, the
 // arrangement kept for each pool in the week's save (`save.layouts`), the pause menu's "Put the stations back", and the one
 // hint a player is given. A guided shift and a co-op shift start as drawn and remember nothing; a replay writes nothing.
 import { movables, placeOf } from "./layout.mjs";

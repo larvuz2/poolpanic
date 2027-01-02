@@ -1,7 +1,7 @@
 // Presentation layer: builds a venue with Three.js and mirrors simulation state every frame. Rendering never
 // advances gameplay; cosmetic motion (bobbing, flapping, wagging) never feeds back into the simulation.
 import { arrange, carried } from "./scene/parts.mjs";
-import { StationHand, HAND } from "./scene/hand.mjs";
+import { StationHand, HAND } from "./scene/station-drag.mjs";
 import { clearShade } from "./scene/floor-shade.mjs";
 import { LooseProps } from "./scene/loose.mjs";
 import { planCinematic, cinematicAt, COACH_SHOTS, FADE_OUT } from "./scene/intro-cinematic.mjs";
@@ -778,7 +778,7 @@ export class PoolWorld extends SceneKit {
     this.autoZoom = 1;
     // "overview" is the classic across-the-pool camera; "coach" is the first-person Coach Cam.
     this.viewMode = "overview";
-    // The player's hand on the stations (scene/hand.mjs). `drag` is the app's: which shift, whether it may, the move, the sounds.
+    // The player's hand on the stations (scene/station-drag.mjs). `drag` is the app's: which shift, whether it may, the move, the sounds.
     this.hand = new StationHand(this);
     this.drag = null;
     this.effectSeed = 719;
@@ -1055,7 +1055,7 @@ export class PoolWorld extends SceneKit {
   }
   // Every station where `venue` (the simulation's plan) has it.
   rearrange(venue) {
-    // (what somebody else moved, a crew mate or "put the stations back", glides there: scene/hand.mjs)
+    // (what somebody else moved, a crew mate or "put the stations back", glides there: scene/station-drag.mjs)
     const was = this.arranged ? [...(this.parts?.values() || [])].map((p) => [p, p.x, p.z]) : [];
     if (!arrange(this, venue)) return;
     for (const [part, x, z] of was)
@@ -3243,7 +3243,6 @@ export class PoolWorld extends SceneKit {
     // let go and it flies. These listen first (capture) and keep the right button from the clicks above.
     const right = (e) => e.button === 2,
       screen = (e) => (this.viewMode === "coach" && locked() ? [0, 0] : ndc(e));
-    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener(
       "pointerdown",
       (e) => {
