@@ -140,7 +140,8 @@ table glaring round the hall, `dist/scene/officials.mjs`), the **Aqua
    brows, moustache on 18 bones under `Face`, `tools/blender/coach_face.py`, run last on his file) and nine expressions the game
    picks from what happens to him (`dist/scene/coach-face.mjs`: alarm, panic, struggle, dizzy, relief…), with three clips of
    trouble: **Startle**, **FreakOut**, **Haul** (README, "Coach Waters — the coach's model"). The game always plays the new character models (no crash tier and no saved choice brings
-   the classic ones back), the Coach Cam is off at every launch (Settings has its on/off switch too, 30 October 2026), and the logo is top left.
+   the classic ones back), the Coach Cam is off at every launch (Settings has its on/off switch too, 30 October 2026; the game is played from
+   above and this view stays as an optional extra, "leave it!", the creator's, 2 January 2027: do not take it out), and the logo is top left.
    **The diagnostic and the plan (19 October 2026).** An analysis of the loop, the hook and the goals (the "Pool Panic Diagnostic"
    page) found the toy great and the game around it unfinished: nothing teaches it, the first hour asks too little then too much,
    nothing lasts between runs. Its plan, in phases, which the creator approved ("let's go with your recommendations"):
