@@ -26,7 +26,8 @@
 //             outside the plan's walls (ROOM) or clear of the way, and nothing tall between the camera (at -x) and the way
 //   models    names of extra prop models (prop-models.mjs PROP_FILES), loaded with the venue
 //   flood     look (a water.mjs look), shallow, deep, sky, glint (the water's), base, low, high, near, crescent, web, ring (its
-//             drawn picture, sRGB), alpha (how much of the floor under it is hidden), lamps(plan) => [x, y, z, r, g, b] of the
+//             drawn picture, sRGB), glsl(U) => {uniforms, head, body} (shader code of the room's own run over the drawn
+//             water, before its foam: `col`, `p`, `t`, `wob` and `lean` to hand), alpha (how much of the floor under it is hidden), lamps(plan) => [x, y, z, r, g, b] of the
 //             long streaks on the water
 //   bed       (ctx) => a floor picture under the water: a Mesh made flat at y = 0 (it sinks with the flood); null = concrete
 //   sync      (w, art, sim, time, leaking, flood) every frame a coach is down: make nothing here
@@ -313,7 +314,7 @@ const vec = (x, y) => `vec2(${x.toFixed(2)}, ${y.toFixed(2)})`;
 // lines of the caustics' web; lighter in a halo round whatever stands in it, with a solid white rim there and a ripple leaving it;
 // the lamps drawn down it in long soft streaks; rings and foam where the tank's jet lands; the dry floor left dry. Nothing fine:
 // every picture is read at a soft level.
-function floodDress(boxes, drums, lamps, plan, dress) {
+function floodDress(boxes, drums, lamps, plan, dress, own) {
   const C = dress.flood,
     rgb = (c) => `vec3(${c.join(", ")})`,
     SPRAY = plan.spray;
@@ -333,6 +334,7 @@ float floodBox(vec2 p, vec2 from, vec2 to) {
   vec2 q = max(from - p, p - to);
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
 }
+${own?.head || ""}
 float floodLamp(vec3 at, vec2 wob) {
   vec3 m = vec3(at.x, 2.0 * vWorld.y - at.y, at.z);
   vec3 ray = normalize(vWorld - cameraPosition);
@@ -408,11 +410,12 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
       froth = max(froth, (1.0 - smoothstep(0.02, 0.06, abs(r - 0.4 - f * 1.3))) * (1.0 - f));
     }
   }
+  ${own?.body || ""}
   foam = froth;
   alpha = ${C.alpha.toFixed(3)} * uFloodK;
 }`;
 }
-function buildFlood(w, live, probe, plan, dress) {
+function buildFlood(w, live, probe, U, plan, dress) {
   const x0 = SHELL.nearX,
     x1 = VIS.maxX,
     z0 = VIS.minZ,
@@ -459,10 +462,12 @@ function buildFlood(w, live, probe, plan, dress) {
     ...(machines["leak-barrel"]?.at || []).map(([x, z, wide]) => [x, z, wide * 0.45]),
   ];
   const F = dress.flood;
+  const own = F.glsl?.(U);
+  Object.assign(uniforms, own?.uniforms);
   const water = createWater(w, geo, F.look, {
     uniforms,
     fragmentHead: FLOOD_HEAD,
-    dress: floodDress(boxes, drums, lamps, plan, dress),
+    dress: floodDress(boxes, drums, lamps, plan, dress, own),
     rect: [x0, z0, x1 - x0, z1 - z0],
     shallow: F.shallow,
     deep: F.deep,
@@ -534,7 +539,7 @@ function buildAir(live, plan, dress) {
   add(...benchBulb(plan.bench), 0, 0.9, 0, 0, 1, 0.66, 0.26);
   add(...beaconAt(plan.tank), 0, 2.6, 1, 0, 1, 0.1, 0.05);
   add(CRACK.x - 0.12, 2.5, CRACK.z - 0.1, 0, 0.8, 1, 0, 1, 0.22, 0.05); // (the crack glows as it bursts: the job to do)
-  add(UPPER_DOOR.x, LANDING.top + 2.5, ROOM.minZ + 0.25, 0, 1.0, 0, 0, 0.35, 1, 0.45);
+    add(UPPER_DOOR.x, LANDING.top + 2.5, ROOM.minZ + 0.25, 0, 1.0, 0, 0, 0.35, 1, 0.45);
   for (let i = 0; i < 40; i++) {
     const s = (i * 0.6180339) % 1,
       s2 = (i * 0.4142135) % 1;
@@ -684,7 +689,7 @@ export function buildPlantArt(w, room, live, plan) {
     uProbeMin: { value: new THREE.Vector3(LEAK_BASE.x + SHELL.nearX, -0.3, LEAK_BASE.z + VIS.minZ) },
     uProbeMax: { value: new THREE.Vector3(LEAK_BASE.x + VIS.maxX, SHELL.tall, LEAK_BASE.z + VIS.maxZ) },
   };
-  const flood = buildFlood(w, live, probe, plan, dress);
+  const flood = buildFlood(w, live, probe, U, plan, dress);
   const air = buildAir(live, plan, dress);
   buildShaft(live);
   // the beacon's dome
