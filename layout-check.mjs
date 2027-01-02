@@ -3,9 +3,11 @@
 // plan is the drawn one; a shift with nothing moved is the very same plan; whole shifts with the stations moved into the guests'
 // way every few seconds end with nobody stuck and nobody in the water; and it all plays again from a record and over co-op.
 import assert from "node:assert/strict";
-import { VENUES, withLanes } from "./dist/spatial.mjs";
-import { PoolSimulation } from "./dist/sim.mjs";
+import { VENUES, withLanes, COACH_TUNING } from "./dist/spatial.mjs";
+import { prepareRunnerLap, runnerLap } from "./dist/incidents/runner.mjs";
+import { PoolSimulation, SHIFTS } from "./dist/sim.mjs";
 import {
+  usePlaces,
   KEYS,
   movables,
   canPlace,
@@ -259,6 +261,114 @@ function shuffler(s, seed) {
     }
   };
 }
+// ---- nobody is left inside a station: a shift that starts with one on the coach's spot, and "put the stations back" --------------
+{
+  const shift = (venue, extra) => {
+    const s = new PoolSimulation(12, 5, {
+      venue,
+      config: { ...SHIFTS[11], fun: { stepOut: true }, ...extra },
+    });
+    s.schedule = [];
+    s.chaosPlan = [];
+    s.start();
+    while (s.status === "countdown") s.tick(1 / 60);
+    return s;
+  };
+  const walk = (s, i = 0) => {
+    const c = s.coaches[i];
+    let moved = 0;
+    for (const [x, z] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const from = { x: c.x, z: c.z };
+      s.actor = i;
+      s.coach = c;
+      s.setMovement(x, z);
+      for (let n = 0; n < 60; n++) s.tick(1 / 60);
+      moved += dist(c, from);
+      s.setMovement(0, 0);
+    }
+    return moved;
+  };
+  for (const [id, venue] of Object.entries(VENUES)) {
+    const at = venue.coachStart,
+      probe = new PoolSimulation(12, 5, { venue });
+    probe.coach.x = 999;
+    const item = movables(venue).find((i) => canPlace(probe, i.key, at.x, at.z));
+    if (!item) continue;
+    const s = shift(venue, { layout: { [item.key]: { x: at.x, z: at.z } } });
+    assert.ok(s.venue.places?.[item.key], id + ": the station starts on the coach's spot");
+    assert.ok(s.isDeck(s.coach.x, s.coach.z), id + ": the coach starts clear of it");
+    assert.ok(walk(s) > 2, id + ": and can walk");
+    // put back onto the coach, and onto a guest
+    const home = movables(venue).find((i) => i.key === item.key),
+      spot = { x: home.x + home.dx, z: home.z + home.dz };
+    Object.assign(s.coach, spot, { vx: 0, vz: 0, goal: null });
+    assert.ok(s.isDeck(spot.x, spot.z), id + ": free while the station is away");
+    const guest = { id: 999, status: "queue", x: spot.x, z: spot.z };
+    s.people.push(guest);
+    s.resetStations();
+    s.people.splice(s.people.indexOf(guest), 1);
+    assert.ok(s.isDeck(s.coach.x, s.coach.z), id + ": the coach steps out of the station put back");
+    assert.ok(s.isDeck(guest.x, guest.z), id + ": and so does a guest");
+    // the safety net: somehow inside a station, a coach walks out of it
+    Object.assign(s.coach, spot, { vx: 0, vz: 0 });
+    assert.ok(!s.isDeck(spot.x, spot.z), id + ": inside");
+    assert.ok(walk(s) > 1, id + ": walks out");
+  }
+  // a crew: each coach is set clear
+  const s = shift("club", { layout: { fins: { x: VENUES.club.coachStart.x, z: VENUES.club.coachStart.z } } });
+  const crew = new PoolSimulation(12, 5, {
+    venue: "club",
+    crew: ["waters", "senior"],
+    config: { ...SHIFTS[11], layout: { fins: { x: s.venue.places.fins.x, z: s.venue.places.fins.z } } },
+  });
+  for (const c of crew.coaches) assert.ok(crew.isDeck(c.x, c.z), "every coach of a crew starts clear");
+}
+
+// ---- the fixed places somebody must stand at or walk through keep a free spot, wherever a station is set down ----------------------
+for (const [id, venue] of PLANS) {
+  const sim = new PoolSimulation(3, 1, { venue }),
+    R = COACH_TUNING.radius,
+    box = { x: 0, z: 0, hx: 0, hz: 0 };
+  sim.coach.x = sim.coach.z = 999;
+  for (const u of usePlaces(venue)) {
+    const spots = [];
+    for (let dx = -u.reach; dx <= u.reach + 1e-9; dx += 0.04)
+      for (let dz = -u.reach; dz <= u.reach + 1e-9; dz += 0.04)
+        if (Math.hypot(dx, dz) <= u.reach && venue.isDeck(u.x + dx, u.z + dz, 3, R))
+          spots.push({ x: u.x + dx, z: u.z + dz });
+    if (venue.isDeck(u.x, u.z, 3, R)) spots.push({ x: u.x, z: u.z });
+    assert.ok(spots.length, `${id}: ${u.name} can be stood at`);
+    for (const item of movables(venue))
+      for (let x = r2(u.x - 2); x <= u.x + 2; x += 0.25)
+        for (let z = r2(u.z - 2); z <= u.z + 2; z += 0.25) {
+          if (Math.hypot(x - u.x, z - u.z) > 2 || !canPlace(sim, item.key, r2(x), r2(z))) continue;
+          footprintOf(venue, item.key, r2(x), r2(z), box);
+          assert.ok(
+            spots.some(
+              (p) => Math.abs(p.x - box.x) >= box.hx + R - 1e-6 || Math.abs(p.z - box.z) >= box.hz + R - 1e-6,
+            ),
+            `${id}: ${item.key} at ${r2(x)},${r2(z)} leaves ${u.name} at ${r2(u.x)},${r2(u.z)}`,
+          );
+        }
+  }
+}
+
+// ---- the runner's lap of an arrangement is made ready a few milliseconds at a time --------------------------------------------
+{
+  const a = new PoolSimulation(3, 1, { venue: "club" }),
+    b = new PoolSimulation(3, 1, { venue: "club" });
+  for (const s of [a, b]) assert.ok(s.moveStation("mop", -8, 3));
+  let slices = 1;
+  while (!prepareRunnerLap(a.venue, 1)) slices++;
+  assert.ok(slices > 3, "in slices (" + slices + ")");
+  assert.deepEqual(runnerLap(a.venue), runnerLap(b.venue), "the same lap as worked out at once");
+}
+
 const results = [];
 const POOLS = Object.keys(VENUES);
 for (const pool of POOLS) {

@@ -2373,6 +2373,8 @@ export const FUN = {
   // Always something to do (25 December 2026, flow.mjs): the director that starts a small job when the deck is quiet and holds the
   // arrivals when it is full, guests to the last seconds, and nobody content lost at the whistle. (It takes over from `calm`.)
   flow: true,
+  // A coach found inside a station may walk out of it (2 January 2027, layout.mjs): stations can be moved onto where he is.
+  stepOut: true,
 };
 // The star targets of each pool with the flow director (25 December 2026): a shift with something to do to the last second scores
 // more, and by how much depends on the pool. Measured with a coach bot at a person's pace (`node tools/flow-stars.mjs`, which

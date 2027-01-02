@@ -6210,6 +6210,7 @@ try {
     shift: () => weekShift,
     ui: () => weekUi,
     sound: (type, x, z) => audio.effect?.(type, { x, z }),
+    idle: whenIdle,
   });
   world.drag = stations.drag;
   $("reset-stations").onclick = () => stations.reset();

@@ -2,11 +2,13 @@
 // arrangement kept for each pool in the week's save (`save.layouts`), the pause menu's "Put the stations back", and the one
 // hint a player is given. A guided shift and a co-op shift start as drawn and remember nothing; a replay writes nothing.
 import { movables, placeOf } from "./layout.mjs";
+import { prepareRunnerLap } from "./incidents/runner.mjs";
+import { roamSpots } from "./incidents/dog.mjs";
 
 const FAR = 8; // metres the coach has to walk to a station before the hint
 const TIP_SECONDS = 9;
 
-export function installStations({ $, sim, mode, coop, shift, ui, sound }) {
+export function installStations({ $, sim, mode, coop, shift, ui, sound, idle }) {
   const save = () => ui()?.save;
   const remembers = () => !coop() && mode() !== "replay" && !shift()?.guided && !!shift();
   const pool = () => sim().venue.id;
@@ -26,6 +28,17 @@ export function installStations({ $, sim, mode, coop, shift, ui, sound }) {
     if (!s?.layouts?.[pool()] || !remembers()) return;
     delete s.layouts[pool()];
     ui().persist();
+  }
+  // A moved station makes a new plan: what the incidents keep per plan (the runner's lap, the dog's places) is worked out again
+  // in the page's idle time, a few milliseconds at a time, never in the frame a guest arrives in.
+  function prepare() {
+    const plan = sim().venue;
+    const step = () => {
+      if (sim()?.venue !== plan) return;
+      if (!prepareRunnerLap(plan)) idle(step, 200);
+      else idle(() => sim()?.venue === plan && roamSpots(sim()), 200);
+    };
+    idle(step, 200);
   }
   function hide() {
     tip = 0;
@@ -67,6 +80,8 @@ export function installStations({ $, sim, mode, coop, shift, ui, sound }) {
     event(e) {
       if (e.type === "station-moved") keep({ [e.key]: { x: e.x, z: e.z } });
       else if (e.type === "stations-reset") forget();
+      else return;
+      prepare();
     },
     // Every frame of a shift.
     frame(dt) {

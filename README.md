@@ -3019,6 +3019,12 @@ up with the mouse and set down somewhere else. There is no menu, mode or pause.
   drawn and shares moves live without keeping them. The pause menu's **Put the stations back** (shown once something moved)
   resets and forgets. Help has a line, and once in a save, after a walk of 8 m or more to a station, a card says *Too far? Drag a
   station closer.* (`dist/stations-app.mjs`).
+- **Nobody is left inside a station.** When the plan changes (a shift starting with a saved arrangement, a move, Put the stations
+  back), whoever stood on free deck and does not any more steps out to the nearest that is (`freeSpot`, the simulation's
+  `stepOut`); a coach somehow inside one may walk out of it (`FUN.stepOut`).
+- **Where somebody must stand stays free** (`usePlaces` in `layout.mjs`: the plant room's door and stairs, the massage tables, the
+  selfie spots, the water's edge and the rest); `layout-check.mjs` sets every station down round each of them.
+- **The next runner's lap** of a new arrangement is worked out in idle time (`prepareRunnerLap`), not in the frame the kid arrives.
 - **The floor's painted shade** goes with a station (`dist/scene/floor-shade.mjs`: the dressed floors' shader is told where each
   one stood and stands).
 

@@ -2,10 +2,12 @@
 // bring it closer. And same for every station… Same as Overcooked"): what can be moved, where it may stand, and a venue plan with
 // things standing elsewhere. Pure: no DOM, no 3D, no clock, no dice; the simulation, the view and the checks all ask here.
 
-import { refurnished } from "./spatial.mjs";
+import { refurnished, COACH_TUNING } from "./spatial.mjs";
 import { onsenWalkable } from "./onsen-plan.mjs";
 import { diveWalkable, BOARDS, LADDERS } from "./dive-plan.mjs";
-import { CRUISE } from "./cruise-plan.mjs";
+import { CRUISE, LOUNGERS, loungerSpot } from "./cruise-plan.mjs";
+import { ROOF_BEDS } from "./roof-plan.mjs";
+import { SPOTS, TABLE, tablePoint } from "./incidents/massage.mjs";
 
 // Every thing that can be moved, the ones that matter most first (the order they are applied and hashed in).
 export const KEYS = [
@@ -164,6 +166,8 @@ function survey(base) {
   round_(base.fixtures.fuseBox, 1.0);
   round_(base.fixtures.bell, 1.0);
   round_(base.stations.bar, 1.6);
+  // Where somebody must stand or walk through that nothing standing there holds free (usePlaces, below).
+  for (const u of usePlaces(base)) if (u.keep) round_(u, u.keep);
   return { base, items, byKey, walls };
 }
 
@@ -286,6 +290,36 @@ export function nearestPlace(sim, key, x, z, into = { x: 0, z: 0 }) {
     }
   }
   return null;
+}
+
+// Where somebody steps to when a station has been set down on them (2 January 2027: a shift began with the coach inside the fin
+// station, and could not move): the nearest free deck, the same fixed order of tries, never across water.
+export function freeSpot(venue, level, x, z, into = { x: 0, z: 0 }) {
+  for (let n = 0; n < TRIES.length; n++) {
+    const px = round(x + TRIES[n][0]),
+      pz = round(z + TRIES[n][1]);
+    if (!venue.isDeck(px, pz, level)) continue;
+    const steps = Math.ceil(Math.hypot(px - x, pz - z) / 0.2);
+    let across = false;
+    for (let i = 1; i < steps && !across; i++)
+      across = !dry(venue, x + ((px - x) * i) / steps, z + ((pz - z) * i) / steps);
+    if (across) continue;
+    into.x = px;
+    into.z = pz;
+    return into;
+  }
+  return null;
+}
+// Is a body at (x, z) within a station's box?
+const box = { x: 0, z: 0, hx: 0, hz: 0 };
+export function inStation(venue, x, z, radius = COACH_TUNING.radius) {
+  const items = layoutOf(venue).items;
+  for (let i = 0; i < items.length; i++) {
+    const at = pointOf(venue, items[i].key);
+    footprint(items[i], at.x, at.z, box);
+    if (Math.abs(x - box.x) < box.hx + radius && Math.abs(z - box.z) < box.hz + radius) return true;
+  }
+  return false;
 }
 
 // The places of an arrangement that fit, out of the ones asked for (a shift starting arranged: a saved layout). What no longer
@@ -424,8 +458,6 @@ export function slideRound(venue, fx, fz, x, z, speed, tx, tz, into) {
 const passable = (venue, alongZ, fx, fz, end) => (alongZ ? open(venue, fx, end) : open(venue, end, fz));
 // Room to step into: on the deck, out of the water and of every moved thing.
 function open(venue, x, z) {
-  const d = venue.deck;
-  if (x < d.minX + 0.15 || x > d.maxX - 0.15 || z < d.minZ + 0.15 || z > d.maxZ - 0.15) return false;
   const boxes = venue.boxes;
   for (let i = 0; i < boxes.length; i++)
     if (
@@ -433,8 +465,46 @@ function open(venue, x, z) {
       Math.abs(z - boxes[i].z) < boxes[i].hz + R - 0.001
     )
       return false;
+  return dry(venue, x, z);
+}
+// On the deck's ground: inside its edges and out of the water (whatever stands there).
+export function dry(venue, x, z) {
+  const d = venue.deck;
+  if (x < d.minX + 0.15 || x > d.maxX - 0.15 || z < d.minZ + 0.15 || z > d.maxZ - 0.15) return false;
   if (venue.river) return venue.river.walkable(x, z, 0.1);
   if (venue.onsen) return onsenWalkable(x, z, 0.1);
   if (venue.dive) return diveWalkable(x, z, 0.1);
   return Math.abs(x) >= venue.pool.solidX || Math.abs(z) >= venue.pool.solidZ;
+}
+
+// The fixed places somebody must stand at or walk through (2 January 2027: a station could be set on the spot where the coach
+// comes up from the plant room). Each {name, x, z, reach (a free spot within this of it must be left), keep (how far from it a
+// station's footprint is held off; 0 where what stands there already holds it off)}.
+export function usePlaces(venue) {
+  const base = venue.base || venue,
+    out = [];
+  const add = (name, p, reach, keep = 0) => p && out.push({ name, x: p.x, z: p.z, reach, keep });
+  const door = base.leak?.door;
+  if (door) {
+    // (the door itself, and where he comes up: incidents/leak.mjs)
+    add("plant door", { x: door.x - door.nx * 0.2, z: door.z - door.nz * 0.2 }, 0.75, 1.0);
+    add("plant stairs", { x: door.x - door.nx * 0.75, z: door.z - door.nz * 0.75 }, 0.05, 0.85);
+  }
+  for (const t of [base.fixtures.massage, ...(base.fixtures.massageMore || [])])
+    if (t) for (const s of SPOTS) add("massage", tablePoint(t, s.along, s.side * TABLE.stand), 0.1);
+  for (const p of base.selfieSpots || []) add("selfie", p, 0.9, 0.8);
+  if (base.trampoline) add("trampoline", { x: base.trampoline.stairBottomX, z: base.trampoline.landZ }, 0.9);
+  for (const p of Object.values(base.river?.docks || {})) add("river dock", p.stand || p, 1.0);
+  add("bar", base.stations.bar, 1.3);
+  add("fuse box", base.fixtures.fuseBox, 1.5);
+  add("bell", base.fixtures.bell, 1.5);
+  add("rescue bench", base.rescue?.approach, 0.6, base.waves ? 0.6 : 0);
+  if (base.roof) for (const b of ROOF_BEDS) add("sunbed", b.foot, 0.9);
+  if (base.cruise) for (const l of LOUNGERS) add("lounger", loungerSpot({}, l.id).foot, 0.9);
+  if (base.dive) {
+    for (const l of LADDERS) add("ladder", l.deck, 0.75);
+    for (const b of BOARDS) for (const p of b.line) add("board line", p, 0.6);
+  }
+  for (const p of base.edgeSpots()) add("water's edge", p, 0.9, base.river ? 0.55 : 0);
+  return out;
 }

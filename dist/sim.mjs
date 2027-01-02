@@ -1,5 +1,5 @@
 import { crewConfig, normalCrew } from "./crew.mjs";
-import { canPlace, fitting, rearranged, slideRound } from "./layout.mjs";
+import { canPlace, fitting, rearranged, slideRound, freeSpot } from "./layout.mjs";
 import { prepareDeck, resolveDeck, deckHeading } from "./deck-physics.mjs";
 import { waitingInWater, heldInWater } from "./rescue.mjs";
 import { ChaosController, HOLD_LIMIT } from "./chaos.mjs";
@@ -666,6 +666,7 @@ export class PoolSimulation extends ChaosController {
       ring.mount = mount;
       if (ring.state === "wall") Object.assign(ring, mount);
     }
+    this.stepOut(was);
     for (const c of this.coaches) {
       if (!c.goal) continue;
       for (const pick of PLAN_POINTS) {
@@ -677,6 +678,23 @@ export class PoolSimulation extends ChaosController {
         }
       }
     }
+  }
+  // Whoever was standing on free deck and is not any more (a station set down on them, or put back onto them, or a shift that
+  // starts with one on the coach's spot) steps out to the nearest that is (2 January 2027).
+  stepOut(was) {
+    for (const list of [this.coaches, this.people, this.visitors])
+      for (const a of list || []) {
+        if (a.below || !was.isDeck(a.x, a.z, this.level)) continue;
+        this.standClear(a);
+      }
+  }
+  standClear(a) {
+    if (this.venue.isDeck(a.x, a.z, this.level)) return;
+    const spot = freeSpot(this.venue, this.level, a.x, a.z);
+    if (!spot) return;
+    a.x = spot.x;
+    a.z = spot.z;
+    a.deckRest = null;
   }
   // Co-op (22 October 2026): another coach for another player, beside the first coach's start, in the look that player picked
   // ("waters", "senior", "sunny"). Returns the coach's index. Call before the shift starts.
@@ -698,6 +716,7 @@ export class PoolSimulation extends ChaosController {
       }
     c.index = i;
     c.look = look;
+    this.standClear(c);
     this.coaches.push(c);
     return i;
   }
