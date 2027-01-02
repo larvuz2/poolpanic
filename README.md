@@ -3019,7 +3019,8 @@ up with the mouse and set down somewhere else. There is no menu, mode or pause.
   drawn and shares moves live without keeping them. The pause menu's **Put the stations back** (shown once something moved)
   resets and forgets. Help has a line, and once in a save, after a walk of 8 m or more to a station, a card says *Too far? Drag a
   station closer.* (`dist/stations-app.mjs`).
-- **Known:** the soft shade painted on the floor stays where a station used to stand.
+- **The floor's painted shade** goes with a station (`dist/scene/floor-shade.mjs`: the dressed floors' shader is told where each
+  one stood and stands).
 
 Checks: `layout-check.mjs` (every pool: free places, whole shifts with things moved, replays, crews, co-op, the save) and
 `layout-view-check.mjs` (every pool's scene: each station's parts move in one piece and nothing else does).
