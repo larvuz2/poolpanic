@@ -6,12 +6,16 @@ export const tick = (s, n = 1) => {
 // Grid A* over the walkable deck (coach-sized body), smoothed by line of sight. Cached per venue/level. The Rooftop Pool's water
 // is walkable too (the coach wades in it at half speed: coach.mjs `wadeable`), at a cost that keeps him on the deck when the
 // deck is about as quick.
-const grids = new Map();
+const grids = new Map(),
+  // (a shift whose stations have been dragged about has a plan of its own: layout.mjs)
+  moved = new WeakMap();
 const WATER = 2.2;
 const wet = (s, x, z) => !!s.wadeable?.(x, z) && !s.venue.isDeck(x, z, s.level, 0.36);
 function grid(s) {
-  const key = s.venue.id + ":" + s.level;
-  if (grids.has(key)) return grids.get(key);
+  const own = s.venue.places,
+    key = s.venue.id + ":" + s.level,
+    had = own ? moved.get(s.venue) : grids.get(key);
+  if (had) return had;
   const d = s.venue.deck,
     step = 0.35,
     nx = Math.ceil((d.maxX - d.minX) / step) + 1,
@@ -25,7 +29,7 @@ function grid(s) {
           ? 2
           : 0;
   const g = { d, step, nx, nz, free };
-  grids.set(key, g);
+  own ? moved.set(s.venue, g) : grids.set(key, g);
   return g;
 }
 function clear(s, a, b, water = false) {

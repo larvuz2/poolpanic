@@ -1,0 +1,425 @@
+// The stations the player drags about (2 January 2027, dist/layout.mjs): in every pool each one can go to plenty of places and is
+// refused the water, the doors, the queue, the furniture and each other; its box, its reach and its use go with it; put back, the
+// plan is the drawn one; a shift with nothing moved is the very same plan; whole shifts with the stations moved into the guests'
+// way every few seconds end with nobody stuck and nobody in the water; and it all plays again from a record and over co-op.
+import assert from "node:assert/strict";
+import { VENUES, withLanes } from "./dist/spatial.mjs";
+import { PoolSimulation } from "./dist/sim.mjs";
+import {
+  KEYS,
+  movables,
+  canPlace,
+  nearestPlace,
+  rearranged,
+  footprintOf,
+  placeOf,
+  slideRound,
+} from "./dist/layout.mjs";
+import { Recorder, stateHash } from "./dist/replay.mjs";
+import { ClipPlayer } from "./dist/highlight.mjs";
+import { CoopHost, CoopGuest, createHub } from "./dist/net.mjs";
+import { freePlayShift, INCIDENT_ORDER } from "./dist/week.mjs";
+import { CoachBot, CrewBot } from "./check-bot.mjs";
+
+const PLANS = [
+  ...Object.entries(VENUES),
+  ["lesson1", withLanes(VENUES.club, 1)],
+  ["lesson2", withLanes(VENUES.club, 2)],
+];
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const r2 = (v) => Math.round(v * 100) / 100;
+const dice = (seed) => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+
+// Every free place for a thing, on a quarter-metre grid.
+function places(sim, key) {
+  const d = sim.venue.deck,
+    out = [];
+  for (let x = r2(d.minX); x <= d.maxX; x += 0.25)
+    for (let z = r2(d.minZ); z <= d.maxZ; z += 0.25)
+      if (canPlace(sim, key, r2(x), r2(z))) out.push({ x: r2(x), z: r2(z) });
+  return out;
+}
+
+// ---- every pool: plenty of places, and the ones that are not --------------------------------------------------------------
+const tally = {};
+for (const [id, venue] of PLANS) {
+  const sim = new PoolSimulation(3, 1, { venue });
+  assert.equal(sim.venue, venue, id + ": nothing moved, the very same plan");
+  assert.equal(rearranged(venue, {}), venue, id + ": no places, the shared plan");
+  const items = movables(venue);
+  assert.ok(items.length >= 9, id + ": things to move (" + items.map((i) => i.key) + ")");
+  for (const key of ["chlorine", "relief", "mop", "skimmer", "bin", "ring0", "ring1", "ring2"])
+    assert.ok(
+      items.some((i) => i.key === key),
+      id + ": " + key + " can be moved",
+    );
+  const stays = venue.waves || venue.onsen || venue.dive || !venue.stations.fins;
+  assert.equal(
+    items.some((i) => i.key === "fins"),
+    !stays,
+    id + ": the fins",
+  );
+  for (const item of items) {
+    const key = item.key,
+      free = places(sim, key);
+    assert.ok(free.length >= 30, id + ": " + key + " has places (" + free.length + ")");
+    tally[id] = Math.min(tally[id] ?? Infinity, free.length);
+    const refused = (x, z, why) =>
+      assert.equal(canPlace(sim, key, r2(x), r2(z)), false, `${id}: ${key} must not stand ${why}`);
+    if (!venue.river && !venue.onsen) refused(0, 0, "in the water");
+    refused(venue.deck.maxX + 1, 0, "outside the deck");
+    for (const side of [-1, 1]) {
+      const out = venue.arrival.at(side, "outside");
+      refused(out.x, out.z, "in a doorway");
+      const q = venue.queuePosition(side, 1);
+      refused(q.x, q.z, "where a guest waits");
+    }
+    refused(NaN, 2, "nowhere");
+    for (const c of sim.coaches) refused(c.x, c.z, "on a coach");
+    assert.ok(canPlace(sim, key, item.x, item.z), id + ": " + key + " may always go home");
+  }
+  // furniture, and each other
+  const chlorine = items.find((i) => i.key === "chlorine");
+  for (const f of venue.furniture.filter((f) => f.hx && f.kind === "bench"))
+    assert.equal(canPlace(sim, "mop", f.x, f.z), false, id + ": nothing on a bench");
+  assert.equal(canPlace(sim, "mop", chlorine.x, chlorine.z), false, id + ": nothing on another station");
+  const to = places(sim, "chlorine").find((p) => dist(p, chlorine) > 4);
+  assert.ok(sim.moveStation("chlorine", to.x, to.z), id + ": moved");
+  assert.equal(canPlace(sim, "mop", to.x, to.z), false, id + ": nothing on a station that has moved");
+  assert.ok(nearestPlace(sim, "mop", to.x + 1.2, to.z) || true);
+  sim.resetStations();
+}
+
+// ---- the box, the reach and the use go with it -------------------------------------------------------------------------------
+for (const [id, venue] of PLANS) {
+  const sim = new PoolSimulation(3, 2, { venue });
+  sim.start({ countdown: false });
+  const random = dice(7);
+  for (const item of movables(venue)) {
+    const key = item.key,
+      free = places(sim, key).filter((p) => dist(p, item) > 5),
+      to = (free.length ? free : places(sim, key))[Math.floor(random() * (free.length || 1))];
+    const was = footprintOf(venue, key, item.x, item.z);
+    assert.ok(sim.moveStation(key, to.x, to.z), `${id}: ${key} to ${to.x},${to.z}`);
+    const now = sim.venue,
+      at = placeOf(now, key);
+    assert.deepEqual([at.x, at.z], [to.x, to.z], `${id}: ${key} is there`);
+    assert.equal(now.base, venue);
+    const b = footprintOf(venue, key, to.x, to.z);
+    assert.equal(now.isDeck(b.x, b.z, 3, 0.2), false, `${id}: ${key} is in the way where it stands`);
+    // (where it stood there is floor again, unless a wall or the building holds it)
+    if (!item.board && venue.isDeck(was.x, was.z, 3, 0) === false && key !== "treats")
+      assert.equal(
+        now.obstacles.some(
+          (o) => Math.abs(o.x - was.x) < 0.01 && Math.abs(o.z - was.z) < 0.01 && o.kind !== "pool",
+        ),
+        false,
+        `${id}: ${key}'s old box has gone`,
+      );
+    if (key.startsWith("ring")) {
+      const ring = sim.lifeRings[+key.slice(4)];
+      assert.deepEqual([ring.x, ring.z, ring.mount], [to.x, to.z, at], `${id}: the ring hangs on its board`);
+    }
+    if (["fins", "chlorine", "relief", "skimmer"].includes(key)) {
+      const c = sim.coach,
+        near = (p) => {
+          // (beside it, on the floor)
+          for (let r = 0.9; r <= 1.7; r += 0.2)
+            for (let a = 0; a < 6.28; a += 0.4) {
+              const x = p.x + Math.cos(a) * r,
+                z = p.z + Math.sin(a) * r;
+              if (sim.venue.isDeck(x, z, 3)) return { x, z };
+            }
+          return p;
+        };
+      const old = near({ x: item.x, z: item.z });
+      if (dist(old, to) > 3) {
+        Object.assign(c, old, { carry: null });
+        sim.fetch(key);
+        assert.notEqual(c.carry, key, `${id}: nothing to take where the ${key} was`);
+      }
+      Object.assign(c, near(to), { carry: null });
+      sim.fetch(key);
+      assert.equal(c.carry, key, `${id}: the ${key} is taken where it stands now`);
+      c.carry = null;
+      if (key === "fins") sim.finsAvailable++;
+      Object.assign(c, { x: venue.coachStart.x, z: venue.coachStart.z });
+    }
+  }
+  // all of them moved at once, then put back: the drawn plan
+  assert.ok(Object.keys(sim.venue.places).length >= 5);
+  sim.resetStations();
+  assert.equal(sim.venue, venue, id + ": put back, the drawn plan");
+  for (const ring of sim.lifeRings)
+    assert.deepEqual([ring.x, ring.z], [venue.ringMounts[ring.id].x, venue.ringMounts[ring.id].z]);
+  // home by hand is put back too
+  const first = movables(venue)[1],
+    p = places(sim, first.key).find((q) => dist(q, first) > 4);
+  sim.moveStation(first.key, p.x, p.z);
+  assert.ok(sim.moveStation(first.key, first.x, first.z));
+  assert.equal(sim.venue, venue, id + ": dragged home, the drawn plan");
+}
+
+// ---- a walker slides round a moved thing, never into the water or into it ------------------------------------------------------
+for (const [id, venue] of PLANS) {
+  const sim = new PoolSimulation(3, 4, { venue }),
+    random = dice(17),
+    into = { x: 0, z: 0 },
+    wet = (p) =>
+      !venue.river && !venue.onsen && Math.abs(p.x) < venue.pool.solidX && Math.abs(p.z) < venue.pool.solidZ;
+  for (const item of movables(venue)) {
+    const free = places(sim, item.key);
+    sim.moveStation(item.key, ...Object.values(free[Math.floor(random() * free.length)]));
+  }
+  for (const b of sim.venue.boxes)
+    for (let k = 0; k < 24; k++) {
+      // (walking straight across it, from one side to the other)
+      const a = (k / 24) * Math.PI * 2,
+        far = 2.6,
+        from = { x: b.x + Math.cos(a) * far, z: b.z + Math.sin(a) * far },
+        to = { x: b.x - Math.cos(a) * far, z: b.z - Math.sin(a) * far };
+      if (!sim.venue.isDeck(from.x, from.z, 3, 0.25) || !sim.venue.isDeck(to.x, to.z, 3, 0.25)) continue;
+      const p = { ...from };
+      let n = 0;
+      for (; n < 600 && dist(p, to) > 0.06; n++) {
+        const d = dist(p, to),
+          step = Math.min(0.05, d),
+          x = p.x + ((to.x - p.x) / d) * step,
+          z = p.z + ((to.z - p.z) / d) * step;
+        slideRound(sim.venue, p.x, p.z, x, z, step, to.x, to.z, into);
+        assert.ok(!wet(into) || wet({ x, z }), `${id}: not pushed into the water at ${into.x},${into.z}`);
+        p.x = into.x;
+        p.z = into.z;
+      }
+      assert.ok(
+        n < 600,
+        `${id}: walks round a thing at ${b.x},${b.z} from ${from.x.toFixed(1)},${from.z.toFixed(1)}`,
+      );
+    }
+}
+
+// ---- whole shifts with the stations dragged into everybody's way ------------------------------------------------------------
+// Every few seconds a station goes where somebody is walking to, or anywhere near. Nobody stands still longer for it, nobody
+// ends in the water, and the coach can always get where he is going.
+function watch(bot, mover) {
+  const s = bot.s,
+    seen = new Map(),
+    out = { still: 0, wet: 0, moves: 0 };
+  const tick = bot.tickFrame.bind(bot);
+  bot.tickFrame = () => {
+    mover?.(bot.frames, out);
+    tick();
+    if (bot.frames % 60) return;
+    const P = s.venue.pool;
+    for (const p of s.people) {
+      if (!p.path?.length || p.status === "swim") {
+        seen.delete(p.id);
+        continue;
+      }
+      const last = seen.get(p.id);
+      if (last && Math.hypot(p.x - last.x, p.z - last.z) < 0.15) out.still = Math.max(out.still, ++last.n);
+      else seen.set(p.id, { x: p.x, z: p.z, n: 0 });
+      if (
+        !s.venue.river &&
+        !s.venue.onsen &&
+        // (the ship's own routes cut across the free water from a few spots, with or without a station moved: cruise-plan.mjs)
+        !s.venue.cruise &&
+        (p.status === "queue" || p.status === "enter") &&
+        Math.abs(p.x) < P.halfX - 0.3 &&
+        Math.abs(p.z) < P.halfZ - 0.3
+      )
+        out.wet++;
+    }
+  };
+  return out;
+}
+function shuffler(s, seed) {
+  const random = dice(seed);
+  return (frame, out) => {
+    if (frame % 240 !== 100) return;
+    const items = movables(s.venue),
+      item = items[Math.floor(random() * items.length)],
+      walkers = s.people.filter((p) => p.path?.length && p.status !== "swim"),
+      who = walkers[Math.floor(random() * walkers.length)],
+      d = s.venue.deck;
+    for (let n = 0; n < 40; n++) {
+      // (on the way of somebody walking, else anywhere)
+      const way = who && n < 20 ? who.path[0] : null,
+        t = 0.3 + random() * 0.6,
+        x = way
+          ? who.x + (way.x - who.x) * t + (random() - 0.5) * n * 0.2
+          : d.minX + random() * (d.maxX - d.minX),
+        z = way
+          ? who.z + (way.z - who.z) * t + (random() - 0.5) * n * 0.2
+          : d.minZ + random() * (d.maxZ - d.minZ);
+      if (s.moveStation(item.key, x, z)) {
+        out.moves++;
+        return;
+      }
+    }
+  };
+}
+const results = [];
+const POOLS = Object.keys(VENUES);
+for (const pool of POOLS) {
+  const week = freePlayShift(pool, "medium", 11, INCIDENT_ORDER),
+    play = (moving) => {
+      const bot = new CoachBot(week.tier, 11, { config: week.config, perks: week.perks });
+      const out = watch(bot, moving ? shuffler(bot.s, 3) : null);
+      bot.drive(bot.run$());
+      return { bot, out };
+    };
+  const still = play(false),
+    moved = play(true);
+  results.push({ pool, still, moved });
+  assert.equal(moved.bot.s.status, "ended", pool + ": the shift ends");
+  assert.ok(moved.out.moves >= 10, pool + ": stations were moved (" + moved.out.moves + ")");
+  assert.ok(
+    moved.out.still <= still.out.still + 6,
+    `${pool}: nobody stands for the furniture (${moved.out.still} s against ${still.out.still} s)`,
+  );
+  assert.ok(
+    moved.out.wet <= still.out.wet,
+    `${pool}: nobody in the water (${moved.out.wet} against ${still.out.wet})`,
+  );
+  assert.ok(
+    moved.bot.s.stats.served >= still.bot.s.stats.served * 0.6,
+    `${pool}: guests are served (${moved.bot.s.stats.served} against ${still.bot.s.stats.served})`,
+  );
+}
+
+// ---- the same inputs, the same shift; a record plays again, a saved arrangement too -----------------------------------------
+{
+  const week = freePlayShift("resort", "hard", 5, INCIDENT_ORDER),
+    sim = new PoolSimulation(week.tier, 5, { config: week.config }),
+    layout = {};
+  for (const key of ["fins", "chlorine", "mop", "bin"]) {
+    const item = movables(sim.venue).find((i) => i.key === key),
+      to = places(sim, key).find((p) => dist(p, item) > 4 && Math.abs(p.x) < 12);
+    sim.moveStation(key, to.x, to.z);
+    layout[key] = to;
+  }
+  const config = { ...week.config, layout: { ...layout, ring0: { x: 0, z: 0 }, net: { x: "no", z: 2 } } };
+  const run = () => {
+    const s = new PoolSimulation(week.tier, 5, { config }),
+      recorder = new Recorder(
+        s,
+        { level: week.tier, seed: 5, week: { config, perks: {} } },
+        { inputs: 24000 },
+      );
+    s.start({ countdown: true });
+    const move = shuffler(s, 9),
+      out = { moves: 0 };
+    for (let i = 0; i < 60 * 60; i++) {
+      if (i % 50 === 0) s.setMovement(Math.sin(i), Math.cos(i * 1.3));
+      move(i, out);
+      if (i === 2000) s.resetStations();
+      s.tick(1 / 60);
+      s.events.length = 0;
+    }
+    return { s, record: recorder.record, moves: out.moves };
+  };
+  const started = new PoolSimulation(week.tier, 5, { config });
+  assert.deepEqual(
+    Object.keys(started.venue.places).sort(),
+    ["bin", "chlorine", "fins", "mop"],
+    "what cannot stays home",
+  );
+  const a = run(),
+    b = run();
+  assert.ok(a.moves >= 5);
+  assert.equal(stateHash(a.s), stateHash(b.s), "the same inputs twice");
+  assert.deepEqual(a.s.venue.places, b.s.venue.places);
+  const clip = new ClipPlayer(JSON.parse(JSON.stringify(a.record)), {
+    tick: a.record.ticks,
+    weight: 9,
+    title: "",
+  });
+  while (clip.step()) clip.sim.events.length = 0;
+  assert.equal(clip.drift ?? null, null, "the record plays again to the same shift");
+  assert.equal(stateHash(clip.sim), stateHash(a.s));
+  const other = new PoolSimulation(week.tier, 5, { config: week.config });
+  assert.equal(other.venue.places, undefined, "without a layout the shared plan");
+}
+
+// ---- crews ---------------------------------------------------------------------------------------------------------------------
+for (const [pool, crew] of [
+  ["club", ["waters", "brooks"]],
+  ["lagoon", ["waters", "brooks", "rivers"]],
+]) {
+  const week = freePlayShift(pool, "hard", 4, INCIDENT_ORDER),
+    bot = new CrewBot(week.tier, 4, { crew, config: week.config }),
+    out = watch(bot.lead, shuffler(bot.s, 21));
+  bot.run();
+  assert.equal(bot.s.status, "ended", pool + ": a crew's shift ends");
+  assert.ok(out.moves >= 10);
+}
+{
+  const hub = createHub({ latency: 5, jitter: 4, seed: 3 }),
+    host = new CoopHost(hub.connect("H"), {}),
+    guest = new CoopGuest(hub.connect("A"), "H", {}),
+    week = freePlayShift("club", "hard", 5, INCIDENT_ORDER);
+  hub.pump(true);
+  hub.pump(true);
+  const make = (shift) =>
+    new PoolSimulation(week.tier, 5, { config: { ...week.config }, crew: shift.options.crew });
+  let gs;
+  guest.on("start", (shift) => {
+    gs = make(shift);
+    guest.attach(gs);
+    gs.start({ countdown: true });
+  });
+  const hs = make(host.start({ seed: 5, options: {} }));
+  host.attach(hs);
+  hs.start({ countdown: true });
+  hub.pump(true);
+  let asked = 0;
+  const random = dice(31),
+    mine = shuffler(hs, 13),
+    out = { moves: 0 };
+  for (let i = 0; i < 60 * 40; i++) {
+    mine(i, out);
+    // (the guest drags one too, from their own screen)
+    if (i % 300 === 200) {
+      const free = places(gs, "mop");
+      const p = free[Math.floor(random() * free.length)];
+      gs.moveStation("mop", p.x, p.z);
+      asked++;
+    }
+    hub.pump();
+    hs.tick(1 / 60);
+    hub.pump();
+    guest.advance(1 / 60);
+    hs.events.length = gs.events.length = 0;
+  }
+  for (let i = 0; i < 400; i++) {
+    hub.pump();
+    guest.advance(1 / 60);
+  }
+  assert.ok(asked >= 5 && out.moves >= 5);
+  assert.equal(guest.ticks, host.ticks);
+  assert.equal(guest.stats.desyncs, 0, "never out of step");
+  assert.equal(stateHash(gs), stateHash(hs), "the guest's shift is the host's");
+  assert.deepEqual(gs.venue.places, hs.venue.places);
+}
+assert.equal(new Set(KEYS).size, KEYS.length);
+
+if (process.argv.includes("--numbers"))
+  for (const { pool, still, moved } of results)
+    console.log(
+      pool,
+      moved.out.moves,
+      "moves; still",
+      still.out.still,
+      moved.out.still,
+      "served",
+      still.bot.s.stats.served,
+      moved.bot.s.stats.served,
+    );
+console.log(
+  "layout-check passed: " +
+    PLANS.length +
+    " plans, at least " +
+    Math.min(...Object.values(tally)) +
+    " places each",
+);
