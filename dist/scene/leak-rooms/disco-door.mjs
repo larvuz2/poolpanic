@@ -48,7 +48,7 @@ const enamel = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughn
 // The leaf, 1.05 x 2.25, its middle at x 0, its foot at y 0, facing +z.
 function leafShape() {
   const p = painted();
-  p.box(1.03, 2.22, 0.09, ENAMEL, 0, 1.12, 0, 0.03);
+  p.box(1.05, 2.31, 0.09, ENAMEL, 0, 1.16, 0, 0.03);
   // (two raised panels, gold beaded)
   for (const [y, h] of [
     [0.55, 0.72],

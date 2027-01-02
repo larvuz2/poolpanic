@@ -11,7 +11,7 @@ const v3 = (x, y, z) => `vec3(${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)})
 export const HASH = `
 float discoHash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }`;
 // The four colours of the club's floor (linear).
-const FOUR = `
+export const FOUR = `
 vec3 discoColour(float h) {
   return h < 0.3 ? vec3(1.0, 0.03, 0.42) : h < 0.6 ? vec3(0.02, 0.68, 1.0) : h < 0.82 ? vec3(0.27, 0.08, 1.0) : vec3(1.0, 0.48, 0.03);
 }`;
@@ -57,6 +57,53 @@ export function after(material, key, glsl, uniforms = {}) {
   return material;
 }
 
+// What lies over the flood (dress.flood.glsl): the floor's lit squares glowing up through it (the same squares as the floor's
+// own), a few large soft cells of light, and the neon drawn down it in long upright streaks (2 January 2027: the water is the
+// room's star; before it read as dark blue with thin wiggling lines).
+const NEONS = [
+  [6.5, 3.2, -10.4, 1.0, 0.05, 0.45],
+  [12.0, 3.4, -10.4, 0.04, 0.6, 1.0],
+  [19.4, 3.0, -5.5, 1.0, 0.5, 0.08],
+  [19.4, 2.6, 0.5, 1.0, 0.06, 0.55],
+  [19.4, 2.6, 6.3, 0.05, 0.65, 1.0],
+  [16.5, 3.2, 10.4, 1.0, 0.05, 0.5],
+  [9.5, 3.2, 10.4, 1.0, 0.5, 0.08],
+];
+export const floodOwn = (U) => ({
+  uniforms: { uPlantTime: U.uPlantTime },
+  head: `
+uniform float uPlantTime;
+${HASH}
+${FOUR}
+float discoStreak(vec3 at, vec2 wob) {
+  vec3 m = vec3(at.x, 2.0 * vWorld.y - at.y, at.z);
+  vec3 ray = normalize(vWorld - cameraPosition);
+  vec3 d = normalize(m - cameraPosition) - ray;
+  vec2 flat_ = ray.xz / max(length(ray.xz), 1e-4);
+  float across = d.x * flat_.y - d.z * flat_.x + wob.x;
+  float along = d.y + wob.y * 0.4;
+  return exp(-(across * across * 3200.0 + along * along * 14.0));
+}`,
+  body: `{
+  vec2 q = (p + lean * 0.06 + wob * 0.8) / 0.72;
+  vec2 cell = floor(q), f = fract(q);
+  float h = discoHash(cell);
+  float turn = floor(uPlantTime * 0.16 + h * 7.0);
+  float lit = step(0.76, discoHash(cell + turn * 3.17));
+  vec2 e = min(f, 1.0 - f) * 0.72;
+  float pane = smoothstep(0.005, 0.1, min(e.x, e.y));
+  vec3 hue = discoColour(discoHash(cell * 1.7 + turn));
+  col += hue * lit * (0.05 + 0.4 * pane) * (0.75 + 0.25 * sin(uPlantTime * 2.1 + h * 6.28));
+  float cells = textureLod(tCaustic, p / 13.0 + lean * 0.05 + vec2(0.007, 0.005) * t, 1.6).g;
+  col += vec3(0.04, 0.3, 0.55) * smoothstep(0.32, 0.72, cells) * 0.5;
+  vec2 bent = lean * vec2(0.03, 0.08);
+  ${NEONS.map(
+    ([x, y, z, r, g, b]) =>
+      `col += vec3(${r.toFixed(2)}, ${g.toFixed(2)}, ${b.toFixed(2)}) * (0.75 * discoStreak(${v3(x + LEAK_BASE.x, y, z + LEAK_BASE.z)}, bent));`,
+  ).join("\n  ")}
+}`,
+});
+
 // The walls above the rail are buttoned velvet (the material's own picture); below it a dado of mirror mosaic whose tiles catch
 // the coloured light, a few of them at a time.
 export const WALL_GLSL = `
@@ -78,6 +125,16 @@ export const WALL_GLSL = `
     c += mix(vec3(1.0, 0.55, 0.2), vec3(0.7, 0.9, 1.0), step(0.95, h)) * flash * lum * 1.4;
     c *= 0.5 + 0.5 * smoothstep(0.0, 0.45, room.y);
     outgoingLight = c;
+  }
+  else {
+    // (the velvet's own shade drawn deeper, its seams dark and its gold buttons bright, and the walls darker towards the top:
+    // the near wall by the stairs most of all, which stood as a flat bright purple)
+    #ifdef USE_MAP
+    vec3 cloth = texture2D(map, vMapUv).rgb;
+    outgoingLight *= 0.45 + 1.15 * cloth.g;
+    outgoingLight += vec3(0.55, 0.3, 0.05) * smoothstep(0.015, 0.07, cloth.r - cloth.b);
+    #endif
+    outgoingLight *= mix(1.0, stair ? 0.45 : 0.68, smoothstep(2.9, 5.4, room.y));
   }
   outgoingLight += discoSpecks(room, uPlantTime) * (0.45 * (1.0 - smoothstep(4.4, 6.0, room.y)));`;
 

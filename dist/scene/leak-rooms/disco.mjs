@@ -3,6 +3,7 @@
 // help themselves: velvet and mirrors, black marble edged with the dance floor's squares, gold pipes, a mirror ball over the
 // flood. What is drawn is in disco-shell.mjs, its shaders in disco-glow.mjs, its two doors in disco-door.mjs.
 import AQUATIC, { wallLight } from "./aquatic.mjs";
+import { floodOwn } from "./disco-glow.mjs";
 import { wayLights } from "./way-lights.mjs";
 import { shell, stands, pipes, lamps, clutter, extra, bed, sync, GOLD, GOLD_DEEP } from "./disco-shell.mjs";
 import { deckLeaf, upperDoor, surround, makeRoom } from "./disco-door.mjs";
@@ -112,19 +113,13 @@ export default {
     low: [0.05, 0.03, 0.22],
     high: [0.04, 0.2, 0.46],
     near: [0.08, 0.34, 0.62],
-    crescent: [0.25, 0.5, 0.95],
-    web: [0.25, 0.72, 0.95],
+    // (the engine's own thin lines all but put out: the room draws its own, floodOwn)
+    crescent: [0.08, 0.1, 0.4],
+    web: [0.05, 0.18, 0.36],
     ring: [0.62, 0.82, 1.0],
     alpha: 0.64,
+    glsl: floodOwn,
     lamps: (plan) => [
-      [7.5, 2.9, VIS.minZ, 1.0, 0.04, 0.5],
-      [12.6, 2.9, VIS.minZ, 0.9, 0.04, 0.6],
-      [12.6, 2.9, VIS.maxZ, 0.03, 0.7, 1.0],
-      [17.6, 2.9, VIS.maxZ, 1.0, 0.05, 0.6],
-      [19.4, 2.6, 6.35, 0.9, 0.15, 0.9],
-      [19.4, 3.1, -1.2, 1.0, 0.55, 0.12],
-      [19.4, 3.1, -7.2, 1.0, 0.55, 0.12],
-      [19.4, 2.4, 3.0, 0.05, 0.6, 1.0],
       [...benchBulb(plan.bench), 1.0, 0.6, 0.2],
       [...beaconAt(plan.tank), 1.0, 0.04, 0.02],
     ],
@@ -140,6 +135,7 @@ export default {
   bed,
   sync,
   door: {
+    halo: null,
     ...AQUATIC.door,
     sign: null,
     upperSign: null,

@@ -436,7 +436,7 @@ export function clutter(ctx) {
   // the sign over the way back up
   plaque(ctx, "door", 1.3, 0.65, UPPER_DOOR.x, LANDING.top + 2.82, ROOM.minZ + 0.1, 0);
   // the boiler's gauge: SLOW, GROOVY, TOO GROOVY
-  const gauge = [VIS.maxX - 0.5, 3.4, 3.05];
+  const gauge = [VIS.maxX - 0.5, 3.05, 3.05];
   kit.cyl(0.64, 0.64, 0.12, GOLD, gauge[0] + 0.07, gauge[1], gauge[2], KIND.steel, 0.2, 24, [
     0,
     0,
@@ -655,9 +655,9 @@ export function sync(w, art, sim) {
   if (!shades.visible) return;
   const a = duck.rotation.y;
   shades.position.set(
-    duck.position.x + Math.sin(a) * 0.17,
-    duck.position.y + 0.34,
-    duck.position.z + Math.cos(a) * 0.17,
+    duck.position.x + Math.sin(a) * 0.16,
+    duck.position.y + 0.385,
+    duck.position.z + Math.cos(a) * 0.16,
   );
   shades.rotation.y = a;
 }
