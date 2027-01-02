@@ -3608,8 +3608,8 @@ takes, trims their leading silence, makes them mono, fades their ends, brings th
   synthesised sounds on 4 November 2026: the creator, "leave the original".)
 - **The main menu's little things** (2 January 2027): a fly round the coach, a clap, the palm's rustle, a flick of the water, the
   mop, the bucket, the clock, the bunting, a knock on the doors, birds outside and a tap on a tile; eleven sounds of two takes each
-  (about 220 KB), soft, loaded with the rest. `audio.menuSound("fly")` plays one (`MENU_THINGS` in `dist/audio.mjs`: the recording
-  and its synthesised stand-in) and returns its voice. A sound with an `end` in `sounds.mjs` is two generations, the second laid
+  (about 220 KB), soft, loaded with the rest, played by `audio.menuTap("fly")`, which has a synthesised stand-in for each. The
+  fly's buzz stops as the coach claps, so that he thinks he has it, and while it sits on his cap. A sound with an `end` in `sounds.mjs` is two generations, the second laid
   over the first (the clock's ding, which asked for in one go came before its ticking).
 - **Animals**: the dog's bark (made again on 4 November 2026, the creator: "a more natural barking, a little bit more neutral or
   deep": a big friendly dog's two deep woofs), growl and shake; the snow monkeys' chatter and screech.
