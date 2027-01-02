@@ -87,7 +87,7 @@ function walls(ctx, stage) {
     N = SHELL.nearX,
     H = SHELL.tall;
   // one stretch: length, its middle, the way it faces (turned about y from +z), and what is above the dado
-  const wall = (len, x, z, ry, upper = "stucco") => {
+  const wall = (len, x, z, ry, upper = "stucco", top = CORNICE) => {
     const nx = Math.sin(ry),
       nz = Math.cos(ry),
       q = new THREE.Quaternion().setFromAxisAngle(UP, ry);
@@ -101,8 +101,8 @@ function walls(ctx, stage) {
     kit.box(len, 0.05, 0.05, BRASS, x + nx * 0.03, DADO - 0.01, z + nz * 0.03, 0.02, KIND.steel, 0.3, ry);
     kit.box(len, 0.05, 0.09, CREAM, x + nx * 0.04, 0.18, z + nz * 0.04, 0.02, KIND.concrete, 0.6, ry);
     // the cornice, with its brass line
-    kit.box(len, 0.22, 0.2, CREAM, x + nx * 0.08, CORNICE, z + nz * 0.08, 0.05, KIND.paint, 0.6, ry);
-    kit.box(len, 0.05, 0.05, BRASS, x + nx * 0.19, CORNICE - 0.06, z + nz * 0.19, 0.02, KIND.steel, 0.3, ry);
+    kit.box(len, 0.22, 0.2, CREAM, x + nx * 0.08, top, z + nz * 0.08, 0.05, KIND.paint, 0.6, ry);
+    kit.box(len, 0.05, 0.05, BRASS, x + nx * 0.19, top - 0.06, z + nz * 0.19, 0.02, KIND.steel, 0.3, ry);
   };
   // the far wall: stucco, brick round the boilers, stucco
   const far = (z0, z1, upper) => wall(z1 - z0, V.maxX, (z0 + z1) / 2, -Math.PI / 2, upper);
@@ -121,7 +121,8 @@ function walls(ctx, stage) {
   ])
     stage.wall("brick", wide, y, y + high, V.maxX - 0.006, z, -Math.PI / 2);
   wall(V.maxX - N, (N + V.maxX) / 2, V.maxZ, Math.PI);
-  wall(STEP_X - N, (N + STEP_X) / 2, ROOM.minZ, 0);
+  // (its cornice higher, over the door at the top of the stairs)
+  wall(STEP_X - N, (N + STEP_X) / 2, ROOM.minZ, 0, "stucco", 5.9);
   wall(V.maxZ - V.minZ, N, (V.minZ + V.maxZ) / 2, Math.PI / 2);
   wall(V.maxX - STEP_X, (STEP_X + V.maxX) / 2, V.minZ, 0);
   wall(ROOM.minZ - V.minZ, STEP_X, (ROOM.minZ + V.minZ) / 2, -Math.PI / 2);
@@ -130,7 +131,7 @@ function walls(ctx, stage) {
 // ---- the palm house's ironwork ---------------------------------------------------------------------------------------------------
 // [x, z] of the columns along the walls, and the ways their brackets reach.
 const COLUMNS = [
-  [-1.1, -7.75, [0]],
+  [-1.1, -7.75, []],
   [6.35, -8.5, [Math.PI, 0]],
   [11.9, -9.75, [Math.PI, 0]],
   [17.35, -8.55, [Math.PI, 0]],
@@ -338,6 +339,10 @@ function pipes(ctx) {
     kit.rod([x - 0.3, 1.3, z], [x, 1.3, z], 0.035, BRASS, KIND.steel);
     if (i === 0) cosy(kit, x, 1.75, z, 0.135);
   });
+  // two brass bands round each of the grey cylinders, as the conservatory keeps its own
+  for (const [x, z, w, h] of AQUATIC.machines["leak-tank"].at)
+    for (const up of [0.3, 0.68])
+      kit.torus(w * 0.455, 0.045, BRASS, x, SUNK + h * up, z, FLAT, KIND.steel, 0.22, 24);
   // brass gauges on the walls
   for (const [x, k] of [
     [8.2, 1],
@@ -444,6 +449,20 @@ function upperDoor(ctx, signs) {
     x = UPPER_DOOR.x,
     y = LANDING.top,
     z = ROOM.minZ + 0.05;
+  // the landing's own dado and its gold band, either side of the door
+  const stage = ctx.stage;
+  for (const [x0, x1] of [
+    [SHELL.nearX, x - 0.66],
+    [x + 0.66, LANDING.maxX],
+  ]) {
+    const len = x1 - x0,
+      mid = (x0 + x1) / 2;
+    const tiles = new THREE.PlaneGeometry(len, 0.92);
+    kit.add(tiles, 0xffffff, 0.2, KIND.tiles, [mid, y + 0.46, ROOM.minZ + 0.012]);
+    tiles.dispose();
+    stage.band(len, y + 1.07, 0.3, mid, ROOM.minZ + 0.02, 0);
+    kit.box(len, 0.06, 0.06, BRASS, mid, y + 1.25, ROOM.minZ + 0.03, 0.025, KIND.steel, 0.25);
+  }
   kit.box(1.05, 2.2, 0.08, GREEN, x, y + 1.1, z, 0.02, KIND.paint, 0.3);
   for (const [dy, high] of [
     [0.66, 0.6],
@@ -480,14 +499,14 @@ function clutter(ctx) {
   upperDoor(ctx, signs);
   deckChair(ctx, signs, 13.5, -9.3);
   geraldGauge(ctx, signs, 17.45, 2.1, 4.95);
-  // a pair of tartan slippers at the back of the landing, toes to the door
-  for (const dz of [0, 0.22]) {
-    const z = -7.74 + dz,
-      y = LANDING.top;
-    kit.box(0.15, 0.035, 0.3, 0x3b2a22, 0.46 + dz * 0.3, y + 0.018, z, 0.015, KIND.paint, 0.8);
-    kit.box(0.15, 0.09, 0.17, 0x8c2432, 0.46 + dz * 0.3, y + 0.075, z - 0.06, 0.045, KIND.wood, 0.95);
-    kit.box(0.153, 0.094, 0.03, 0x2c5b49, 0.46 + dz * 0.3, y + 0.075, z - 0.05, 0.01, KIND.wood, 0.95);
-    kit.ball(0.035, 0xf1e2bd, 0.46 + dz * 0.3, y + 0.125, z - 0.08, KIND.wood, 0.95);
+  // a pair of tartan slippers at the back of the landing, side by side, toes to the door
+  for (const x of [0.4, 0.62]) {
+    const y = LANDING.top,
+      z = -7.66;
+    kit.box(0.15, 0.035, 0.28, 0x3b2a22, x, y + 0.018, z, 0.015, KIND.paint, 0.8);
+    kit.box(0.15, 0.09, 0.16, 0x8c2432, x, y + 0.075, z - 0.055, 0.045, KIND.wood, 0.95);
+    kit.box(0.153, 0.094, 0.03, 0x2c5b49, x, y + 0.075, z - 0.045, 0.01, KIND.wood, 0.95);
+    kit.ball(0.035, 0xf1e2bd, x, y + 0.125, z - 0.075, KIND.wood, 0.95);
   }
   // beside the door, a pot on a pedestal
   stage.box("marble", -0.8, -0.26, SUNK, LANDING.top - 0.55, -7.86, -7.32);
@@ -510,8 +529,6 @@ function clutter(ctx) {
   }
   // hanging baskets from the iron, and the vine in the corner by the door
   for (const [x, z, y, v] of [
-    [-1.0, -7.3, 4.15, 0],
-    [6.35, -8.1, 3.45, 1],
     [11.9, -9.35, 3.55, 2],
     [18.75, -4.75, 3.65, 0],
     [18.75, 4.0, 3.65, 1],
@@ -738,7 +755,7 @@ function bed(ctx) {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getY(i) * deep) / REPEAT, (uv.getX(i) * wide) / REPEAT);
   g.rotateX(-Math.PI / 2);
   const material = new THREE.MeshStandardMaterial({
-    color: map ? 0x7fc4a8 : 0x1f6a54,
+    color: map ? 0xa2e6ca : 0x2a846a,
     map,
     roughness: 0.4,
   });
@@ -789,9 +806,9 @@ export default {
   colours: COLOURS,
   // Late golden afternoon: a warm key from the far fanlight, cream thrown back, green in the water.
   shade: {
-    low: [0.2, 0.19, 0.15],
-    high: [0.46, 0.42, 0.34],
-    key: [0.48, 0.39, 0.25],
+    low: [0.25, 0.23, 0.18],
+    high: [0.57, 0.52, 0.42],
+    key: [0.56, 0.46, 0.3],
     shaft: [0.22, 0.16, 0.08],
     web: [0.75, 0.8, 0.35],
     rim: [0.09, 0.07, 0.03],
@@ -834,16 +851,16 @@ export default {
   },
   flood: {
     look: "leak",
-    shallow: [0.05, 0.3, 0.24],
-    deep: [0.01, 0.15, 0.14],
+    shallow: [0.07, 0.42, 0.34],
+    deep: [0.015, 0.23, 0.21],
     sky: [0.4, 0.34, 0.2],
     glint: [1, 0.86, 0.5],
-    base: [0.008, 0.2, 0.17],
-    low: [0.003, 0.12, 0.12],
-    high: [0.015, 0.28, 0.22],
-    near: [0.05, 0.38, 0.29],
+    base: [0.012, 0.3, 0.25],
+    low: [0.005, 0.18, 0.18],
+    high: [0.025, 0.42, 0.33],
+    near: [0.09, 0.52, 0.4],
     crescent: [0.25, 0.62, 0.42],
-    web: [0.9, 0.82, 0.4],
+    web: [1, 0.94, 0.55],
     ring: [0.62, 0.86, 0.7],
     alpha: 0.72,
     lamps: () => [
