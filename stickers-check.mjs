@@ -359,7 +359,7 @@ function sound(c, where) {
   assert.match(effects, /mesh\.renderOrder = 6; \/\/ \(after the water/);
   assert.match(scene, /this\.hoverLane = over\?\.kind === "lane" \? over\.lane : -1;/);
   assert.match(scene, /canvas\.addEventListener\("pointerleave", \(\) => \(this\.hoverLane = -1\)\);/);
-  assert.match(read("dist/tutorial.mjs"), /Now click a lane in the pool: they glow\./);
+  assert.match(read("dist/tutorial.mjs"), /"Click the lane\." : "Click a lane\."/);
 
   // In every venue: somewhere in the world to click that sends a guest, and a glow for it.
   const runtime = process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;

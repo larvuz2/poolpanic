@@ -241,6 +241,12 @@
           <span>✋</span><span class="interact-label">Interact</span><kbd>E</kbd>
         </button>
       </footer>
+      <!-- The guided shifts' big hand (hand-view.mjs): its fingertip is the element's own point. -->
+      <div id="hand-guide" class="hand-guide" aria-hidden="true" hidden>
+        <i class="hg-ring"></i>
+        <img class="hg-hand" src="./assets/hud/hand.webp" alt="" width="320" height="320" />
+        <b class="hg-label"></b>
+      </div>
       <button id="scoop-target" class="scoop-target" hidden>E · SCOOP</button>
       <div id="coach-prompt" class="coach-prompt" hidden><kbd>E</kbd><span>COACH</span></div>
       <div id="crosshair" class="crosshair" aria-hidden="true" hidden><i></i><span></span></div>

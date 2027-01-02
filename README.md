@@ -959,8 +959,8 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
     (beginner, Pro, Pro, beginner, beginner, Pro, 4 s apart). In this lesson two of different speeds in one lane share one line
     (`config.sorting`: sim.mjs `updateLane` makes them swim in a circle, as three to a lane always do), so a Pro behind a beginner
     is held up, loses mood and collides, and the verdict over a swimmer sent says so for two (*Stuck behind slower swimmers 😬*).
-    The tips: two speeds, *give the Pro the other lane*, *Keep them sorted: 🐢 with 🐢, ⚡ with ⚡. Mix them up and you won't
-    score enough to pass!*, then *Sorted!* The pass is its own (`passScore` 1,100, the one-star target): sorted, 1,518 to 1,656
+    The tips, as short as they go since 2 January 2027: *🐢 slow, ⚡ fast: one lane each*, *⚡ Gus is a Pro: the other lane*,
+    *🐢 with 🐢, ⚡ with ⚡, or you won't pass*, then *Sorted!* The pass is its own (`passScore` 1,100, the one-star target): sorted, 1,518 to 1,656
     points (three stars) whether each guest is sent at once or after 10 s, over in under a minute; every lane mixed 165 to 1,025;
     one swimmer in the wrong lane 340 to 1,245. Played once, passed or not: not passed, it pays nothing, and lesson 3 (two lanes, two speeds too) says the sorting again at its
     start (`save.sortingMissed`, `config.sortingReminder`).
@@ -1045,6 +1045,25 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
 
 Checked by `onboarding-check.mjs`, which plays the tutorial through with a script. **Not verified:** whether a new player reads the
 tips and learns the game from them; only a first-time player can say.
+
+### The hand that shows where to click (2 January 2027)
+
+The creator: "at least the very first play, we have to actually show a hand, like click on the swimmer and then click on the
+lane… very graphic on where to click". In the guided shifts a big cartoon hand (`dist/assets/hud/hand.webp`, made by
+`tools/hud/hand.mjs`) taps the waiting swimmer, and once they are picked glides to the lane and taps that, with as few words
+as there can be beside it: **Click the swimmer**, **Click the lane** ("Tap" after a touch), then a **✓** (the creator:
+"minimalist"). It is said once: while the hand is up in the first shift, the tip on the left is only its step and Skip tips.
+
+- **First guided shift**: the first guest as soon as they stand in the waiting line, the second after 1.5 s in which the player
+  did nothing useful, the third and fourth after 4 s. Their ring and the lane's glow are plainly stronger while it points.
+- **Second and third**: only after 3 s of nothing, swimmer first, then the lane of their speed or the empty one, never one the
+  game would call wrong. Never the fins guest before they have their fins, and nothing during the cramp.
+- Never outside the guided shifts, with the tips skipped, in co-op, the Coach Cam, a replay, the countdown, a pause or behind a
+  dialog. With reduced motion the hand and its ring stand still.
+
+`dist/hand-guide.mjs` decides (it only reads the tutor and the simulation), `dist/hand-view.mjs` draws (a transform a frame,
+the tap in CSS), `updateHand` in `dist/app.mjs` wires them, `handFocus` in `dist/scene.mjs` is the stronger ring and glow.
+`hand-guide-check.mjs` plays the three guided shifts with it.
 
 ## Core loop
 
@@ -2696,6 +2715,9 @@ over the sticker… 'Find Karen and calm her down'… Do not add the 'Press E to
   192 px WebP in `dist/assets/hud/stickers/` (406 kB in all), fetched when the game is up so the first sting has its picture; an
   incident's emoji stands in if a file is missing. A new incident needs its sticker (`STICKERS` in both files) and its words
   (`WORDS`, and `STING_LINES` for its sting) in incident-cards.mjs: the check fails without them.
+- **The pictures for the tags over the guests** (`dist/assets/hud/pictures.webp`, 8 × 6 cells of 96 px, the order in `ORDER`)
+  are made by `tools/hud/pictures.mjs`: what each guest wants, one bold shape each, drawn several to a picture (the game's
+  characters from their stickers, as heads) so that they read at 34 px, and alike on every computer.
 
 Checked by `stickers-check.mjs` (headless) and played in Chromium at the Community Pool, the Lazy River, the Rooftop Pool, the
 Wave Pool, the Kids Pool, the Mountain Hot Springs and the Jumping Pool (pictures looked at: the glow with a guest selected and

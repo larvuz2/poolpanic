@@ -180,14 +180,14 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   const first = s.people.find((p) => p.status === "queue");
   s.select(first.id);
   assert.equal(tip().id, "lane", "then: a lane");
-  assert.equal(tip().text, "Now click the lane in the pool: it glows.");
+  assert.equal(tip().text, "Click the lane.");
   assert.ok(s.assign(0), "sent to the lane");
   assert.equal(s.assign(1), false, "there is no second lane");
   assert.ok(
     until(s, () => tip()?.id === "more", 40, tip),
     "then: keep sending them",
   );
-  assert.equal(tip().text, "That's the job! Send each swimmer in as they come.");
+  assert.equal(tip().text, "Send each swimmer in as they come.");
   let sent = 1;
   const done = until(
     s,
@@ -348,8 +348,8 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     Math.hypot(guest().x - rack.x, guest().z - rack.z) < 5,
     "a few steps from the rack (" + Math.hypot(guest().x - rack.x, guest().z - rack.z).toFixed(1) + " m)",
   );
-  assert.match(tip().text, new RegExp(guest().name + " won't swim without fins"));
-  assert.match(tip().text, /right by the line/);
+  assert.match(tip().text, new RegExp(guest().name + " needs fins"));
+  assert.match(tip().text, /by the line/);
   // Like the life ring's, the fins have a marker with metres (only in this lesson): the rack first, then the guest.
   const finsAlert = () => s.loudestAlert();
   assert.equal(finsAlert()?.kind, "fins");
@@ -654,7 +654,7 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     const tutor = new Tutor(2, true),
       tip = () => tutor.update(s, s.events.splice(0));
     assert.ok(until(s, () => tip()?.id === "sorted-again", 40, tip));
-    assert.match(tip().text, /Keep them sorted/);
+    assert.match(tip().text, /beginners in one.*Pros in the other/);
     const q = s.people.find((x) => x.status === "queue");
     s.select(q.id);
     s.assign(0);

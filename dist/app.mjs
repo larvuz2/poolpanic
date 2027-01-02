@@ -30,6 +30,8 @@ import { guidanceState, cuePulse, laneVerdict } from "./guidance.mjs";
 import { incidentCards, stickerUrl, STICKERS } from "./incident-cards.mjs";
 import { TIPS } from "./tips.mjs";
 import { Tutor } from "./tutorial.mjs";
+import { HandGuide } from "./hand-guide.mjs";
+import { HandView } from "./hand-view.mjs";
 import {
   PoolSimulation,
   TYPES,
@@ -5226,6 +5228,42 @@ function events() {
   }
   if (tutor) renderTutor(tutor.update(sim, batch));
 }
+// The big cartoon hand of the guided shifts (2 January 2027, hand-guide.mjs says where it points, hand-view.mjs draws it):
+// never in co-op, the Coach Cam, a replay, the countdown, a pause or behind a dialog. In the first guided shift what it points
+// at also shines more (scene.mjs `handFocus`).
+const handGuide = new HandGuide();
+let handView = null;
+function updateHand(dt) {
+  handView ||= new HandView({
+    el: $("hand-guide"),
+    put,
+    putStyle,
+    putFlag,
+    windowSize,
+    reduced: reducedMotion,
+  });
+  const on =
+      !!tutor &&
+      !tutor.skipped &&
+      mode === "playing" &&
+      !coop &&
+      !replayRun &&
+      world.viewMode !== "coach" &&
+      !document.querySelector("dialog[open]"),
+    aim = on ? handGuide.update(tutor, sim) : null;
+  world.handFocus = on && tutor.set === 1 ? aim : null;
+  handView.draw(aim, sim, world, dt);
+  // (said once: while the hand and its words are up in the first guided shift the tip on the left is only its step and Skip,
+  // through the ✓ too; the well done at the end waits for that ✓, and once it is there it stays)
+  const finale = $("tutor").classList.contains("finale");
+  quietTutor(on && tutor.set === 1 && !!aim.target && (!finale || (aim.target === "done" && tutorQuiet)));
+}
+let tutorQuiet = false;
+function quietTutor(quiet) {
+  if (quiet === tutorQuiet) return;
+  tutorQuiet = quiet;
+  $("tutor").classList.toggle("quiet", quiet);
+}
 // The guided first shift's tip (tutorial.mjs): one line at a time, at the top of the screen, with a way to skip the tips.
 function renderTutor(tip) {
   const box = $("tutor");
@@ -5683,6 +5721,7 @@ function frame(t) {
   blended(alpha, () => {
     stage("context", updateContext);
     stage("alert", updateAlert);
+    stage("hand", () => updateHand(dt));
   });
   if (!covered) {
     uiClock += dt;
