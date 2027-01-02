@@ -234,13 +234,13 @@ export function shell(ctx) {
 function sign(ctx) {
   const { kit } = ctx,
     x = VIS.maxX - 0.5,
-    y = 2.72,
+    y = 2.58,
     z = 6.5;
   for (const s of [-1, 1]) {
     const zz = z + s * 2.0;
     for (let i = 0; i < 5; i++) {
       const a = 0.12 + i * 0.3,
-        len = 1.1 - i * 0.1;
+        len = 0.76 - i * 0.07;
       kit.rod(
         [x, y - 0.55, zz],
         [x, y - 0.55 + Math.cos(a) * len, zz + s * Math.sin(a) * len],
@@ -420,7 +420,7 @@ export function clutter(ctx) {
   kit.ball(0.13, 0xc02a24, 4.5, 2.77, ROOM.minZ + 0.2);
   kit.cyl(0.05, 0.05, 0.14, INK, 4.5, 2.94, ROOM.minZ + 0.2);
   // the fuse box labelled BASS, with its padlock, and the conduit up from it
-  const bass = [8.7, 1.55, VIS.minZ];
+  const bass = [9.7, 1.65, VIS.minZ];
   kit.box(1.0, 1.15, 0.22, 0x6a2a86, bass[0], bass[1], bass[2] + 0.12, 0.06, KIND.paint, 0.35);
   kit.box(1.08, 0.08, 0.26, GOLD, bass[0], bass[1] + 0.6, bass[2] + 0.13, 0.02, KIND.steel);
   kit.box(0.16, 0.14, 0.07, GOLD, bass[0] + 0.3, bass[1] - 0.28, bass[2] + 0.27, 0.02, KIND.steel);
@@ -436,7 +436,7 @@ export function clutter(ctx) {
   // the sign over the way back up
   plaque(ctx, "door", 1.3, 0.65, UPPER_DOOR.x, LANDING.top + 2.82, ROOM.minZ + 0.1, 0);
   // the boiler's gauge: SLOW, GROOVY, TOO GROOVY
-  const gauge = [VIS.maxX - 0.5, 2.85, 3.85];
+  const gauge = [VIS.maxX - 0.5, 3.4, 3.05];
   kit.cyl(0.64, 0.64, 0.12, GOLD, gauge[0] + 0.07, gauge[1], gauge[2], KIND.steel, 0.2, 24, [
     0,
     0,
@@ -445,14 +445,14 @@ export function clutter(ctx) {
   plaque(ctx, "gauge", 1.14, 1.14, gauge[0] - 0.005, gauge[1], gauge[2], -Math.PI / 2, true);
   // sequinned dance costumes drying on a hot pipe
   const rail = 2.75,
-    rz = VIS.minZ + 0.55;
-  kit.rod([11.55, rail, rz], [14.05, rail, rz], 0.06, 0xc0703a, KIND.steel, 0.25);
-  for (const x of [11.55, 14.05]) kit.rod([x, rail, rz], [x, rail, VIS.minZ], 0.045, 0xc0703a, KIND.steel);
+    rz = VIS.maxZ - 0.5;
+  kit.rod([10.15, rail, rz], [12.65, rail, rz], 0.06, 0xc0703a, KIND.steel, 0.25);
+  for (const x of [10.15, 12.65]) kit.rod([x, rail, rz], [x, rail, VIS.maxZ], 0.045, 0xc0703a, KIND.steel);
   for (const [x, hex, long] of [
-    [11.95, PINK, 1.15],
-    [12.6, 0xe8b828, 0.75],
-    [13.22, CYAN, 1.3],
-    [13.75, 0xa050ff, 0.85],
+    [10.55, PINK, 1.15],
+    [11.2, 0xe8b828, 0.75],
+    [11.82, CYAN, 1.3],
+    [12.35, 0xa050ff, 0.85],
   ]) {
     kit.torus(0.07, 0.012, 0xd8d8e0, x, rail + 0.02, rz, null, KIND.steel);
     kit.rod([x - 0.23, rail - 0.16, rz], [x + 0.23, rail - 0.16, rz], 0.018, 0xd8d8e0, KIND.steel);
@@ -556,7 +556,7 @@ export function extra(ctx) {
     roughness: 0.14,
   });
   // (black with gold veins: the picture's pale veins warmed and lifted)
-  if (T) marble.color.setRGB(2.6, 2.0, 1.55);
+  if (T) marble.color.setRGB(2.7, 2.0, 1.25);
   after(ctx.lit(marble, "marble"), "marble", MARBLE_GLSL);
   const slabs = new THREE.Mesh(mergeGeometries(S.marble), marble);
   slabs.name = "plant-disco-marble";
@@ -568,7 +568,7 @@ export function extra(ctx) {
     velvet.map = repeated(w, T.quilt, 1 / 1.75);
     velvet.normalMap = repeated(w, T.quilt_n, 1 / 1.75);
     velvet.normalScale.set(1.4, 1.4);
-    velvet.color.set(0x6a1f9e);
+    velvet.color.set(0x5c1b8a);
   }
   after(ctx.lit(velvet, "velvet"), "velvet", WALL_GLSL, {
     tDiscoMirror: { value: T?.mirrortile || blank(w) },
