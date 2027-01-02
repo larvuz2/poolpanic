@@ -3164,7 +3164,7 @@ export class PoolWorld extends SceneKit {
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("pointerup", (e) => {
       if (e.button > 0) return;
-      if (this.hand.up()) {
+      if (this.hand.up(...aim(e))) {
         start = null;
         return;
       }

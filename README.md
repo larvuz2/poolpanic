@@ -3003,7 +3003,7 @@ up with the mouse and set down somewhere else. There is no menu, mode or pause.
 
 - **The hand** (`dist/scene/hand.mjs`): press a station and drag it (24 px at once, or 10 px after 0.15 s, so a hurried click
   on a ring is still a click), or hold it 0.2 s. It lifts, wobbles and follows the pointer; its footprint on the floor is green
-  where it will land and red where it cannot (near a free spot it lands there). Let go: a thump and a puff. Nowhere to stand: it
+  where it will land and red where it cannot (let go up to 3 m from a free spot, it lands there). Let go: a thump and a puff. Nowhere to stand: it
   slides home. Esc or the right button puts it back. In the Coach Cam, hold the button on it, look where it goes (12 m at most)
   and let go.
 - **Where it may stand** (`dist/layout.mjs`, pure): 0.7 m from other things, furniture and water; clear of doors, queue places,

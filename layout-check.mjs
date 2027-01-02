@@ -86,7 +86,7 @@ for (const [id, venue] of PLANS) {
   const to = places(sim, "chlorine").find((p) => dist(p, chlorine) > 4);
   assert.ok(sim.moveStation("chlorine", to.x, to.z), id + ": moved");
   assert.equal(canPlace(sim, "mop", to.x, to.z), false, id + ": nothing on a station that has moved");
-  assert.ok(nearestPlace(sim, "mop", to.x + 1.2, to.z) || true);
+  assert.ok(nearestPlace(sim, "mop", to.x + 1.2, to.z), id + ": let go on a station, it lands beside it");
   sim.resetStations();
 }
 
@@ -462,4 +462,54 @@ console.log(
   });
   assert.deepEqual(arranged.venue.places, { mop: to });
   console.log("layout-check: the arrangement is kept in the save");
+}
+
+// ---- the hand (scene/hand.mjs): the spot it is taken by, and letting go over a bad place ------------------------------------------
+{
+  const { StationHand } = await import("./dist/scene/hand.mjs");
+  const sim = new PoolSimulation(3, 2, { venue: PLANS.find(([id]) => id === "club")[1] });
+  sim.start({ countdown: false });
+  const mop = movables(sim.venue).find((i) => i.key === "mop");
+  // (a floor that is the screen ten times over, the mop under the pointer)
+  const hand = new StationHand({
+    viewMode: "overview",
+    drag: { sim: () => sim, allowed: () => true, sound() {} },
+  });
+  hand.pick = () => "mop";
+  hand.floorAt = (nx, ny) => ({ x: nx * 10, z: ny * 10 });
+  const press = { x: mop.x + 0.4, z: mop.z - 0.3 };
+  hand.down(press.x / 10, press.z / 10, 100, 100);
+  hand.move((press.x - 6) / 10, press.z / 10, 160, 100); // (a quick flick: far past the press when it lifts)
+  assert.equal(hand.held, "mop", "lifted");
+  assert.ok(
+    Math.abs(hand.offset.x + 0.4) < 1e-9 && Math.abs(hand.offset.z - 0.3) < 1e-9,
+    "held by the spot pressed",
+  );
+
+  // down, move, move far, up with no frame between: it is set down where the pointer was let go, not where the last frame had it
+  const far = places(sim, "mop").find((p) => dist(p, mop) > 4 && Math.abs(p.x - mop.x) > 2),
+    asked = [];
+  const quick = new StationHand({
+    viewMode: "overview",
+    drag: { sim: () => sim, allowed: () => true, sound() {}, move: (key, x, z) => asked.push({ x, z }) },
+  });
+  quick.pick = () => "mop";
+  quick.floorAt = (nx, ny) => ({ x: nx * 10, z: ny * 10 });
+  quick.mark = { visible: false, position: { set() {} }, children: [] };
+  quick.frame = () => {};
+  quick.fill = quick.line = { color: { setHex() {} } };
+  quick.down(mop.x / 10, mop.z / 10, 100, 100);
+  quick.move((mop.x + 0.5) / 10, mop.z / 10, 140, 100);
+  quick.move(far.x / 10, far.z / 10, 500, 300);
+  assert.equal(quick.up(far.x / 10, far.z / 10), true);
+  assert.ok(asked.length === 1 && dist(asked[0], far) < 0.08, "set down where it was let go");
+
+  // from the deck out over the water: the last place that will do, then 2.5 m further still lands on the deck, 4 m does not
+  const water = sim.venue.obstacles.find((o) => o.kind === "pool"),
+    side = water.x - water.hx;
+  let edge = r2(side - 3);
+  for (let x = edge; x < side; x = r2(x + 0.05)) if (canPlace(sim, "mop", x, water.z)) edge = x;
+  assert.ok(nearestPlace(sim, "mop", edge + 2.5, water.z), "let go 2.5 m out, it snaps to the deck");
+  assert.equal(nearestPlace(sim, "mop", edge + 4, water.z), null, "let go 4 m out, it goes home");
+  console.log("layout-check: taken by the spot pressed, and set down from up to 3 m out");
 }

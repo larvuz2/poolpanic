@@ -237,7 +237,7 @@ function fits(l, key, x, z, places, skip) {
   // (home is where the venue's plan drew it: always a fine place, unless something has been put there since)
   const home = Math.abs(x - item.x) < 0.005 && Math.abs(z - item.z) < 0.005;
   footprint(item, x, z, probe);
-  if (!home) return onFloor(l.base, probe) && clear(l, item, probe, places, skip);
+  if (!home) return clear(l, item, probe, places, skip) && onFloor(l.base, probe);
   for (const o of l.items) {
     if (o === item || skip?.has(o.key)) continue;
     const at = places?.[o.key];
@@ -265,12 +265,15 @@ export function canPlace(sim, key, x, z) {
   return true;
 }
 
-// The pointed place if it will do, else the nearest that will within 1.5 m (a fixed grid of tries), else null.
+// The pointed place if it will do, else the nearest that will within 3 m, else null: a fixed grid of tries, 0.25 m apart out to
+// 1.5 m and 0.5 m apart beyond, nearest first.
 const TRIES = [];
-for (let i = -6; i <= 6; i++)
-  for (let j = -6; j <= 6; j++)
-    if (i * i + j * j <= 36)
-      TRIES.push([i * 0.25, j * 0.25, (i * i + j * j) * 1000 + (i + 6) * 13 + (j + 6)]);
+for (let i = -12; i <= 12; i++)
+  for (let j = -12; j <= 12; j++) {
+    const d = i * i + j * j; // (in quarter metres, squared)
+    if (d <= 36 || (d <= 144 && i % 2 === 0 && j % 2 === 0))
+      TRIES.push([i * 0.25, j * 0.25, d * 1000 + (i + 12) * 25 + (j + 12)]);
+  }
 TRIES.sort((a, b) => a[2] - b[2]);
 export function nearestPlace(sim, key, x, z, into = { x: 0, z: 0 }) {
   for (let n = 0; n < TRIES.length; n++) {

@@ -34,6 +34,7 @@ export class StationHand {
     this.at = { x: 0, z: 0 }; // where the pointed place is
     this.land = { x: 0, z: 0 }; // where it would come down
     this.near = { x: 0, z: 0 };
+    this.memo = { key: null, x: 0, z: 0, venue: null, stood: 0, found: null };
     this.offset = { x: 0, z: 0 };
     this.box = { x: 0, z: 0, hx: 0, hz: 0 };
     this.shown = { x: 0, z: 0 }; // where the held thing hovers
@@ -113,7 +114,19 @@ export class StationHand {
   // ---- the pointer -----------------------------------------------------------------------------------------------------------
   down(nx, ny, x, y) {
     const key = this.pick(nx, ny);
-    this.press = key ? { key, x, y, t: 0, at: performance.now(), moved: false } : null;
+    // (the spot on the floor it is taken by: a quick flick is well past it by the time the thing lifts)
+    const spot = key && this.floorAt(nx, ny);
+    this.press = key
+      ? {
+          key,
+          x,
+          y,
+          t: 0,
+          at: performance.now(),
+          moved: false,
+          floor: spot ? { x: spot.x, z: spot.z } : null,
+        }
+      : null;
     this.sloppy = false; // (set when a press on a station ends as a click: a little travel is forgiven)
     this.ndc.set(nx, ny);
     this.nx = nx;
@@ -139,7 +152,7 @@ export class StationHand {
     return !!this.held;
   }
   // The button let go. True when the hand used it (no click follows); a thing only held and set back still counts as a click.
-  up() {
+  up(nx = this.nx, ny = this.ny) {
     const p = this.press;
     this.press = null;
     if (!this.held) {
@@ -148,8 +161,12 @@ export class StationHand {
     }
     const key = this.held,
       w = this.world,
-      sim = w.drag.sim(),
-      now = placeOf(sim.venue, key),
+      sim = w.drag.sim();
+    // (looked for once more where the button was let go: the last drawn frame may be a long way behind a quick flick)
+    this.nx = nx;
+    this.ny = ny;
+    this.hover(sim, 0);
+    const now = placeOf(sim.venue, key),
       // (held and let go where it stood, the pointer never moved: a long click. In the Coach Cam the look moves it, not the
       // pointer.)
       still = !!p && !p.moved && Math.hypot(this.land.x - now.x, this.land.z - now.z) < 0.35;
@@ -174,13 +191,18 @@ export class StationHand {
     this.easeFrom(key, this.shown.x, this.shown.z, HAND.height, HAND.ease);
     this.world.drag?.sound("station-back", this.shown.x, this.shown.z);
   }
-  grab(key) {
+  // (`from`: the floor point of the press; in the Coach Cam the crosshair's, as ever)
+  grab(key, from = this.press?.floor) {
     const w = this.world,
       sim = w.drag?.sim();
     if (!sim || !w.drag.allowed()) return;
     const p = placeOf(sim.venue, key),
-      floor = this.floorAt(this.nx, this.ny, w.viewMode === "coach" ? HAND.reach : Infinity);
+      floor =
+        w.viewMode === "coach"
+          ? this.floorAt(this.nx, this.ny, HAND.reach)
+          : from || this.floorAt(this.nx, this.ny);
     this.held = key;
+    this.memo.key = null;
     this.eases.delete(key);
     this.time = 0;
     // (it does not jump to the pointer: it keeps the spot it was taken by, no further off than a long stride)
@@ -242,6 +264,25 @@ export class StationHand {
       c[i].scale.set(along ? hx * 2 + EDGE : EDGE, 1, along ? EDGE : hz * 2 + EDGE);
     }
   }
+  // Where `key` would come down with the pointer at `at`: there, or the nearest place that will do (`ok`: false when none). A
+  // search that finds nothing costs a couple of milliseconds at the dearest pools, so the answer is kept for the pointed 5 cm
+  // cell while the arrangement and the coaches stay as they were: a still pointer costs nothing.
+  landing(sim, key, at) {
+    let stood = 0;
+    for (let i = 0; i < sim.coaches.length; i++)
+      stood = stood * 31 + Math.round(sim.coaches[i].x * 4) * 1009 + Math.round(sim.coaches[i].z * 4);
+    const m = this.memo;
+    if (m.key !== key || m.x !== at.x || m.z !== at.z || m.venue !== sim.venue || m.stood !== stood) {
+      m.key = key;
+      m.x = at.x;
+      m.z = at.z;
+      m.venue = sim.venue;
+      m.stood = stood;
+      m.found = canPlace(sim, key, at.x, at.z) ? at : nearestPlace(sim, key, at.x, at.z, this.near);
+    }
+    this.ok = !!m.found;
+    return m.found || at;
+  }
   hover(sim, dt) {
     const w = this.world,
       key = this.held,
@@ -252,9 +293,7 @@ export class StationHand {
     const at = this.at;
     at.x = Math.round((floor.x + this.offset.x) * 20) / 20;
     at.z = Math.round((floor.z + this.offset.z) * 20) / 20;
-    let found = canPlace(sim, key, at.x, at.z) ? at : nearestPlace(sim, key, at.x, at.z, this.near);
-    this.ok = !!found;
-    const land = found || at;
+    const land = this.landing(sim, key, at);
     this.land.x = land.x;
     this.land.z = land.z;
     // (the thing follows the pointer closely; the footprint says where it will come down)
