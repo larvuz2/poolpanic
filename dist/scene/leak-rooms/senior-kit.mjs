@@ -11,6 +11,7 @@ import { makePlant, plantAtlas, plantDetail } from "../plants.mjs";
 // The venue's pictures the room takes: [picture's name, metres it covers across, up, plain colour without it, roughness, normals].
 const PICTURES = {
   stucco: ["surf_stucco_warm", 3.0, 3.0, 0xefdfbd, 0.85, true],
+  limewash: ["surf_stucco_warm", 3.0, 3.0, 0xefdfbd, 0.85, true, 0xcccac2],
   marble: ["surf_marble_cream", 2.4, 2.4, 0xeedfc0, 0.3, false, 0xe2d6bc],
   band: ["surf_mosaic_emerald_gold", 0.9, 0.45, 0x2f7a58, 0.2, true],
   brick: ["surf_brick", 1.0, 0.96, 0xb96a45, 0.8, true],

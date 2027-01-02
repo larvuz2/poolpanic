@@ -329,6 +329,22 @@ function floodDress(boxes, drums, lamps, plan, dress) {
         `glow += vec3(${r}, ${g}, ${b}) * floodLamp(vec3(${(x + LEAK_BASE.x).toFixed(2)}, ${y.toFixed(2)}, ${(z + LEAK_BASE.z).toFixed(2)}), lampWob);`,
     )
     .join("\n  ");
+  // (a room's own long soft reflections: [x, y, z, r, g, b, how narrow, how short], 2 January 2027)
+  const streak = (C.streaks || [])
+    .map(
+      ([x, y, z, r, g, b, narrow, short]) =>
+        `glow += vec3(${r}, ${g}, ${b}) * floodStreak(vec3(${(x + LEAK_BASE.x).toFixed(2)}, ${y.toFixed(2)}, ${(z + LEAK_BASE.z).toFixed(2)}), lampWob, vec2(${narrow.toFixed(1)}, ${short.toFixed(1)}));`,
+    )
+    .join("\n  ");
+  const streakMaker = C.streaks
+    ? `
+float floodStreak(vec3 at, vec2 wob, vec2 shape) {
+  vec3 ray = normalize(vWorld - cameraPosition);
+  vec3 d = normalize(vec3(at.x, 2.0 * vWorld.y - at.y, at.z) - cameraPosition) - ray;
+  vec2 off = vec2(length(d.xz - ray.xz * dot(d.xz, ray.xz) / max(dot(ray.xz, ray.xz), 1e-4)), d.y) + wob;
+  return exp(-dot(off * off, shape));
+}`
+    : "";
   return `
 // (metres to a box's side, below zero inside it)
 float floodBox(vec2 p, vec2 from, vec2 to) {
@@ -343,7 +359,7 @@ float floodLamp(vec3 at, vec2 wob) {
   // (stretched toward the eye into a long streak, bent by the swells)
   vec2 off = vec2(length(d.xz - ray.xz * dot(d.xz, ray.xz) / max(dot(ray.xz, ray.xz), 1e-4)), d.y) + wob;
   return exp(-(off.x * off.x * 600.0 + off.y * off.y * 45.0));
-}
+}${streakMaker}
 void waterDress(inout vec3 col, inout float foam, inout float alpha, float down, float edge) {
   vec2 p = vLocal;
   if (p.x < uDry.x && p.y < uDry.y) discard;
@@ -382,7 +398,14 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
   vec2 lampWob = lean * vec2(0.05, 0.085);
   vec3 glow = vec3(0.0);
   ${lamp}
-  col += glow * (0.22 + 0.26 * smoothstep(-0.06, 0.14, h));
+  col += glow * (0.22 + 0.26 * smoothstep(-0.06, 0.14, h));${
+    streak
+      ? `
+  glow = vec3(0.0);
+  ${streak}
+  col += glow * (0.45 + 0.55 * smoothstep(-0.12, 0.16, h + 0.6 * wob));`
+      : ""
+  }
   // rings spreading from drips and whatever falls in (the water's own field of them), drawn as light and shade
   float froth = 0.0;
   if (uHasRipple > 0.5) {
@@ -411,7 +434,13 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
     }
   }
   foam = froth;
-  alpha = ${C.alpha.toFixed(3)} * uFloodK;
+  alpha = ${C.alpha.toFixed(3)} * uFloodK;${
+    C.veil
+      ? `
+  // (thicker the farther it is looked through, so the floor's pattern softens toward the far wall)
+  alpha = mix(alpha, ${C.veil.toFixed(3)} * uFloodK, smoothstep(5.0, 14.0, length(cameraPosition - vWorld)));`
+      : ""
+  }
 }`;
 }
 function buildFlood(w, live, probe, plan, dress) {
@@ -536,7 +565,8 @@ function buildAir(live, plan, dress) {
   add(...benchBulb(plan.bench), 0, 0.9, 0, 0, 1, 0.66, 0.26);
   add(...beaconAt(plan.tank), 0, 2.6, 1, 0, 1, 0.1, 0.05);
   add(CRACK.x - 0.12, 2.5, CRACK.z - 0.1, 0, 0.8, 1, 0, 1, 0.22, 0.05); // (the crack glows as it bursts: the job to do)
-  add(UPPER_DOOR.x, LANDING.top + 2.5, ROOM.minZ + 0.25, 0, 1.0, 0, 0, 0.35, 1, 0.45);
+  if (dress.door.halo !== null)
+    add(UPPER_DOOR.x, LANDING.top + 2.5, ROOM.minZ + 0.25, 0, 1.0, 0, 0, 0.35, 1, 0.45);
   for (let i = 0; i < 40; i++) {
     const s = (i * 0.6180339) % 1,
       s2 = (i * 0.4142135) % 1;

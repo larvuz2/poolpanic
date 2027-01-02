@@ -104,3 +104,5 @@ layered, not a row of small things); one **strong light idea**; the **sky or cei
 
 - The menu's Old Town Baths: the same light, water and materials as the Community Pool; it is the first picture of the game.
 - The plant room: wet concrete and painted iron, warm caged lamps, steam, deep green water; the same surfaces and water.
+- Senior Aqua Fit's plant room (`targets/leak-senior-first.webp`, `leak-senior-pads.webp`): Victorian waterworks looked after since
+  1926: cream and bottle-green, brass, copper, white iron, ferns, late golden sun through fanlights, clear emerald water.

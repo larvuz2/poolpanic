@@ -56,6 +56,7 @@ const WALL_LAMPS = [
   [9.0, 2.9, -10.55],
   [15.6, 2.9, -10.55],
   [3.2, 3.9, -8.0],
+  [-1.15, 4.2, -8.0],
   [4.6, 2.9, 10.55],
   [11.6, 2.9, 10.55],
   [17.6, 2.9, 10.55],
@@ -87,18 +88,19 @@ function walls(ctx, stage) {
     N = SHELL.nearX,
     H = SHELL.tall;
   // one stretch: length, its middle, the way it faces (turned about y from +z), and what is above the dado
-  const wall = (len, x, z, ry, upper = "stucco", top = CORNICE) => {
+  const wall = (len, x, z, ry, upper = "stucco", top = CORNICE, dado = DADO) => {
+    const band = dado + BAND - DADO;
     const nx = Math.sin(ry),
       nz = Math.cos(ry),
       q = new THREE.Quaternion().setFromAxisAngle(UP, ry);
-    const tiles = new THREE.PlaneGeometry(len, DADO - 0.16);
-    kit.add(tiles, 0xffffff, 0.2, KIND.tiles, [x, (DADO + 0.16) / 2, z], q);
+    const tiles = new THREE.PlaneGeometry(len, dado - 0.16);
+    kit.add(tiles, 0xffffff, 0.2, KIND.tiles, [x, (dado + 0.16) / 2, z], q);
     tiles.dispose();
     stage.wall("marble", len, SUNK, 0.16, x + nx * 0.02, z + nz * 0.02, ry);
-    stage.band(len, (DADO + BAND) / 2, BAND - DADO, x + nx * 0.012, z + nz * 0.012, ry);
-    stage.wall(upper, len, BAND, H, x, z, ry);
-    kit.box(len, 0.07, 0.07, BRASS, x + nx * 0.035, BAND + 0.03, z + nz * 0.035, 0.03, KIND.steel, 0.25, ry);
-    kit.box(len, 0.05, 0.05, BRASS, x + nx * 0.03, DADO - 0.01, z + nz * 0.03, 0.02, KIND.steel, 0.3, ry);
+    stage.band(len, (dado + band) / 2, BAND - DADO, x + nx * 0.012, z + nz * 0.012, ry);
+    stage.wall(upper, len, band, H, x, z, ry);
+    kit.box(len, 0.07, 0.07, BRASS, x + nx * 0.035, band + 0.03, z + nz * 0.035, 0.03, KIND.steel, 0.25, ry);
+    kit.box(len, 0.05, 0.05, BRASS, x + nx * 0.03, dado - 0.01, z + nz * 0.03, 0.02, KIND.steel, 0.3, ry);
     kit.box(len, 0.05, 0.09, CREAM, x + nx * 0.04, 0.18, z + nz * 0.04, 0.02, KIND.concrete, 0.6, ry);
     // the cornice, with its brass line
     kit.box(len, 0.22, 0.2, CREAM, x + nx * 0.08, top, z + nz * 0.08, 0.05, KIND.paint, 0.6, ry);
@@ -122,7 +124,7 @@ function walls(ctx, stage) {
     stage.wall("brick", wide, y, y + high, V.maxX - 0.006, z, -Math.PI / 2);
   wall(V.maxX - N, (N + V.maxX) / 2, V.maxZ, Math.PI);
   // (its cornice higher, over the door at the top of the stairs)
-  wall(STEP_X - N, (N + STEP_X) / 2, ROOM.minZ, 0, "stucco", 5.9);
+  wall(STEP_X - N, (N + STEP_X) / 2, ROOM.minZ, 0, "limewash", 5.9, LANDING.top + 1.45);
   wall(V.maxZ - V.minZ, N, (V.minZ + V.maxZ) / 2, Math.PI / 2);
   wall(V.maxX - STEP_X, (STEP_X + V.maxX) / 2, V.minZ, 0);
   wall(ROOM.minZ - V.minZ, STEP_X, (ROOM.minZ + V.minZ) / 2, -Math.PI / 2);
@@ -131,7 +133,7 @@ function walls(ctx, stage) {
 // ---- the palm house's ironwork ---------------------------------------------------------------------------------------------------
 // [x, z] of the columns along the walls, and the ways their brackets reach.
 const COLUMNS = [
-  [-1.1, -7.75, []],
+  [-0.2, -7.78, [], 5.75],
   [6.35, -8.5, [Math.PI, 0]],
   [11.9, -9.75, [Math.PI, 0]],
   [17.35, -8.55, [Math.PI, 0]],
@@ -173,8 +175,8 @@ function shell(ctx) {
   const stage = (ctx.stage ||= makeStage(ctx));
   walls(ctx, stage);
   dryFloor(ctx, stage);
-  for (const [x, z, reach] of COLUMNS) {
-    column(ctx, stage, x, z, SUNK, CORNICE - 0.14, 0.17);
+  for (const [x, z, reach, top = CORNICE - 0.14] of COLUMNS) {
+    column(ctx, stage, x, z, SUNK, top, 0.17);
     for (const turn of reach) bracket(ctx, x, CORNICE - 0.16, z, turn, 0.8);
   }
 }
@@ -449,20 +451,6 @@ function upperDoor(ctx, signs) {
     x = UPPER_DOOR.x,
     y = LANDING.top,
     z = ROOM.minZ + 0.05;
-  // the landing's own dado and its gold band, either side of the door
-  const stage = ctx.stage;
-  for (const [x0, x1] of [
-    [SHELL.nearX, x - 0.66],
-    [x + 0.66, LANDING.maxX],
-  ]) {
-    const len = x1 - x0,
-      mid = (x0 + x1) / 2;
-    const tiles = new THREE.PlaneGeometry(len, 0.92);
-    kit.add(tiles, 0xffffff, 0.2, KIND.tiles, [mid, y + 0.46, ROOM.minZ + 0.012]);
-    tiles.dispose();
-    stage.band(len, y + 1.07, 0.3, mid, ROOM.minZ + 0.02, 0);
-    kit.box(len, 0.06, 0.06, BRASS, mid, y + 1.25, ROOM.minZ + 0.03, 0.025, KIND.steel, 0.25);
-  }
   kit.box(1.05, 2.2, 0.08, GREEN, x, y + 1.1, z, 0.02, KIND.paint, 0.3);
   for (const [dy, high] of [
     [0.66, 0.6],
@@ -509,9 +497,9 @@ function clutter(ctx) {
     kit.ball(0.035, 0xf1e2bd, x, y + 0.125, z - 0.075, KIND.wood, 0.95);
   }
   // beside the door, a pot on a pedestal
-  stage.box("marble", -0.8, -0.26, SUNK, LANDING.top - 0.55, -7.86, -7.32);
-  kit.box(0.64, 0.08, 0.64, CREAM, -0.53, LANDING.top - 0.52, -7.59, 0.02, KIND.concrete);
-  potted(ctx, green, -0.53, -7.59, LANDING.top - 0.48, { scale: 0.52 });
+  stage.box("marble", -1.08, -0.54, SUNK, LANDING.top - 0.55, -7.86, -7.32);
+  kit.box(0.64, 0.08, 0.64, CREAM, -0.81, LANDING.top - 0.52, -7.59, 0.02, KIND.concrete);
+  potted(ctx, green, -0.81, -7.59, LANDING.top - 0.48, { scale: 0.52 });
   // pots round the band, out of everyone's way
   for (const [x, z, scale, v] of [
     [6.5, -9.9, 1.3, 0],
@@ -538,6 +526,10 @@ function clutter(ctx) {
     green.plant("basket", x, y, z, { drop: 0.85, variant: v, scale: 1.05 });
     green.plant("fern", x, y - 0.05, z, { scale: 0.62, variant: v, turn: x });
   }
+  // one fern on a brass arm to the right of the door at the top of the stairs
+  kit.rod([2.45, 5.25, ROOM.minZ], [2.45, 5.25, -7.6], 0.025, BRASS, KIND.steel, 0.25);
+  green.plant("basket", 2.45, 5.2, -7.6, { drop: 0.6, variant: 1, scale: 0.9 });
+  green.plant("fern", 2.45, 5.15, -7.6, { scale: 0.55, variant: 1, turn: 1 });
   green.build();
 }
 
@@ -743,9 +735,32 @@ function extra(ctx) {
 }
 
 // The pool's own fan mosaic under the water, in emerald.
+// The floor's mosaic as it looks through water: its picture drawn again a little blurred and half washed with its own mean
+// colour, so the outlines of its scales are half as hard (made once as the room is built, and freed with the venue).
+function softened(w, map) {
+  const image = map?.image;
+  if (!image || w.headless) return map;
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const g = c.getContext("2d");
+  g.drawImage(image, 0, 0, 1, 1);
+  const [r, gr, b] = g.getImageData(0, 0, 1, 1).data;
+  g.filter = "blur(2px)";
+  g.drawImage(image, -8, -8, 528, 528);
+  g.filter = "none";
+  g.fillStyle = `rgba(${r}, ${gr}, ${b}, 0.5)`;
+  g.fillRect(0, 0, 512, 512);
+  const soft = new THREE.CanvasTexture(c);
+  soft.colorSpace = THREE.SRGBColorSpace;
+  soft.wrapS = soft.wrapT = THREE.RepeatWrapping;
+  soft.flipY = map.flipY;
+  soft.anisotropy = map.anisotropy;
+  w.textures?.push(soft);
+  return soft;
+}
 function bed(ctx) {
   const textures = seniorClubModel()?.textures,
-    map = textures?.fanmosaic || null,
+    map = softened(ctx.w, textures?.fanmosaic || null),
     x0 = SHELL.nearX,
     wide = VIS.maxX - x0,
     deep = VIS.maxZ - VIS.minZ,
@@ -863,6 +878,19 @@ export default {
     web: [1, 0.94, 0.55],
     ring: [0.62, 0.86, 0.7],
     alpha: 0.72,
+    veil: 0.93,
+    // long upright reflections of the white columns and the red boilers, and the late sun lying on the water in broad patches
+    streaks: [
+      [19.1, 2.4, -4.75, 0.5, 0.46, 0.34, 900, 9],
+      [19.1, 2.4, 4.0, 0.5, 0.46, 0.34, 900, 9],
+      [13.2, 2.2, 2.4, 0.4, 0.36, 0.26, 1400, 10],
+      [12.8, 2.6, -9.5, 0.4, 0.36, 0.26, 900, 9],
+      [18.4, 1.4, 0.0, 0.42, 0.07, 0.03, 220, 14],
+      [18.4, 1.4, 2.4, 0.42, 0.07, 0.03, 220, 14],
+      [19.5, 3.0, -0.7, 0.75, 0.52, 0.16, 22, 30],
+      [19.5, 2.8, -7.3, 0.55, 0.37, 0.12, 40, 30],
+      [19.5, 2.8, 8.6, 0.55, 0.37, 0.12, 40, 30],
+    ],
     lamps: () => [
       [19.5, 2.6, -0.7, 1.0, 0.72, 0.3],
       [19.5, 2.8, -7.3, 0.8, 0.55, 0.22],
@@ -882,6 +910,8 @@ export default {
   extra,
   door: {
     ...AQUATIC.door,
+    // (its own room has no emergency lamp over the upper door)
+    halo: null,
     // (flat against the wall, just proud of its dado)
     set: 0.78,
     surround: plantDeckDoor,

@@ -3387,6 +3387,20 @@ jump… increase the size of the overall room"): the pipe first, then the workbe
   bigger room again on 11 December 2026: the dry floor facing the pipe, the swing, the island, the hammer on the platforms, the
   hammering); not yet on the creator's machines. Its look and its cost since the art pass: [The new look](#the-new-look-26-december-2026).
 
+#### Senior Aqua Fit's plant room: the waterworks under the palm house (2 January 2027)
+
+The same challenge, engine and rules in a room of the conservatory's own (`dist/scene/leak-rooms/senior.mjs`, with
+`senior-kit.mjs` and `senior-door.mjs`; its way is `dist/leak-rooms/senior.mjs`; target paintings
+`docs/art/targets/leak-senior-*.webp`). Cream stucco over bottle-green tiles with the club's gold-diamond band and a brass rail,
+warm brick round the boilers, white fluted iron columns, fanlights onto the garden in the late sun, pale stone stands rimmed in
+green and gold mosaic, clear emerald water over the pool's fan mosaic, ferns, and brass and copper kept bright. Three things to
+find: knitted cosies on the pipes, a gauge that reads COLD · TEPID · LOVELY · TOO HOT FOR GERALD, and a deck chair under QUIET
+PLEASE · NAP IN PROGRESS (and slippers at the top of the stairs). On the deck its PLANT ROOM door stands in the back wall, in
+bottle-green panels with a cream surround and two opal globes; the club's photographs and rules and ZIMMER PARKING move aside for
+it (`clearTheDoor` in `dist/scene/seniorclub.mjs`; ZIMMER PARKING keeps three frames of four). Its surfaces are the venue's own
+pictures and the surface library: no new pictures. Hooks a room can use for this (all optional): `door.leaf`, `door.lampAt`,
+`door.ownUpper`, `door.halo: null`, `shaft`, and on the flood `streaks` (long soft reflections) and `veil` (thicker water far off).
+
 ### View fixes of 24 December 2026 (the look check of every venue)
 
 - **The leak's camera and tags**: see "The leak" (the camera): the room's shell is closed and the camera sidesteps near the left wall;
