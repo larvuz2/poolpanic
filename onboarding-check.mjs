@@ -654,7 +654,7 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     const tutor = new Tutor(2, true),
       tip = () => tutor.update(s, s.events.splice(0));
     assert.ok(until(s, () => tip()?.id === "sorted-again", 40, tip));
-    assert.match(tip().text, /🐢 with 🐢/);
+    assert.match(tip().text, /Keep them sorted/);
     const q = s.people.find((x) => x.status === "queue");
     s.select(q.id);
     s.assign(0);
