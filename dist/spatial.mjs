@@ -729,8 +729,8 @@ export const AQUATIC = makeVenue({
   fixtures: { ...RESORT_SPEC.fixtures, massage: MASSAGE_TABLE },
   // The PLANT ROOM door (5 December 2026, incidents/leak.mjs): in the timing wall, past the deck's edge (so the deck is as it was),
   // between the pace clock and the WOMEN door; `nx`, `nz` the way into it. Walked into while the pool leaks, it leads
-  // down to the plant room (leak-plan.mjs).
-  leak: { door: { x: 9.3, z: -15.2, nx: 0, nz: -1 } },
+  // down to the plant room (leak-plan.mjs; `room` which one).
+  leak: { door: { x: 9.3, z: -15.2, nx: 0, nz: -1 }, room: "aquatic" },
   // (no locker rooms since 31 October 2026: the changing rooms' doors are in the timing wall, WALL_DOORS)
   ...WALL_DOORS,
   furniture: [
@@ -757,6 +757,8 @@ export const DISCO = makeVenue({
   indoor: true,
   lighting: "disco",
   class: true,
+  // The PLANT ROOM door in the back wall (2 January 2027, incidents/leak.mjs), and the disco's own plant room (leak-plan.mjs).
+  leak: { door: { x: 6.5, z: -15.2, nx: 0, nz: -1 }, room: "disco" },
   blocks: false,
   lanes: [-4.8, -1.6, 1.6, 4.8],
   deck: { minX: -13.6, maxX: 13.6, minZ: -15.2, maxZ: 12.9 },
@@ -874,6 +876,8 @@ export const SENIOR = makeVenue({
   indoor: true,
   lighting: "senior",
   seniors: true,
+  // The PLANT ROOM door in the back wall (2 January 2027, incidents/leak.mjs), and the conservatory's own plant room.
+  leak: { door: { x: 7.2, z: -15.2, nx: 0, nz: -1 }, room: "senior" },
   blocks: false,
   lanes: [-4.8, -1.6, 1.6, 4.8],
   deck: { minX: -14.6, maxX: 14.6, minZ: -15.2, maxZ: 12.65 },

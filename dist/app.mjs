@@ -1407,7 +1407,8 @@ const TRIGGERS = [
   ["outage", "⚡ Power cut"],
 ];
 // Dev mode's way to see the leak at once (5 December 2026, incidents/leak.mjs): `?leak` (with dev mode on: `?dev=1`, or Settings >
-// Developer) starts it three seconds into any shift at the Aquatic Centre, e.g. FREE PLAY > Aquatic Centre; `__pool.leak()` (with
+// Developer) starts it three seconds into any shift at a pool with a plant room (the Aquatic Centre, the Aqua Disco, Senior Aqua
+// Fit), e.g. FREE PLAY > Aqua Disco; `__pool.leak()` (with
 // `?debug`) starts it now. Since 6 December 2026 the DEV menu's links (dev-menu.mjs) force an incident the same way, as a start
 // option (`devStart`): `devForce` is the forced incident of the shift `devForce.sim`, started by `forceStep` through the
 // simulation's inputs (`triggerChaos`, `startCramp`), so the shift's recording replays it.
@@ -1563,7 +1564,7 @@ function triggerBlocker(key) {
   if (key === "massage" && !sim.venue.fixtures?.massage) return "no massage table here";
   if (key === "influencer" && !sim.venue.selfieSpots?.length) return "not at this pool";
   if (key === "shark" && !sim.venue.ocean) return "only at Sharkfin Beach";
-  if (key === "leak" && !sim.venue.leak) return "only at the Aquatic Centre";
+  if (key === "leak" && !sim.venue.leak) return "only where there is a plant room";
   if (key === "cramp")
     return sim.level < 2
       ? "from level 2"
@@ -2129,7 +2130,8 @@ const VENUE_LOADS = {
   resort: ["Splash Park", () => Promise.all([loadSplashPark(), loadPlants()]).then(([m]) => m)],
   kids: ["Kids Pool", () => Promise.all([loadKidsPool(), loadPlants()]).then(([m]) => m)],
   lagoon: ["Sunset Lagoon", () => Promise.all([loadLagoonClub(), loadPlants()]).then(([m]) => m)],
-  disco: ["Aqua Disco", loadDiscoClub],
+  // (and the plant room's models, for the leak: scene/leak-view.mjs)
+  disco: ["Aqua Disco", () => Promise.all([loadDiscoClub(), loadLeakModels()]).then(([m]) => m)],
   // (the hall's crowd, scene/crowd-models.mjs, and its officials, scene/officials.mjs, come with it)
   aquatic: [
     "Aquatic Centre",
@@ -2139,7 +2141,10 @@ const VENUE_LOADS = {
   ],
   onsen: ["Mountain Hot Springs", () => Promise.all([loadOnsenClub(), loadPlants()]).then(([m]) => m)],
   wave: ["Wave Pool", () => Promise.all([loadWaveClub(), loadPlants()]).then(([m]) => m)],
-  senior: ["Senior Aqua Fit", () => Promise.all([loadSeniorClub(), loadPlants()]).then(([m]) => m)],
+  senior: [
+    "Senior Aqua Fit",
+    () => Promise.all([loadSeniorClub(), loadPlants(), loadLeakModels()]).then(([m]) => m),
+  ],
   // (its macaws, scene/macaws.mjs, come with it)
   river: ["Lazy River", () => Promise.all([loadRiverClub(), loadMacaws(), loadPlants()]).then(([m]) => m)],
   beach: ["Sharkfin Beach", () => Promise.all([loadBeach(), loadPlants()]).then(([m]) => m)],
@@ -6377,7 +6382,7 @@ try {
       startFree,
       startShift: (shift) => start(null, shift), // (any shift as week.mjs builds it: tools/art/shoot.cjs, the lessons)
       returnMenu,
-      // (the leak at once, at the Aquatic Centre: incidents/leak.mjs)
+      // (the leak at once, at a pool with a plant room: incidents/leak.mjs)
       leak() {
         return !!sim.venue?.leak && sim.triggerChaos("leak");
       },

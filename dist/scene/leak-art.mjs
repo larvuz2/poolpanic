@@ -1,51 +1,56 @@
 // The plant room's things (the art pass, 26 December 2026): everything down there that is not the simulation's business. The plan
-// (leak-plan.mjs) says where the coach can stand, the pole, the hammer and the crack; this file only dresses them. All the
-// code-built shapes are merged into one mesh (the kit, leak-light.mjs), the models are one instanced mesh a part, the flood is the
-// shared water (water.mjs) over a sunken floor, and the drips, steam, spray and lamp glows are three small shaders. Built with the
-// venue, so nothing is made when a coach walks in.
+// (leak-plan.mjs `leakPlan`) says where the coach can stand, the pipes, the hammer and the crack; this file only dresses them. All
+// the code-built shapes are merged into one mesh (the kit, leak-light.mjs), the models are one instanced mesh a part, the flood is
+// the shared water (water.mjs) over a sunken floor, and the drips, steam, spray and lamp glows are three small shaders. Built with
+// the venue, so nothing is made when a coach walks in.
+//
+// ---- A ROOM'S DRESSING (2 January 2027: three plant rooms, three looks) -------------------------------------------------------
+// This file is the engine; what a room looks like is a dressing, one module a room: leak-rooms/aquatic.mjs (the first room, and
+// the default), disco.mjs, senior.mjs, each `{ ...AQUATIC, id: "…", and what it brings of its own }`. The plan of the same room is
+// dist/leak-rooms/<id>.mjs (pure data: never change it for looks). A dressing is a plain object; every field can be replaced:
+//
+//   colours   vertex colours of everything code-built (floor, edge, wall, capping, pilaster, body, slab, tread, iron, drain, rail,
+//             pole, stripeA, stripeB, hanger, bed = floor under the flood, machine = {YELLOW, DARK, IRON, …} of pipes and clutter)
+//   tiles     the glazed brick walls' colours in the shader (dado, cream, rail, grout, stripeDark, stripeLight, scum; linear)
+//   shade     the ambient light (low, high), the camera-side key, the door's shaft, the water's web, the cool rim (linear)
+//   kit       (glsl) => glsl: rewrite the shader's surfaces (leak-light.mjs KIT, `kind` of KIND; add kinds from 7 for your own)
+//   wallLamps [x, y, z] of the caged lamps; lights(plan) => every light [x, y, z, reach, r, g, b] (17 or so; the count is free)
+//   shell, stands, rails, poles, pipes, lamps, clutter, extra   builders `(ctx) => {}` of the code-built things. ctx = { w, kit,
+//             plan, dress, U, live, room, tank, lit } : `kit` (makeKit below) merges shapes into the one mesh; `live` is the room's
+//             unmerged group for meshes of your own (room frame, metres); `ctx.lit(material, key)` lights a MeshStandardMaterial
+//             of your own (a textured wall, a floor) by the room's lamps: use it for every material that is not in the kit (an
+//             unlit MeshBasicMaterial glows as it is). Leave a builder out (`null`) and build your own in `extra`.
+//   posts     [x, z] of the standing pipes in the flood; duck [x, z] or null; drips [x, y, z]; puffs(plan) => [x, z, y] of steam
+//   platforms {kind: {model, color, tile, stack, turn, rough, round}} for the plan's boxes (pallet, pallets, crate, bench, tank)
+//   machines  {model: {color, round, at: [[x, z, w, h, d, turn, y]]}}: the machinery in the band round the room. Keep every one
+//             outside the plan's walls (ROOM) or clear of the way, and nothing tall between the camera (at -x) and the way
+//   models    names of extra prop models (prop-models.mjs PROP_FILES), loaded with the venue
+//   flood     look (a water.mjs look), shallow, deep, sky, glint (the water's), base, low, high, near, crescent, web, ring (its
+//             drawn picture, sRGB), alpha (how much of the floor under it is hidden), lamps(plan) => [x, y, z, r, g, b] of the
+//             long streaks on the water
+//   bed       (ctx) => a floor picture under the water: a Mesh made flat at y = 0 (it sinks with the flood); null = concrete
+//   sync      (w, art, sim, time, leaking, flood) every frame a coach is down: make nothing here
+//   door      the deck's door: set (how far behind the walk-in spot it stands), frame, sill, stripes, pipes, collar, sign, upperSign,
+//             surround(w, group) to build your own instead, room(w, venue) run once while the pool is built (for the venue's own
+//             wall to make room for the door: cutBaked, movePieces on the venue's model)
+//   basin     the pool's dry floor while the water is down (leak-view.mjs): lining (false: the venue's model has its own floor),
+//             tile, plain, mark, wet, lines; or build(w, venue) => a Group (may set userData.wet, a group moved with the water)
+// Programs: each room's materials have their own cache keys (the dressing's id), since their lamps and colours differ. Nothing
+// here may be made in a frame, and nothing is shared between two rooms but the models.
 import { THREE } from "./kit.mjs";
 import { mergeGeometries } from "../assets/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "../assets/RoundedBoxGeometry.js";
 import { createWater } from "./water.mjs";
 import { propTemplate } from "./prop-models.mjs";
-import { plantUniforms, kitMaterial, modelMaterial, WALL_LAMPS, KIND } from "./leak-light.mjs";
-import {
-  LEAK_BASE,
-  ROOM,
-  PLATFORMS,
-  POLE,
-  SPRAY,
-  CRACK,
-  UPPER_DOOR,
-  LANDING,
-  PLINTH,
-  ISLAND,
-  DRY,
-  SHELL,
-} from "../leak-plan.mjs";
+import { plantUniforms, kitMaterial, modelMaterial, litMaterial, KIND } from "./leak-light.mjs";
+import { LEAK_BASE, UPPER_DOOR, LANDING, SHELL, ROOM } from "../leak-plan.mjs";
+import { VIS, SUNK, WATER_Y, benchBulb, beaconAt } from "./leak-room-frame.mjs";
+import AQUATIC from "./leak-rooms/aquatic.mjs";
+import DISCO from "./leak-rooms/disco.mjs";
+import SENIOR from "./leak-rooms/senior.mjs";
 
-const TANK = PLATFORMS.find((b) => b.kind === "tank");
-// The room as drawn: a band beyond the plan's walls (`ROOM`, where the coach can go) on the far side, the right and the left past
-// the stairs, full of machinery; the left wall at the stairs stays the plan's (the door is in it).
-const VIS = { minX: -1, maxX: SHELL.farX, minZ: SHELL.leftZ, maxZ: SHELL.rightZ },
-  STEP_X = SHELL.stairX;
-const BENCH_TOP = 0.78; // (the workbench model's table, in front of its pegboard)
-export const BENCH_BULB = [9.01, BENCH_TOP + 0.53, 1.07];
-const SUNK = -0.34; // the floor under the flood (it comes up to 0 as the water drains: the coach stands on 0)
-const WATER_Y = 0.065;
-
-// Colours of the kit.
-const YELLOW = 0xf0b21a,
-  DARK = 0x20262a,
-  IRON = 0x4a555c,
-  RED = 0xb92a1c,
-  ORANGE = 0xd06a14,
-  COPPER = 0xb45f2a,
-  BRASS = 0xc9a24a,
-  TEAL = 0x2f6f74,
-  SAGE = 0x567e5a,
-  CONCRETE = 0x8e9295,
-  WOOD = 0x8a5a2e;
+// Every room's dressing, by the plan's id.
+export const DRESSINGS = { aquatic: AQUATIC, disco: DISCO, senior: SENIOR };
 
 // ---- the kit ------------------------------------------------------------------------------------------------------------------
 const UP = new THREE.Vector3(0, 1, 0),
@@ -53,7 +58,7 @@ const UP = new THREE.Vector3(0, 1, 0),
   _q = new THREE.Quaternion(),
   _e = new THREE.Euler(),
   _c = new THREE.Color();
-function makeKit() {
+function makeKit({ RED, IRON, BRASS }) {
   const parts = [],
     shapes = new Map();
   const shape = (key, make) => {
@@ -182,484 +187,18 @@ function makeKit() {
   return kit;
 }
 
-// ---- the room's shell and everything code-built in it ------------------------------------------------------------------------
-function buildShell(kit) {
-  const V = VIS,
-    N = SHELL.nearX;
-  const slab = (x0, x1, z0, z1, y, color, kind, rough) =>
-    kit.box(x1 - x0, 0.1, z1 - z0, color, (x0 + x1) / 2, y - 0.05, (z0 + z1) / 2, 0, kind, rough);
-  // the dry floor at the stairs' foot, and its step down into the flood
-  slab(N, DRY.maxX, V.minZ, DRY.maxZ, 0, CONCRETE, KIND.concrete, 0.6);
-  kit.box(
-    DRY.maxX - N,
-    0.34,
-    0.12,
-    0x5b5f62,
-    (N + DRY.maxX) / 2,
-    -0.17,
-    DRY.maxZ - 0.06,
-    0.02,
-    KIND.concrete,
-  );
-  kit.box(
-    0.12,
-    0.34,
-    DRY.maxZ - V.minZ,
-    0x5b5f62,
-    DRY.maxX - 0.06,
-    -0.17,
-    (V.minZ + DRY.maxZ) / 2,
-    0.02,
-    KIND.concrete,
-  );
-  // (a hazard strip along its edge: here the water starts)
-  kit.box(DRY.maxX - 0.2, 0.012, 0.16, 0xffffff, DRY.maxX / 2, 0.004, DRY.maxZ - 0.14, 0, KIND.hazard);
-  kit.box(
-    0.16,
-    0.012,
-    DRY.maxZ - ROOM.minZ - 0.2,
-    0xffffff,
-    DRY.maxX - 0.14,
-    0.004,
-    (ROOM.minZ + DRY.maxZ) / 2,
-    0,
-    KIND.hazard,
-  );
-  // the walls: glazed tiles, dark at the top (the shader's), a plinth at the foot and a capping at the lit top
-  const H = SHELL.tall;
-  const wall = (len, x, z, ry) => {
-    const g = new THREE.PlaneGeometry(len, H - SUNK);
-    kit.add(
-      g,
-      0xffffff,
-      0.3,
-      KIND.tiles,
-      [x, (H + SUNK) / 2, z],
-      new THREE.Quaternion().setFromAxisAngle(UP, ry),
-    );
-    const nx = Math.sin(ry),
-      nz = Math.cos(ry);
-    kit.box(len, 0.14, 0.1, DARK, x + nx * 0.04, 4.75, z + nz * 0.04, 0.03, KIND.paint, 0.6, ry);
-    g.dispose();
-  };
-  wall(V.maxZ - V.minZ, V.maxX, (V.minZ + V.maxZ) / 2, -Math.PI / 2);
-  wall(V.maxX - N, (N + V.maxX) / 2, V.maxZ, Math.PI);
-  wall(STEP_X - N, (N + STEP_X) / 2, ROOM.minZ, 0);
-  wall(V.maxZ - V.minZ, N, (V.minZ + V.maxZ) / 2, Math.PI / 2);
-  wall(V.maxX - STEP_X, (STEP_X + V.maxX) / 2, V.minZ, 0);
-  wall(ROOM.minZ - V.minZ, STEP_X, (ROOM.minZ + V.minZ) / 2, -Math.PI / 2);
-  // pilasters along the far wall and the right one, so no wall is one flat sheet
-  for (const z of [-9, -4.4, 1.2, 6.4])
-    kit.box(0.3, 4.75, 0.55, 0x39524c, V.maxX - 0.13, 2.37, z, 0.06, KIND.concrete);
-  for (const x of [2, 6.6, 13.4])
-    kit.box(0.55, 4.75, 0.3, 0x39524c, x, 2.37, V.maxZ - 0.13, 0.06, KIND.concrete);
-  for (const x of [11.8, 17.8])
-    kit.box(0.55, 4.75, 0.3, 0x39524c, x, 2.37, V.minZ + 0.13, 0.06, KIND.concrete);
-}
-
-// Stairs, landing, the island and the plinth: thick concrete with a worn edge, painted where the coach stands.
-function buildStands(kit) {
-  for (const b of PLATFORMS) {
-    if (!["step", "landing", "plinth", "island"].includes(b.kind)) continue;
-    const w = b.maxX - b.minX,
-      d = b.maxZ - b.minZ,
-      cx = (b.minX + b.maxX) / 2,
-      cz = (b.minZ + b.maxZ) / 2,
-      flat = b.kind === "plinth" || b.kind === "island";
-    // (a darker body under a paler top slab that stands a little proud: the edge reads from above and from the side)
-    kit.box(
-      w - 0.05,
-      b.top - 0.07 - SUNK,
-      d - 0.05,
-      0x6a6f72,
-      cx,
-      (b.top - 0.07 + SUNK) / 2,
-      cz,
-      0.03,
-      KIND.concrete,
-    );
-    kit.box(w, 0.09, d, flat ? 0xb6b4ac : 0x9d9e9b, cx, b.top - 0.045, cz, 0.03, KIND.concrete);
-    const y = b.top + 0.001;
-    if (b.kind === "step") {
-      kit.box(0.09, 0.03, d - 0.02, 0xffffff, b.minX + 0.045, y - 0.008, cz, 0.008, KIND.hazard);
-    } else if (flat) {
-      for (const [x, z, sx, sz] of [
-        [b.minX + 0.11, cz, 0.18, d - 0.04],
-        [b.maxX - 0.11, cz, 0.18, d - 0.04],
-        [cx, b.minZ + 0.11, w - 0.4, 0.18],
-        [cx, b.maxZ - 0.11, w - 0.4, 0.18],
-      ])
-        kit.box(sx, 0.008, sz, 0xffffff, x, y, z, 0, KIND.hazard);
-      // corner bolts and a band of iron round the foot
-      for (const x of [b.minX + 0.12, b.maxX - 0.12])
-        for (const z of [b.minZ + 0.12, b.maxZ - 0.12])
-          kit.cyl(0.055, 0.055, 0.03, IRON, x, y + 0.012, z, KIND.steel);
-      kit.box(w + 0.03, 0.07, d + 0.03, IRON, cx, 0.02, cz, 0.02, KIND.steel);
-    }
-  }
-  // a floor drain on the plinth and one on the island
-  for (const [x, z, top] of [
-    [PLINTH.minX + 0.7, PLINTH.maxZ - 0.75, PLINTH.top],
-    [ISLAND.minX + 0.65, ISLAND.maxZ - 0.6, ISLAND.top],
-  ]) {
-    kit.box(0.5, 0.012, 0.5, 0x15191b, x, top + 0.003, z, 0, KIND.paint, 0.6);
-    for (let i = -2; i <= 2; i++)
-      kit.box(0.46, 0.018, 0.035, IRON, x, top + 0.009, z + i * 0.095, 0.005, KIND.steel);
-  }
-}
-
-function buildRails(kit) {
-  const post = (x, y, z, h) => {
-    kit.rod([x, y, z], [x, y + h, z], 0.04, YELLOW);
-    kit.cyl(0.08, 0.09, 0.05, IRON, x, y + 0.025, z, KIND.steel);
-    kit.ball(0.06, YELLOW, x, y + h, z);
-  };
-  // the stairs', on their open side
-  const RZ = LANDING.maxZ - 0.05,
-    T = LANDING.top;
-  kit.rod([0.3, T + 1, RZ], [2.0, T + 1, RZ], 0.045, YELLOW);
-  kit.rod([2.0, T + 1, RZ], [5.6, 1.2, RZ], 0.045, YELLOW);
-  for (const [x, y] of [
-    [0.3, T],
-    [2.0, T],
-    [3.8, 1.4],
-    [5.5, 0.2],
-  ])
-    post(x, y, RZ, 1.0);
-  // along the plan's walls, where the band begins: the edge of where the coach goes, plainly a barrier
-  for (const [a, b] of [
-    [
-      [ROOM.maxX + 0.05, ROOM.minZ],
-      [ROOM.maxX + 0.05, TANK.minZ - 0.2],
-    ],
-    [
-      [STEP_X, ROOM.minZ - 0.05],
-      [ROOM.maxX + 0.05, ROOM.minZ - 0.05],
-    ],
-    [
-      [3, ROOM.maxZ + 0.05],
-      [ROOM.maxX + 0.05, ROOM.maxZ + 0.05],
-    ],
-  ]) {
-    kit.rod([a[0], 1.0, a[1]], [b[0], 1.0, b[1]], 0.045, YELLOW);
-    kit.rod([a[0], 0.55, a[1]], [b[0], 0.55, b[1]], 0.03, YELLOW);
-    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.7);
-    for (let k = 0; k <= n; k++)
-      post(a[0] + ((b[0] - a[0]) * k) / n, SUNK, a[1] + ((b[1] - a[1]) * k) / n, 1.0 - SUNK);
-  }
-}
-
-// The bar the coach swings on: the plan's place and reach, banded yellow and black, hung at its near end so it is plainly a bar.
-function buildPole(kit) {
-  const { y, z } = POLE,
-    x0 = POLE.minX - 0.4;
-  kit.rod([x0, y, z], [ROOM.maxX, y, z], 0.085, ORANGE, KIND.paint, 0.3, 14);
-  for (let x = POLE.minX - 0.15; x < POLE.maxX; x += 0.44) {
-    kit.cyl(0.097, 0.097, 0.2, 0xf6c21c, x, y, z, KIND.paint, 0.3, 14, [0, 0, Math.PI / 2]);
-    kit.cyl(0.095, 0.095, 0.2, 0x17191c, x + 0.22, y, z, KIND.paint, 0.35, 14, [0, 0, Math.PI / 2]);
-  }
-  for (const x of [POLE.minX - 0.3, POLE.maxX + 0.1, 13]) kit.flange(x, y, z, 0.095, IRON, "x");
-  kit.ball(0.11, IRON, x0, y, z, KIND.steel);
-  for (const x of [POLE.minX - 0.3, POLE.maxX + 0.1]) {
-    kit.rod([x, y, z], [x, ROOM.wall + 1, z], 0.016, 0x6c767c, KIND.steel);
-    kit.torus(0.13, 0.03, IRON, x, y, z, [0, Math.PI / 2, 0], KIND.steel);
-  }
-}
-
-function buildPipes(kit) {
-  const far = VIS.maxX - 0.3,
-    right = VIS.maxZ - 0.3,
-    left = VIS.minZ + 0.3;
-  // long runs under the capping of each wall, jointed
-  for (const [y, r, c] of [
-    [4.45, 0.2, TEAL],
-    [3.98, 0.11, COPPER],
-  ]) {
-    const fl = [];
-    for (let z = VIS.minZ + 2; z < VIS.maxZ - 1; z += 3.4) fl.push([far, y, z, "z"]);
-    kit.pipe(
-      [
-        [far, y, VIS.minZ],
-        [far, y, VIS.maxZ],
-      ],
-      r,
-      c,
-      fl,
-    );
-    const fr = [];
-    for (let x = 4.5; x < far - 1; x += 3.6) fr.push([x, y, right, "x"]);
-    kit.pipe(
-      [
-        [VIS.minX + 3, y, right],
-        [far, y, right],
-      ],
-      r,
-      c,
-      fr,
-    );
-    kit.pipe(
-      [
-        [STEP_X, y, left],
-        [far, y, left],
-      ],
-      r,
-      c,
-      [
-        [9.5, y, left, "x"],
-        [14, y, left, "x"],
-      ],
-    );
-  }
-  for (let z = VIS.minZ + 1; z < VIS.maxZ; z += 2.3)
-    kit.box(0.34, 0.09, 0.16, DARK, VIS.maxX - 0.17, 4.2, z, 0.02);
-  // drops into the tanks, each with its valve wheel
-  for (const [x, z, top, y] of [
-    [18.4, -8.6, 3.4, 4.45],
-    [18.4, -5.8, 3.0, 4.45],
-    [18.5, 0.0, 2.6, 4.45],
-    [18.5, 2.4, 2.6, 4.45],
-  ]) {
-    kit.pipe(
-      [
-        [far, y, z],
-        [x, y, z],
-        [x, top - 0.1, z],
-      ],
-      0.13,
-      COPPER,
-      [[x, (y + top) / 2, z, "y"]],
-    );
-    kit.wheel(x - 0.3, (y + top) / 2 + 0.25, z, 0.2, "x");
-    kit.rod([x - 0.3, (y + top) / 2 + 0.25, z], [x, (y + top) / 2 + 0.25, z], 0.035, IRON);
-  }
-  for (const [x, top] of [
-    [5.4, 3.0],
-    [2.6, 2.4],
-    [8.2, 2.6],
-    [14.6, 3.0],
-  ]) {
-    kit.pipe(
-      [
-        [x, 3.98, right],
-        [x, 3.98, 9.4],
-        [x, top - 0.1, 9.4],
-      ],
-      0.11,
-      COPPER,
-    );
-  }
-  // the leaking tank's own feed: a fat pipe from the wall into its top, its big wheel
-  const tx = (TANK.minX + TANK.maxX) / 2,
-    tz = (TANK.minZ + TANK.maxZ) / 2;
-  kit.pipe(
-    [
-      [far, 5.15, tz + 0.5],
-      [tx, 5.15, tz + 0.5],
-      [tx, TANK.top - 0.3, tz + 0.5],
-    ],
-    0.17,
-    TEAL,
-    [[17.6, 5.15, tz + 0.5, "x"]],
-  );
-  // standing pipes in the flood, near the far wall (where the old posts stood)
-  for (const [x, z] of [
-    [12.6, -3.6],
-    [12.4, 1.8],
-  ]) {
-    kit.rod([x, SUNK, z], [x, ROOM.wall + 1, z], 0.14, SAGE, KIND.paint, 0.35, 14);
-    for (const y of [0.22, 2.2, 4.4]) kit.flange(x, y, z, 0.14, SAGE, "y");
-    kit.wheel(x - 0.32, 1.35, z, 0.22, "x");
-    kit.rod([x - 0.32, 1.35, z], [x, 1.35, z], 0.04, IRON);
-  }
-  // cables in loops along the walls
-  for (const [at, from, to] of [
-    [(t) => [VIS.maxX - 0.08, t], VIS.minZ + 0.4, VIS.maxZ - 0.6],
-    [(t) => [t, VIS.maxZ - 0.08], 0.5, VIS.maxX - 1],
-  ]) {
-    const pts = [];
-    for (let t = from, k = 0; t < to; t += 0.9, k++) {
-      const [x, z] = at(t);
-      pts.push([x, k % 2 ? 3.35 : 3.62, z]);
-    }
-    kit.cable(pts, 0.028);
-    kit.cable(
-      pts.map(([x, y, z]) => [x, y + 0.11 + (y > 3.5 ? 0 : 0.08), z]),
-      0.02,
-      0x7a1b12,
-    );
-  }
-  // the gauge board on the left wall, and gauges and wheels round the machines
-  kit.box(2.0, 1.25, 0.14, 0x33454c, 13.6, 2.75, VIS.minZ + 0.1, 0.05);
-  for (let i = 0; i < 4; i++) {
-    kit.gauge(12.9 + i * 0.47, 3.02, VIS.minZ + 0.2, 0.18, "+z", 0.5 + i * 0.8);
-    kit.ball(0.055, i % 2 ? 0x2fd05a : 0xe0412f, 12.9 + i * 0.47, 2.5, VIS.minZ + 0.19, KIND.glow, 1.6);
-  }
-  for (const [x, z, k] of [
-    [19.35, -7.2, 0.4],
-    [19.35, -3.0, 2.0],
-  ])
-    kit.gauge(x - 0.02, 1.95, z + 1.45, 0.24, "x", k);
-  for (const [x, k] of [
-    [3.8, 1],
-    [10.0, 2.4],
-    [15.9, 0.2],
-  ]) {
-    kit.gauge(x, 2.0, VIS.maxZ - 0.12, 0.26, "-z", k);
-    kit.wheel(x + 0.75, 1.9, VIS.maxZ - 0.3, 0.3, "z");
-  }
-}
-
-// The caged lamps on the walls, the lamp on the workbench, the beacon's foot, the way back's lamp.
-function buildLamps(kit) {
-  for (const [x, y, z] of WALL_LAMPS) {
-    const far = x > 19,
-      s = Math.sign(z);
-    // (the plate on the wall, the glass, the cage round it)
-    const back = far ? [x + 0.18, y, z] : [x, y, z + s * 0.14];
-    const glass = far ? [x + 0.03, y, z] : [x, y, z - s * 0.01];
-    if (far) kit.box(0.1, 0.55, 0.42, DARK, ...back, 0.04);
-    else kit.box(0.42, 0.55, 0.1, DARK, ...back, 0.04);
-    kit.add(new THREE.CapsuleGeometry(0.13, 0.16, 3, 10), 0xffc267, 2.6, KIND.glow, glass);
-    for (const dy of [-0.11, 0.05])
-      kit.torus(0.155, 0.018, IRON, glass[0], y + dy, glass[2], [Math.PI / 2, 0, 0], KIND.steel);
-    kit.torus(0.2, 0.022, IRON, glass[0], y - 0.01, glass[2], far ? [0, Math.PI / 2, 0] : null, KIND.steel);
-    kit.cyl(0.17, 0.2, 0.09, IRON, glass[0], y + 0.24, glass[2], KIND.steel);
-  }
-  // the bench's lamp: a bent arm from the bench's end, its brass shade looking down on the tools
-  const bx = 9.2,
-    bz = 1.3,
-    by = BENCH_TOP;
-  kit.cyl(0.1, 0.12, 0.05, BRASS, bx, by + 0.025, bz, KIND.steel, 0.3);
-  kit.rod([bx, by, bz], [bx + 0.14, by + 0.45, bz + 0.02], 0.025, BRASS, KIND.steel);
-  kit.rod([bx + 0.14, by + 0.45, bz + 0.02], [bx - 0.12, by + 0.66, bz - 0.18], 0.025, BRASS, KIND.steel);
-  kit.ball(0.045, DARK, bx + 0.14, by + 0.45, bz + 0.02);
-  kit.cyl(0.07, 0.17, 0.17, 0xd9901c, bx - 0.17, by + 0.6, bz - 0.22, KIND.paint, 0.25, 16, [-0.3, 0, -0.35]);
-  kit.ball(0.075, 0xffd890, bx - 0.19, by + 0.53, bz - 0.23, KIND.glow, 3.5);
-  // the lamp over the way back up
-  kit.box(0.5, 0.16, 0.16, DARK, UPPER_DOOR.x, LANDING.top + 2.5, ROOM.minZ + 0.09, 0.04);
-  kit.ball(0.09, 0x8dffa0, UPPER_DOOR.x - 0.14, LANDING.top + 2.5, ROOM.minZ + 0.2, KIND.glow, 2.2);
-  kit.ball(0.09, 0x8dffa0, UPPER_DOOR.x + 0.14, LANDING.top + 2.5, ROOM.minZ + 0.2, KIND.glow, 2.2);
-  // the beacon on a bracket beside the crack (its dome is its own mesh: it pulses)
-  kit.rod([14.95, 3.05, TANK.minZ + 0.1], [14.6, 3.05, TANK.minZ - 0.25], 0.035, IRON);
-  kit.cyl(0.15, 0.17, 0.1, DARK, 14.6, 3.08, TANK.minZ - 0.25, KIND.paint, 0.5);
-}
-
-// Odds and ends: a ladder, a toolbox, coiled hose, buckets, puddle drains: where the coach never goes.
-function buildClutter(kit) {
-  for (const dz of [-0.28, 0.28])
-    kit.rod([19.2, SUNK, -1.2 - 2.4 + dz], [19.45, 4.3, -1.2 - 2.4 + dz], 0.035, YELLOW);
-  for (let i = 0; i < 12; i++) {
-    const y = 0.3 + i * 0.34;
-    kit.rod([19.2 + i * 0.0182, y, -3.88], [19.2 + i * 0.0182, y, -3.32], 0.024, YELLOW);
-  }
-  for (let i = 0; i < 3; i++)
-    kit.torus(0.34 - i * 0.02, 0.045, 0x1f6b3a, 11.2, 1.55 + i * 0.05, VIS.maxZ - 0.2 - i * 0.05, null);
-  kit.box(0.8, 0.12, 0.14, IRON, 11.2, 1.9, VIS.maxZ - 0.14, 0.03, KIND.steel);
-  // a red extinguisher on the stairs' wall, a first aid box
-  kit.cyl(0.13, 0.13, 0.55, RED, 4.6, 2.4, ROOM.minZ + 0.18, KIND.paint, 0.2, 14);
-  kit.ball(0.13, RED, 4.6, 2.67, ROOM.minZ + 0.18);
-  kit.cyl(0.05, 0.05, 0.14, DARK, 4.6, 2.84, ROOM.minZ + 0.18);
-  kit.box(0.5, 0.4, 0.16, 0xd8d4c4, 3.4, 2.7, ROOM.minZ + 0.1, 0.05);
-  kit.box(0.26, 0.08, 0.02, RED, 3.4, 2.7, ROOM.minZ + 0.19, 0);
-  kit.box(0.08, 0.26, 0.02, RED, 3.4, 2.7, ROOM.minZ + 0.19, 0);
-  // planks and a mop left on the dry floor's far end
-  kit.box(1.5, 0.06, 0.24, WOOD, 8.4, 0.04, ROOM.minZ - 1.2, 0.02, KIND.wood, 0.7, 0.2);
-  kit.box(1.4, 0.06, 0.24, WOOD, 8.5, 0.11, ROOM.minZ - 1.0, 0.02, KIND.wood, 0.7, -0.15);
-  kit.cyl(0.24, 0.2, 0.34, 0xd9a514, 6.9, 0.17, ROOM.minZ - 1.4, KIND.paint, 0.4);
-}
-
 // ---- the models -------------------------------------------------------------------------------------------------------------
-// What each kind of box in the plan is drawn as, and the machinery in the band: one instanced mesh for each model part. Each place
-// is [x, y, z, w, h, d, turn]: the model fitted to w x h x d (its own frame), standing on y, centred, turned about y.
-const PLATFORM_MODELS = {
-  // (a big platform is a few of them side by side, `tile` by `tile`, and `stack` high: pallets as they are, not one stretched)
-  pallet: { model: "leak-pallet", color: 0xb88a52, tile: 2, rough: 0.7 },
-  pallets: { model: "leak-pallet", color: 0xb88a52, tile: 2, stack: 2, rough: 0.7 },
-  crate: { model: "leak-crate", color: 0xa8743f, tile: 2, rough: 0.65 },
-  bench: { model: "leak-workbench", color: 0x6e5a44, turn: -Math.PI / 2, rough: 0.5 },
-  tank: { model: "leak-tank-leaking", color: 0x8fa4b0, round: true, turn: -Math.PI / 2 },
-};
-const SCENERY = {
-  "leak-tank": {
-    round: true,
-    color: 0x9aaab4,
-    at: [
-      [18.4, -8.6, 2.2, 3.4, 2.2, 0],
-      [18.4, -5.8, 2.0, 3.0, 2.0, 0.6],
-      [18.4, -3.0, 2.2, 3.4, 2.2, 1.1],
-      [18.6, 9.3, 1.8, 3.2, 1.8, 1.2],
-      [5.4, 9.4, 2.0, 3.0, 2.0, 0.3],
-      [14.6, 9.4, 1.8, 3.0, 1.8, 2.4],
-      [10.4, -9.3, 1.8, 3.0, 1.8, 2.1],
-      [15.2, -9.3, 2.0, 3.2, 2.0, 0.8],
-    ],
-  },
-  "leak-boiler": {
-    round: true,
-    color: 0xb5463a,
-    at: [
-      [18.5, 0.0, 1.8, 2.6, 2.0, -Math.PI / 2],
-      [18.5, 2.4, 1.8, 2.6, 2.0, -Math.PI / 2],
-      [2.6, 9.4, 1.8, 2.4, 1.8, Math.PI],
-      [8.2, 9.4, 1.8, 2.6, 1.8, Math.PI],
-    ],
-  },
-  "leak-pump": {
-    color: 0x3f6f9f,
-    at: [
-      [17.9, 4.2, 0.9, 1.0, 0.9, -Math.PI / 2],
-      [17.9, 5.2, 0.9, 1.0, 0.9, -Math.PI / 2],
-      [12.6, -9.2, 0.9, 1.0, 0.9, 0],
-      [16.5, 9.2, 0.9, 1.0, 0.9, Math.PI],
-    ],
-  },
-  "leak-barrel": {
-    round: true,
-    color: 0x2f6aa8,
-    at: [
-      [7.2, -8.8, 0.6, 0.95, 0.6, 0],
-      [7.85, -9.3, 0.6, 0.95, 0.6, 1],
-      [10.6, 8.9, 0.6, 0.95, 0.6, 0.4],
-      [11.25, 9.4, 0.6, 0.95, 0.6, 1.3],
-      [17.6, -1.4, 0.6, 0.95, 0.6, 0.9],
-      [17.7, 7.4, 0.6, 0.95, 0.6, 0.2],
-    ],
-  },
-  "leak-crate": {
-    color: 0xa8743f,
-    at: [
-      [18.3, 6.4, 0.8, 0.8, 0.8, 0.2],
-      [8.9, -9.5, 0.9, 0.9, 0.9, 0.5],
-      [12.6, 9.6, 0.9, 0.9, 0.9, 0],
-      [12.6, 9.6, 0.8, 0.8, 0.8, 0.4, 0.9],
-      [6.9, 9.9, 0.8, 0.8, 0.8, 0.9],
-      [16.9, -9.6, 0.9, 0.9, 0.9, 0.3],
-    ],
-  },
-  "leak-pallet": {
-    color: 0xb88a52,
-    at: [
-      [18.8, -1.4, 1.2, 0.14, 1.0, 0],
-      [18.8, -1.4, 1.2, 0.14, 1.0, 0.1, 0.14],
-    ],
-  },
-  "leak-valve": {
-    color: 0xc23a2a,
-    at: [
-      [19.3, -5.8, 0.45, 0.45, 0.45, -Math.PI / 2, 3.4],
-      [5.4, 10.3, 0.45, 0.45, 0.45, Math.PI, 3.1],
-    ],
-  },
-};
-
-function placements() {
+// What each kind of box in the plan is drawn as, and the machinery in the band (the dressing's `platforms` and `machines`): one
+// instanced mesh for each model part. Each place is [x, y, z, w, h, d, turn]: the model fitted to w x h x d (its own frame),
+// standing on y, centred, turned about y.
+function placements(plan, dress) {
   const by = new Map();
   const put = (name, spec, x, y, z, w, h, d, turn) => {
     if (!by.has(name)) by.set(name, { spec, list: [] });
     by.get(name).list.push([x, y, z, w, h, d, turn]);
   };
-  for (const b of PLATFORMS) {
-    const k = PLATFORM_MODELS[b.kind];
+  for (const b of plan.platforms) {
+    const k = dress.platforms[b.kind];
     if (!k) continue;
     const n = k.tile || 1,
       up = k.stack || 1,
@@ -686,15 +225,15 @@ function placements() {
           );
         }
   }
-  for (const [name, spec] of Object.entries(SCENERY))
+  for (const [name, spec] of Object.entries(dress.machines))
     for (const [x, z, w, h, d, turn, y = 0] of spec.at) put(name, spec, x, y, z, w, h, d, turn);
   return by;
 }
 const _p = new THREE.Matrix4(),
   _size = new THREE.Vector3(),
   _mid = new THREE.Vector3();
-function buildModels(w, live, U) {
-  for (const [name, { spec, list }] of placements()) {
+function buildModels(w, live, U, plan, dress) {
+  for (const [name, { spec, list }] of placements(plan, dress)) {
     const t = propTemplate(name),
       parts = [];
     if (t) {
@@ -711,7 +250,7 @@ function buildModels(w, live, U) {
       const source = part ? part.material : w.mat(spec.color);
       const mesh = new THREE.InstancedMesh(
         part ? part.geometry : stand,
-        modelMaterial(source, U, rough),
+        modelMaterial(source, U, rough, dress),
         list.length,
       );
       list.forEach(([x, y, z, sx, sy, sz, turn], i) => {
@@ -736,7 +275,7 @@ function buildModels(w, live, U) {
     stand.dispose();
   }
   // the rubber duck, where nobody expects one
-  const duck = propTemplate("duck");
+  const duck = dress.duck && propTemplate("duck");
   const float = new THREE.Group();
   float.name = "plant-duck";
   if (duck) {
@@ -746,7 +285,7 @@ function buildModels(w, live, U) {
     const k = 0.48 / Math.max(1e-3, _size.y);
     duck.scene.traverse((o) => {
       if (!o.isMesh) return;
-      const skin = modelMaterial(o.material, U, 0.22);
+      const skin = modelMaterial(o.material, U, 0.22, dress);
       skin.color.setRGB(1.25, 1.35, 1.0);
       skin.emissive.setRGB(0.05, 0.035, 0);
       const m = new THREE.Mesh(o.geometry, skin);
@@ -758,7 +297,7 @@ function buildModels(w, live, U) {
       float.add(holder);
     });
   }
-  float.position.set(8.7, 0, 4.1);
+  if (dress.duck) float.position.set(dress.duck[0], 0, dress.duck[1]);
   live.add(float);
   return float;
 }
@@ -773,7 +312,10 @@ const vec = (x, y) => `vec2(${x.toFixed(2)}, ${y.toFixed(2)})`;
 // lines of the caustics' web; lighter in a halo round whatever stands in it, with a solid white rim there and a ripple leaving it;
 // the lamps drawn down it in long soft streaks; rings and foam where the tank's jet lands; the dry floor left dry. Nothing fine:
 // every picture is read at a soft level.
-function floodDress(boxes, drums, lamps) {
+function floodDress(boxes, drums, lamps, plan, dress) {
+  const C = dress.flood,
+    rgb = (c) => `vec3(${c.join(", ")})`,
+    SPRAY = plan.spray;
   const box = boxes
     .map(([x0, x1, z0, z1]) => `d = min(d, floodBox(p, ${vec(x0, z0)}, ${vec(x1, z1)}));`)
     .concat(drums.map(([x, z, radius]) => `d = min(d, length(p - ${vec(x, z)}) - ${radius.toFixed(2)});`))
@@ -813,20 +355,20 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
   vec2 lean = s1 + s2;
   // the wobble every drawn line shares
   float wob = 0.022 * sin(p.x * 4.1 + t * 1.9) * sin(p.y * 3.7 - t * 1.5) + 0.05 * (s2.x + s1.y);
-  col = toLinear(vec3(0.02, 0.23, 0.29));
-  col = mix(col, toLinear(vec3(0.008, 0.14, 0.22)), smoothstep(0.0, 0.3, -h));
-  col = mix(col, toLinear(vec3(0.035, 0.31, 0.36)), smoothstep(0.02, 0.32, h));
+  col = toLinear(${rgb(C.base)});
+  col = mix(col, toLinear(${rgb(C.low)}), smoothstep(0.0, 0.3, -h));
+  col = mix(col, toLinear(${rgb(C.high)}), smoothstep(0.02, 0.32, h));
   // shallower-looking round what stands in it, so that each dry spot sits in its own pale ring
   float near = 1.0 - smoothstep(0.05, 0.75, max(d, 0.0) + wob);
-  col = mix(col, toLinear(vec3(0.06, 0.43, 0.45)), near * 0.7);
+  col = mix(col, toLinear(${rgb(C.near)}), near * 0.7);
   // the lit crescent along each swell's shoulder
   float cres = 1.0 - smoothstep(0.008, 0.035, abs(h - 0.25));
-  col = mix(col, toLinear(vec3(0.24, 0.62, 0.66)), cres * 0.55);
+  col = mix(col, toLinear(${rgb(C.crescent)}), cres * 0.55);
   // a few lines of the web of light, gathered in patches
   vec2 bend = lean * 0.2;
   float web = textureLod(tCaustic, p / 5.0 + bend + vec2(0.014, 0.01) * t, 1.0).g;
   float patches = smoothstep(-0.12, 0.2, textureLod(tSurface, p / 11.0 - 0.006 * t, 4.0).r - 0.5 + s2.x * 0.4);
-  col += toLinear(vec3(0.3, 0.8, 0.74)) * smoothstep(0.3, 0.75, web) * (0.03 + 0.34 * patches + 0.16 * near);
+  col += toLinear(${rgb(C.web)}) * smoothstep(0.3, 0.75, web) * (0.03 + 0.34 * patches + 0.16 * near);
   // the room, faintly and soft, more the flatter the eye looks along it
   vec3 V = normalize(cameraPosition - vWorld);
   if (uHasProbe > 0.5) {
@@ -842,7 +384,7 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
   float froth = 0.0;
   if (uHasRipple > 0.5) {
     vec3 ring = texture2D(tRipple, (p - uRect.xy) / uRect.zw).rgb;
-    col = mix(col, toLinear(vec3(0.5, 0.84, 0.86)), smoothstep(0.004, 0.022, ring.r) * 0.6);
+    col = mix(col, toLinear(${rgb(C.ring)}), smoothstep(0.004, 0.022, ring.r) * 0.6);
     col *= 1.0 - 0.3 * smoothstep(0.004, 0.022, -ring.r);
     froth = smoothstep(0.12, 0.5, ring.b) * 0.7;
   }
@@ -866,24 +408,26 @@ void waterDress(inout vec3 col, inout float foam, inout float alpha, float down,
     }
   }
   foam = froth;
-  alpha = 0.97 * uFloodK;
+  alpha = ${C.alpha.toFixed(3)} * uFloodK;
 }`;
 }
-function buildFlood(w, live, probe) {
+function buildFlood(w, live, probe, plan, dress) {
   const x0 = SHELL.nearX,
     x1 = VIS.maxX,
     z0 = VIS.minZ,
-    z1 = VIS.maxZ;
+    z1 = VIS.maxZ,
+    machines = dress.machines,
+    DRY = plan.dry;
   const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
   geo.rotateX(-Math.PI / 2);
   geo.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
   const boxes = [
-    ...[ISLAND, PLINTH, ...PLATFORMS.filter((b) => ["pallet", "pallets", "crate"].includes(b.kind))].map(
-      (b) => [b.minX, b.maxX, b.minZ, b.maxZ],
-    ),
+    ...plan.platforms
+      .filter((b) => ["island", "plinth", "pallet", "pallets", "crate"].includes(b.kind))
+      .map((b) => [b.minX, b.maxX, b.minZ, b.maxZ]),
     // (the boilers and the crates of the band stand square in it, as wide as their models)
     ...["leak-boiler", "leak-crate", "leak-pump"].flatMap((name) =>
-      SCENERY[name].at
+      (machines[name]?.at || [])
         .filter((m) => !m[6])
         .map(([x, z, wide, , deep, turn]) => {
           const c = Math.abs(Math.cos(turn)),
@@ -893,14 +437,15 @@ function buildFlood(w, live, probe) {
           return [x - hx, x + hx, z - hz, z + hz];
         }),
     ),
-    [12.46, 12.74, -3.74, -3.46],
-    [12.26, 12.54, 1.66, 1.94],
+    ...dress.posts.map(([x, z]) => [x - 0.14, x + 0.14, z - 0.14, z + 0.14]),
   ];
-  const lamps = [
-    ...WALL_LAMPS.filter((_, i) => i !== 1).map(([x, y, z]) => [x, y, z, 1.0, 0.55, 0.16]),
-    [...BENCH_BULB, 1.0, 0.6, 0.2],
-    [14.6, 3.2, TANK.minZ - 0.25, 1.0, 0.04, 0.02],
-  ];
+  const lamps = dress.flood.lamps
+    ? dress.flood.lamps(plan)
+    : [
+        ...dress.wallLamps.filter((_, i) => i !== 1).map(([x, y, z]) => [x, y, z, 1.0, 0.55, 0.16]),
+        [...benchBulb(plan.bench), 1.0, 0.6, 0.2],
+        [...beaconAt(plan.tank), 1.0, 0.04, 0.02],
+      ];
   const uniforms = {
     uFloodK: { value: 1 },
     uJet: { value: 1 },
@@ -909,18 +454,19 @@ function buildFlood(w, live, probe) {
   };
   // (the tanks and the barrels are round: [x, z, radius])
   const drums = [
-    ...SCENERY["leak-tank"].at.map(([x, z, wide]) => [x, z, wide * 0.49]),
-    ...SCENERY["leak-barrel"].at.map(([x, z, wide]) => [x, z, wide * 0.45]),
+    ...(machines["leak-tank"]?.at || []).map(([x, z, wide]) => [x, z, wide * 0.49]),
+    ...(machines["leak-barrel"]?.at || []).map(([x, z, wide]) => [x, z, wide * 0.45]),
   ];
-  const water = createWater(w, geo, "leak", {
+  const F = dress.flood;
+  const water = createWater(w, geo, F.look, {
     uniforms,
     fragmentHead: FLOOD_HEAD,
-    dress: floodDress(boxes, drums, lamps),
+    dress: floodDress(boxes, drums, lamps, plan, dress),
     rect: [x0, z0, x1 - x0, z1 - z0],
-    shallow: [0.08, 0.27, 0.3],
-    deep: [0.055, 0.21, 0.26],
-    sky: [0.1, 0.19, 0.24],
-    glint: [1, 0.82, 0.55],
+    shallow: F.shallow,
+    deep: F.deep,
+    sky: F.sky,
+    glint: F.glint,
     bed: SUNK,
     level: WATER_Y,
   });
@@ -975,32 +521,23 @@ void main() {
   else a = pow(max(1.0 - r, 0.0), 2.6) * 0.55;
   gl_FragColor = vec4(vTint.rgb, a * vTint.a);
 }`;
-export const DRIPS = [
-  [12.6, 4.3, -3.6],
-  [8.4, 4.3, 10.3],
-  [3.2, 2.75, -2.8],
-  [17.2, 5.0, 6.3],
-  [12.4, 4.2, 1.8],
-];
-function buildAir(live) {
+function buildAir(live, plan, dress) {
+  const CRACK = plan.crack,
+    SPRAY = plan.spray,
+    puffs = dress.puffs(plan);
   const points = [];
   const add = (x, y, z, kind, size, phase, travel, r, g, b) =>
     points.push([x, y, z, kind, size, phase, travel, r, g, b]);
-  for (const [x, y, z] of WALL_LAMPS)
+  for (const [x, y, z] of dress.wallLamps)
     add(x - (x > 19 ? 0.15 : 0), y, z - (x > 19 ? 0 : Math.sign(z) * 0.2), 0, 1.5, 0, 0, 1, 0.62, 0.22);
-  add(...BENCH_BULB, 0, 0.9, 0, 0, 1, 0.66, 0.26);
-  add(14.6, 3.2, TANK.minZ - 0.25, 0, 2.6, 1, 0, 1, 0.1, 0.05);
+  add(...benchBulb(plan.bench), 0, 0.9, 0, 0, 1, 0.66, 0.26);
+  add(...beaconAt(plan.tank), 0, 2.6, 1, 0, 1, 0.1, 0.05);
   add(CRACK.x - 0.12, 2.5, CRACK.z - 0.1, 0, 0.8, 1, 0, 1, 0.22, 0.05); // (the crack glows as it bursts: the job to do)
   add(UPPER_DOOR.x, LANDING.top + 2.5, ROOM.minZ + 0.25, 0, 1.0, 0, 0, 0.35, 1, 0.45);
   for (let i = 0; i < 40; i++) {
     const s = (i * 0.6180339) % 1,
       s2 = (i * 0.4142135) % 1;
-    const [cx, cz, y] = [
-      [SPRAY.x, SPRAY.z, 0.15],
-      [14.7, 4.6, 2.6],
-      [17.8, 1.2, 2.7],
-      [2.6, 9.0, 2.5],
-    ][i % 4];
+    const [cx, cz, y] = puffs[i % puffs.length];
     add(cx + (s - 0.5) * 0.7, y, cz + (s2 - 0.5) * 0.7, 1, 0.8 + s * 0.5, s2, 1.3, 0.62, 0.72, 0.8);
   }
   for (let i = 0; i < 26; i++) {
@@ -1020,7 +557,7 @@ function buildAir(live) {
       0.83,
     );
   }
-  DRIPS.forEach(([x, y, z], i) => add(x, y, z, 2, 0.11, (i * 0.37) % 1, y - 0.08, 0.7, 0.92, 1));
+  dress.drips.forEach(([x, y, z], i) => add(x, y, z, 2, 0.11, (i * 0.37) % 1, y - 0.08, 0.7, 0.92, 1));
   const geo = new THREE.BufferGeometry();
   const col = (from, n) =>
     new THREE.BufferAttribute(new Float32Array(points.flatMap((p) => p.slice(from, from + n))), n);
@@ -1089,42 +626,56 @@ void main() {
 }
 
 // The room, dressed: `room` stands at the plan's place, `live` is its child that is never merged.
-export function buildPlantArt(w, room, live) {
-  const U = plantUniforms(w);
-  const kit = makeKit();
-  buildShell(kit);
-  buildStands(kit);
-  buildRails(kit);
-  buildPole(kit);
-  buildPipes(kit);
-  buildLamps(kit);
-  buildClutter(kit);
+export function buildPlantArt(w, room, live, plan) {
+  const dress = DRESSINGS[plan.id],
+    U = plantUniforms(w, plan, dress);
+  const kit = makeKit(dress.colours.machine);
+  const ctx = {
+    w,
+    kit,
+    plan,
+    dress,
+    U,
+    live,
+    room,
+    tank: plan.tank,
+    lit: (material, key) => litMaterial(material, U, dress, key),
+  };
+  for (const part of ["shell", "stands", "rails", "poles", "pipes", "lamps", "clutter", "extra"])
+    dress[part]?.(ctx);
   // a kerb along the open side, so the floor does not end in a knife edge
   kit.box(
     0.3,
     0.4,
     VIS.maxZ - VIS.minZ,
-    0x5b5f62,
+    dress.colours.edge,
     SHELL.nearX + 0.15,
     0.1,
     (VIS.minZ + VIS.maxZ) / 2,
     0.05,
     KIND.concrete,
   );
-  const still = kit.mesh(kitMaterial(U));
+  const still = kit.mesh(kitMaterial(U, dress));
   still.name = "plant-kit";
   live.add(still);
   // the floor under the flood, which comes up to where the coach stands as the water drains
-  const low = makeKit();
-  const bed = new THREE.PlaneGeometry(VIS.maxX - SHELL.nearX, VIS.maxZ - VIS.minZ);
-  bed.rotateX(-Math.PI / 2);
-  low.add(bed, 0x3b4b4c, 0.6, KIND.concrete, [(SHELL.nearX + VIS.maxX) / 2, 0, (VIS.minZ + VIS.maxZ) / 2]);
-  bed.dispose();
-  const floor = low.mesh(still.material);
+  let floor = dress.bed?.(ctx);
+  if (!floor) {
+    const low = makeKit(dress.colours.machine);
+    const bed = new THREE.PlaneGeometry(VIS.maxX - SHELL.nearX, VIS.maxZ - VIS.minZ);
+    bed.rotateX(-Math.PI / 2);
+    low.add(bed, dress.colours.bed, 0.6, KIND.concrete, [
+      (SHELL.nearX + VIS.maxX) / 2,
+      0,
+      (VIS.minZ + VIS.maxZ) / 2,
+    ]);
+    bed.dispose();
+    floor = low.mesh(still.material);
+  }
   floor.name = "plant-floor";
   floor.position.y = SUNK;
   live.add(floor);
-  const duck = buildModels(w, live, U);
+  const duck = buildModels(w, live, U, plan, dress);
   const probe = {
     tProbe: { value: null },
     uHasProbe: { value: 0 },
@@ -1132,17 +683,20 @@ export function buildPlantArt(w, room, live) {
     uProbeMin: { value: new THREE.Vector3(LEAK_BASE.x + SHELL.nearX, -0.3, LEAK_BASE.z + VIS.minZ) },
     uProbeMax: { value: new THREE.Vector3(LEAK_BASE.x + VIS.maxX, SHELL.tall, LEAK_BASE.z + VIS.maxZ) },
   };
-  const flood = buildFlood(w, live, probe);
-  const air = buildAir(live);
+  const flood = buildFlood(w, live, probe, plan, dress);
+  const air = buildAir(live, plan, dress);
   buildShaft(live);
   // the beacon's dome
   const beacon = new THREE.Mesh(
     new THREE.SphereGeometry(0.13, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0xff2a1a }),
   );
-  beacon.position.set(14.6, 3.12, TANK.minZ - 0.25);
+  const at = beaconAt(plan.tank);
+  beacon.position.set(at[0], 3.12, at[2]);
   live.add(beacon);
   return {
+    plan,
+    dress,
     U,
     floor,
     flood,
@@ -1185,7 +739,9 @@ const RED_ON = new THREE.Color(5, 0.25, 0.1),
   RED_OFF = new THREE.Color(0.35, 0.02, 0.01);
 // Every frame a coach is down there: the flood's level and its rings, the coaches' shadows, the beacon, the duck. Nothing made.
 export function syncPlantArt(w, art, sim, time, leaking, flood) {
-  const U = art.U;
+  const U = art.U,
+    drips = art.dress.drips,
+    SPRAY = art.plan.spray;
   U.uPlantTime.value = time;
   U.uPlantFlood.value = flood;
   const calm = !!w.reducedMotion?.matches;
@@ -1213,6 +769,7 @@ export function syncPlantArt(w, art, sim, time, leaking, flood) {
     Math.max(art.floor.position.y, water.position.y - 0.1) + (calm ? 0 : Math.sin(time * 1.9) * 0.018);
   duck.rotation.y = -2.3 + Math.sin(time * 0.37) * 0.5;
   duck.rotation.z = calm ? 0 : Math.sin(time * 1.3) * 0.06;
+  art.dress.sync?.(w, art, sim, time, leaking, flood);
   // rings: where the drops land, round the duck, and where the jet comes down
   const ripples = water.userData.ripples;
   if (!ripples || !water.visible) return;
@@ -1221,9 +778,9 @@ export function syncPlantArt(w, art, sim, time, leaking, flood) {
   const beat = Math.floor(time * 3);
   if (beat !== art.drip) {
     art.drip = beat;
-    const d = DRIPS[beat % DRIPS.length];
-    push(d[0], d[2], 0.2, -0.06, 0.1);
-    push(duck.position.x, duck.position.z, 0.3, -0.008, 0);
+    const d = drips[beat % drips.length];
+    if (d) push(d[0], d[2], 0.2, -0.06, 0.1);
+    if (art.dress.duck) push(duck.position.x, duck.position.z, 0.3, -0.008, 0);
     if (leaking)
       push(SPRAY.x + ((beat * 0.37) % 0.6) - 0.3, SPRAY.z + ((beat * 0.61) % 0.6) - 0.3, 0.45, -0.07, 0.8);
   }
