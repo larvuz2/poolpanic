@@ -572,7 +572,7 @@ export const Runner = {
       if (close && v.pair) return null;
       return {
         icon: "🏃",
-        label: close ? v.name + " & " + m.name : v.name,
+        label: v.name,
         meter: r.stage === "running" ? Math.min(1, r.t / runnerFuse(sim.level)) : 0,
         urgent: true,
       };

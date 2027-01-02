@@ -1364,9 +1364,8 @@ export class PoolSimulation extends ChaosController {
     if (this.coach.carry === "chlorine" && p?.status !== "queue" && p?.status !== "swim") {
       return this.deliverWater(lane);
     }
-    // (Where every guest goes to the same thing, the Aqua Disco's zones and the springs, and they wear no tags to click (app.mjs
-    // updateBubbles), a place with nobody selected takes the guest who has waited longest: 5 November 2026. Not the Kids Pool,
-    // where the coach catches a kid first.)
+    // (Where every guest goes to the same thing, the Aqua Disco's zones and the springs, a place with nobody selected takes
+    // the guest who has waited longest: 5 November 2026. Not the Kids Pool, where the coach catches a kid first.)
     if (p?.status !== "queue" && p?.status !== "swim" && (this.venue.class || this.venue.onsen)) {
       const next = this.people
         .filter(

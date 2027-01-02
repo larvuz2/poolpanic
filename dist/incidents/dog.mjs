@@ -179,10 +179,11 @@ export const LooseDog = {
   tag(sim, v) {
     const d = sim.dog;
     if (!d || v.kind !== "dog") return null;
-    const carrying = d.carry ? (d.carry.type === "fins" ? " 🦶" : " 🥽") : "";
-    if (d.stage === "following") return { icon: "🐶💕", label: v.name };
-    if (["swim", "leap"].includes(v.status)) return { icon: "🐶💦", label: v.name, urgent: true };
-    return { icon: "🐶" + carrying, label: v.name, urgent: !!carrying };
+    // (one picture, 2 January 2027: what he has run off with, else himself)
+    const carrying = d.carry ? (d.carry.type === "fins" ? "🦶" : "🥽") : "";
+    if (d.stage === "following") return { icon: "🐶", label: v.name };
+    if (["swim", "leap"].includes(v.status)) return { icon: "🐶", label: v.name, urgent: true };
+    return { icon: carrying || "🐶", label: v.name, urgent: !!carrying };
   },
 };
 

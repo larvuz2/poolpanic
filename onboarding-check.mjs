@@ -1007,13 +1007,12 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     app,
     /sim\.config\.thresholds\.map\(\(at, i\) => \(\{ label: "★"\.repeat\(i \+ 1\), at \}\)\)/,
   );
-  // Tags only where they help: where every guest goes to the same thing, a guest has one only while they need the coach.
-  assert.match(
-    app,
-    /tagFree = !!\(sim\.venue\.class \|\| sim\.venue\.waves \|\| sim\.venue\.kids \|\| sim\.venue\.onsen \|\| sim\.venue\.river\)/,
-  );
-  assert.match(app, /wanted = needsCoach \|\| !tagFree \|\| \(sim\.venue\.river && p\.status === "queue"\)/);
-  // With no tags to click, a zone or a spring with nobody selected takes the guest who has waited longest; not the Kids Pool's
+  // Every guest out wears a tag, in every pool (2 January 2027, the creator: "people need to know the intention of every
+  // swimmer"): the content ones the small calm icon, which keeps the pool in view as the tags-only-where-they-help rule of
+  // 5 November did. What each says is intent.mjs's (intent-check.mjs).
+  assert.match(app, /const intent = intentOf\(sim, p, tagIntent\),/);
+  assert.match(app, /quiet = tone === "calm" && !selected && !guided/);
+  // A zone or a spring with nobody selected takes the guest who has waited longest; not the Kids Pool's
   // POOL (a kid is caught first), and never a lane pool's lane (who goes where is the choice there).
   for (const [venue, takes] of [
     ["disco", true],
