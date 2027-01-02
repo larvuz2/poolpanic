@@ -615,41 +615,77 @@ for (const guests of [1, 2]) {
   assert.ok(!s.clutter.length && !s.coach.carry);
 }
 
-// 10) A station dragged onto what lies about (a made-up plan over the pool's own): those things make way, the others stay to the
-// last bit; with nothing moved nothing changes.
+// 10) A change of plan (a station dragged onto what lies about, and all put back home over it; made-up plans over the pool's
+// own): what is under the new furniture makes way, clear of it and still to be picked up; the rest stays to the last bit; with
+// nothing moved nothing changes.
 {
-  const s = quiet("club", 12);
-  at(s, { x: -9, z: 6 });
-  s.coach.carry = "mop";
-  s.mopState.state = "coach";
-  assert.ok(s.putDown());
-  at(s, { x: -9, z: -6 });
-  s.coach.carry = "chlorine";
-  assert.ok(s.putDown());
-  const [mop, bottle] = s.clutter,
-    was = JSON.stringify(s.clutter),
-    base = s.venue;
-  assert.equal(makeRoom(s), 0, "nothing moved, nothing changes");
-  s.venue = Object.create(base, {
-    base: { value: base },
-    obstacles: { value: [...base.obstacles] },
-    isDeck: { configurable: true, value: (x, z, l, c = 0) => base.isDeck(x, z, l, c) },
-  });
-  assert.equal(makeRoom(s), 0);
-  assert.equal(JSON.stringify(s.clutter), was);
-  const box = { x: mop.x, z: mop.z + 0.5, hx: 0.6, hz: 0.6, kind: "station" };
-  s.venue.obstacles.push(box);
-  Object.defineProperty(s.venue, "isDeck", {
-    value: (x, z, l, c = 0) =>
-      base.isDeck(x, z, l, c) && !(Math.abs(x - box.x) < box.hx + c && Math.abs(z - box.z) < box.hz + c),
-  });
-  const kept = JSON.stringify(bottle);
-  assert.equal(makeRoom(s), 1);
-  assert.equal(JSON.stringify(bottle), kept, "what was not in the way stays");
-  for (let k = -1; k <= 1; k += 0.25) {
-    const x = mop.x + Math.sin(mop.angle) * (LONG.mop / 2) * k,
-      z = mop.z + Math.cos(mop.angle) * (LONG.mop / 2) * k;
-    assert.ok(s.venue.isDeck(x, z, s.level, 0), "the mop is clear of the station along its whole length");
+  const plan = (base, boxes) =>
+    Object.create(base, {
+      base: { value: base },
+      obstacles: { value: [...base.obstacles, ...boxes] },
+      isDeck: {
+        value: (x, z, l, c = 0) =>
+          base.isDeck(x, z, l, c) &&
+          !boxes.some((b) => Math.abs(x - b.x) < b.hx + c && Math.abs(z - b.z) < b.hz + c),
+      },
+    });
+  for (const back of [false, true]) {
+    const s = quiet("club", 12),
+      home = s.venue,
+      box = { x: -9, z: 5, hx: 0.9, hz: 0.9, kind: "station" },
+      // (going back: the pool's own plan has the station there, and the shift's has it moved away)
+      base = back ? plan(home, [box]) : home,
+      before = back ? plan(home, []) : home;
+    if (back) s.venue = before;
+    const put = (kind, x, z) => {
+      at(s, { x, z });
+      s.coach.carry = kind;
+      s.coach.angle = 0;
+      if (kind === "mop") s.mopState.state = "coach";
+      if (kind === "fins") s.finsAvailable--;
+      if (kind === "lifering") {
+        s.coach.carryOwner = 0;
+        s.lifeRings[0].state = "coach";
+      }
+      assert.ok(s.putDown(), kind + " down");
+    };
+    put("mop", -9, 5.5);
+    put("lifering", -9.4, 5.4);
+    put("fins", -8.6, 5.6);
+    put("chlorine", -9, -6);
+    const mop = s.clutter.find((f) => f.type === "mop"),
+      fins = s.clutter.find((f) => f.type === "fins"),
+      bottle = s.clutter.find((f) => f.type === "chlorine"),
+      ring = s.lifeRings[0],
+      kept = JSON.stringify(bottle);
+    assert.equal(makeRoom(s, s.venue), 0, "nothing moved, nothing changes");
+    const was = s.venue;
+    s.venue = back ? base : plan(home, [box]);
+    assert.equal(makeRoom(s, was), 3, "the mop, the ring and the fins make way");
+    assert.equal(JSON.stringify(bottle), kept, "what was not in the way stays");
+    const clear = (x, z) =>
+      !(Math.abs(x - box.x) < box.hx && Math.abs(z - box.z) < box.hz) && home.isDeck(x, z, s.level, 0);
+    for (let k = -1; k <= 1; k += 0.25) {
+      const x = mop.x + Math.sin(mop.angle) * (LONG.mop / 2) * k,
+        z = mop.z + Math.cos(mop.angle) * (LONG.mop / 2) * k;
+      assert.ok(clear(x, z), "the mop is clear of the station along its whole length");
+    }
+    assert.ok(clear(fins.x, fins.z) && clear(ring.x, ring.z), "the fins and the ring too");
+    const walkable = reachable(s);
+    for (const [kind, t] of [
+      ["mop", mop],
+      ["fins", fins],
+      ["lifering", ring],
+    ]) {
+      assert.ok(near(walkable, t, HANDS.pick), kind + " can be got at");
+      s.coach.carry = null;
+      const spot = walkable
+        .slice()
+        .sort((a, b) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(b.x - t.x, b.z - t.z))[0];
+      at(s, spot);
+      assert.ok(kind === "lifering" ? s.fetch("lifering", 0) : s.pickup(t.id), kind + " picked up");
+      assert.equal(s.coach.carry, kind);
+    }
   }
 }
 

@@ -345,16 +345,16 @@ function nearestFree(sim, from) {
     }
   return { x: from.x, z: from.z };
 }
-// A station has been dragged somewhere else (`venue.places`, a new `sim.venue` over `venue.base`): what lies where something now
-// stands is moved to the nearest place it may lie. With nothing in the way, nothing changes. Call it from the move itself.
-export function makeRoom(sim) {
-  const v = sim.venue,
-    base = v.base;
-  if (!base || !dropOn(sim)) return 0;
+// The plan has changed (a station dragged somewhere else, or all put back): `sim.venue` is a new one and `was` the one before.
+// What lies where something now stands, and stood nowhere before, is moved to the nearest place it may lie. With nothing in the
+// way, nothing changes. Call it after each change of plan.
+export function makeRoom(sim, was) {
+  const v = sim.venue;
+  if (!dropOn(sim)) return 0;
   const moved = v.obstacles.filter(
     (o) =>
       sim.level >= (o.minLevel || 0) &&
-      !base.obstacles.some((b) => b.x === o.x && b.z === o.z && b.hx === o.hx && b.hz === o.hz),
+      !was.obstacles.some((b) => b.x === o.x && b.z === o.z && b.hx === o.hx && b.hz === o.hz),
   );
   if (!moved.length) return 0;
   const under = (x, z) =>

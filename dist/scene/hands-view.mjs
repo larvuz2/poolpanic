@@ -55,7 +55,10 @@ export class HandsView {
     );
     this.target.renderOrder = 5;
     this.dots.visible = this.target.visible = false;
-    w.scene.add(this.dots, this.target);
+    // (one group on the scene from the world's build; the models go on it only while a thing lies or flies)
+    this.group = new THREE.Group();
+    this.group.add(this.dots, this.target);
+    w.scene.add(this.group);
     this.puffs = [];
     const disc = new THREE.CircleGeometry(0.3, 16);
     disc.rotateX(-Math.PI / 2);
@@ -65,7 +68,7 @@ export class HandsView {
         new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }),
       );
       m.visible = false;
-      w.scene.add(m);
+      this.group.add(m);
       this.puffs.push({ m, t: 1 });
     }
     this.next = 0;
@@ -92,19 +95,38 @@ export class HandsView {
     if (v.chill || v.cruise) kinds.push("tray");
     for (const kind of kinds) for (let i = 0; i < (AHEAD[kind] || 1); i++) this.release(this.build(kind));
   }
-  // (the shift's warm-up: what is built ahead, and the arc and the puffs drawn once, unseen; the next frame hides them again)
+  // The shift's warm-up: what is built ahead is drawn once, unseen (the arc and the puffs are hidden things of the scene, drawn
+  // with the rest of them). The spare models are handed back to be put on the scene for that one frame and taken off again
+  // (scene.mjs warmShaders).
   warm() {
     this.prepare();
-    this.dots.visible = this.target.visible = true;
-    for (const p of this.puffs) p.m.visible = true;
+    const spares = [];
+    for (const list of this.pool.values())
+      for (const g of list) {
+        g.visible = true;
+        spares.push(g);
+      }
+    return spares;
+  }
+  // The pool taken down: the spares are off the scene, so their shapes are let go of here (scene.mjs disposeUnseen).
+  dispose() {
+    for (const list of this.pool.values()) for (const g of list) g.traverse((o) => o.geometry?.dispose());
+    this.box.dispose();
+    this.pool.clear();
   }
   // A new model of a kind, laid flat, standing on the floor and centred on its origin (x and z).
   build(kind) {
     const w = this.w,
-      item = w.carryObject(kind === "tube" ? "fins" : kind) || new THREE.Group(),
+      held = w.carryObject(kind === "tube" ? "fins" : kind) || new THREE.Group(),
+      // (the mop's model leans, its pole 21° off upright, and its head is a wide bush: stood up straight before it is laid
+      // down, and flattened once it lies, or half of it is under the floor)
+      mop = kind === "mop",
+      item = new THREE.Group(),
       root = new THREE.Group(),
       lay = new THREE.Group(),
       centre = new THREE.Group();
+    item.add(held);
+    if (mop) item.rotation.z = -0.37;
     const box = new THREE.Box3(),
       part = new THREE.Box3();
     item.updateMatrixWorld(true);
@@ -118,7 +140,9 @@ export class HandsView {
       order = [0, 1, 2].sort((a, b) => size[a] - size[b]),
       [thin, mid, long] = order,
       flat = size[long] / Math.max(0.01, size[thin]) >= FLAT;
+    item.rotation.z = 0;
     centre.position.copy(box.getCenter(new THREE.Vector3())).negate();
+    item.rotation.z = mop ? -0.37 : 0;
     centre.add(item);
     lay.add(centre);
     let height = size[1];
@@ -132,11 +156,15 @@ export class HandsView {
       lay.quaternion.setFromRotationMatrix(this.m4.makeBasis(image[0], image[1], image[2]));
       height = size[thin];
     }
-    // (small things a little bigger than in the hand, to be seen from the game's camera)
-    const scale = size[long] < 0.45 ? 1.25 : 1;
+    // (long things at the length a guest falls over them, LONG; small things a little bigger than in the hand, to be seen from
+    // the game's camera)
+    const scale = LONG[kind] ? LONG[kind] / Math.max(0.1, size[long]) : size[long] < 0.45 ? 1.25 : 1;
     lay.scale.setScalar(scale);
-    lay.position.y = (height * scale) / 2 + 0.02;
-    root.add(lay);
+    lay.position.y = mop ? 0.38 : (height * scale) / 2 + 0.02;
+    const squash = new THREE.Group();
+    if (mop) squash.scale.y = 0.35;
+    squash.add(lay);
+    root.add(squash);
     const half = LONG[kind] ? LONG[kind] / 2 : 0.3;
     const hit = new THREE.Mesh(this.box, this.boxMaterial);
     hit.scale.z = Math.max(1, (half * 2) / 0.75);
@@ -166,20 +194,20 @@ export class HandsView {
       waste: null,
       fish: null,
     };
-    root.userData.waste = item.getObjectByName("caught-waste") || null;
-    root.userData.fish = item.getObjectByName("net-fish") || null;
+    root.userData.waste = held.getObjectByName("caught-waste") || null;
+    root.userData.fish = held.getObjectByName("net-fish") || null;
     if (kind === "tray") {
       const glasses = [];
-      item.traverse((o) => o.name === "tray-glass" && glasses.push(o));
+      held.traverse((o) => o.name === "tray-glass" && glasses.push(o));
       root.userData.glasses = glasses;
     }
-    w.scene.add(root);
     return root;
   }
   take(kind) {
     const spare = this.pool.get(kind);
     const g = spare?.length ? spare.pop() : this.build(kind);
     g.visible = true;
+    this.w.scene.add(g);
     // (a click target only while it lies or flies: the spares are never in a list the game picks from)
     this.w.clickables.push(g.userData.hit);
     return g;
@@ -187,6 +215,7 @@ export class HandsView {
   release(g) {
     const u = g.userData;
     g.visible = false;
+    g.removeFromParent();
     u.hit.layers.mask = 0;
     const listed = this.w.clickables.indexOf(u.hit);
     if (listed >= 0) this.w.clickables.splice(listed, 1);

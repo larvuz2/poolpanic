@@ -968,7 +968,8 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     /putFlag\(\$\("water-check"\), "hidden", !waterTrouble\);\s*putFlag\(\$\("chlorine"\), "hidden", !waterTrouble\);/,
   );
   assert.match(app, /putFlag\(\$\("fins"\), "hidden", !gearWanted\)/);
-  assert.match(app, /putFlag\(\$\("coach-state"\), "hidden", !sim\.coach\.carry && !sim\.coach\.job\)/);
+  // (2 January 2027, hands.mjs: the chip shows only with a thing in the hands)
+  assert.match(app, /putFlag\(\$\("coach-state"\), "hidden", !sim\.coach\.carry \|\|/);
   assert.match(app, /\["water-check", "care-actions", "coach-state"\]\.every\(\(id\) => \$\(id\)\.hidden\)/);
   assert.match(html, /<button id="assist"[^>]*hidden>/);
   // (no status box at all since 13 November 2026: an incident is a sticker in the column on the left, stickers-check.mjs)

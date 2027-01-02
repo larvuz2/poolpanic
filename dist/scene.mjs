@@ -831,6 +831,7 @@ export class PoolWorld extends SceneKit {
     for (const chair of this.chairSpare || []) chair.traverse?.((o) => o.geometry?.dispose());
     for (const shape of this.castShapes || []) shape.dispose();
     this.castShapes = null;
+    this.handsView?.dispose();
     for (const rings of this.waterTargets || []) rings.dispose(); // (the water's ripple targets, scene/water.mjs)
     this.waterTargets = [];
   }
@@ -1007,6 +1008,8 @@ export class PoolWorld extends SceneKit {
       });
     this.buildGuidance();
     this.incidentView = new IncidentView(this);
+    // (the throw's arc, ring and puffs: on the scene from here, so its list does not grow in a shift; hands.mjs)
+    this.handsView = new HandsView(this);
     const look = this.coachCam && {
       yaw: this.coachCam.yaw,
       pitch: this.coachCam.pitch,
@@ -3335,9 +3338,9 @@ export class PoolWorld extends SceneKit {
     this.leakRoom?.art.capture(this); // (the plant room's flood mirrors its own room: scene/leak-art.mjs)
     // (what the warm-up's guests put in the lists the world keeps is taken out again: their click targets would stay, invisible, in the
     // middle of the view, taking the clicks of the lanes behind them)
-    (this.handsView ||= new HandsView(this)).warm(); // (what can be put down, and the throw's arc: before the clickables are counted)
     const clickable = new Set(this.clickables);
     const cast = this.incidentView?.warmCast?.() || [];
+    cast.push(...(this.handsView?.warm() || [])); // (and what can be put down or thrown, off the scene again after: hands.mjs)
     const ahead = new THREE.Vector3();
     this.camera.getWorldDirection(ahead);
     ahead.multiplyScalar(8).add(this.camera.position);

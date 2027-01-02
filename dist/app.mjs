@@ -689,7 +689,8 @@ function updateAlert() {
     edge = edgeArrow(p, rect);
   }
   const far = Math.hypot(a.x - sim.coach.x, a.z - sim.coach.z),
-    label = a.label + (far > (a.near ?? 4) ? " · " + Math.round(far) + " m" : ""),
+    // (the name and the metres only when the thing is out of the picture: in view the marker is its picture alone)
+    label = edge ? a.label + (far > (a.near ?? 4) ? " · " + Math.round(far) + " m" : "") : "",
     tone = a.urgency >= 85 ? " danger" : "",
     key = (edge ? "edge|" : "mark|") + a.icon + "|" + label + "|" + tone,
     width = windowSize().w;
@@ -719,7 +720,7 @@ function updateAlert() {
     // from the page, which would have to lay itself out to say (every frame of every incident, until 13 November 2026).
     const tag = a.id != null && bubbles.get(a.id),
       over = tag && tag._w && tag._p?.seen.hidden === false ? tag : null,
-      look = "alert-marker" + tone;
+      look = "alert-marker bare" + tone;
     if (marker.className !== look) marker.className = look;
     // (its own width comes from a ResizeObserver, after the browser's layout, never asked for in a frame: 24 December 2026; the
     // first frame guesses from the words' length)
@@ -734,7 +735,7 @@ function updateAlert() {
       markerWatch.watching = true;
       markerWatch.observe(marker);
     }
-    if (!markerHalf) markerHalf = 24 + label.length * 3.4;
+    if (!markerHalf) markerHalf = 22;
     putStyle(
       marker,
       "left",
@@ -3293,6 +3294,31 @@ function swimmersLeft() {
   for (const f of sim.clutter) if (!f.put) return true;
   return false;
 }
+// The chip's picture is the thing held, its words for a screen reader what it is.
+const CARRY_ICONS = {
+  fins: "🦶",
+  goggles: "🥽",
+  chlorine: "🧪",
+  relief: "💧",
+  skimmer: "🧹",
+  lifering: "🛟",
+  mop: "🧽",
+  fishnet: "🕸️",
+  treats: "🦴",
+  flashlight: "🔦",
+  medkit: "🩹",
+  tray: "🍹",
+};
+let chipSays = null;
+function throwChip(c) {
+  if (!c.carry) return (chipSays = null);
+  const tube = c.carry === "fins" && (sim.venue.river || sim.venue.waves),
+    says = "Throw: " + carryName(c);
+  if (says === chipSays) return;
+  chipSays = says;
+  put($("carry-icon"), tube ? "🛟" : CARRY_ICONS[c.carry] || "📦");
+  $("return-item").setAttribute("aria-label", says);
+}
 const CARRY_NAMES = {
   lifering: "life ring",
   relief: "eye relief",
@@ -3697,6 +3723,7 @@ function updateUI() {
     sim.coach.job ? sim.coach.state : sim.coach.carry ? "Holding " + carryName(sim.coach) : "Empty hands",
   );
   putFlag($("return-item"), "hidden", !sim.coach.carry || !!sim.coach.job || sim.coach.carry === "hammer");
+  throwChip(sim.coach);
   throwTip();
   // (with the drop rule a full hand is no bar: what he holds goes down and the next thing is taken, hands.mjs)
   const handsFull = !!sim.coach.carry && !sim.fun?.drop;
@@ -3739,7 +3766,7 @@ function updateUI() {
   putFlag($("water-check"), "hidden", !waterTrouble);
   putFlag($("chlorine"), "hidden", !waterTrouble);
   putFlag($("fins"), "hidden", !gearWanted);
-  putFlag($("coach-state"), "hidden", !sim.coach.carry && !sim.coach.job);
+  putFlag($("coach-state"), "hidden", !sim.coach.carry || !!sim.coach.job || sim.coach.carry === "hammer");
   putFlag(
     $("care-actions"),
     "hidden",
@@ -5122,7 +5149,9 @@ function events() {
         queueKey = "";
       } else if (e.type === "serve") {
         world.handoff({ x: e.x, z: e.z }, e.to, "margarita");
-        $("carry").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 150 });
+        $("return-item").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], {
+          duration: 150,
+        });
         queueKey = "";
       } else if (
         e.type === "order" ||
@@ -5174,9 +5203,13 @@ function events() {
         for (let k = 0; k < 3; k++) world.splash(e.x - 0.3 + k * 0.3, 0.1, e.z, 7, true, 0xcfe86a);
       } else if (e.type === "handoff") {
         world.handoff({ x: e.x, z: e.z }, e.to, e.item);
-        $("carry").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 150 });
+        $("return-item").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], {
+          duration: 150,
+        });
       } else if (e.type === "pickup") {
-        $("carry").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 150 });
+        $("return-item").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], {
+          duration: 150,
+        });
       } else if (e.type === "assigned") {
         queueKey = "";
         updateUI();
