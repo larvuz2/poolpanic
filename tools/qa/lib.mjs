@@ -331,10 +331,11 @@ export class Game {
   }
 
   // ---- round 2: the drawing switched off, and a hand on the running shift (no change in the build) ----------------------------------------
-  // Draw calls return at once unless globalThis.__qaDraw is true; everything else (page, clock, simulation, saves, sound) stays real.
+  // Draw calls return at once unless globalThis.__qaDraw is true; everything else (page, clock, simulation, saves, sound) stays real. So do the
+  // picture pipeline's copies and clears of whole surfaces: in software they alone cost 200 ms a frame, and the clock ran at a quarter of its speed.
   async drawOff() {
     const src = `(()=>{if(globalThis.__qaWrapped)return;globalThis.__qaWrapped=true;globalThis.__qaDraw=false;
-      const names=['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements'];
+      const names=['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements','blitFramebuffer','clear','clearBufferfv','clearBufferiv','clearBufferuiv','clearBufferfi'];
       for(const C of [globalThis.WebGL2RenderingContext,globalThis.WebGLRenderingContext]){if(!C)continue;for(const f of names){const o=C.prototype[f];if(!o)continue;C.prototype[f]=function(...a){return globalThis.__qaDraw?o.apply(this,a):undefined}}}
       const ge=WebGL2RenderingContext.prototype.getExtension;
       WebGL2RenderingContext.prototype.getExtension=function(n){const e=ge.call(this,n);if(e&&/multi_draw/.test(String(n))&&!e.__qa){let o=e;const seen=new Set();while(o&&o!==Object.prototype){for(const k of Object.getOwnPropertyNames(o)){if(/^multiDraw/.test(k)&&!seen.has(k)){seen.add(k);const f=e[k];if(typeof f==='function')e[k]=function(...a){return globalThis.__qaDraw?f.apply(this,a):undefined}}}o=Object.getPrototypeOf(o)}e.__qa=true}return e};

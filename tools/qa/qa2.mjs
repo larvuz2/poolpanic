@@ -38,10 +38,11 @@ const POOLS = [
 const ALL = {
   "pool-panic.week.v1": JSON.stringify({ seen: POOLS, unlocked: 20, bestWeek: 5, finale: true, stars: 60 }),
 };
+// (the results' button after a shift that was not passed is the next day's own name, "Saturday ▶"; the highlight leads back to the same card)
 const FORWARD =
-  /^(start the shift|next day|next|let'?s go|continue|got it|done|collect|take|keep|ok\b|back to the week|play again|new run|go on|carry on|lights|open)/i;
+  /^(start the shift|next day|next|(mon|tues|wednes|thurs|fri|satur|sun)day\b|let'?s go|continue|got it|done|collect|take|keep|ok\b|back to the week|play again|new run|go on|carry on|lights|open)/i;
 const AVOID =
-  /quit|exit|settings|credits|free play|locker|friends|skip tips|send home|main menu|back to the menu|restart|dev\b/i;
+  /quit|exit|settings|credits|free play|locker|friends|skip tips|send home|main menu|back to the menu|restart|watch the highlight|dev\b/i;
 
 // ---- helpers ------------------------------------------------------------------------------------------------------------------------------
 async function boot(
