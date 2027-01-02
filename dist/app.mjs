@@ -5244,6 +5244,20 @@ function updateHand(dt) {
     aim = on ? handGuide.update(tutor, sim) : null;
   world.handFocus = on && tutor.set === 1 ? aim : null;
   handView.draw(aim, sim, world, dt);
+  // (said once: while the hand and its words are up in the first guided shift the tip on the left is only its step and Skip,
+  // through the ✓ too; the well done at the end is not cut short)
+  quietTutor(
+    on &&
+      tutor.set === 1 &&
+      !!aim.target &&
+      (aim.target === "done" || !$("tutor").classList.contains("finale")),
+  );
+}
+let tutorQuiet = false;
+function quietTutor(quiet) {
+  if (quiet === tutorQuiet) return;
+  tutorQuiet = quiet;
+  $("tutor").classList.toggle("quiet", quiet);
 }
 // The guided first shift's tip (tutorial.mjs): one line at a time, at the top of the screen, with a way to skip the tips.
 function renderTutor(tip) {

@@ -1052,7 +1052,7 @@ The creator: "at least the very first play, we have to actually show a hand, lik
 lane… very graphic on where to click". In the guided shifts a big cartoon hand (`dist/assets/hud/hand.webp`, made by
 `tools/hud/hand.mjs`) taps the waiting swimmer, and once they are picked glides to the lane and taps that, with as few words
 as there can be beside it: **Click the swimmer**, **Click the lane** ("Tap" after a touch), then a **✓** (the creator:
-"minimalist"). The first shift's tips on the left say the same words.
+"minimalist"). It is said once: while the hand is up in the first shift, the tip on the left is only its step and Skip tips.
 
 - **First guided shift**: the first guest as soon as they stand in the waiting line, the second after 1.5 s in which the player
   did nothing useful, the third and fourth after 4 s. Their ring and the lane's glow are plainly stronger while it points.

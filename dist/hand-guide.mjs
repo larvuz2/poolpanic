@@ -18,10 +18,14 @@ const NOTHING = Object.freeze({ target: null, id: null, lane: null });
 const sendable = (p) =>
   p.status === "queue" && p.type !== "daredevil" && !(p.finsFirst && !p.hasFins) && !(p.nervous > 0);
 
+// (Everything below runs in every frame while the hand may be up: plain loops, no list and no closure made, and the lane and the
+// answer are worked out or made again only when what they come from has changed.)
+
 // The guest to point at: the one already picked if they can be sent, else the one who has waited longest.
 export function handGuest(sim) {
   let best = null;
-  for (const p of sim.people) {
+  for (let i = 0; i < sim.people.length; i++) {
+    const p = sim.people[i];
     if (!sendable(p)) continue;
     if (p.id === sim.selected) return p;
     if (!best || p.wait > best.wait || (p.wait === best.wait && p.id < best.id)) best = p;
@@ -29,21 +33,61 @@ export function handGuest(sim) {
   return best;
 }
 
-const inLane = (p, lane) => p.lane === lane && ["swim", "enter", "switch"].includes(p.status);
+const inLane = (p, lane) =>
+  p.lane === lane && (p.status === "swim" || p.status === "enter" || p.status === "switch");
 
-// The lane to send `p` to: one where everybody swims at their speed, else an empty one, else one that `laneVerdict` does not
-// call wrong; null when there is none.
-export function handLane(sim, p) {
+function pickLane(sim, p) {
   let empty = null,
     fair = null;
   for (let lane = 0; lane < sim.lanes.length; lane++) {
     if (sim.laneLocked?.(lane)) continue;
-    const there = sim.people.filter((q) => q !== p && inLane(q, lane));
-    if (there.length && there.every((q) => q.type === p.type)) return lane;
-    if (!there.length) empty ??= lane;
-    else if (laneVerdict(sim, p, lane)?.good) fair ??= lane;
+    let there = 0,
+      alike = 0;
+    for (let i = 0; i < sim.people.length; i++) {
+      const q = sim.people[i];
+      if (q === p || !inLane(q, lane)) continue;
+      there++;
+      if (q.type === p.type) alike++;
+    }
+    if (there && alike === there) return lane;
+    if (!there) empty ??= lane;
+    else if (fair === null && laneVerdict(sim, p, lane)?.good) fair = lane;
   }
   return empty ?? fair;
+}
+
+// What the lane choice comes from, as one number: who swims in which lane, and which lanes are closed.
+function laneState(sim) {
+  let n = 17;
+  for (let i = 0; i < sim.people.length; i++) {
+    const q = sim.people[i];
+    for (let lane = 0; lane < sim.lanes.length; lane++)
+      if (inLane(q, lane)) n = (Math.imul(n, 31) + q.id * 16 + lane) | 0;
+  }
+  for (let lane = 0; lane < sim.lanes.length; lane++)
+    if (sim.laneLocked?.(lane)) n = (Math.imul(n, 31) + lane + 1) | 0;
+  return n;
+}
+
+// The lane to send `p` to: one where everybody swims at their speed, else an empty one, else one that `laneVerdict` does not
+// call wrong; null when there is none.
+const chosen = { sim: null, id: null, state: 0, lane: null };
+export function handLane(sim, p) {
+  const state = laneState(sim);
+  if (chosen.sim !== sim || chosen.id !== p.id || chosen.state !== state) {
+    chosen.sim = sim;
+    chosen.id = p.id;
+    chosen.state = state;
+    chosen.lane = pickLane(sim, p);
+  }
+  return chosen.lane;
+}
+
+let said = NOTHING;
+function aimAt(target, id, lane) {
+  if (said.target !== target || said.id !== id || said.lane !== lane)
+    said = Object.freeze({ target, id, lane });
+  return said;
 }
 
 // `idle`: seconds since the player's last useful act about this guest. `helping`: the guest the hand is already on, who is
@@ -55,9 +99,9 @@ export function handGuide(tutor, sim, idle, helping = null) {
   if (!p) return NOTHING;
   const wait = tutor.set === 1 ? FIRST_WAITS[Math.min(2, tutor.seen.assigned)] : HELP_WAIT;
   if (p.id !== helping && idle < wait) return NOTHING;
-  if (sim.selected !== p.id) return { target: "swimmer", id: p.id, lane: null };
+  if (sim.selected !== p.id) return aimAt("swimmer", p.id, null);
   const lane = handLane(sim, p);
-  return lane === null ? NOTHING : { target: "lane", id: p.id, lane };
+  return lane === null ? NOTHING : aimAt("lane", p.id, lane);
 }
 
 // `handGuide` with the clock it needs, on the shift's own time: when the player last did something useful (picked a guest, sent
@@ -113,17 +157,26 @@ export class HandGuide {
 // Where on a lane's water the hand taps: near the middle, clear of anybody swimming there (a click on a swimmer picks the
 // swimmer, not the lane). It stays where it was (`was`, a z) until somebody comes close.
 const SPOTS = [0, 2.5, -2.5, 4.5, -4.5];
+// (how near the nearest swimmer of the lane is to `z`)
+function roomAt(sim, lane, z) {
+  let d = Infinity;
+  for (let i = 0; i < sim.people.length; i++) {
+    const p = sim.people[i];
+    if (inLane(p, lane)) d = Math.min(d, Math.abs(p.z - z));
+  }
+  return d;
+}
 export function laneSpot(sim, lane, was = null) {
-  const clear = (z) => {
-    let d = Infinity;
-    for (const p of sim.people) if (inLane(p, lane)) d = Math.min(d, Math.abs(p.z - z));
-    return d;
-  };
-  if (was !== null && clear(was) > 1.2) return was;
-  let best = SPOTS[0];
-  for (const z of SPOTS) {
-    if (clear(z) > 2) return z;
-    if (clear(z) > clear(best)) best = z;
+  if (was !== null && roomAt(sim, lane, was) > 1.2) return was;
+  let best = SPOTS[0],
+    room = -1;
+  for (let i = 0; i < SPOTS.length; i++) {
+    const d = roomAt(sim, lane, SPOTS[i]);
+    if (d > 2) return SPOTS[i];
+    if (d > room) {
+      best = SPOTS[i];
+      room = d;
+    }
   }
   return best;
 }

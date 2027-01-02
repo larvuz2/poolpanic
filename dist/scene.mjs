@@ -1538,11 +1538,13 @@ export class PoolWorld extends SceneKit {
           open &&
           !danger &&
           (i === this.hoverLane || (this.laneHighlights.length === 1 && this.hoverLane >= 0)),
-        unhappy = !danger && !open && unhappyIn[i];
+        unhappy = !danger && !open && unhappyIn[i],
+        // (the lane the big hand points at: its frame at its strongest, the fill as any open lane's, so the water keeps its colour)
+        aimed = open && !danger && pointed?.target === "lane" && pointed.lane === i;
       m.material.opacity = danger
         ? 0.1 + pulse * 0.16
-        : open && pointed?.target === "lane" && pointed.lane === i
-          ? 0.6 + pulse * 0.22
+        : aimed
+          ? 0.3 + pulse * 0.12
           : hot
             ? 0.8
             : open
@@ -1561,7 +1563,7 @@ export class PoolWorld extends SceneKit {
       const rim = this.laneRims[i];
       if (rim) {
         rim.visible = open && !danger;
-        rim.material.opacity = hot ? 1 : 0.22 + pulse * 0.2;
+        rim.material.opacity = aimed ? 0.72 + pulse * 0.28 : hot ? 1 : 0.22 + pulse * 0.2;
       }
     }
     this.fx.begin();

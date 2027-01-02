@@ -9230,3 +9230,14 @@ body.calm .sticker.urgent .sticker-bang {
 .hand-guide.still .hg-ring {
   opacity: 1;
 }
+
+/* (while the hand says it, the first shift's tip is only its step and Skip tips: said once) */
+.hud-rail > .tutor.quiet {
+  align-self: flex-start;
+  flex-wrap: nowrap;
+  align-items: center;
+  padding: 6px 12px;
+}
+.hud-rail > .tutor.quiet #tutor-text {
+  display: none;
+}

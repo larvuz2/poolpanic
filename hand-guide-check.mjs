@@ -260,6 +260,12 @@ const wait = (g, seconds) => {
   };
   assert.equal(run(true), run(false));
 }
+// The same answer is the same object from frame to frame.
+{
+  const g = guided(1);
+  const aim = until(g, (a) => a.target === "swimmer");
+  assert.equal(frame(g), aim);
+}
 // Where the lane is tapped keeps clear of swimmers, and stays put while it is clear.
 {
   const s = { people: [{ lane: 0, status: "swim", z: 0.3 }] };
@@ -297,6 +303,11 @@ const wait = (g, seconds) => {
     !/getBoundingClientRect|offsetWidth|innerWidth|Math\.random/.test(view),
     "no layout read a frame",
   );
+  // (said once: the tip is a small pill while the hand is up; nothing made in a frame)
+  assert.match(css, /\.tutor\.quiet #tutor-text \{\s*display: none;/);
+  assert.ok(update.includes("quietTutor("));
+  const guide = readFileSync("dist/hand-guide.mjs", "utf8");
+  assert.ok(!/\.filter\(|\.every\(|\.map\(/.test(guide), "no lists made a frame");
   // (the words, as few as they can be: 2 January 2027, the creator: "minimalist")
   assert.ok(
     view.includes('"✓"') && view.includes('verb + " the swimmer"') && view.includes('verb + " the lane"'),
