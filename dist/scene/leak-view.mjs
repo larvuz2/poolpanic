@@ -178,10 +178,12 @@ export function buildLeakRoom(w, venue) {
   room.add(live);
   w.liveProps.push(live);
   const art = buildPlantArt(w, room, live, plan);
-  // The door at the top of the stairs (the way back up), in the left wall. (A dressing with a door of its own, `door.ownUpper`,
-  // builds it with the rest of the room, 2 January 2027.)
+  // The door at the top of the stairs (the way back up), in the left wall. (A dressing may bring its own leaf, `door.upper`, or
+  // build the whole door with the rest of its room, `door.ownUpper`; `door.leaf` is the same for the deck's.)
   if (!dress.door.ownUpper) {
-    const upper = fitted(w, "leak-door", { w: 1.1, h: 2.2, d: 0.12 }, 0, (stand) => doorStandIn(w, stand));
+    const upper =
+      dress.door.upper?.(w, art) ??
+      fitted(w, "leak-door", { w: 1.1, h: 2.2, d: 0.12 }, 0, (stand) => doorStandIn(w, stand));
     upper.position.set(UPPER_DOOR.x, LANDING_TOP, ROOM.minZ + 0.07);
     live.add(upper);
   }
@@ -189,7 +191,7 @@ export function buildLeakRoom(w, venue) {
   exitGlow.rotation.x = -Math.PI / 2;
   exitGlow.position.set(UPPER_DOOR.x, LANDING_TOP + 0.03, ROOM.minZ + 0.7);
   live.add(exitGlow);
-  if (!w.headless && dress.door.upperSign) {
+  if (dress.door.upperSign && !w.headless) {
     const S = dress.door.upperSign,
       sign = w.textPlane(
         S.text,
@@ -339,7 +341,7 @@ function buildDoorSurround(w, door, D) {
   mesh.receiveShadow = true;
   still.add(mesh);
   const S = D.sign;
-  if (!w.headless) w.textPlane(S.text, 0.62, 0.22, S.ink, S.plate, -0.22, 2.56, 0.07, still, 62);
+  if (S && !w.headless) w.textPlane(S.text, 0.62, 0.22, S.ink, S.plate, -0.22, 2.56, 0.07, still, 62);
   w.scene.add(still);
 }
 // The PLANT ROOM door on the deck, in the far wall, and the glow on the floor before it while the pool leaks.
@@ -349,9 +351,8 @@ function buildDeckDoor(w, d, D) {
   g.position.set(d.x + d.nx * D.set, 0, d.z + d.nz * D.set);
   g.rotation.y = Math.atan2(-d.nx, -d.nz); // (facing the hall)
   // (`door.leaf`: a dressing's own, hung on its left-hand side: a group whose y turn opens it)
-  const leaf = D.leaf
-    ? D.leaf(w)
-    : fitted(w, "leak-door", { w: 1.05, h: 2.25, d: 0.14 }, 0, (stand) => doorStandIn(w, stand));
+  const leaf =
+    D.leaf?.(w) ?? fitted(w, "leak-door", { w: 1.05, h: 2.25, d: 0.14 }, 0, (stand) => doorStandIn(w, stand));
   g.add(leaf);
   // (a lamp over it that blinks while the pool leaks)
   const lamp = new THREE.Mesh(
