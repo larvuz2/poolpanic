@@ -1,4 +1,4 @@
-import { dropOn, putDown } from "./hands.mjs";
+import { dropOn, putDown, whereIs } from "./hands.mjs";
 import { SanitationController } from "./sanitation.mjs";
 import { RESCUE as R, ENTRY } from "./spatial.mjs";
 import { benchOnBeach, tickBeachRecovery } from "./wave-pool.mjs";
@@ -243,7 +243,9 @@ export class RescueController extends SanitationController {
         .filter((r) => ["wall", "deck"].includes(r.state))
         .sort((a, b) => distance(this.coach, a) - distance(this.coach, b))[0];
       return this.guideTo(
-        this.coach.carry === "lifering" ? this.waterPoint() : ring || this.venue.ringMounts[0],
+        this.coach.carry === "lifering"
+          ? this.waterPoint()
+          : ring || (dropOn(this) ? whereIs(this, "lifering") : this.venue.ringMounts[0]),
         this.coach.carry === "lifering"
           ? "Walk to the edge, then swim the ring to " + p.name + "."
           : "Get a glowing life ring to rescue " + p.name + ".",

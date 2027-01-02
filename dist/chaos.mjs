@@ -4,7 +4,7 @@
 import { RescueController, waitingInWater } from "./rescue.mjs";
 import { ENTRY } from "./spatial.mjs";
 import { FishKid, netHome } from "./incidents/fish.mjs";
-import { Hands, dropOn, letFall, whereIs } from "./hands.mjs";
+import { Hands, dropOn, letFall, lyingOne, thingName, whereIs } from "./hands.mjs";
 import { LooseDog } from "./incidents/dog.mjs";
 import { CannonballCarl } from "./incidents/carl.mjs";
 import { PowerOutage } from "./incidents/outage.mjs";
@@ -820,6 +820,11 @@ export class ChaosController extends RescueController {
     if (!point || !info || this.status !== "playing") return false;
     const option = this.interactionNear(point, 1.3);
     if (option) return option.run();
+    // (an empty holder or cabinet whose tool lies elsewhere: to the tool, hands.mjs)
+    const kind = item === "fishNet" ? "fishnet" : item,
+      lies = dropOn(this) && this.coach.carry !== kind && lyingOne(this, kind);
+    if (lies)
+      return this.guideTo({ x: lies.x, z: lies.z }, "Walk to the " + thingName(this, kind) + " and press E.");
     if (info.needed(this)) return this.guideTo(point, info.go);
     this.emit("toast", { text: info.about });
     return false;

@@ -156,7 +156,10 @@ export const PowerOutage = {
           ...box,
           rank: -150 + distance(c, box),
           run: () =>
-            sim.guideTo(fx.flashlight, "Too dark to find the right breaker. Grab the flashlight first!"),
+            sim.guideTo(
+              dropOn(sim) ? whereIs(sim, "flashlight") : fx.flashlight,
+              "Too dark to find the right breaker. Grab the flashlight first!",
+            ),
         });
     }
     if (distance(c, fx.flashlight) < T.reach) {

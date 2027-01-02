@@ -719,6 +719,40 @@ for (const venue of ["roof", "cruise"]) {
   }
 }
 
+// 12) A hint is no job, and it points where the thing is. In a blackout with the torch lying somewhere: a click at the fuse box
+// with full hands drops nothing and sends the coach to the torch; so does E or a click with empty hands, and a click on the
+// empty holder.
+for (const carry of [null, "chlorine"]) {
+  const s = quiet("club", 12),
+    fx = s.venue.fixtures;
+  at(s, { x: -9, z: 5 });
+  s.coach.carry = "flashlight";
+  s.flashlight.state = "coach";
+  assert.ok(s.putDown(), "torch down");
+  const torch = s.clutter.find((f) => f.type === "flashlight");
+  s.outage = { stage: "dark", t: 0 };
+  at(s, {
+    x: fx.fuseBox.x + Math.sin(fx.fuseBox.angle) * 0.85,
+    z: fx.fuseBox.z + Math.cos(fx.fuseBox.angle) * 0.85,
+  });
+  s.coach.carry = carry;
+  const goal = () => [s.coach.goal.x, s.coach.goal.z];
+  s.useFixture("fuseBox");
+  assert.equal(s.coach.carry, carry, "the click drops nothing");
+  assert.deepEqual(goal(), [torch.x, torch.z], "to where the torch lies");
+  if (carry) assert.equal(s.nearestInteraction().kind, "put-down", "E with full hands is not the hint");
+  else {
+    s.coach.goal = null;
+    s.interact();
+    assert.deepEqual(goal(), [torch.x, torch.z], "E too");
+  }
+  s.coach.goal = null;
+  at(s, { x: 0, z: 9 });
+  s.useFixture("flashlight");
+  assert.equal(s.coach.carry, carry);
+  assert.deepEqual(goal(), [torch.x, torch.z], "the empty holder too");
+}
+
 console.log(
   `hands checks passed: ${counts.thrown} throws and ${counts.picked} pick-ups in ${counts.pools} pools, falls, jobs, replay and crews`,
 );

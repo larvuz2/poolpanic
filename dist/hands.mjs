@@ -596,6 +596,9 @@ export function fullHands(sim, options) {
   c.carry = null;
   sim.collectInteractions(empty);
   c.carry = held;
+  // (a hint and no job, the dark fuse box: never at the price of what he holds. Under putting it down, so E does not take it;
+  // a click on the box still guides)
+  for (const o of options) if (o.kind === "dark-fusebox") o.rank = 1001;
   const offered = options.length;
   for (const o of empty) {
     let group;

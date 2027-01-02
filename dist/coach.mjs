@@ -20,6 +20,7 @@ import {
   nearestPoint,
   thingName,
   HANDS,
+  lyingOne,
 } from "./hands.mjs";
 const names = {
   fins: "fins",
@@ -737,6 +738,9 @@ export class CoachController {
         });
       return false;
     }
+    // (no pair left on the rack and one lying about: to that one, hands.mjs)
+    const lies = item === "fins" && !this.finsAvailable && dropOn(this) && lyingOne(this, "fins");
+    if (lies) return this.pickup(lies.id);
     if (distance(c, station) > T.reach)
       return this.guideTo(
         station,
