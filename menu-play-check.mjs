@@ -4,6 +4,7 @@
 // of four shapes. Every reaction starts, ends by itself and leaves every position, turn and uniform as it was; START and a
 // return to the menu clear them; nothing is tapped through a button or an open window.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 // A canvas that takes any drawing and does nothing (the stage draws a few of its own textures).
 const anything = () =>
@@ -431,6 +432,9 @@ assert.deepEqual(stage.mop.quaternion.toArray(), upright);
   assert.ok(!classes.has("menu-hand"), "an arrow over the deck");
   listeners.pointermove(on(30, 25, true));
   assert.equal(frames.length, 0);
+  // (the canvas's own cursor is the hidden pool's, scene.mjs bindInput: the menu's has to win over it)
+  const css = readFileSync("dist/style.css", "utf8");
+  assert.match(css, /body\.menu\.stage #world canvas \{\s*cursor: inherit !important;/);
 }
 
 // 7) At rest it does nothing, and nothing is left of it once the stage goes.

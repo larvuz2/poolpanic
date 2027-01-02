@@ -5981,7 +5981,11 @@ body.menu.stage .bubble {
 body.menu.stage:not(.freeplay) #world {
   cursor: default;
 }
-/* A hand over what answers a click on the menu's stage (menu-tap.mjs, 2 January 2027); the footer's words keep their own. */
+/* A hand over what answers a click on the menu's stage (menu-tap.mjs, 2 January 2027); the footer's words keep their own. (The
+   canvas's own cursor is the pool's, hidden behind the stage, scene.mjs bindInput: on the menu it counts for nothing.) */
+body.menu.stage #world canvas {
+  cursor: inherit !important;
+}
 body.menu.stage.menu-hand:not(.freeplay) #world,
 body.menu.stage.menu-hand:not(.freeplay) .week-card.title-screen {
   cursor: pointer;
