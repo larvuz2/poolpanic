@@ -310,7 +310,7 @@ export const FishKid = {
     const total = v.routeLength || 1,
       left = pathLength(v);
     if (["entering", "walking", "waiting", "dumping"].includes(v.status))
-      return { icon: "🪣🐟", label: v.name, meter: clamp(1 - left / total, 0, 1), urgent: true };
+      return { icon: "🐟", label: v.name, meter: clamp(1 - left / total, 0, 1), urgent: true };
     if (v.status === "crying") return { icon: "😭", label: v.name };
     if (v.status === "happy") return { icon: "🥳", label: v.name };
     if (v.status === "sulking") return { icon: "😤", label: v.name };

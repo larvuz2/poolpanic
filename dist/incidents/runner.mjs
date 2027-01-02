@@ -593,14 +593,15 @@ export const Runner = {
     const r = sim.runners.find((q) => q.id === v.id);
     if (!r) return null;
     if (RUNNING.has(r.stage)) {
-      // (two playing tag, one behind the other: one tag with both names, or theirs would sit on each other)
+      // (two playing tag, one behind the other: one tag for both, or theirs would sit on each other. It says what is wanted of
+      // the coach, not who they are, 2 January 2027: the well-done tip and the prompt under the coach's feet name the kid.)
       const mate = sim.runners.find((q) => q !== r && RUNNING.has(q.stage)),
         m = mate && sim.visitor(mate.id),
         close = m && gap(m, v) < T.tagTogether;
       if (close && v.pair) return null;
       return {
         icon: "🏃",
-        label: close ? v.name + " & " + m.name : v.name,
+        label: "Running!",
         meter: r.stage === "running" ? Math.min(1, r.t / runnerFuse(sim.level)) : 0,
         urgent: true,
       };

@@ -149,10 +149,10 @@ assert.deepEqual(late, [], "a coach on foot can stop a runner in every pool");
   run(s, 3);
   const [a, b] = s.runners.map((r) => s.visitor(r.id));
   assert.ok(gap(a, b) < RUNNER.reach, "the second close behind");
-  // (one tag for the two, or their names would sit on each other)
+  // (one tag for the two, or they would sit on each other; it says what they are doing, not who they are)
   const kids = s.system("runner"),
     [lead, tail] = a.pair ? [b, a] : [a, b];
-  assert.equal(kids.tag(s, lead).label, lead.name + " & " + tail.name);
+  assert.deepEqual([kids.tag(s, lead).icon, kids.tag(s, lead).label], ["🏃", "Running!"]);
   assert.equal(kids.tag(s, tail), null);
   Object.assign(s.coach, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, y: 0 });
   const score = s.score,

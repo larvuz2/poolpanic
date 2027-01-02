@@ -789,7 +789,7 @@ fun game."
 - **A decision in every pool.**
   - The lane pools had one (which lane for which swimmer). Now **coaching tips** 📣 (`dist/tips.mjs`, the `CoachTips` system) give
     every quiet moment something worth doing: from level 2, now and then a lap swimmer asks for a tip (*How's my stroke?*, *Time my
-    lap!*, a VIP's *Watch this, coach!*; 42% of them at level 2, 62% at level 20, a 10 s meter on the tag). The coach goes to the
+    lap!*, a VIP's *Watch this, coach!*; 42% of them at level 2, 62% at level 20, 10 s, the tag's edge warming). The coach goes to the
     end of their lane and presses E as they come by: *High elbows!*, +40 (a VIP +80), happier, 12% faster for the rest of the
     workout, and one more for the streak. Unanswered, the ask lapses (−5 happiness). Not at the Kids Pool, the disco, the river,
     the Wave Pool, the rooftop, the Hot Springs or on the ship (busy enough already).
@@ -1001,7 +1001,7 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
 - **One meaning per key**: the numbers only send someone to a place; the wave machine is Z and the bar B (they were 1 and 3, which
   also meant lanes).
 - **A calmer HUD**: eye relief, clean-up and the mop show only when something needs them (or the coach holds one); a happy swimmer
-  with nothing to say wears a small faded tag; the deck heading and the status line sit on a cream pill, readable on any floor.
+  with nothing to say wears its small picture; the deck heading and the status line sit on a cream pill, readable on any floor.
 - **Less UI** (5 November 2026, the creator: "we don't need to see that chlorine always there. We just need to see it when we have
   a problem… for levels like the Aqua Disco… remove the tags… in hands, empty hands, there's no need for that. And the E to
   interact, also remove that. Too much UI"). In every pool (`updateUI`, `updateBubbles`, `updateContext` in app.mjs):
@@ -1016,18 +1016,8 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
     keys' reminder are gone, except in the first lesson.
   - **The floor's station names** (E · FIN RACK…) show within 6 m of the coach (`STATION_LABEL_NEAR`); **over the coach** nothing
     shows unless it has something to say (never just COACH, nor what he carries).
-  - **Tags only where they help.** Where who goes where is the coach's choice by who the guest is (the lanes, the Jumping Pool's
-    boards, the trampoline, the rooftop's seats), a waiting guest keeps their tag and a swimmer their small faded one. At the
-    Aqua Disco, the Wave Pool, the Kids Pool, the Mountain Hot Springs and the Lazy River (`tagFree`), a guest has a tag only
-    while they need the coach: a problem, a meter running, a wheel, a rescue, a mood under 45, or selected. At the Lazy River a
-    waiting guest keeps the icon alone (⚡ or 🐢), for the way round. With no tags to click, a ZONE or SPRING button with nobody
-    selected sends the guest who has waited longest (`sim.assign`; not the Kids Pool, where a kid is caught first).
-- **The HUD the Overcooked way** (5 November 2026, the creator: "like Overcooked, where in the lower right corner we have like the
-  time with a progress bar and numeric… in the lower left… the currency or the points… green label whenever we add more points,
-  very, very subtle. Or red… It is not until we pause the game that we see the name of the venue and how many points to get
-  certain stars… remove all of the HUD from the upper center"). Nothing is over the top of the pool in a shift any more: no
-  scoreboard, and no ⚙ (Esc, or the small ❚❚ on the clock, pauses). Two slanted navy plaques at the bottom corners
-  (`.hud-plaque` in style.css, `#hud-coins` and `#hud-clock` in index.html):
+  - **A tag says one thing** (2 January 2027, "What every guest wants" below; until then some pools showed tags only for a guest
+    who needed the coach). A zone or a spring clicked with nobody selected still takes the guest who has waited longest.
   - **Splash Coins** (the game's name for a shift's points) at the bottom left: a gold coin with a blue splash on it, the number,
     and under it SPLASH COINS, or the streak's multiplier (STREAK ×1.5) while it counts. A change rises from it as a small
     **+N in green or −N in red**, fading in a second, and the plaque glows faintly the same colour (`coinChange` in app.mjs:
@@ -2582,7 +2572,7 @@ Both reuse Splash Park's floor plan exactly (`RESORT_SPEC` in `spatial.mjs`): th
 
 ### VIP guests — levels 17 to 20
 
-A VIP is an ordinary lap swimmer in a gold suit with a crown (the crimson sash went on 4 November 2026, the creator's; `vipAt` in `SHIFTS` lists where in the arrivals they come; a VIP never takes a daredevil's slot). They tip big: **+150** on top of a served swimmer's points, before the streak multiplier. But they wait less (75% of the normal patience) and in the water being blocked, crowded or in dirty water costs their happiness 1.4× faster. A VIP who storms out costs **−300** instead of −100. They never come with sickness, cramps or a fin request. The swimmer tag shows 👑 and "VIP · Pro" (`swimmerLook` in `dist/sim.mjs`); since 2 November 2026 a VIP, Marco too, just appears (a chime, their tag), with no message (the creator: "remove the … unnecessary text!!!"). Golden hour introduces them; the results screen counts them (`stats.vips`).
+A VIP is an ordinary lap swimmer in a gold suit with a crown (the crimson sash went on 4 November 2026, the creator's; `vipAt` in `SHIFTS` lists where in the arrivals they come; a VIP never takes a daredevil's slot). They tip big: **+150** on top of a served swimmer's points, before the streak multiplier. But they wait less (75% of the normal patience) and in the water being blocked, crowded or in dirty water costs their happiness 1.4× faster. A VIP who storms out costs **−300** instead of −100. They never come with sickness, cramps or a fin request. Their tag has a gold edge, no word (2 January 2027; the crown is on their head); it shows their level (`swimmerLook` in `dist/sim.mjs`); since 2 November 2026 a VIP, Marco too, just appears (a chime, their tag), with no message (the creator: "remove the … unnecessary text!!!"). Golden hour introduces them; the results screen counts them (`stats.vips`).
 
 ### Storm — level 19 and the Storm drill
 
@@ -2676,6 +2666,36 @@ cutting salad animation!! … add this massage table in some venues !! not all!!
   no table no massage, no child; the same twice. The coach bot (`check-bot.mjs`) goes to
   the table and holds E. Seen in Chromium with software drawing (the table, a guest lying on it, a coach massaging: pictures sent to
   the creator); not yet on the creator's machines.
+
+### What every guest wants (the tags, 2 January 2027)
+
+The creator: "we need to show more the intent of every swimmer, maybe a little bit bigger", and on the first try, which said
+more: "too much information!! Only that they want to swim and the level! Or the intent!! Minimalist". So **a tag says one thing:
+one big picture and at most one word** (12 letters), on one cream bubble with a dark-teal edge and a small tail, in all fifteen
+pools:
+
+- **Wants to swim** (out of the door, and in line): only their level, 🐢 Beginner, 🏊 Intermediate, ⚡ Pro.
+- **Wants something else**: only that, instead of the level (Fins, Tube, Eye drops, Goggles, Drink, Sunbed, Cabana, Rapids,
+  Lazy, Massage, a Tip, Nervous, High ten, Clear lane, Cutting). When they have it, the level is back.
+- **Wants nothing**: in the water the small picture alone (lanes are chosen by it). Walking off after being sent, or leaving:
+  no tag. Nor behind a door.
+- **Trouble** (sick, hurt, stranded, running): a red bubble, one picture, one word.
+- **Where every guest wants the same** (kids, dancers, seniors, the springs): the picture alone.
+
+Time running out is the edge, dark teal to orange to red, and a little shake in the last 5 seconds: no bar, no numbers, no name
+over the head, no second badge. A VIP or a golden guest has a gold edge. The selected guest's tag is a little larger, and their
+card says their name and the same picture and word, with **Send home** (the happiness and pace line went). The visitors (Karen,
+the dog, Carl, the runner) wear the same bubble, one picture each.
+
+The picture is 36 px and the word 18 px heavy at a 900 px high window, by one factor (`--tag`, 0.85 at 720 to 1.45). When two
+tags would touch, **the word goes first and the picture stays**; only then does a tag step farther off, beside its guest or
+above, with a stem back when it is well away. No tag lies under the coins, the clock, the chips or the left column, nor over
+its guest's face.
+
+`dist/intent.mjs` alone decides what a tag says (`intentOf`: `{ icon, word, tone, urgency, gold }`, reading the simulation and
+making nothing new); `dist/tag-layout.mjs` where it goes; `app.mjs` only draws. A new state, wish or incident is a line in
+`intent.mjs` and in `intent-check.mjs`, which holds the rule itself. Seen in Chromium with software drawing, not on the
+creator's machines, and not from a sofa.
 
 ### Stickers, and no lane bar (the HUD, 13 November 2026)
 
@@ -3691,6 +3711,7 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/scene/figure-pose.mjs` | The cannonball man's clip from the incident: the Cannonball clip's time through the wind-up, charge and flight, the swim from the splash until he is out, and how far he lies on the water (pure) |
 | `dist/scene/fish-model.mjs` | The fish (`dist/assets/fish.glb`): loads it, stands it in a group of the fish's size, dresses the classic koi `fishObject` builds with it (now or when it arrives), and gives each fish its own swim wave in the vertex shader |
 | `dist/input.mjs` | Keyboard/touch intents and held input |
+| `dist/intent.mjs`, `dist/tag-layout.mjs` | What every guest's tag says (one picture, at most one word), and where the tags go |
 | `dist/guidance.mjs` | Shared world/HUD guidance state and pulse |
 | `tools/flow-report.mjs`, `tools/flow-jobs.mjs`, `tools/flow-stars.mjs` | The flow report: test players at a person's pace play every pool alone and as a crew, and it prints how much of a shift had nothing to do, the longest gap, the guests lost and the stars; what counts as a job; the star targets that give the average asked for |
 | `tools/fun-report.mjs` | The fun report: the coach bots play whole runs taking doors and perks, and it prints what the loop's numbers do (stars, idle, pressure, the day a week is decided, deluxe dates, how alike two runs are, how many different pools a run sees and how big its crowds are; `--lost 3` plays as a coach who has lost runs). Run before and after anything that touches them |
@@ -4475,7 +4496,8 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node kids-check.mjs` | The Kids Pool: its floor plan (three open zones, a gate, no lockers, its toys and song, every station reachable), only kids each in a look of their own, kids running all over the deck (never into the water or a bench) on a stream of their own, one POOL button to the emptiest part, chaotic paddling inside the walls and out when their time is up, a packed pool past ten (room for the party while it is on), a kid's points by their mood and the bot waiting for room, no Marco, more wees, its star targets, and the bot through a shift |
 | `node progress-check.mjs` | A run worth repeating (Phase 2): the pool ladder (since 16 November 2026 every pool open from the first run, the arena the finale), the week's pools (the old draw from a list: a new pool at once, never two days running; the rotation in a run: six different pools, two weeks running sharing none, every pool by week 3, six lost runs that never start at the same pool, a week under way redrawn, an older save), difficulty by week and the smoothed levels, the first visit at the band's foot, the season finale, one money (perks out of the Date Fund, the tip jar and sponsors into it, Marina's texts once), the coach's gear by stars, what a run leaves and what a game over keeps, an older save carried over, the album's stills and scenes, the ending and its credits, and the screens wired |
 | `node phase3-check.mjs` | Depth and feel (Phase 3): the happy streak's tiers (to ×2.5), saves and tips feeding it, its breaks with who broke it and the guest putting it at risk; coaching tips (asked once a workout from their own stream, the coach's E at the lane's end, faster and happier, lapsing); the big moment (scheduled at about two thirds of a shift, never too near either end, one kind for each pool, announced, graded and stamped, waiting for a rescue); the race played start to finish (the lane kept clear, the whistle, the starter going alone, the pile-up); the Lazy River's two ways round (the rapids quicker, loved by thrill-seekers, a chiller's wipeout, too many at once); the rooftop's seating (wishes, verdicts, the cabanas, a VIP's tip in one); and a highlight played from a shift's real record, matching it tick for tick |
-| `node onboarding-check.mjs` | The first ten minutes: a card and an easier first visit for every new pool (never the first Monday), the pools seen and the tutorial kept in the save; the three guided shifts (29 November 2026) as `guidedShift` builds them (the Community Pool's pool one lane wide or two, their own guests, over when they have gone, no VIP, Marco, golden guest or incident, the door's lesson card) and played through by a script: one lane and four beginners (select, lane, more, well done; over in under a minute with three stars; no fins guest, no wet spot), two lanes and two speeds (sorted it passes at once or slowly, mixed three ways it does not, the verdict says so for two of different speeds; the tips in order), two lanes with fins (the station within 4 m of the line, fins with their marker on the station then the guest, lane, then the cramp: ring, dive, swim, climb out, ring back on its hook, well done; no incident; passed); `guidedDue` in the week (the first shift, then the second until passed, then the third until done, never a veteran's Monday, the finale Saturday or the overtime; the save keeps `tutorial`, `sorting`, `lesson2`); an older shift without lanes plays the club's three; no fins marker outside the lesson; skipping; the lane verdicts; one meaning per key; the main screen without the old map and the one-card start; the calmer HUD; less UI (the Water Check, the fins and the hand only when needed, no Interact button, the status box with news only, station names near the coach, tags only where they help, a zone or spring taking the longest-waiting guest) |
+| `node intent-check.mjs` | What a tag says, in every pool: one picture and at most one word of 12 letters, a guest in line or with a problem said, one walking off with no tag, the rare states by hand; the tags kept apart |
+| `node onboarding-check.mjs` | The first ten minutes: a card and an easier first visit for every new pool (never the first Monday), the pools seen and the tutorial kept in the save; the three guided shifts (29 November 2026) as `guidedShift` builds them (the Community Pool's pool one lane wide or two, their own guests, over when they have gone, no VIP, Marco, golden guest or incident, the door's lesson card) and played through by a script: one lane and four beginners (select, lane, more, well done; over in under a minute with three stars; no fins guest, no wet spot), two lanes and two speeds (sorted it passes at once or slowly, mixed three ways it does not, the verdict says so for two of different speeds; the tips in order), two lanes with fins (the station within 4 m of the line, fins with their marker on the station then the guest, lane, then the cramp: ring, dive, swim, climb out, ring back on its hook, well done; no incident; passed); `guidedDue` in the week (the first shift, then the second until passed, then the third until done, never a veteran's Monday, the finale Saturday or the overtime; the save keeps `tutorial`, `sorting`, `lesson2`); an older shift without lanes plays the club's three; no fins marker outside the lesson; skipping; the lane verdicts; one meaning per key; the main screen without the old map and the one-card start; the calmer HUD; less UI (the Water Check, the fins and the hand only when needed, no Interact button, the status box with news only, station names near the coach, a tag on every guest, a zone or spring taking the longest-waiting guest) |
 | `node wet-check.mjs` | Wet spots and the mop: a bucket in every pool, one in five swimmers climbing out dripping a spot (its own random stream), a spot that never dries, a slip and lost points for a guest, the coach down for 1.3 s when he steps in one (not again on his way off it; a jump clears it), the mop grabbed, used and put back (E or Q), spots that merge, and the bot mopping in every pool |
 | `node pee-check.mjs` | The wee: a third of sick guests (half at the Kids Pool), the 🚽 warning and its prevention, a missed one turning the water yellow, emptying the pool and costing as much as a poo, cleared with chlorine alone; a poo still a poo |
 | `node disco-check.mjs` | The Aqua Disco: its floor plan (four zones, no blocks, a stage past the pool, no locker rooms but one door in the back wall that guests and a dog come in and leave by, every station, fixture and queue spot reachable), a class of aqua dancers whatever the level wrote (Marco and the VIPs too, Marco's toast a dancer's), rows down a zone facing the stage with the front row by it, four to a zone comfortable and six packed (moods fall, one toast, in zones), zones not lanes in toasts and stings, the dance routine |

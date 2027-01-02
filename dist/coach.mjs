@@ -463,14 +463,15 @@ export class CoachController {
   }
   // The one problem that gets the loud marker: most urgent first, then nearest. (`inView`: without the ones that are pointed out only
   // while they are out of view, `away`, a kid on the run.)
-  loudestAlert(inView = false) {
+  // (`said`: whether one is already on the screen some other way, a guest's own tag: app.mjs.)
+  loudestAlert(inView = false, said = null) {
     if (this.status !== "playing") return null;
     const alerts = [],
       c = this.coach;
     this.collectAlerts(alerts);
     return (
       alerts
-        .filter((a) => Number.isFinite(a.x) && Number.isFinite(a.z) && !(inView && a.away))
+        .filter((a) => Number.isFinite(a.x) && Number.isFinite(a.z) && !(inView && a.away) && !said?.(a))
         .sort((a, b) => b.urgency - a.urgency || distance(c, a) - distance(c, b))[0] || null
     );
   }

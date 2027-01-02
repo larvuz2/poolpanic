@@ -1006,46 +1006,191 @@ kbd {
   gap: 3px;
   min-width: 31px;
 }
+
+/* ---- What every guest wants (2 January 2027, the creator: "too much information!! Only that they want to swim and the
+   level! Or the intent!! Minimalist"). One simple cream bubble for everybody, with one picture and at most one word
+   (intent.mjs). Time running out is its edge, from dark teal to orange to red, and a shake in the last five seconds; a VIP or
+   a golden guest has a gold edge; trouble is red; a guest who wants nothing is the picture alone, small. One factor sizes
+   them all, `--tag`, from the window's height (app.mjs scaleTags: 0.85 at 720, 1 at 900, up to 1.45). `.at-left`, `.at-right`: beside their guest's head,
+   the tail on the inner end; `.mini`: no room, so no word (tag-layout.mjs). */
+#world-labels {
+  --tag: 1;
+}
+.bubble {
+  --k: var(--tag, 1);
+  --edge: #16505e;
+}
+/* A pill: the picture on the left, the word on the right. */
 .bubble .face {
-  border: 1px solid #9ac3ad;
-  border-bottom: 3px solid #072c38;
-  background: #143d49ed;
-  border-radius: 50% 50% 7px 7px;
-  padding: 3px 5px;
-  font-size: 14px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(5px * var(--k));
+  box-sizing: border-box;
+  height: calc(46px * var(--k));
+  padding: 0 calc(10px * var(--k)) 0 calc(7px * var(--k));
+  border: calc(3px * var(--k)) solid var(--edge);
+  border-radius: calc(23px * var(--k));
+  background: #fff6dc;
+  color: #123b47;
   white-space: nowrap;
-  box-shadow: 0 2px 5px #123b4830;
+  box-shadow: 0 calc(3px * var(--k)) calc(7px * var(--k)) #07222b70;
+  font-family: "DM Sans", sans-serif;
 }
-.bubble .hp {
-  height: 4px;
-  width: 26px;
-  background: #123e4cd9;
-  border: 1px solid #c6e0d566;
-  border-radius: 4px;
-  overflow: hidden;
+.bubble .type-icon {
+  font-size: calc(31px * var(--k));
+  line-height: 1;
 }
-.bubble .hp i {
-  height: 100%;
-  display: block;
+.bubble .type-label {
+  font-size: calc(18px * var(--k));
+  font-weight: 900;
+  line-height: 1;
 }
+.bubble .type-label:empty {
+  display: none;
+}
+.bubble .face:has(.type-label:empty) {
+  padding-right: calc(7px * var(--k));
+}
+/* The tail, touching its guest's head: under a tag over them, on the inner end of one beside them. */
+.bubble .face::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 0;
+  border: calc(8px * var(--k)) solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--edge);
+}
+.bubble.at-left .face::after,
+.bubble.at-right .face::after {
+  top: 50%;
+  translate: 0 -50%;
+  border: calc(8px * var(--k)) solid transparent;
+}
+.bubble.at-left .face::after {
+  left: 100%;
+  border-right: 0;
+  border-left-color: var(--edge);
+}
+.bubble.at-right .face::after {
+  left: auto;
+  right: 100%;
+  border-left: 0;
+  border-right-color: var(--edge);
+}
+.bubble.gold {
+  --edge: #d99a12;
+}
+.bubble.gold .face {
+  box-shadow:
+    0 0 0 calc(2.5px * var(--k)) #ffd75e,
+    0 calc(3px * var(--k)) calc(7px * var(--k)) #07222b70;
+}
+.bubble.warm {
+  --edge: #ef8a17;
+}
+.bubble.hot {
+  --edge: #d53a28;
+}
+
+/* Wants nothing: the picture alone, small. */
+.bubble.quiet .face {
+  width: calc(34px * var(--k));
+  height: calc(34px * var(--k));
+  padding: 0;
+  justify-content: center;
+  border-width: calc(2px * var(--k));
+  border-radius: 50%;
+}
+.bubble.quiet .face::after {
+  display: none;
+}
+.bubble.quiet .type-icon {
+  font-size: calc(20px * var(--k));
+}
+.bubble.quiet {
+  opacity: 0.85;
+}
+.bubble.quiet.hot,
+.bubble.quiet:hover {
+  opacity: 1;
+}
+
+/* Trouble: the loudest. */
+.bubble[data-tone="trouble"] {
+  --edge: #fff1cf;
+}
+.bubble[data-tone="trouble"] .face {
+  background: #c93a2c;
+  color: #fff8e6;
+  box-shadow:
+    0 0 0 calc(2px + var(--cue, 0) * 4px) #ff7a4ecc,
+    0 calc(4px * var(--k)) calc(9px * var(--k)) #3a0d0899;
+}
+
+/* Which matters more stands in front. */
+.bubble[data-tone="want"] {
+  z-index: 2;
+}
+.bubble.warm,
+.bubble.hot {
+  z-index: 3;
+}
+.bubble[data-tone="trouble"] {
+  z-index: 4;
+}
+.bubble.selected,
+.bubble.guided,
+.bubble:hover {
+  z-index: 6;
+}
+/* Selected: the same tag, a little larger. */
 .bubble.selected .face {
-  background: #48674d;
-  border-color: var(--yellow);
+  scale: 1.18;
 }
 .bubble.guided .face {
-  border-color: var(--yellow);
   box-shadow:
-    0 0 0 calc(1px + var(--cue) * 3px) rgb(255 220 82 / 0.45),
-    0 0 12px #ffdc5270;
+    0 0 0 calc(2px + var(--cue, 0) * 4px) rgb(255 220 82 / 0.85),
+    0 0 14px #ffdc5290;
 }
-.label-name {
-  font-size: 8px;
-  letter-spacing: 0.4px;
-  padding: 2px 5px;
-  border-radius: 3px;
-  background: var(--yellow);
-  color: var(--ink);
-  font-weight: 900;
+
+/* The last five seconds: a little shake. */
+.bubble.soon .face {
+  animation: tag-soon 0.45s linear infinite;
+}
+@keyframes tag-soon {
+  25% {
+    rotate: -6deg;
+  }
+  75% {
+    rotate: 6deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble.soon .face {
+    animation: none;
+  }
+}
+
+/* No room by its guest with the word: the picture alone, until the mouse or the selection asks for it. */
+.bubble.mini:not(:hover) .type-label {
+  display: none;
+}
+.bubble.mini:not(:hover) .face {
+  padding: 0 calc(7px * var(--k));
+}
+
+/* The visitors (Karen, the dog, Carl, the runner…) wear the same bubble; theirs that cannot wait is red. */
+.bubble.visitor-tag.urgent .face {
+  background: #c93a2c;
+  border-color: #fff1cf;
+  color: #fff8e6;
+  box-shadow:
+    0 0 0 calc(2px + var(--cue, 0) * 4px) #ff7a4ecc,
+    0 3px 8px #5a1f1480;
 }
 .station-label {
   position: absolute;
@@ -1959,10 +2104,6 @@ body.touchpad-off .touch-controls {
   .station-label {
     display: none;
   }
-  .bubble .face {
-    font-size: 12px;
-    padding: 2px 4px;
-  }
   .closure {
     width: 290px;
     max-width: 90vw;
@@ -2270,29 +2411,6 @@ body.touchpad-off .touch-controls {
   }
 }
 
-/* Speech bubbles over swimmers. */
-.bubble .face {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border-radius: 7px;
-  padding: 4px 6px;
-}
-.bubble .type-label {
-  font:
-    800 11px/1 "DM Sans",
-    sans-serif;
-  color: var(--cream);
-}
-.bubble .type-icon {
-  font-size: 14px;
-}
-.bubble .mood-icon {
-  font-size: 12px;
-}
-.bubble .mood-icon:empty {
-  display: none;
-}
 .countdown {
   position: absolute;
   inset: 0;
@@ -2340,19 +2458,6 @@ body.touchpad-off .touch-controls {
   z-index: 13;
 }
 @media (max-width: 620px) {
-  .bubble .type-label {
-    font-size: 9px;
-  }
-  .bubble .face {
-    padding: 3px 4px;
-    gap: 3px;
-  }
-  .bubble .type-icon {
-    font-size: 12px;
-  }
-  .bubble .mood-icon {
-    font-size: 11px;
-  }
   .countdown > span {
     font-size: 19px;
   }
@@ -2400,38 +2505,7 @@ button.bubble:focus-visible .face {
   outline-offset: 3px;
 }
 
-/* One urgent swimmer cue, then four physical cleanup steps. */
-.stomach-meter {
-  position: relative;
-  display: block;
-  width: 86px;
-  height: 17px;
-  border: 2px solid #ffe6a9;
-  border-radius: 5px;
-  background: #622c29;
-  overflow: hidden;
-}
-.stomach-meter i {
-  display: block;
-  height: 100%;
-  background: #f59a36;
-  transition: width 0.08s linear;
-}
-.stomach-meter b {
-  position: absolute;
-  inset: 0;
-  text-align: center;
-  font:
-    900 11px/13px "DM Sans",
-    sans-serif;
-  text-shadow: 0 1px 2px #372c24;
-  color: white;
-}
-.bubble.stomach-warning .face {
-  border-color: #ffa35b;
-  background: #693c30;
-  box-shadow: 0 0 0 calc(1px + var(--cue) * 3px) #ffad5780;
-}
+/* The one urgent cue on the deck is the guest's tag (the block below); then four physical cleanup steps. */
 .eject.urgent {
   background: #c06332;
   border-color: #ffe3a1;
@@ -2494,9 +2568,6 @@ button.bubble:focus-visible .face {
   .cleanup-steps span {
     font-size: 8px;
     padding: 4px;
-  }
-  .stomach-meter {
-    width: 74px;
   }
 }
 @media (max-height: 540px) and (min-width: 621px) {
@@ -2564,36 +2635,8 @@ button.bubble:focus-visible .face {
   font-size: 26px;
   line-height: 1.1;
 }
-.bubble.rescue-victim {
-  z-index: 4;
-}
-.bubble.rescue-victim .face {
-  border-color: #ffce59;
-  box-shadow: 0 0 12px #ffc44999;
-}
-.bubble .rescue-marker {
-  font-size: 30px;
-  line-height: 1;
-  padding: 5px;
-  background: #153c49;
-  border: 2px solid #ffce59;
-  border-radius: 50%;
-  box-shadow: 0 0 15px #ffc44980;
-}
 
 /* Chaos incidents: visitor tags, finished banner steps and the trampoline lane button. */
-.bubble.visitor-tag .face {
-  background: #fff4dc;
-  border-color: #e3b765;
-  border-bottom-color: #8a5a2e;
-}
-.bubble.visitor-tag .type-label {
-  color: #3a2a1c;
-}
-.bubble.visitor-tag .hp {
-  width: 46px;
-  height: 6px;
-}
 /* Hold-to-act progress: a ring that fills clockwise (Karen's calm-down). */
 .bubble .ring {
   --fill: 0deg;
@@ -2715,17 +2758,6 @@ button.bubble:focus-visible .face {
     animation: none;
   }
 }
-.bubble.visitor-tag.urgent .face {
-  background: #d9533f;
-  border-color: #ffe3a1;
-  border-bottom-color: #6b2217;
-  box-shadow:
-    0 0 0 calc(1px + var(--cue) * 4px) rgb(255 120 80 / 0.45),
-    0 3px 8px #5a1f1440;
-}
-.bubble.visitor-tag.urgent .type-label {
-  color: #fff4dc;
-}
 .cleanup-steps .done {
   opacity: 0.75;
   text-decoration: line-through;
@@ -2765,21 +2797,6 @@ button.bubble:focus-visible .face {
   color: #2a120b;
 }
 
-/* Splash Park: daredevil countdowns and injured tags. */
-.bubble .stomach-meter.jump-meter {
-  border-color: #ffd29a;
-}
-.bubble .stomach-meter.jump-meter i {
-  background: #ff7a3d;
-}
-.bubble.injured .face {
-  background: #fff4f0;
-  border-color: #ff8a7a;
-  box-shadow: 0 0 0 calc(1px + var(--cue) * 3px) #ff6b5a66;
-}
-.bubble.injured .type-label {
-  color: #7a2a20;
-}
 .modal h3 {
   margin: 20px 0 4px;
   font: 900 15px/1.2 var(--display);
@@ -3166,6 +3183,37 @@ body.sting-on .toast {
   font-size: 21px;
   box-shadow: 0 4px 0 #0b2b38aa;
   animation: alertGlow 1.1s ease-in-out infinite;
+}
+/* The picture has an element of its own inside the badge, so the badge keeps its dark circle (pictures.mjs). */
+.alert-chip b i,
+.alert-arrow > b i {
+  display: block;
+  font-style: normal;
+  line-height: 1;
+}
+.alert-chip b i.pic,
+.alert-arrow > b i.pic {
+  width: 1.15em;
+  height: 1.15em;
+}
+.alert-arrow > b i {
+  font-size: 26px;
+}
+/* A thing in view, pointed out by its picture alone: the same round dark badge as the edge arrow's. */
+.alert-marker.bare .alert-chip {
+  justify-content: center;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-width: 3px;
+  border-radius: 50%;
+}
+.alert-marker.bare .alert-chip > span {
+  display: none;
+}
+.alert-marker.bare .alert-chip b i {
+  font-size: 23px; /* (26 px of picture) */
 }
 .alert-pointer {
   position: absolute;
@@ -5654,20 +5702,6 @@ body:not(.menu) .week-card {
   opacity: 0 !important;
   pointer-events: none;
 }
-.bubble.quiet {
-  opacity: 0.55;
-  transform-origin: center bottom;
-  scale: 0.8;
-}
-.bubble.quiet .type-label,
-.bubble.quiet .hp {
-  display: none;
-}
-.bubble.quiet:hover,
-.bubble.quiet:focus-visible {
-  opacity: 1;
-  scale: 1;
-}
 /* The lane choice judged at once, over the swimmer just sent (guidance.mjs laneVerdict). */
 .float-text.verdict {
   font-size: 17px;
@@ -5681,22 +5715,6 @@ body:not(.menu) .week-card {
 /* Coaching tips (tips.mjs): the ask floats up in yellow, the tip in green; the asking swimmer's tag pulses, with the ask's clock. */
 .float-text.verdict.ask {
   color: #ffe36b;
-}
-.bubble.asking {
-  animation: askPulse 0.9s ease-in-out infinite;
-}
-@keyframes askPulse {
-  50% {
-    filter: brightness(1.25) drop-shadow(0 0 6px #ffe36b);
-  }
-}
-.bubble .stomach-meter.tip-meter i {
-  background: #ffd23f;
-}
-@media (prefers-reduced-motion: reduce) {
-  .bubble.asking {
-    animation: none;
-  }
 }
 /* A pool's first visit: its card on the picker (week.mjs POOL_INTROS). */
 .wd-intro {
@@ -7182,11 +7200,6 @@ body.calm .grain {
 body.menu .hud-rail > :not(.toast) {
   display: none;
 }
-/* A guest on the massage table losing patience (incidents/massage.mjs): the bar goes red. */
-.bubble.massage-edgy .stomach-meter.jump-meter i {
-  background: #e8553f;
-}
-
 /* The Jumping Pool's buttons (dive.mjs): each height in its colour (green LOW, yellow MID, red HIGH), a dot of it by the name and
    a band along the top; TOO LOW? in a cool blue (a Pro would be bored). */
 .dive-btn {
@@ -8933,10 +8946,6 @@ body.calm .sticker.urgent .sticker-bang {
   .local-note {
     font-size: 10.5px;
   }
-  .label-name {
-    font-size: 10.5px;
-    letter-spacing: 0.2px;
-  }
   .combo small {
     font-size: 10.5px;
   }
@@ -9614,4 +9623,22 @@ button.rw-card.small:focus-visible .rw-out {
 
 #reset-stations {
   margin-top: 8px;
+}
+
+/* The game's own pictures (pictures.mjs), sized by the font as an emoji is. */
+.pic {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: middle;
+  font-style: normal;
+  background-image: url("assets/hud/pictures.webp");
+  background-size: 800% 600%;
+}
+.care-actions button > span.pic {
+  margin-right: auto;
+  margin-left: auto;
+}
+#selected-detail .pic {
+  font-size: 19px;
 }
