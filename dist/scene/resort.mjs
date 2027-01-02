@@ -1,6 +1,6 @@
 // Splash Park (the resort venue): an open-air five-lane pool with its changing rooms' doors in the hotel's facade, palms, a snack kiosk and a trampoline tower
 // whose splash zone lands in the last lane. Same toy palette as the club, warmer and sunnier.
-import { inPart, partOf } from "./parts.mjs";
+import { ownBaked, inPart, partOf } from "./parts.mjs";
 import { whenThings, placeThing } from "./things.mjs";
 import { THREE, COLORS } from "./kit.mjs";
 import { buildPool, buildDeck } from "./pool.mjs";
@@ -209,13 +209,14 @@ function balustrades(w, venue) {
 export function kioskTreats(w, p, opts) {
   return inPart(w, "treats", () => treatsOnCounter(w, p, opts));
 }
-function treatsOnCounter(w, p, { top = 1.24, out = 0.55 } = {}) {
+function treatsOnCounter(w, p, { top = 1.24, out = 0.55, own = null } = {}) {
   const jar = carriedModel("carry-treats", treatsObject(w)); // (as the coach will hold it)
   jar.position.set(p.x + out, top + 0.21, p.z);
   jar.rotation.y = -Math.PI / 2;
   w.scene.add(jar);
   w.liveProps.push(jar);
-  spareTable(w, p, jar);
+  // (`own`: the dressed model's cart or crates under the jar, which go with it; on a counter, a table of the jar's own)
+  if (!own || !ownBaked(w, "treats", own)) spareTable(w, p, jar);
   stationHit(w, { kind: "fixture", item: "treats" }, p, 1.4, 1.8);
   w.labels.push({
     text: "E · DOG TREATS",

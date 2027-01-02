@@ -24,7 +24,7 @@ export function shadeFor(w, item, x, z, away) {
     half = s.uShadeHalf.value[i];
   if (away) {
     s.uShadeAt.value[i].set(item.x + item.dx, item.z + item.dz, x + item.dx, z + item.dz);
-    half.set(item.hx + ROUND, item.hz + ROUND);
+    half.set(item.sx ?? item.hx + ROUND, item.sz ?? item.hz + ROUND);
     s.on |= 1 << i;
   } else {
     half.set(0, 0);
@@ -33,13 +33,18 @@ export function shadeFor(w, item, x, z, away) {
   s.uShadeAny.value = s.on ? 1 : 0;
 }
 
-// For a floor's fragment shader that has `uFloorAO` and `uPaintRect` declared: movedShade(floor point, its shade).
+// For a floor's fragment shader that has `uFloorAO` and `uPaintRect` declared: movedShade(floor point, its shade). Points are
+// world places, as the stations' are; a floor that reads its painted shade somewhere else (the narrowed lesson pool,
+// harbourside.mjs) defines SHADE_READ(p) before it.
 export const SHADE_GLSL = `
 uniform int uShadeAny;
 uniform vec4 uShadeAt[${N}];
 uniform vec2 uShadeHalf[${N}];
+#ifndef SHADE_READ
+#define SHADE_READ(p) textureLod(uFloorAO, vec2(((p).x - uPaintRect.x) / uPaintRect.z, 1.0 - ((p).y - uPaintRect.y) / uPaintRect.z), 0.0).r
+#endif
 float shadeRead(vec2 p) {
-  return textureLod(uFloorAO, vec2((p.x - uPaintRect.x) / uPaintRect.z, 1.0 - (p.y - uPaintRect.y) / uPaintRect.z), 0.0).r;
+  return SHADE_READ(p);
 }
 float shadeClean(vec2 c, vec2 h, vec2 d) {
   return max(max(shadeRead(c + vec2(-h.x, d.y)), shadeRead(c + vec2(h.x, d.y))),

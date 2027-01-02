@@ -38,6 +38,63 @@ function places(w, part) {
   return out;
 }
 
+// What stands inside a station's home box and rightly stays when the station is dragged off: the venue's own furniture, each
+// with its reason and how many triangles of it there are at most. Anything else left there is a piece of the station left behind
+// (2 January 2027: the Lazy River's tube rack, the treats' cart and crates, the torches' pedestals, the ship's medicine
+// cupboard).
+const LANTERN = [1100, "the wall's lantern on its post, beside the torch"],
+  FENCE = [140, "the rope fence, which goes on behind the board"];
+const FURNITURE = {
+  "resort flashlight": LANTERN,
+  "lagoon flashlight": LANTERN,
+  "arena flashlight": [1500, LANTERN[1]],
+  "aquatic flashlight": LANTERN,
+  "resort treats": [400, "the lamp hanging over the counter"],
+  "lagoon treats": [340, "the lamp hanging over the bar"],
+  "kids net": FENCE,
+  "kids ring1": FENCE,
+  "kids ring2": FENCE,
+  "senior net": [60, "the end of a rail along the glass"],
+  "senior ring2": [30, "the plant beside the board"],
+  "river net": [240, "the vines hanging on the temple wall"],
+  "wave treats": [180, "the things on the surf shack's counter"],
+  "wave ring1": [300, "the lifeguard's tower the ring hangs on"],
+  "beach skimmer": [140, "the boardwalk's painted edge, which runs the pool's whole length"],
+  "dive relief": [40, "the rose hedge behind"],
+};
+// The venue's own triangles (no station's part) wholly inside the home box of `item`, between the floor and 2.4 m.
+const corner = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+function leftStanding(w, items) {
+  const own = new Set(),
+    found = new Map();
+  for (const part of w.parts.values()) for (const e of part.objects) e.o.traverse((o) => own.add(o));
+  w.scene.updateMatrixWorld(true);
+  w.scene.traverse((o) => {
+    if (!o.isMesh || o.isBatchedMesh || o.isInstancedMesh || own.has(o) || !o.geometry.index) return;
+    if (o.material.visible === false || o.material.transparent) return;
+    // (the life rings themselves follow the simulation, not the part; what is hidden is not standing)
+    for (let q = o; q; q = q.parent) if (!q.visible || q.userData.ringPart) return;
+    const position = o.geometry.attributes.position,
+      index = o.geometry.index.array;
+    for (let t = 0; t < index.length; t += 3) {
+      if (index[t] === index[t + 1] && index[t] === index[t + 2]) continue;
+      for (let k = 0; k < 3; k++)
+        corner[k].fromBufferAttribute(position, index[t + k]).applyMatrix4(o.matrixWorld);
+      for (const item of items) {
+        const x = item.x + item.dx,
+          z = item.z + item.dz;
+        if (
+          corner.every(
+            (p) => Math.abs(p.x - x) < item.hx && Math.abs(p.z - z) < item.hz && p.y > 0.15 && p.y < 2.4,
+          )
+        )
+          found.set(item.key, (found.get(item.key) || 0) + 1);
+      }
+    }
+  });
+  return found;
+}
+
 let worst = 0;
 for (const id of Object.keys(VENUES)) {
   const w = DRESSED[id]
@@ -57,6 +114,10 @@ for (const id of Object.keys(VENUES)) {
       part && part.objects.length + part.instances.length,
       `${id}: something on screen for ${item.key}`,
     );
+  }
+  for (const [key, n] of leftStanding(w, items)) {
+    const [most, why] = FURNITURE[id + " " + key] || [20, "nothing of the venue's is known there"];
+    assert.ok(n <= most, `${id}: ${key} leaves ${n} triangles standing (${why})`);
   }
   const start = snapshot(w),
     children = w.scene.children.length;

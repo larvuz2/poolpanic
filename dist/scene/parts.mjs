@@ -72,6 +72,14 @@ export function inPart(w, key, place) {
   }
 }
 
+// A station's own pieces of the dressed model put into the scene, inside its `inPart`, to move with it (dressed.mjs
+// `takeBaked`). True when there were any.
+export function ownBaked(w, name, area) {
+  const meshes = w.takeBaked?.(name, area) || [];
+  for (const mesh of meshes) w.scene.add(mesh);
+  return meshes.length > 0;
+}
+
 // Where `part` goes: its point (x, z), `lift` above the floor, turned by `turn` more than it was built.
 function put(w, part, item, x, z, lift, turn, force = false) {
   const count = part.objects.length + part.instances.length + part.signs.length + part.labels.length;

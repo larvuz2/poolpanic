@@ -11,6 +11,7 @@ import { incidentCards } from "./dist/incident-cards.mjs";
 import { RUNNER, runnerActive, runnerFuse, runnerLap, runnerSpeed } from "./dist/incidents/runner.mjs";
 import { forceBlocker, forceStep } from "./dist/dev-menu.mjs";
 import { CoachBot } from "./check-bot.mjs";
+import { canPlace } from "./dist/layout.mjs";
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const RUNNING = ["entering", "ready", "running"];
@@ -209,6 +210,56 @@ for (const [crew, limit] of [
       here = s.visitors.map((v) => v.name);
     assert.ok(!here.includes(s.visitorName(list, at)), "a name nobody here has");
   }
+}
+// A station set down in a running kid's way (2 January 2027): the kid goes round it, never through, and is back on the way
+// after it. With nothing moved the kid is the way's own point, as ever.
+{
+  let tried = 0;
+  for (const [id, venue] of Object.entries(VENUES)) {
+    const s = quiet(id, 10, 9);
+    forceStep(s, { kind: "runner", at: 0 });
+    for (let f = 0; f < 60 * 8 && !s.runners.some((r) => r.stage === "running"); f++) s.tick(1 / 60);
+    const r = s.runners.find((q) => q.stage === "running");
+    if (!r) continue;
+    const v = s.visitor(r.id),
+      point = (d) => {
+        const { pts, cum } = r.route;
+        let i = 0;
+        while (i < pts.length - 2 && cum[i + 1] <= d) i++;
+        const k = (d - cum[i]) / (cum[i + 1] - cum[i] || 1);
+        return {
+          x: pts[i].x + (pts[i + 1].x - pts[i].x) * k,
+          z: pts[i].z + (pts[i + 1].z - pts[i].z) * k,
+        };
+      };
+    // (the first thing that can be set on the way a second or two ahead)
+    let moved = null;
+    for (let ahead = 2.5; ahead < 6 && !moved; ahead += 0.5) {
+      const p = point(r.s + ahead);
+      for (const key of ["chlorine", "mop", "relief", "bin"])
+        if (canPlace(s, key, p.x, p.z) && s.moveStation(key, p.x, p.z)) {
+          moved = s.venue.boxes[0];
+          break;
+        }
+    }
+    if (!moved) continue;
+    tried++;
+    let off = false;
+    for (let f = 0; f < 60 * 5 && r.stage === "running"; f++) {
+      const before = { x: v.x, z: v.z };
+      s.tick(1 / 60);
+      if (r.stage !== "running") break;
+      off ||= r.off;
+      assert.ok(
+        Math.abs(v.x - moved.x) >= moved.hx - 0.05 || Math.abs(v.z - moved.z) >= moved.hz - 0.05,
+        `${id}: the kid goes round the station, not through it (${v.x.toFixed(2)}, ${v.z.toFixed(2)})`,
+      );
+      assert.ok(gap(before, v) < (runnerSpeed(RUNNER.late) * 1.5) / 60 + 1e-6, id + ": no jump");
+    }
+    assert.ok(off, id + ": stepped off the way to pass it");
+    if (r.stage === "running") assert.ok(!r.off && gap(v, point(r.s)) < 0.01, id + ": back on the way");
+  }
+  assert.ok(tried >= 8, "tried in most pools (" + tried + ")");
 }
 // The same shift twice runs the same way; the Dev menu's forcing starts one.
 {

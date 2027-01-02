@@ -46,7 +46,7 @@ const FURNITURE = {
   fins: ["rack", "tube-rack", "tube-hut", "towel-rack"],
   chlorine: ["station"],
   relief: ["station"],
-  treats: ["treat-table"],
+  treats: ["treat-table", "trolley"],
   medkit: ["medkit-cabinet"],
 };
 // A station that is part of the building stays where it is: the surf park's tube hut (a thatched cabana), and the racks of towels
@@ -72,7 +72,8 @@ const board = (key) => key === "skimmer" || key === "net" || key.startsWith("rin
 // The thin box a board on its feet takes, wherever it faces (across its face, along its width).
 const BOARD_SIZE = { skimmer: [0.25, 1.95], net: [0.22, 0.65], ring0: [0.18, 0.8] };
 
-// The box a thing stands in at home: {dx, dz} from its point, {hx, hz} half its size.
+// The box a thing stands in at home: {dx, dz} from its point, {hx, hz} half its size, and {sx, sz} where the painted shade
+// that moves with it (floor-shade.mjs) is narrower than that box and a margin: a rock's shade lies against the river's crates.
 function boxOf(base, key) {
   const p = pointOf(base, key);
   if (board(key)) {
@@ -86,6 +87,10 @@ function boxOf(base, key) {
   const own = ownFurniture(base, key);
   if (own) return { dx: own.x - p.x, dz: own.z - p.z, hx: own.hx, hz: own.hz };
   if (key === "medkit") return { dx: -0.45, dz: 0, hx: 0.3, hz: 0.7 };
+  // (the Kids Pool's treats are its ice-cream cart, the Lazy River's a pile of crates, which move with them)
+  if (key === "treats" && base.id === "kids") return { dx: 0.24, dz: 0, hx: 0.6, hz: 0.4 };
+  if (key === "treats" && base.id === "river")
+    return { dx: 0.1, dz: 0, hx: 0.65, hz: 0.42, sx: 0.66, sz: 0.3 };
   // (treats on a kiosk's counter at home: a table of their own once moved)
   if (key === "treats") return { dx: 0, dz: 0, hx: 0.36, hz: 0.36 };
   if (key === "fins") return { dx: 0, dz: 0, hx: 0.48, hz: 1.03 };
