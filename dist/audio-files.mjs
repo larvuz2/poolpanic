@@ -119,7 +119,7 @@ export const SFX = {
   "pool-drain": { takes: 1, gain: 0.35 },
   "pool-refill": { takes: 1, gain: 0.45 },
   // The main menu's little things (2 January 2027): small and soft.
-  "menu-fly": { takes: 2, gain: 0.33 },
+  "menu-fly": { takes: 2, gain: 0.18 },
   "menu-clap": { takes: 2, gain: 0.5 },
   "menu-rustle": { takes: 2, gain: 0.28 },
   "menu-plop": { takes: 2, gain: 0.25 },

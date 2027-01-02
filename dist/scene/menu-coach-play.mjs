@@ -85,7 +85,7 @@ export class CoachPlay {
     c.speed = 0;
     c.planDelay = 0;
     c.act = this;
-    this.act = { kind, t: 0, calm, sound, clapped: false, heard: true, handle: null };
+    this.act = { kind, t: 0, calm, sound, clapped: false, heard: false, next: 0, handle: null };
     this.look.yaw = this.look.pitch = 0;
     if (kind === "fly") {
       this.act.handle = sound?.("fly", FLY.leave + 1.2);
@@ -174,11 +174,16 @@ export class CoachPlay {
         yaw = 0;
         pitch = 0.16;
       }
-      // (no buzz while it is, for all he knows, between his hands; nor while it sits on his cap)
-      const heard = !hidden && !onCap;
-      if (heard !== a.heard) {
-        a.heard = heard;
-        a.handle?.level?.(heard ? 1 : 0);
+      // The buzz goes with it: louder before his face, softer behind his head and far off; and none while it is, for all he
+      // knows, between his hands, nor while it sits on his cap.
+      if (hidden || onCap) {
+        if (a.heard) a.handle?.level?.(0);
+        a.heard = false;
+      } else if (!a.heard || t >= a.next) {
+        a.heard = true;
+        a.next = t + 0.06;
+        const far = Math.max(0, this.v.length() - 0.6);
+        a.handle?.level?.(clamp(0.72 + 0.7 * (this.at.z - this.head.z) - 0.3 * far, 0.1, 1));
       }
       if (t >= FLY.shake) {
         const u = t - FLY.shake,

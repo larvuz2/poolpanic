@@ -529,6 +529,7 @@ export const SOUNDS = [
     key: "menu-fly",
     takes: 2,
     seconds: 3.4,
+    even: true,
     gain: 0.3,
     text: `a single house fly buzzing close around a head, the buzz coming near and going away again and again, ${QUIET}`,
   },

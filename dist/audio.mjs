@@ -1791,7 +1791,7 @@ export class PoolAudio {
       const full = voice.g.gain.value;
       return {
         stop: () => this.steal(voice),
-        level: (k) => voice.g.gain.setTargetAtTime(full * k, this.ctx.currentTime, 0.02),
+        level: (k) => voice.g.gain.setTargetAtTime(full * k, this.ctx.currentTime, 0.03),
       };
     }
     const out = this.ctx.createGain();

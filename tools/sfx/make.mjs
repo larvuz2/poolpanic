@@ -8,6 +8,8 @@
 // (peak −1 dBFS) and encoded at 64 kbps into dist/assets/sfx/<key>-<n>.mp3. dist/audio-files.mjs lists them (`SFX`).
 // A sound with an `end` is made of two generations, the second laid over the first (see `make`).
 // A `loop` (an ambience bed, the cramp's struggle) is asked for as a seamless loop and kept whole: no trim, no fade, 48 kbps.
+// An `even` sound goes round while something is near (the menu's fly): its silent ends cut, its level held steady, and its last
+// moments laid over its first so that it goes round without a gap.
 // A `slice` sound (the footsteps) is made as a few takes of several steps (`slice.raws`), and its takes are the clearest single
 // steps cut out of them, each `slice.length` seconds at most.
 import { execFile } from "node:child_process";
@@ -101,6 +103,40 @@ async function ready(sound, n) {
       `volume=${gain}dB`,
       "-b:a",
       "48k",
+      out,
+    ]);
+    return out;
+  }
+  if (sound.even) {
+    const wav = raw.replace(".mp3", "-even.wav"),
+      peak = await peakOf(["-i", raw]),
+      ends = `silenceremove=start_periods=1:start_threshold=-42dB,areverse`;
+    await run("ffmpeg", [
+      "-y",
+      "-loglevel",
+      "error",
+      "-i",
+      raw,
+      "-ac",
+      "1",
+      "-af",
+      `volume=${(-1 - peak).toFixed(2)}dB,${ends},${ends},acompressor=threshold=-36dB:ratio=3.5:attack=3:release=90`,
+      wav,
+    ]);
+    const gain = (-1 - (await peakOf(["-i", wav]))).toFixed(2);
+    await run("ffmpeg", [
+      "-y",
+      "-loglevel",
+      "error",
+      "-i",
+      wav,
+      "-i",
+      wav,
+      "-filter_complex",
+      `[1:a]volume=${gain}dB,atrim=0:0.2[h];[0:a]volume=${gain}dB,atrim=start=0.2,asetpts=PTS-STARTPTS[r];` +
+        `[r][h]acrossfade=d=0.18:c1=qsin:c2=qsin`,
+      "-b:a",
+      "64k",
       out,
     ]);
     return out;
