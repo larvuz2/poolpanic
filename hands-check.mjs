@@ -689,6 +689,36 @@ for (const guests of [1, 2]) {
   }
 }
 
+// 11) A tray of margaritas in hand and a job that wants empty hands: the tray is set down with its drinks, not spilt, and taken
+// up again; beside a guest who ordered one, E serves first.
+for (const venue of ["roof", "cruise"]) {
+  const s = quiet(venue, 12),
+    bed = s.roof.beds[0],
+    foot = s.venue.chill.bed(s, bed.id).foot;
+  bed.messy = true;
+  at(s, foot);
+  s.coach.carry = "tray";
+  s.coach.tray = 2;
+  s.nearestInteraction().run();
+  assert.equal(s.coach.carry, null, venue + ": the tray goes down for the bed");
+  const tray = s.clutter.find((f) => f.type === "tray");
+  assert.equal(tray.glasses, 2, "with its drinks");
+  for (let i = 0; i < 600 && s.coach.busy; i++) s.tick(1 / 60);
+  assert.ok(!bed.messy, "the bed tidied");
+  assert.equal(s.nearestInteraction()?.kind, "pickup", "E takes the tray back");
+  s.nearestInteraction().run();
+  assert.equal(s.coach.carry, "tray");
+  assert.equal(s.coach.tray, 2);
+  bed.messy = true;
+  const p = s.people[0] || s.spawnPerson?.();
+  if (p) {
+    p.problem = "drink";
+    p.x = s.coach.x + 0.6;
+    p.z = s.coach.z;
+    assert.equal(s.nearestInteraction()?.kind, "deliver", "serving comes first");
+  }
+}
+
 console.log(
   `hands checks passed: ${counts.thrown} throws and ${counts.picked} pick-ups in ${counts.pools} pools, falls, jobs, replay and crews`,
 );

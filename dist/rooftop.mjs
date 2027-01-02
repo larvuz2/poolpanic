@@ -1156,7 +1156,9 @@ export const RooftopParty = {
           label: "Serve " + p.name + " a margarita",
           x: p.x,
           z: p.z,
-          rank: distance(c, p) - (p.vip ? 0.5 : 0),
+          // (a drink in hand for a guest who asked beats every job beside them, which would set the tray down first; only
+          // the edge comes before: hands.mjs, 2 January 2027)
+          rank: (dropOn(sim) ? -50 : 0) + distance(c, p) - (p.vip ? 0.5 : 0),
           run: () => serveDrink(sim, p),
         });
     }

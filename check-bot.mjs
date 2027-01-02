@@ -500,7 +500,17 @@ export class CoachBot {
       fx = s.venue.fixtures;
     if (c.swimming) yield* this.climbOut$();
     // (with the drop rule, 2 January 2027, hands.mjs: nothing goes home: thrown aside, toward the nearest edge of the deck,
-    // away from where the guests walk)
+    // away from where the guests walk. A tray of margaritas is set down, as a person would: thrown, it spills. Nothing leaves
+    // the hands in the water: out first, toward the bar.)
+    if (s.fun?.drop && c.wading) {
+      yield* this.walkTo$(s.venue.stations.bar, { until: () => !c.wading, limit: 600 });
+      if (c.wading) yield* this.frame$();
+      return;
+    }
+    if (s.fun?.drop && c.carry === "tray") {
+      if (!s.putDown()) yield* this.frame$();
+      return;
+    }
     if (s.fun?.drop && c.carry !== "hammer") {
       if (!s.throwItem(...this.aside())) yield* this.frame$();
       return;
@@ -715,6 +725,13 @@ export class CoachBot {
     if (c.carry && c.carry !== "tray") return yield* this.putAway$();
     if (c.carry !== "tray") {
       if (!orders.length) return yield* this.wait$(5);
+      // (a tray set down with margaritas still on it is taken up again when it is nearer than the bar)
+      const left = s.fun?.drop && s.clutter.find((f) => f.type === "tray" && f.glasses > 0);
+      if (left && distance(left, c) < distance(s.venue.stations.bar, c)) {
+        yield* this.walkTo$(left, { reach: 1.1, limit: 900 });
+        if (!s.canInteract() || !s.pickup(left.id)) yield* this.wait$(5);
+        return;
+      }
       yield* this.walkTo$(s.venue.stations.bar, { reach: 0.9 });
       if (!(yield* this.use$("fetch"))) yield* this.wait$(5);
       return;
