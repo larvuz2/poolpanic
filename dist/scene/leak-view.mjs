@@ -228,6 +228,8 @@ export function buildLeakRoom(w, venue) {
     sprayU,
     hammers,
     exitGlow,
+    caustics: !dress.basin.lining,
+    wet: 1,
     shell: (dress.basin.build || buildBasin)(w, venue, dress.basin),
   };
 }
@@ -479,6 +481,9 @@ export function syncLeak(w, sim, time, dt) {
     w.water.visible = drop < LEAK_TUNING.drop - 0.03;
   }
   if (w.laneRopes) w.laneRopes.position.y = -drop;
+  // (2 January 2027: where the venue's own floor is the basin, its ripples of light go with the water, or a dry floor looks wet)
+  // (scene.mjs sets the light's caustics after this, times `wet`)
+  if (r?.caustics) r.wet = Math.min(1, Math.max(0, LEAK_TUNING.drop - drop) / 0.4);
   if (r?.shell) {
     const sh = r.shell,
       waterY = -0.25 - drop;

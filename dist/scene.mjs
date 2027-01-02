@@ -1506,7 +1506,7 @@ export class PoolWorld extends SceneKit {
     uniforms.uYellow.value = tubOnly ? 0 : sim.waterYellow || 0;
     uniforms.uLight.value = light.water;
     this.poolUniforms.uTime.value = time;
-    this.poolUniforms.uCaustic.value = light.caustic;
+    this.poolUniforms.uCaustic.value = light.caustic * (this.leakRoom?.wet ?? 1); // (a drained pool is dry)
     this.flags.forEach((f, i) => {
       f.rotation.x = Math.sin(time * 1.4 + i * 0.5) * 0.06;
     });
