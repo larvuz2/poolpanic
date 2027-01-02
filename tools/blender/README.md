@@ -218,6 +218,24 @@ seconds each (the same input always gives the same GLB), and the same rig is wha
   --only Selfie,SelfieWobble`, lifts of -1.4 to +1.2 cm). No phone in the files: the game puts one in the right hand
   (`phoneObject` in `dist/scene/roof-view.mjs`, turned so it stands upright with the screen square to the face, measured in the
   game).
+- **SwatFly** (`swat_clip()`, `--character menu`, 2 January 2027) is the main menu's fly, Coach Waters' alone; nothing in a shift
+  plays it. A one-shot of 3.6 s (72 frames at 20 fps, so that each time the fly is written to is a whole frame; it has a table of its
+  own, since the file's other clips are read in at 24 fps and would change length written out at 20), from IdleScan's first pose
+  back to it: a start and a head that follows something round him (0 to 0.8 s), the right hand across his face (0.95 s), the left up
+  beside his cap with the right heel off the floor (1.55 s), a clap held shut (2.20 s), a look into the opened hands (2.80 s), a look up
+  over his cap (3.0 s), a shake of the head. An arm's place may say `"space": "body"` (metres) and lay the hand with `"fingers"`
+  and `"palm"`. Made on a scratch copy from before his face (`git show 320775c:dist/assets/coach-panic.glb`), then
+  `transplant_clips.py … --only SwatFly --scale 1` into his file and `ground_clips.py --only SwatFly` (+0.7 cm; 42 KB).
+  Render it on the face-less copy: Blender does not keep the face's frames.
+
+  | Time | What | Where, in metres in the model's frame (x to his left, y up, z forward) |
+  | --- | --- | --- |
+  | 0.95 s | right hand | wrist (0.00, 1.36, 0.38), middle of the hand (0.04, 1.42, 0.43) |
+  | 1.55 s | left hand | wrist (0.34, 1.60, 0.15), middle of the hand (0.35, 1.68, 0.17) |
+  | 2.20 s | both hands | wrists (±0.06, 1.26, 0.37), the palms meet at (0.00, 1.32, 0.43) |
+  | 2.80 s | hands opening | wrists (±0.10, 1.25, 0.37), the space between them (0.00, 1.31, 0.44) |
+  | 3.00 s | top of the cap | (-0.01, 1.73, -0.07) |
+
 - **IceSkate and IceSlide** (`ice_skate_clip()`, `ice_slide_clip()`, `--character coach`, 18 October 2026) are Coach Waters' on the
   Mountain Hot Springs' icy deck ("running on ice… low-friction movements, slippery locomotion, momentum drifting"). Made on a
   scratch copy of the Coach and put into `coach-panic.glb` with `transplant_clips.py --only IceSkate,IceSlide --scale 1` (his other
