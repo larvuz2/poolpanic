@@ -635,7 +635,10 @@ painting and the stage goes through the picture pipeline ([The new look](#the-ne
 - **The stage** (`dist/scene/menu-stage.mjs`, drawn by the game's own renderer while the menu is up, in place of the venue): the
   Old Town Baths at five to seven. The far wall is a painting (`assets/menu/hall-wall.webp`, GPT Image 2 with a style reference:
   arched windows on a sunrise, bunting, a clock at seven, OPEN 7:00, and the first guests' shadows waiting behind frosted doors),
-  shaded in its shader so the room is dimmer up high and at the corners and warmer round the doors. In front of it everything is 3D:
+  shaded in its shader so the room is dimmer up high and at the corners and warmer round the doors. The middle window, high over the
+  doors, shows only sky (2 January 2027, the creator's: the roofs that had been painted along its sill were a mistake, and only the
+  two side windows look out on the town): an image edit's sky, taken through a mask of those two panes (`tools/art/menu/sky.py`). In
+  front of it everything is 3D:
   the tiled deck and side walls, the coping, three lane ropes riding a slow swell, light shafts from the windows, dust in them, and
   Coach Waters (his own model and clips: Walk at a stroll, IdleScan, IdleScratch) pacing the deck, stopping at the ends to look over
   the pool, sometimes at the doors. The water is a planar mirror (the hall drawn again from under it into a half-size target, only
