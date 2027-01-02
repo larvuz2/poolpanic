@@ -948,7 +948,8 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     app,
     /putFlag\(\$\("relief"\), "hidden", !holding\("relief"\) && !sim\.people\.some\(\(p\) => p\.problem === "eyes"\)\)/,
   );
-  assert.match(app, /putFlag\(\$\("clean"\), "hidden", !sim\.clutter\.length\)/);
+  // (2 January 2027, hands.mjs: only for what a swimmer left: what a coach threw lights nothing)
+  assert.match(app, /putFlag\(\$\("clean"\), "hidden", !swimmersLeft\(\)/);
   assert.match(app, /putFlag\(\$\("mop"\), "hidden", !wet && !holding\("mop"\)\)/);
   assert.match(app, /b\.classList\.toggle\(\s*"quiet"/);
   assert.match(css, /\.bubble\.quiet \{/);

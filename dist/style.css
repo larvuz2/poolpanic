@@ -701,8 +701,11 @@ kbd {
 /* Throw (hands.mjs): by the hand, with its key in the corner like the chips above it. */
 .coach-state button.throw-chip {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   width: auto;
-  padding: 0 14px;
+  padding: 0 12px;
   font-size: 12px;
   font-weight: 800;
 }

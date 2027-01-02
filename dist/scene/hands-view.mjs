@@ -29,6 +29,9 @@ export class HandsView {
     this.aim = { x: 0, z: 0, heading: 0, guest: null };
     this.ring = new THREE.RingGeometry(0.34, 0.44, 24);
     this.ring.rotateX(-Math.PI / 2);
+    // (one box for every click target, made now: a box for each would be a new shape in the middle of a shift)
+    this.box = new THREE.BoxGeometry(0.75, 0.7, 0.75);
+    this.boxMaterial = new THREE.MeshBasicMaterial({ visible: false });
     this.nearMaterial = new THREE.MeshBasicMaterial({
       color: 0xfff1b8,
       transparent: true,
@@ -135,10 +138,8 @@ export class HandsView {
     lay.position.y = (height * scale) / 2 + 0.02;
     root.add(lay);
     const half = LONG[kind] ? LONG[kind] / 2 : 0.3;
-    const hit = new THREE.Mesh(
-      new THREE.BoxGeometry(0.75, 0.7, Math.max(0.75, half * 2)),
-      new THREE.MeshBasicMaterial({ visible: false }),
-    );
+    const hit = new THREE.Mesh(this.box, this.boxMaterial);
+    hit.scale.z = Math.max(1, (half * 2) / 0.75);
     hit.position.y = 0.3;
     hit.userData = { kind: "clutter", id: 0 };
     root.add(hit);
@@ -173,19 +174,22 @@ export class HandsView {
       root.userData.glasses = glasses;
     }
     w.scene.add(root);
-    w.clickables.push(hit);
     return root;
   }
   take(kind) {
     const spare = this.pool.get(kind);
     const g = spare?.length ? spare.pop() : this.build(kind);
     g.visible = true;
+    // (a click target only while it lies or flies: the spares are never in a list the game picks from)
+    this.w.clickables.push(g.userData.hit);
     return g;
   }
   release(g) {
     const u = g.userData;
     g.visible = false;
     u.hit.layers.mask = 0;
+    const listed = this.w.clickables.indexOf(u.hit);
+    if (listed >= 0) this.w.clickables.splice(listed, 1);
     u.near.visible = false;
     u.behind.visible = false;
     u.born = 0;
