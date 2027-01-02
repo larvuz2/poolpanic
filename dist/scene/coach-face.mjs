@@ -137,14 +137,6 @@ export const EXPRESSIONS = {
     stache: [0.96, 1.08],
     blink: 0.1,
   },
-  // A click on the main menu (2 January 2027, menu-coach-play.mjs): a look at whoever did it with one brow up.
-  wry: {
-    curl: 12,
-    stache: [1.04, 1],
-    dart: 99,
-    L: { eye: [1.08, 1.08], lid: 104, browIn: [0, 0.017], browOut: [-0.002, 0.016] },
-    R: { lid: 56, low: -84, browIn: [0.003, -0.007], browOut: [0, 0] },
-  },
   // A save: soft half-lids, big pupils, the brows lifted softly, the moustache's ends up.
   relief: {
     lid: 58,
@@ -160,6 +152,17 @@ export const EXPRESSIONS = {
   },
 };
 export const EXPRESSION_NAMES = Object.keys(EXPRESSIONS);
+// Looks that are shown, not moods the game picks from what happens to him, and so not among the names above: a click on the
+// main menu gets a look with one brow up (2 January 2027, menu-coach-play.mjs).
+export const LOOKS = {
+  wry: {
+    curl: 12,
+    stache: [1.04, 1],
+    dart: 99,
+    L: { eye: [1.08, 1.08], lid: 104, browIn: [0, 0.017], browOut: [-0.002, 0.016] },
+    R: { lid: 56, low: -84, browIn: [0.003, -0.007], browOut: [0, 0] },
+  },
+};
 // How fast the face reaches a new expression (per second): a fright is near instant, the rest eases.
 const SPEED = { alarm: 24, panic: 16, dizzy: 10, struggle: 12 };
 const BONES = ["Face", "Eye", "Lid", "LidLow", "Look", "Pupil", "BrowIn", "BrowOut"];
@@ -172,7 +175,7 @@ const BROW_CLEAR = 0.006 + 0.004; // half a brow's depth and a gap: how far in f
 // October 2026, the grumpy coach) scowls even when nothing is wrong. {browIn, browOut}: added to every expression's brows;
 // lid: the upper lids' resting place where an expression leaves them open (100), so a fright still opens his eyes wide.
 export function expressionFor(name, side, temper = null) {
-  const e = EXPRESSIONS[name] || {};
+  const e = EXPRESSIONS[name] || LOOKS[name] || {};
   const out = { ...NEUTRAL, ...e, ...(e[side] || {}) };
   if (!temper) return out;
   for (const k of ["browIn", "browOut"])
@@ -253,7 +256,7 @@ export class CoachFace {
   }
   // Show an expression (eases there over the next frames); `now` jumps straight to it (a still for a picture).
   set(name, now = false) {
-    if (!EXPRESSIONS[name]) name = "neutral";
+    if (!EXPRESSIONS[name] && !LOOKS[name]) name = "neutral";
     if (name !== this.name && name === "alarm") this.blinkT = -1; // a fright never comes with the eyes shut
     this.name = name;
     if (now) {
