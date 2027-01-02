@@ -711,7 +711,7 @@ function updateAlert() {
   const el = edge ? arrow : marker;
   if (key !== alertKey) {
     alertKey = key;
-    showPicture(part(el, "b"), a.kind === "rescue" && a.icon === "🛟" ? "ring" : pictureName(a.icon));
+    showPicture(part(el, "b i"), a.kind === "rescue" && a.icon === "🛟" ? "ring" : pictureName(a.icon));
     put(part(el, "span:not(.alert-chip)"), label);
     // (its words changed: the observer below hands over the new width after the browser's own layout; until then the last one stands)
   }

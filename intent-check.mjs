@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as W from "./dist/week.mjs";
 import { PoolSimulation, swimmerLook } from "./dist/sim.mjs";
-import { PICTURES, COLUMNS, ROWS, pictureName } from "./dist/pictures.mjs";
+import { PICTURES, COLUMNS, ROWS, pictureName, CARRY_PICTURES, carryPicture } from "./dist/pictures.mjs";
 import { intentOf, newIntent, kindOf, outOfSight, TONES, RANK, KINDS } from "./dist/intent.mjs";
 import {
   startLayout,
@@ -290,6 +290,48 @@ for (const [pool, type, word] of [
   says(s, p, "want", "trampoline", "Clear lane");
 }
 
+// (the tube: every guest who has none shows it, the one who has waited longest with its word)
+for (const pool of ["river", "wave"]) {
+  const [s, first] = guest(pool, pool === "river" ? "rider" : "intermediate");
+  const four = [first, ...[1, 2, 3].map(() => s.spawn({ type: first.type, sick: false }))];
+  four.forEach((p, i) =>
+    Object.assign(p, {
+      status: pool === "river" ? "queue" : "enter",
+      path: [],
+      thrill: false,
+      wait: 10 - i,
+      h: 90,
+      crampAt: Infinity,
+      needsFins: true,
+      hasFins: false,
+      finsFirst: pool === "river",
+      problem: pool === "river" ? "fins" : null,
+    }),
+  );
+  const tags = () => four.map((p) => intentOf(s, p, newIntent())).map((i) => [i.icon, i.word]);
+  assert.deepEqual(
+    tags(),
+    [
+      ["tube", "Tube"],
+      ["tube", ""],
+      ["tube", ""],
+      ["tube", ""],
+    ],
+    pool,
+  );
+  Object.assign(first, { hasFins: true, finsFirst: false, problem: null });
+  assert.deepEqual(
+    tags().slice(1),
+    [
+      ["tube", "Tube"],
+      ["tube", ""],
+      ["tube", ""],
+    ],
+    pool + ": three are left",
+  );
+  if (pool === "river") assert.deepEqual(tags()[0], ["turtle", "Lazy"]);
+}
+
 // 3) The pictures: every name has its own cell of the sheet and an emoji to stand in for it; one guest, one picture, the same
 // as the queue's (sim.mjs swimmerLook).
 const cells = Object.values(PICTURES).map((p) => p.cell);
@@ -299,6 +341,11 @@ assert.ok(cells.every((c) => c >= 0 && c < COLUMNS * ROWS));
 for (const [name, p] of Object.entries(PICTURES)) assert.ok(p.emoji && !/[a-z]/.test(p.emoji), name);
 assert.equal(PICTURES.fins.cell, 8);
 assert.equal(PICTURES.mop.cell, 40);
+for (const name of Object.values(CARRY_PICTURES)) assert.ok(PICTURES[name], name);
+assert.deepEqual(
+  [carryPicture("fins"), carryPicture("fins", true), carryPicture("relief")],
+  ["fins", "tube", "drops"],
+);
 for (const type of ["beginner", "intermediate", "advanced", "daredevil", "rider"]) {
   const name = KINDS[type].icon;
   assert.equal(PICTURES[name].emoji, swimmerLook({ type }).icon, type);

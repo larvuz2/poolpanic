@@ -29,11 +29,30 @@ for (const [emoji, name] of [
   ["🥳", "highten"],
   ["😅", "runner"],
   ["😭", "fishkid"],
+  ["🌊", "splash"],
   ["🤳", "selfie"],
   ["📱", "selfie"],
 ])
   BY_EMOJI.set(emoji, name);
 export const pictureName = (icon) => BY_EMOJI.get(icon) || icon;
+
+// What a coach can carry (coach.mjs `carry`), by picture; where the fins are tubes (the river, the waves) they show as one.
+export const CARRY_PICTURES = Object.freeze({
+  fins: "fins",
+  goggles: "goggles",
+  chlorine: "chlorine",
+  relief: "drops",
+  skimmer: "skimmer",
+  lifering: "ring",
+  mop: "mop",
+  fishnet: "net",
+  treats: "treats",
+  flashlight: "torch",
+  medkit: "medkit",
+  tray: "drink",
+});
+export const carryPicture = (item, tubes = false) =>
+  item === "fins" && tubes ? "tube" : CARRY_PICTURES[item] || null;
 
 export const SHEET = "assets/hud/pictures.webp";
 let ready = false;

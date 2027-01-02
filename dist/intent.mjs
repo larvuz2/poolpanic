@@ -51,7 +51,8 @@ export function kindOf(sim, p) {
 }
 // Where everybody wants the same thing, one tag speaks for all (the creator, 5 November 2026: "all of them are going to the
 // same activity"): the guest who has waited longest says it, with its word. The others say nothing until their patience is under
-// half, or they are selected, or they want something of their own. Which thing this guest shares with the rest, or null.
+// half, or they are selected, or they want something of their own; for a tube, which the coach brings to each, they keep the
+// picture. Which thing this guest shares with the rest, or null.
 function shared(sim, p) {
   if (p.problem === "fins" ? sim.venue.river || sim.venue.waves : wavesTube(sim, p)) return "tube";
   if (p.status !== "queue" && p.status !== "arriving") return null;
@@ -147,7 +148,8 @@ export function intentOf(sim, p, out = SHARED) {
   if (!wants(sim, p, out)) doing(sim, p, out);
   const what = out.tone === "want" ? shared(sim, p) : null;
   if (what && sim.selected !== p.id && !speaks(sim, p, what)) {
-    if (impatience(p) <= 0.5) return none(out);
+    // (a tube is something the coach must bring to each of them, so each still shows it: the picture alone)
+    if (what !== "tube" && impatience(p) <= 0.5) return none(out);
     out.word = "";
   }
   return out;
