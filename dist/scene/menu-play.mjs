@@ -49,6 +49,9 @@ export const HANDS = new Set([
 const CLOCK = { x: 1448, y: 545, r: 104 };
 export const SIGN = { x0: 920, y0: 449, x1: 1125, y1: 505, pivot: [930, 458] };
 const DOORS = { x0: 771, y0: 545, x1: 1275, y1: 1080 };
+// When the clock's recording dings, and when the second knock on the doors comes (measured in the recordings).
+const WHIRL = 0.88,
+  KNOCK = 0.21;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (u) => u * u * (3 - 2 * u);
 const random = (a, b) => a + Math.random() * (b - a);
@@ -501,10 +504,11 @@ export class MenuPlay {
     this.sound?.("plop");
   }
 
-  // The hands whirl round and come back to the right time, a little past it and back, and the clock dings.
+  // The hands whirl round and come back to the right time, a little past it and back, and the clock dings (WHIRL: when it does in
+  // its recording).
   clock() {
     if (this.running("clock") || !this.stage.hands) return;
-    const length = 2.6,
+    const length = WHIRL + 0.9,
       turns = this.calm ? 0 : 1;
     let rang = false;
     this.sound?.("clock");
@@ -512,16 +516,16 @@ export class MenuPlay {
       "clock",
       length,
       (t) => {
-        const u = clamp(t / 1.7, 0, 1),
-          left = 1 - (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2),
-          after = Math.max(0, t - 1.7),
+        const u = clamp(t / WHIRL, 0, 1),
+          left = 1 - (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2),
+          after = Math.max(0, t - WHIRL),
           wiggle = after ? -Math.exp(-after * 5) * Math.sin(after * 16) * 0.2 * clamp(length - t, 0, 1) : 0,
           small = turns ? 0 : Math.sin(t * 9) * 0.12 * Math.exp(-t * 2);
         this.spin = this.spin || { hour: 0, minute: 0, second: 0 };
-        this.spin.minute = Math.PI * 2 * 4 * turns * left + wiggle + small;
+        this.spin.minute = Math.PI * 2 * 3 * turns * left + wiggle + small;
         this.spin.hour = Math.PI * 2 * turns * left + wiggle * 0.15;
-        this.spin.second = Math.PI * 2 * 7 * turns * left + wiggle * 1.5;
-        if (!rang && t >= 1.7) {
+        this.spin.second = Math.PI * 2 * 5 * turns * left + wiggle * 1.5;
+        if (!rang && t >= WHIRL) {
           rang = true;
           this.sound?.("ding");
         }
@@ -606,7 +610,7 @@ export class MenuPlay {
       (t) => {
         // two knocks' worth of rattle
         const knock = (u) => (u > 0 ? Math.exp(-u * 9) * Math.abs(Math.sin(u * 34)) : 0);
-        const open = 0.06 * this.amount * (knock(t) + knock(t - 0.28));
+        const open = 0.06 * this.amount * (knock(t) + knock(t - KNOCK));
         for (let i = 0; i < leaves.length; i++) leaves[i].rotation.y = leaves[i].userData.sign * open;
         this.doorsAjar = t < 0.9;
         guests.forEach((g, i) => {

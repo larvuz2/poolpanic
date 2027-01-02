@@ -1873,12 +1873,12 @@ export class PoolAudio {
     else if (name === "bucket") {
       note(620, 0, 0.22, 0.05, "triangle", 590);
       puff(0.14, 0.3, 0.08, 1700);
-    } else if (name === "clock") for (let i = 0; i < 18; i++) puff(i * 0.09, 0.02, 0.1, 3200, "bandpass", 4);
+    } else if (name === "clock") for (let i = 0; i < 10; i++) puff(i * 0.085, 0.02, 0.1, 3200, "bandpass", 4);
     else if (name === "ding") {
       note(1568, 0, 0.9, 0.09);
       note(2093, 0, 0.6, 0.035);
     } else if (name === "knock")
-      for (const at of [0, 0.28]) {
+      for (const at of [0, 0.21]) {
         note(150, at, 0.1, 0.22, "sine", 80);
         puff(at, 0.05, 0.12, 900);
       }
