@@ -57,8 +57,8 @@ const FIRST = [
     skip: (sim, seen) => seen.assigned >= 3,
     text: (sim) =>
       sim.lanes.length === 1
-        ? "That's the job! Send each swimmer in as they come."
-        : "That's the job! Keep sending them: slow swimmers in one lane, fast ones in another, so nobody gets stuck behind.",
+        ? "Send each swimmer in as they come."
+        : "Keep sending them: slow with slow, fast with fast.",
   },
 ];
 

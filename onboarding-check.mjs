@@ -187,7 +187,7 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     until(s, () => tip()?.id === "more", 40, tip),
     "then: keep sending them",
   );
-  assert.equal(tip().text, "That's the job! Send each swimmer in as they come.");
+  assert.equal(tip().text, "Send each swimmer in as they come.");
   let sent = 1;
   const done = until(
     s,

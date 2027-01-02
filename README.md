@@ -2715,6 +2715,9 @@ over the sticker… 'Find Karen and calm her down'… Do not add the 'Press E to
   192 px WebP in `dist/assets/hud/stickers/` (406 kB in all), fetched when the game is up so the first sting has its picture; an
   incident's emoji stands in if a file is missing. A new incident needs its sticker (`STICKERS` in both files) and its words
   (`WORDS`, and `STING_LINES` for its sting) in incident-cards.mjs: the check fails without them.
+- **The pictures for the tags over the guests** (`dist/assets/hud/pictures.webp`, 8 × 6 cells of 96 px, the order in `ORDER`)
+  are made by `tools/hud/pictures.mjs`: what each guest wants, one bold shape each, drawn several to a picture (the game's
+  characters from their stickers, as heads) so that they read at 34 px, and alike on every computer.
 
 Checked by `stickers-check.mjs` (headless) and played in Chromium at the Community Pool, the Lazy River, the Rooftop Pool, the
 Wave Pool, the Kids Pool, the Mountain Hot Springs and the Jumping Pool (pictures looked at: the glow with a guest selected and
