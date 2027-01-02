@@ -8734,6 +8734,7 @@ body.calm .sticker.urgent .sticker-bang {
   gap: 8px;
   margin: 0 0 8px;
   padding: 5px 8px 5px 12px;
+  background: #254855; /* (solid: on a low screen the card's last line scrolls behind it, and showed through) */
   font-size: 12px;
   line-height: 1.25;
   text-align: left;

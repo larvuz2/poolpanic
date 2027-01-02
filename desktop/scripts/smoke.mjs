@@ -260,11 +260,10 @@ async function start(label, leaving = "", value = "") {
     await sleep(25000);
     if (exited) found.push(`the app was gone after 25 s (exit ${JSON.stringify(exited)})`);
     await stop();
-    // Valve closes the window with its X: the polite close (a WM_CLOSE, as Alt+F4 sends) must make the app quit within five seconds.
-    if (quitMs === null || quitMs > 5000)
-      found.push(
-        `the app did not quit within 5 s of being closed politely (${forced ? "it had to be killed" : quitMs + " ms"}); ${politeSaid}`,
-      );
+    // Valve closes the window with its X: the polite close (a WM_CLOSE, as Alt+F4 sends) must make the app quit by itself (how fast is judged below,
+    // from the app's own log: the closing script alone took a minute to start on a busy machine).
+    if (forced || quitMs === null)
+      found.push(`the app did not quit when its window was closed (it had to be killed); ${politeSaid}`);
     else console.error(`quit in ${quitMs} ms after a polite close`);
   } else {
     while (!exited && Date.now() < limit) await sleep(1000);
@@ -346,16 +345,21 @@ async function start(label, leaving = "", value = "") {
     for (const f of readdirSync(out))
       copyFileSync(join(out, f), join(shots, (overlay ? "overlay-" : "") + f));
   }
-  // How long quitting really took: from the moment the window got the close (the app's own log says when) to the process being gone.
-  if (light && exited) {
-    const closed = log.split("\n").find((l) => /The window is being closed/.test(l));
-    if (closed && Date.parse(closed.slice(0, 24))) quitMs = exitedAt - Date.parse(closed.slice(0, 24));
-    if (quitMs > 5000 && !forced)
-      found.push(`the app took ${quitMs} ms to be gone after the window was closed (more than 5 s)`);
-    else if (quitMs <= 5000 && !forced) {
-      const at = found.findIndex((p) => /did not quit within 5 s/.test(p));
-      if (at >= 0) found.splice(at, 1);
-    }
+  // How long quitting really took: from the moment the window got the close (the app's own log says when) to the process being gone. The limits are
+  // those of leaving, above: out of sight within two seconds, gone within eight. (Five in all was tighter than the app's own net for a page that
+  // does not answer, one second and then four: a slow machine took 5.6 s and failed a good build, 2 January 2027.)
+  if (light && exited && !forced) {
+    const when = (re) => {
+        const line = log.split("\n").find((l) => re.test(l));
+        return line ? Date.parse(line.slice(0, 24)) : NaN;
+      },
+      closed = when(/The window is being closed/),
+      sightMs = when(/The app is quitting/) - closed;
+    if (closed) quitMs = exitedAt - closed;
+    if (quitMs > 8000)
+      found.push(`the app took ${quitMs} ms to be gone after its window was closed (more than 8000)`);
+    if (sightMs > 2000)
+      found.push(`the app was out of sight ${sightMs} ms after its window was closed (more than 2000)`);
   }
   const quitLog = log.split("\n").filter((l) => /being closed|is quitting|has quit|Quitting took/.test(l));
   return { quitMs, quitLog, found: found.map((p) => (label ? `[${label}] ` : "") + p), smoke, log, output };
