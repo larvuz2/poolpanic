@@ -709,6 +709,29 @@ console.log(
     assert.equal(stays.pick(0, 0), null, id + ": what stays cannot be picked up");
   }
 
+  // behind a place's box (a board, a lane) a station is still taken by the mouse; behind a guest it is not
+  const hit = (userData, distance) => ({ object: { userData }, distance }),
+    board = hit({ kind: "lane", lane: 2 }, 5),
+    behind = hit({ kind: "sanitation", part: "mop" }, 6),
+    guest = hit({ kind: "swimmer", id: 1 }, 5.5);
+  for (const [hits, want] of [
+    [[board, behind], "mop"],
+    [[board, board, behind], "mop"],
+    [[board, guest, behind], null],
+    [[guest, behind], null],
+    [[board], null],
+  ]) {
+    const through = new StationHand({
+      viewMode: "overview",
+      parts: new Map([["mop", {}]]),
+      clickables: [],
+      drag: { sim: () => sim, allowed: () => true },
+      raycaster: { intersectObjects: () => hits },
+    });
+    through.floorAt = () => ({ x: mop.x, z: mop.z });
+    assert.equal(through.pick(0, 0), want, hits.map((h) => h.object.userData.kind).join(" then "));
+  }
+
   // from the deck out over the water: the last place that will do, then 2.5 m further still lands on the deck, 4 m does not
   const water = sim.venue.obstacles.find((o) => o.kind === "pool"),
     side = water.x - water.hx;

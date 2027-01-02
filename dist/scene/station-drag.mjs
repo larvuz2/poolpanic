@@ -91,8 +91,14 @@ export class StationHand {
       sim = w.drag?.sim();
     if (!sim || !w.drag.allowed()) return null;
     const floor = this.floorAt(nx, ny, w.viewMode === "coach" ? HAND.reach : Infinity);
-    const top = w.raycaster.intersectObjects(w.clickables, false)[0];
-    if (top) {
+    const hits = w.raycaster.intersectObjects(w.clickables, false);
+    // (a place of the pool, a lane or a board, is looked past to what is right behind it: the Jumping Pool's mop stands behind the
+    // HIGH board from the player's camera, 2 January 2027. A short click there is still the place's; a guest or a thing still wins.)
+    let next = 0;
+    while (next < hits.length && hits[next].object.userData.kind === "lane") next++;
+    const top = hits[next];
+    if (hits.length) {
+      if (!top) return null;
       const key = top.object.userData.part;
       // (a station that stays, like the tube hut or a rack of towels, is on screen but never picked up)
       return key &&
