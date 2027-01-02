@@ -3063,14 +3063,19 @@ know the game; a person does not, so read the numbers against each other:
 | | nothing to do | longest gap | kinds of job a shift | guests lost | stars | shifts passed |
 | --- | --- | --- | --- | --- | --- | --- |
 | one coach, before (`person`) | 31% | 19 s | 5 | 26% | | |
-| one coach (`person`) | 9% | 4 s | 10 | 4% | 2.54 | 100% |
-| one coach (`casual`) | 6% | 3 s | 10 | 6% | 2.11 | 100% |
+| one coach (`person`) | 11% | 4 s | 10 | 4% | 2.49 | 100% |
+| one coach (`casual`) | 8% | 4 s | 10 | 5% | 2.21 | 100% |
 | two, before (`person`) | 25% | 15 s | | 29% | 2.44 | |
-| two (`person`) | 2% | 2 s | 13 | 7% | 2.53 | 100% |
-| two (`casual`) | 2% | 2 s | 13 | 9% | 2.21 | 100% |
+| two (`person`) | 3% | 2 s | 13 | 7% | 2.53 | 100% |
+| two (`casual`) | 2% | 2 s | 13 | 9% | 2.04 | 99% |
 | three, before (`person`) | 24% | 14 s | | 28% | 2.69 | |
-| three (`person`) | 1% | 1 s | 13 | 11% | 2.38 | 100% |
-| three (`casual`) | 1% | 1 s | 14 | 12% | 2.09 | 99% |
+| three (`person`) | 1% | 1 s | 13 | 10% | 2.47 | 100% |
+| three (`casual`) | 1% | 1 s | 14 | 13% | 2.11 | 100% |
+
+(The numbers without "before" are of 2 January 2027, with things put down and thrown about the deck ("Drop it, throw it"): nothing has to be
+carried back, which gives a coach alone a second or two more with nothing to do, and the test players' guests fall over what they leave
+lying, so the targets were measured again and are lower in thirteen of the fifteen pools, most of all at Sharkfin Beach, Senior Aqua Fit, the Jumping
+Pool and Splash Park. Somebody who takes care where they throw gets more stars than these players do: look again once people have played.)
 
 A third test player, `beginner` (3 s to see a job, one guest in four sent wrong), passes 91% of one coach's shifts at 1.5 stars. In whole
 runs (`tools/fun-report.mjs --bots person,casual,beginner`) all three make every date of the season, most of them by Wednesday or
