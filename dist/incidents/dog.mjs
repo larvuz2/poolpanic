@@ -2,6 +2,7 @@
 // and goggles and drops them somewhere else, bowls over waiting swimmers, belly-flops into a lane and then
 // shakes itself dry into slippery puddles. You can't outrun it, but you can bribe it: grab the dog treats,
 // let it follow you, and lead it out through a locker door.
+import { dropOn, whereIs } from "../hands.mjs";
 import { nearestSpring, clampInSpring } from "../onsen-plan.mjs";
 import { onsenOutPath } from "../onsen.mjs";
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -147,7 +148,7 @@ export const LooseDog = {
     } else if (c.carry === "treats")
       alerts.push({ kind: "dog", icon: "🐶", label: v.name, x: v.x, z: v.z, y: 1.3, urgency: 60, id: v.id });
     else {
-      const jar = sim.venue.fixtures.treats;
+      const jar = dropOn(sim) ? whereIs(sim, "treats", c) : sim.venue.fixtures.treats;
       alerts.push({ kind: "dog", icon: "🦴", label: "Treats", x: jar.x, z: jar.z, y: 1.6, urgency: 60 });
     }
   },
@@ -179,13 +180,24 @@ export const LooseDog = {
   tag(sim, v) {
     const d = sim.dog;
     if (!d || v.kind !== "dog") return null;
-    const carrying = d.carry ? (d.carry.type === "fins" ? " 🦶" : " 🥽") : "";
+    const carrying = d.carry ? " " + (STOLEN_ICON[d.carry.type] || "🥽") : "";
     if (d.stage === "following") return { icon: "🐶💕", label: v.name };
     if (["swim", "leap"].includes(v.status)) return { icon: "🐶💦", label: v.name, urgent: true };
     return { icon: "🐶" + carrying, label: v.name, urgent: !!carrying };
   },
 };
 
+const STOLEN_ICON = { fins: "🦶", goggles: "🥽", relief: "👁️", treats: "🦴" };
+const stolen = (sim, type) =>
+  type === "fins"
+    ? sim.venue.river
+      ? "a tube"
+      : "a pair of fins"
+    : type === "relief"
+      ? "the eye drops"
+      : type === "treats"
+        ? "the treats"
+        : "someone's goggles";
 function onDeck(v) {
   return !["swim", "paddle", "leap", "climb", "entering"].includes(v.status);
 }
@@ -273,7 +285,7 @@ function mischief(sim, d, v, dt) {
         } else return rest(sim, v);
         sim.emit("dog-steal", { x: v.x, z: v.z, item: d.carry.type });
         sim.emit("toast", {
-          text: `${v.name} ran off with ${d.carry.type === "fins" ? (sim.venue.river ? "a tube" : "a pair of fins") : "someone's goggles"}!`,
+          text: `${v.name} ran off with ${stolen(sim, d.carry.type)}!`,
           warning: true,
         });
         runTo(sim, v, randomRoamSpot(sim, v, 7), "carry", T.zoom);
@@ -425,7 +437,8 @@ function walkerOnDeck(p) {
 
 function chooseMischief(sim, d, v) {
   const options = [];
-  const items = sim.clutter.filter((f) => ["fins", "goggles"].includes(f.type));
+  // (small things lying about: with the drop rule eye drops and treats too, hands.mjs)
+  const items = sim.clutter.filter((f) => ["fins", "goggles", "relief", "treats"].includes(f.type));
   if (!d.carry && items.length) options.push(["steal-item", 3]);
   if (!d.carry && sim.finsAvailable > 0) options.push(["steal-rack", 2]);
   const walkers = sim.people.filter(walkerOnDeck);

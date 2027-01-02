@@ -2,6 +2,7 @@
 // the edge. If he dumps it, everybody bolts out of the water and runs in panicked circles while the coach
 // grabs the fish net, dives in and chases the fish (it darts away but tires). Catching it reopens the pool;
 // then hand the fish back to the sobbing kid and hang the net up again.
+import { dropOn, whereIs } from "../hands.mjs";
 import { SPRINGS, springLocal, clampInSpring, nearestSpring } from "../onsen-plan.mjs";
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -34,7 +35,8 @@ export const FishKid = {
     sim.fishNet = { state: "wall" };
   },
   isActive: (sim) => !!sim.fish,
-  canStart: (sim) => sim.fishNet.state === "wall" && sim.coach.carry !== "fishnet",
+  // (With the drop rule, hands.mjs, the net may lie anywhere: it does not stop the kid coming.)
+  canStart: (sim) => dropOn(sim) || (sim.fishNet.state === "wall" && sim.coach.carry !== "fishnet"),
   // The pool stays closed (and the shift clock waits) until the fish is netted.
   holdsClock: (sim) => sim.fish?.stage === "loose",
   panic: (sim) => sim.fish?.stage === "loose",
@@ -115,7 +117,12 @@ export const FishKid = {
       }
     }
     // The incident is over once the kid has left, the pool is open again and the net is back on its hooks.
-    if (["prevented", "done"].includes(f.stage) && !f.closedPool && !kid && sim.fishNet.state === "wall")
+    if (
+      ["prevented", "done"].includes(f.stage) &&
+      !f.closedPool &&
+      !kid &&
+      (dropOn(sim) || sim.fishNet.state === "wall")
+    )
       sim.fish = null;
   },
   interactions(sim, options) {
@@ -212,13 +219,24 @@ export const FishKid = {
         id: kid.id,
       });
     else if (f.stage === "loose") {
-      const net = sim.venue.fixtures.fishNet;
+      const net = dropOn(sim) ? whereIs(sim, "fishnet", c) : sim.venue.fixtures.fishNet;
       alerts.push(
         c.carry === "fishnet"
           ? { kind: "fish-loose", icon: "🐟", label: "Fish", x: f.x, z: f.z, y: 0.5, urgency: 70 }
           : { kind: "fish-loose", icon: "🥅", label: "Fish net", x: net.x, z: net.z, y: 1.8, urgency: 70 },
       );
-    } else if (kid && (f.stage === "netted" || (c.carry === "fishnet" && c.netLoaded)))
+    } else if (kid && lyingFull(sim))
+      // (the net with the fish in it, put down on the way)
+      alerts.push({
+        kind: "fish-return",
+        icon: "🥅",
+        label: "Fish net",
+        x: lyingFull(sim).x,
+        z: lyingFull(sim).z,
+        y: 1.2,
+        urgency: 25,
+      });
+    else if (kid && (f.stage === "netted" || (c.carry === "fishnet" && c.netLoaded)))
       alerts.push({
         kind: "fish-return",
         icon: "🐟",
@@ -233,7 +251,7 @@ export const FishKid = {
   hint(sim) {
     const f = sim.fish,
       c = sim.coach;
-    if (!f) return c.carry === "fishnet" ? "Hang the fish net back on its hooks · E" : "";
+    if (!f) return c.carry === "fishnet" && !dropOn(sim) ? "Hang the fish net back on its hooks · E" : "";
     const kid = sim.visitor(f.kid);
     if (f.stage === "approach") return "🐟 Stop " + (kid?.name || "the kid") + " at the edge · E";
     if (f.stage === "loose") {
@@ -245,7 +263,8 @@ export const FishKid = {
       return c.swimming
         ? "Swim to an edge to climb out"
         : "Give the fish back to " + (kid?.name || "the kid") + " · E";
-    if (c.carry === "fishnet") return "Hang up the fish net · E";
+    if (lyingFull(sim)) return "Pick up the net with the fish in it · E";
+    if (c.carry === "fishnet" && !dropOn(sim)) return "Hang up the fish net · E";
     return "";
   },
   panel(sim) {
@@ -276,11 +295,13 @@ export const FishKid = {
       title:
         f.stage === "loose" ? "FISH IN THE POOL!" : f.stage === "netted" ? "GOT IT!" : "RETURN & TIDY UP",
       task: FishKid.hint(sim),
-      steps: ["NET", "CATCH", "RETURN", "HANG"].map((label, i) => ({
-        label: i + 1 + " · " + label,
-        active: i === step,
-        done: i < step,
-      })),
+      steps: (dropOn(sim) ? ["NET", "CATCH", "RETURN"] : ["NET", "CATCH", "RETURN", "HANG"]).map(
+        (label, i) => ({
+          label: i + 1 + " · " + label,
+          active: i === step,
+          done: i < step,
+        }),
+      ),
     };
   },
   tag(sim, v) {
@@ -297,6 +318,7 @@ export const FishKid = {
   },
 };
 
+const lyingFull = (sim) => sim.clutter.find((a) => a.type === "fishnet" && a.load);
 function pathLength(v) {
   let total = 0,
     prev = v;

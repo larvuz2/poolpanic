@@ -1,3 +1,4 @@
+import { dropOn, whereIs, away } from "../hands.mjs";
 // 🤸 Trampoline (resort). Daredevils queue like everyone else, but they only want the tower. Assign one (T
 // or click the tower) and they walk to the stairs and wait for the splash lane to empty. The moment it is
 // clear they climb, bounce and flip into the lane. If their patience runs out they go anyway, and anyone in
@@ -52,7 +53,7 @@ export const Trampoline = {
     if (!cab) return;
     const injured = sim.people.filter((p) => p.status === "injured" && !p.healing);
     if (distance(c, cab) < T.reach) {
-      if (!c.carry && injured.length)
+      if (!c.carry && injured.length && !(dropOn(sim) && away(sim, "medkit")))
         options.push({
           kind: "medkit",
           label: "Grab the medical kit",
@@ -108,7 +109,7 @@ export const Trampoline = {
       .filter((p) => p.status === "injured")
       .sort((a, b) => distance(a, c) - distance(b, c));
     if (injured.length) {
-      const kit = sim.venue.fixtures.medkit,
+      const kit = dropOn(sim) ? whereIs(sim, "medkit", c) : sim.venue.fixtures.medkit,
         p = injured[0];
       alerts.push(
         c.carry === "medkit"
@@ -140,7 +141,7 @@ export const Trampoline = {
       return sim.coach.carry === "medkit"
         ? "Kneel beside the injured · E to patch up"
         : "🩹 Grab the medical kit · E";
-    if (sim.coach.carry === "medkit") return "Put the medical kit back · E";
+    if (sim.coach.carry === "medkit" && !dropOn(sim)) return "Put the medical kit back · E";
     const j = sim.get(sim.jumper);
     if (j?.jumpStage === "waiting")
       return `🤸 Select lane ${sim.venue.trampoline.lane + 1} swimmers · pick another lane to move them`;

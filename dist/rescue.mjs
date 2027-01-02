@@ -1,3 +1,4 @@
+import { dropOn, putDown } from "./hands.mjs";
 import { SanitationController } from "./sanitation.mjs";
 import { RESCUE as R, ENTRY } from "./spatial.mjs";
 import { benchOnBeach, tickBeachRecovery } from "./wave-pool.mjs";
@@ -68,7 +69,7 @@ export class RescueController extends SanitationController {
       (this.leak && this.leak.level < 0.6) || // (no cramp in a pool running dry, nor on its floor: incidents/leak.mjs)
       this.people.some((a) => a.rescueRecover) ||
       this.rescueBlocked() ||
-      !this.lifeRings.some((r) => ["wall", "deck", "coach"].includes(r.state)) ||
+      !this.lifeRings.some((r) => ["wall", "deck", "coach", "air"].includes(r.state)) ||
       p.status !== "swim" ||
       p.problem ||
       p.sick ||
@@ -150,8 +151,12 @@ export class RescueController extends SanitationController {
       return this.coach.carry === "lifering"
         ? "Walk to the pool edge · dive in automatically"
         : "Glowing life ring · E to pick up";
-    if (this.coach.carry === "lifering") return "Return the life ring to its wall hook · E";
-    return this.lifeRing.state === "deck" ? "Life ring beside the bench · E to collect" : "";
+    // (with the drop rule nothing waits for a ring to go home: hands.mjs)
+    if (this.coach.carry === "lifering")
+      return dropOn(this) ? "" : "Return the life ring to its wall hook · E";
+    return this.lifeRing.state === "deck" && !this.lifeRing.put
+      ? "Life ring beside the bench · E to collect"
+      : "";
   }
   canInteract() {
     return !this.coach.swimming && !this.coach.waterTransition && super.canInteract();
@@ -193,9 +198,17 @@ export class RescueController extends SanitationController {
               .filter((r) => ["wall", "deck"].includes(r.state))
               .sort((a, b) => distance(c, a) - distance(c, b))[0]
           : this.lifeRings[ringId];
-    if (this.level < 2 || !this.canInteract() || c.carry || !r || !["wall", "deck"].includes(r.state))
+    if (
+      this.level < 2 ||
+      !this.canInteract() ||
+      (c.carry && (!dropOn(this) || c.carry === "lifering")) ||
+      !r ||
+      !["wall", "deck"].includes(r.state)
+    )
       return false;
     if (distance(c, r) > 1.8) return this.guideTo(r, "Walk to the life ring and press E.");
+    if (c.carry && !putDown(this)) return false;
+    r.put = false;
     c.carry = "lifering";
     c.carryOwner = r.id;
     // A fresh ring is a fresh intent: walking to the edge dives in, even right after climbing out.
@@ -215,7 +228,7 @@ export class RescueController extends SanitationController {
       return this.guideTo(r.mount, "Return the life ring to its wall hook.");
     this.coach.carry = null;
     this.coach.carryOwner = null;
-    Object.assign(r, { state: "wall", owner: null, ...r.mount });
+    Object.assign(r, { state: "wall", owner: null, put: false, ...r.mount });
     this.feedback();
     return true;
   }

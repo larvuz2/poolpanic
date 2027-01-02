@@ -1,4 +1,5 @@
 import { CoachController } from "./coach.mjs";
+import { dropOn, whereIs, away } from "./hands.mjs";
 import { ENTRY } from "./spatial.mjs";
 import { WAVE } from "./waves.mjs";
 import { onsenOutPath, onsenWaterSpot, keepInSpring } from "./onsen.mjs";
@@ -28,19 +29,31 @@ export class SanitationController extends CoachController {
           });
       return;
     }
+    // (wherever the skimmer and the chlorine lie, hands.mjs: a loaded net put down is fetched before the bin)
+    const drop = dropOn(this),
+      skimmer = (y) => {
+        const at = drop ? whereIs(this, "skimmer", c) : S.rack;
+        return { icon: "🧹", label: "Skimmer", x: at.x, z: at.z, y };
+      };
     const step =
       q.stage === "floating"
         ? c.carry === "skimmer"
           ? { icon: "💩", label: "Scoop it", x: q.x, z: q.z, y: 0.5 }
-          : { icon: "🧹", label: "Skimmer", ...S.rack, y: 1.8 }
+          : skimmer(1.8)
         : q.stage === "caught"
-          ? { icon: "🗑️", label: "Waste bin", ...S.bin, y: 1.4 }
+          ? drop && !this.coaches.some((a) => a.carry === "skimmer" && a.skimmerLoaded)
+            ? skimmer(1.4)
+            : { icon: "🗑️", label: "Waste bin", ...S.bin, y: 1.4 }
           : q.stage === "return"
             ? { icon: "🧹", label: "Hang it up", ...S.rack, y: 1.8 }
             : c.carry === "chlorine"
               ? { icon: "🧪", label: "Pour it in", ...this.waterPoint(), y: 0.5 }
-              : { icon: "🧪", label: "Chlorine", ...this.venue.stations.chlorine, y: 1.6 };
+              : this.chlorineMarker();
     alerts.push({ kind: "spill", urgency: 60, ...step });
+  }
+  chlorineMarker() {
+    const at = dropOn(this) ? whereIs(this, "chlorine", this.coach) : this.venue.stations.chlorine;
+    return { icon: "🧪", label: "Chlorine", x: at.x, z: at.z, y: 1.6 };
   }
   sanitationHint() {
     const q = this.cleanup;
@@ -48,7 +61,9 @@ export class SanitationController extends CoachController {
     if (q.stage === "floating")
       return this.coach.carry === "skimmer"
         ? "Follow the floater · E to scoop"
-        : "Grab the pool skimmer from the wall";
+        : dropOn(this)
+          ? "Grab the pool skimmer"
+          : "Grab the pool skimmer from the wall";
     if (q.stage === "caught") return "Carry the loaded skimmer to the waste bin";
     if (q.stage === "return") return "Hang the empty skimmer back on the wall";
     if (q.settle > 0)
@@ -102,7 +117,7 @@ export class SanitationController extends CoachController {
           rank: tier + 0.2,
           run: () => this.scoop(),
         });
-    } else if (!c.carry && distance(c, S.rack) < 1.8)
+    } else if (!c.carry && distance(c, S.rack) < 1.8 && !(dropOn(this) && away(this, "skimmer")))
       options.push({
         kind: "skimmer",
         label: "Pick up pool skimmer",
@@ -121,12 +136,18 @@ export class SanitationController extends CoachController {
   }
   fetch(item) {
     if (item !== "skimmer") return super.fetch(item);
-    if (this.level < 3 || !this.canInteract() || this.coach.carry) return false;
+    if (this.level < 3 || !this.canInteract() || (this.coach.carry && !dropOn(this))) return false;
+    if (this.coach.carry === "skimmer") return false;
+    // (there is one skimmer: lying about, it is taken up from where it lies)
+    const lies = dropOn(this) && this.clutter.find((f) => f.type === "skimmer");
+    if (lies) return this.pickup(lies.id);
+    if (dropOn(this) && away(this, "skimmer")) return false;
     if (distance(this.coach, this.venue.sanitation.rack) > 1.8)
       return this.guideTo(
         this.venue.sanitation.rack,
         "The pool skimmer hangs on the side wall. Walk over and press E.",
       );
+    if (!this.swap()) return false;
     this.coach.carry = "skimmer";
     this.coach.skimmerLoaded = false;
     this.feedback();
@@ -176,7 +197,8 @@ export class SanitationController extends CoachController {
     if (distance(c, this.venue.sanitation.bin) > 1.8)
       return this.guideTo(this.venue.sanitation.bin, "Walk to the waste bin and press E to empty the net.");
     c.skimmerLoaded = false;
-    if (this.cleanup) this.cleanup.stage = "return";
+    // (with the drop rule nothing is hung up first: straight to the chlorine)
+    if (this.cleanup) this.cleanup.stage = dropOn(this) ? "treat" : "return";
     this.feedback("waste-bin");
     return true;
   }

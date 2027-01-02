@@ -45,6 +45,9 @@ export const INPUTS = [
   // co-op: another player's input, on their coach (sim.inputAs), and the coach of one who has left (standDown)
   "inputAs",
   "standDown",
+  // what the coach holds goes down at his feet, or flies (hands.mjs, 2 January 2027)
+  "putDown",
+  "throwItem",
 ];
 export const REPLAY_LIMITS = { inputs: 4000, vectors: 200, checkEvery: 300 };
 
@@ -77,6 +80,21 @@ export function stateHash(sim) {
   for (const c of sim.coaches?.slice(1) || []) {
     mix(c.x * 100);
     mix(c.z * 100);
+  }
+  // (what the coaches have put down or thrown, hands.mjs: only when there is some, so the hashes of older shifts hold)
+  for (const f of sim.clutter || [])
+    if (f.put) {
+      mix(f.x * 100);
+      mix(f.z * 100);
+    }
+  for (const r of sim.lifeRings || [])
+    if (r.put && r.state === "deck") {
+      mix(r.x * 100);
+      mix(r.z * 100);
+    }
+  for (const f of sim.flying || []) {
+    mix(f.x * 100);
+    mix(f.z * 100);
   }
   mix(sim.people.length);
   mix(sim.visitors?.length ?? 0);

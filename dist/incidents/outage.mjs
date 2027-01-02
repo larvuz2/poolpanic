@@ -1,3 +1,4 @@
+import { dropOn, whereIs } from "../hands.mjs";
 // ⚡ Power Outage. The lights start flickering and the fuse box sparks: reset the breaker quickly (E) to
 // prevent a blackout. Miss it and the lights die: swimmers bump into each other in the dark, get grumpy and
 // lose goggles, and you need the flashlight to find the right breakers and bring the power back.
@@ -25,13 +26,19 @@ export const PowerOutage = {
     const o = sim.outage,
       fx = sim.venue.fixtures;
     if (!o || !["flicker", "dark"].includes(o.stage)) return;
-    if (o.stage === "dark" && sim.coach.carry !== "flashlight" && sim.flashlight.state === "rack")
+    // (the torch lies where it was left, hands.mjs)
+    const torch = dropOn(sim) ? whereIs(sim, "flashlight", sim.coach) : fx.flashlight;
+    if (
+      o.stage === "dark" &&
+      sim.coach.carry !== "flashlight" &&
+      (dropOn(sim) ? sim.carrierIndex("flashlight") < 0 : sim.flashlight.state === "rack")
+    )
       alerts.push({
         kind: "blackout",
         icon: "🔦",
         label: "Flashlight",
-        x: fx.flashlight.x,
-        z: fx.flashlight.z,
+        x: torch.x,
+        z: torch.z,
         y: 1.6,
         urgency: 75,
       });
@@ -96,7 +103,10 @@ export const PowerOutage = {
       darkChaos(sim, dt);
     } else if (o.stage === "restored") {
       o.t -= dt;
-      if (o.t <= 0 && sim.flashlight.state === "rack" && sim.carrierIndex("flashlight") < 0)
+      if (
+        o.t <= 0 &&
+        (dropOn(sim) || (sim.flashlight.state === "rack" && sim.carrierIndex("flashlight") < 0))
+      )
         sim.outage = null;
     }
   },
@@ -179,13 +189,14 @@ export const PowerOutage = {
   },
   hint(sim) {
     const o = sim.outage;
-    if (!o) return sim.coach.carry === "flashlight" ? "Put the flashlight back · E" : "";
+    const back = sim.coach.carry === "flashlight" && !dropOn(sim);
+    if (!o) return back ? "Put the flashlight back · E" : "";
     if (o.stage === "flicker") return "⚡ Fuse box · E to reset before the blackout";
     if (o.stage === "dark")
       return sim.coach.carry === "flashlight"
         ? "Fuse box · E to reset the breakers"
         : "⚡ Grab the flashlight · E";
-    return sim.coach.carry === "flashlight" ? "Put the flashlight back · E" : "";
+    return back ? "Put the flashlight back · E" : "";
   },
   panel(sim) {
     const o = sim.outage;
@@ -256,7 +267,7 @@ function restore(sim, prevented) {
   sim.emit("toast", {
     text: prevented
       ? "Breaker reset. Crisis averted! +100"
-      : "Let there be light! +100 · Put the flashlight back.",
+      : "Let there be light! +100" + (dropOn(sim) ? "" : " · Put the flashlight back."),
   });
 }
 

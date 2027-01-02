@@ -4,6 +4,7 @@
 import { RescueController, waitingInWater } from "./rescue.mjs";
 import { ENTRY } from "./spatial.mjs";
 import { FishKid, netHome } from "./incidents/fish.mjs";
+import { Hands, dropOn, letFall, whereIs } from "./hands.mjs";
 import { LooseDog } from "./incidents/dog.mjs";
 import { CannonballCarl } from "./incidents/carl.mjs";
 import { PowerOutage } from "./incidents/outage.mjs";
@@ -58,6 +59,7 @@ export const SYSTEMS = [
   SnowMonkeys,
   DivingBoards,
   CoachTips,
+  Hands,
   WetSpots,
 ];
 
@@ -317,6 +319,11 @@ export class ChaosController extends RescueController {
       item = c.carry,
       owner = c.carryOwner;
     if (!item) return;
+    // (with the drop rule it falls where he stands: hands.mjs)
+    if (dropOn(this) && item !== "hammer") {
+      letFall(this);
+      return;
+    }
     if (item === "fins") this.finsAvailable++;
     else if (item === "goggles") {
       const p = this.get(owner);
@@ -452,9 +459,9 @@ export class ChaosController extends RescueController {
     for (const h of this.hazards) h.life -= dt;
     this.hazards = this.hazards.filter((h) => h.life > 0);
   }
-  slipperyAt(x, z, reach) {
+  slipperyAt(x, z, reach, guest) {
     return (
-      super.slipperyAt(x, z, reach) ||
+      super.slipperyAt(x, z, reach, guest) ||
       this.hazards.some(
         (h) => h.kind === "puddle" && Math.hypot(x - h.x, z - h.z) < h.r * Math.min(1, h.life / 3 + 0.4),
       )
@@ -796,10 +803,10 @@ export class ChaosController extends RescueController {
   interactionNear(point, reach, filter = () => true) {
     if (!this.canInteract()) return null;
     const options = [];
-    this.collectInteractions(options);
+    this.gather(options);
     return (
       options
-        .filter((o) => filter(o) && Math.hypot(o.x - point.x, o.z - point.z) < reach)
+        .filter((o) => o.kind !== "put-down" && filter(o) && Math.hypot(o.x - point.x, o.z - point.z) < reach)
         .sort((a, b) => a.rank - b.rank)[0] || null
     );
   }
@@ -828,7 +835,10 @@ export class ChaosController extends RescueController {
       return this.guideTo(v, "Walk up to " + v.name + " and HOLD E to move them on.");
     if (v.kind === "dog") {
       if (this.coach.carry !== "treats")
-        return this.guideTo(this.venue.fixtures.treats, "Grab the dog treats to lure the dog out.");
+        return this.guideTo(
+          dropOn(this) ? whereIs(this, "treats") : this.venue.fixtures.treats,
+          "Grab the dog treats to lure the dog out.",
+        );
       const door = this.venue.arrival,
         side = door.alongZ ? Math.sign(this.coach.z) || 1 : Math.sign(this.coach.x) || 1;
       return this.guideTo(
@@ -850,7 +860,10 @@ export class ChaosController extends RescueController {
     if (option) return option.run();
     if (this.coach.carry === "medkit")
       return this.guideTo(p, "Kneel beside " + p.name + " and press E to patch them up.");
-    return this.guideTo(this.venue.fixtures.medkit, "Grab the medical kit to patch up " + p.name + ".");
+    return this.guideTo(
+      dropOn(this) ? whereIs(this, "medkit") : this.venue.fixtures.medkit,
+      "Grab the medical kit to patch up " + p.name + ".",
+    );
   }
   // Tag shown over a visitor (emoji + optional meter).
   visitorTag(v) {

@@ -21,6 +21,7 @@
 // The DJ plays all shift, and every so often the set builds to **the drop** (the music's own bar line: 120 BPM, a bar is 2 s). On
 // the drop everyone in the water jumps and cheers, and the water slops over the near edge and the ends onto the deck: wet spots
 // to mop. Anyone up on the edge for a selfie when the drop hits goes straight over.
+import { dropOn, putDown, whereIs } from "./hands.mjs";
 import { ROOF } from "./roof-plan.mjs";
 import { WetSpots, addWetSpot, wetEnough } from "./incidents/wet.mjs";
 import { bigTime } from "./big-moment.mjs";
@@ -644,7 +645,7 @@ export function takeTray(sim) {
   if (distance(c, bar) > 1.8)
     return sim.guideTo(bar, "Walk to the bar and press E for a tray of margaritas.");
   if (!sim.canInteract()) return false;
-  if (c.carry && c.carry !== "tray") {
+  if (c.carry && c.carry !== "tray" && !(dropOn(sim) && putDown(sim))) {
     sim.emit("toast", { text: "Hands full. Put that down first." });
     return false;
   }
@@ -1099,8 +1100,11 @@ export const RooftopParty = {
           id: p.id,
         });
     }
-    if (!c.carry && sim.people.some((p) => p.problem === "drink"))
-      alerts.push({ kind: "bar", icon: "🍹", label: "Bar", ...sim.venue.stations.bar, y: 1.8, urgency: 31 });
+    // (a tray put down half full is taken up again where it lies, hands.mjs)
+    if ((dropOn(sim) ? c.carry !== "tray" : !c.carry) && sim.people.some((p) => p.problem === "drink")) {
+      const at = dropOn(sim) ? whereIs(sim, "tray", c) : sim.venue.stations.bar;
+      alerts.push({ kind: "bar", icon: "🍹", label: "Bar", x: at.x, z: at.z, y: 1.8, urgency: 31 });
+    }
     for (const b of R.beds)
       if (b.messy)
         alerts.push({

@@ -1,3 +1,4 @@
+import { dropOn, whereIs } from "../hands.mjs";
 // 💧 Wet spots and the mop (16 October 2026, the creator: "a new mechanic that I want as a whole", in every pool). One in five
 // swimmers who climb out of the pool leave a wet spot on the deck where they got out (`WET_TUNING.chance`, from a random stream of
 // its own so nothing else in the shift moves). A spot never dries: it stays until the coach mops it. Anyone who walks or runs over
@@ -44,8 +45,10 @@ export const WetSpots = {
     if (c.carry === "mop") {
       const spot = nearest(sim, c);
       alerts.push({ kind: "wet", icon: "💧", label: "Wet spot", x: spot.x, z: spot.z, y: 0.9, urgency: 34 });
-    } else
-      alerts.push({ kind: "wet", icon: "🧽", label: "Mop", ...sim.venue.fixtures.mop, y: 1.7, urgency: 30 });
+    } else {
+      const at = dropOn(sim) ? whereIs(sim, "mop", sim.coach) : sim.venue.fixtures.mop;
+      alerts.push({ kind: "wet", icon: "🧽", label: "Mop", x: at.x, z: at.z, y: 1.7, urgency: 30 });
+    }
   },
   interactions(sim, options) {
     const c = sim.coach,
@@ -85,7 +88,11 @@ export const WetSpots = {
   hint(sim) {
     const n = sim.wetSpots.length;
     if (sim.coach.carry === "mop")
-      return n ? "💧 Mop the wet spot" + (n > 1 ? "s" : "") + " · E" : "Put the mop back in its bucket · E";
+      return n
+        ? "💧 Mop the wet spot" + (n > 1 ? "s" : "") + " · E"
+        : dropOn(sim)
+          ? ""
+          : "Put the mop back in its bucket · E";
     return n ? "💧 Wet spot on the deck! Grab the mop" : "";
   },
   // A swimmer has just climbed out onto the deck at `where`: one in five drips a wet spot there.
@@ -166,9 +173,14 @@ function nearest(sim, from) {
 function grabMop(sim) {
   const c = sim.coach,
     bucket = sim.venue.fixtures.mop;
-  if (!sim.canInteract() || c.carry || sim.mopState.state !== "bucket") return false;
+  if (!sim.canInteract() || (c.carry && (!dropOn(sim) || c.carry === "mop"))) return false;
+  // (there is one mop: lying about, it is taken up from where it lies, hands.mjs)
+  const lies = dropOn(sim) && sim.clutter.find((f) => f.type === "mop");
+  if (lies) return sim.pickup(lies.id);
+  if (sim.mopState.state !== "bucket") return false;
   if (distance(c, bucket) > T.reach)
     return sim.guideTo(bucket, "The mop is in its yellow bucket. Walk over and press E.");
+  if (!sim.swap()) return false;
   c.carry = "mop";
   sim.mopState.state = "coach";
   sim.feedback("pickup");
@@ -218,7 +230,7 @@ export function useMop(sim) {
         : sim.guideTo(spot, "Walk onto the wet spot and press E to mop it.");
     return returnMop(sim);
   }
-  if (c.carry) {
+  if (c.carry && !dropOn(sim)) {
     sim.emit("toast", { text: "Hands full. Put that down before you grab the mop." });
     return false;
   }

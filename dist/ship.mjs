@@ -18,6 +18,7 @@
 //   drift to its low end.
 //
 // Pure simulation (seeded): the scene reads `sim.ship` to tip the deck, the sea and the water.
+import { dropOn, slideThings } from "./hands.mjs";
 import { CRUISE, LOUNGERS, loungerSpot } from "./cruise-plan.mjs";
 import { addWetSpot, wetEnough } from "./incidents/wet.mjs";
 
@@ -254,6 +255,8 @@ export function driftDeck(sim, dt) {
   const S = sim.ship;
   if (!S) return;
   const k = slide(sim);
+  // (what lies about slides with the swell as someone standing does, hands.mjs)
+  if (k && dropOn(sim)) slideThings(sim, k * T.walk * T.brace * dt);
   for (const p of sim.people) {
     p.sliding = false;
     if (p.status === "swim" && p.chill) {

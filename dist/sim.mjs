@@ -1,3 +1,4 @@
+import { dropOn, tripThing, trippedOver } from "./hands.mjs";
 import { crewConfig, normalCrew } from "./crew.mjs";
 import { prepareDeck, resolveDeck, deckHeading } from "./deck-physics.mjs";
 import { waitingInWater, heldInWater } from "./rescue.mjs";
@@ -1808,14 +1809,17 @@ export class PoolSimulation extends ChaosController {
     const wet = wetSpotAt(this, p.x, p.z),
       // (and the influencer filming in the middle of the deck: they walk straight into them, incidents/influencer.mjs)
       snap = wet ? null : influencerAt(this, p);
-    if (!p.stunned && (wet || snap || this.slipperyAt(p.x, p.z, 0.6))) {
+    // (and whatever lies about the deck, hands.mjs: a fall over it costs points, and the thing skids out of the way)
+    const thing = !p.stunned && !wet && !snap && dropOn(this) ? tripThing(this, p) : null;
+    if (!p.stunned && (thing || wet || snap || this.slipperyAt(p.x, p.z, 0.6, true))) {
       p.slipTime = 0.65;
       p.stunned = 3;
       p.annoyedTime = 0.85;
       p.deckPenalty = (p.deckPenalty || 0) + 6;
       p.h = Math.max(0, p.h - 6);
       this.emit("slip", { id: p.id, x: p.x, z: p.z });
-      if (wet) slippedInWet(this, p, wet);
+      if (thing) trippedOver(this, p, thing);
+      else if (wet) slippedInWet(this, p, wet);
       else if (snap) trippedOverInfluencer(this, p, snap);
       return true;
     }
