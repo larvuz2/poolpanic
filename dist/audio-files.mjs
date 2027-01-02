@@ -62,6 +62,8 @@ export const SFX = {
   bonk: { takes: 2, gain: 0.21 },
   springboard: { takes: 2, gain: 0.13 },
   whoosh: { takes: 1, gain: 0.08 },
+  clatter: { takes: 2, gain: 0.22 },
+  "set-down": { takes: 3, gain: 0.2 },
   "door-close": { takes: 2, gain: 0.31 },
   "cramp-panic": { takes: 2, gain: 0.33 },
   "step-tile": { takes: 8, gain: 0.21 },

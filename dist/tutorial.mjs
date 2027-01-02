@@ -32,8 +32,7 @@ const RUNNER = {
   ready: running,
   done: (sim) => !running(sim),
   // (the game's name is what a lifeguard shouts: the moment it lands)
-  text: () =>
-    "🏃 " + GAME_NAME_UPPER + " A kid is tearing round the pool. Get close and press E to blow your whistle!",
+  text: () => "🏃 " + GAME_NAME_UPPER + " Get close to the kid and press E to blow your whistle.",
 };
 
 // The first shift: lanes.
@@ -42,16 +41,13 @@ const FIRST = [
     id: "select",
     ready: (sim) => queued(sim).length > 0,
     done: (sim, seen) => seen.assigned > 0 || queued(sim).some((p) => p.id === sim.selected),
-    text: () => "A swimmer is waiting on the deck. Click them, or walk up to them and press E.",
+    text: () => "Click the swimmer.",
   },
   {
     id: "lane",
     ready: (sim, seen) => seen.selectDone,
     done: (sim, seen) => seen.assigned > 0,
-    text: (sim) =>
-      sim.lanes.length === 1
-        ? "Now click the lane in the pool: it glows."
-        : "Now click a lane in the pool: they glow. A swimmer on their own swims fastest.",
+    text: (sim) => (sim.lanes.length === 1 ? "Click the lane." : "Click a lane."),
   },
   {
     id: "more",
@@ -60,8 +56,8 @@ const FIRST = [
     skip: (sim, seen) => seen.assigned >= 3,
     text: (sim) =>
       sim.lanes.length === 1
-        ? "That's the job! Send each swimmer in as they come."
-        : "That's the job! Keep sending them: slow swimmers in one lane, fast ones in another, so nobody gets stuck behind.",
+        ? "Send each swimmer in as they come."
+        : "Keep sending them: slow with slow, fast with fast.",
   },
 ];
 
@@ -73,27 +69,21 @@ const SORTING = [
     id: "speeds",
     ready: (sim) => queued(sim).length > 0,
     done: (sim, seen) => seen.assigned > 0,
-    text: (sim) =>
-      "Two lanes now, and two speeds: 🐢 beginners swim slowly, ⚡ Pros swim fast. Send " +
-      (queued(sim)[0]?.name || "this swimmer") +
-      " to a lane.",
+    text: () => "🐢 slow, ⚡ fast: one lane each.",
   },
   {
     id: "pro",
     ready: (sim, seen) => seen.assigned > 0 && !seen.pros && pros(sim).length > 0,
     done: (sim, seen) => seen.pros > 0,
     skip: (sim, seen) => seen.pros > 0,
-    text: (sim) =>
-      "⚡ " +
-      pros(sim)[0].name +
-      " is a Pro! Give them the other lane: stuck behind a beginner, a Pro gets grumpy.",
+    text: (sim) => "⚡ " + pros(sim)[0].name + " is a Pro: the other lane.",
   },
   {
     id: "sort",
     ready: (sim, seen) => seen.pros > 0 && queued(sim).length > 0,
     done: (sim, seen) => seen.assigned >= guests(sim),
     skip: (sim, seen) => seen.assigned >= guests(sim),
-    text: () => "Keep them sorted: 🐢 with 🐢, ⚡ with ⚡. Mix them up and you won't score enough to pass!",
+    text: () => "🐢 with 🐢, ⚡ with ⚡, or you won't pass.",
   },
 ];
 
@@ -105,9 +95,8 @@ const SECOND = [
     done: (sim) => !finsGuest(sim) || finsGuest(sim).hasFins || finsGuest(sim).status !== "queue",
     text: (sim) =>
       sim.coach.carry === "fins"
-        ? "Got them. Walk up to " + finsGuest(sim).name + " and press E to hand them over."
-        : finsGuest(sim).name +
-          " won't swim without fins 🦶. The fin rack is right by the line: walk to it and press E to take a pair.",
+        ? "Got them. Walk up to " + finsGuest(sim).name + " and press E."
+        : finsGuest(sim).name + " needs fins. Walk to the fin rack by the line and press E.",
   },
   {
     id: "fins-lane",
@@ -123,16 +112,14 @@ const SECOND = [
     ready: (sim) => stranded(sim) && sim.coach.carry !== "lifering" && !inWater(sim),
     done: (sim) => sim.coach.carry === "lifering" || inWater(sim) || !stranded(sim),
     text: (sim) =>
-      "😱 " +
-      (victim(sim)?.name || "A swimmer") +
-      " has a cramp and can't swim! Run to a glowing life ring on the wall and press E.",
+      "😱 " + (victim(sim)?.name || "A swimmer") + " has a cramp! Run to a glowing life ring and press E.",
   },
   {
     id: "dive",
     again: true,
     ready: (sim) => stranded(sim) && sim.coach.carry === "lifering" && !inWater(sim),
     done: (sim) => inWater(sim) || !stranded(sim),
-    text: () => "Got the ring. Walk to the edge of the pool: you'll dive straight in.",
+    text: () => "Got the ring. Walk to the edge of the pool: you'll dive in.",
   },
   {
     id: "swim",
@@ -146,34 +133,42 @@ const SECOND = [
     ready: (sim, seen) => seen.rescued && inWater(sim),
     done: (sim) => !inWater(sim),
     skip: (sim, seen) => seen.rescued && !inWater(sim),
-    text: () => "Saved! Now swim to the edge and keep pushing into it to climb out.",
+    text: () => "Saved! Swim to the edge and keep pushing to climb out.",
   },
   RUNNER,
   {
     id: "hang",
-    // (once the swimmer on the bench has let go of it, or the coach has it)
+    // (once the swimmer on the bench has let go of it, or the coach has it. Since 2 January 2027 it teaches the throw, hands.mjs:
+    // nothing has to go back to its hook)
     ready: (sim, seen) =>
       seen.rescued &&
       !inWater(sim) &&
       (sim.coach.carry === "lifering" || sim.lifeRings.some((r) => r.state === "deck")),
-    done: (sim) => sim.lifeRings.every((r) => r.state === "wall"),
+    done: (sim) => ringPutAway(sim),
     // (said after the runner, and only said, for a while (`for`, s): nobody waits for it, then comes the well done)
     for: 9,
-    skip: (sim, seen, done) =>
-      done.has("runner") && !inWater(sim) && sim.lifeRings.every((r) => r.state === "wall"),
+    skip: (sim, seen, done) => done.has("runner") && !inWater(sim) && ringPutAway(sim),
     text: (sim) =>
-      sim.coach.carry === "lifering"
-        ? "Hang the life ring back on its hook on the wall: walk up to it and press E."
-        : "Pick up the life ring by the bench (E), then hang it back on its hook.",
+      sim.fun?.drop
+        ? sim.coach.carry === "lifering"
+          ? "Throw the ring anywhere: press X. Mind the guests' feet!"
+          : "Pick up the life ring by the bench (E), then throw it (X)."
+        : sim.coach.carry === "lifering"
+          ? "Hang the life ring back on its hook on the wall: walk up to it and press E."
+          : "Pick up the life ring by the bench (E), then hang it back on its hook.",
   },
 ];
+
+// Hung up, or (with the drop rule) thrown or put down by the coach.
+const ringPutAway = (sim) =>
+  (!!sim.fun?.drop && sim.lifeRings.some((r) => r.put)) || sim.lifeRings.every((r) => r.state === "wall");
 
 // (the third, for a player who did not pass the second: how to sort, said once)
 const REMINDER = {
   id: "sorted-again",
   ready: (sim) => queued(sim).length > 0,
   done: (sim, seen) => seen.assigned > 0,
-  text: () => "Two lanes again: 🐢 beginners in one, ⚡ Pros in the other. Keep them sorted!",
+  text: () => "Two lanes: 🐢 beginners in one, ⚡ Pros in the other.",
 };
 
 export const LESSON_SETS = { 1: FIRST, 2: SECOND, 3: SORTING };

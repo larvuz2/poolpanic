@@ -16,6 +16,7 @@
 // The light (LIGHTING.harbour, scene.mjs): a low golden afternoon sun through the long window wall and the skylight (the roof is
 // drawn only into the sun's shadow), a warm bounce in the ambient, soft shafts through the windows (`beams`), dust sparkling
 // only inside them (`motes`), the lamps' glows (`glows`), caustics on everything under the water.
+import { shadeUniforms, SHADE_GLSL } from "./floor-shade.mjs";
 import { THREE } from "./kit.mjs";
 import { buildPool } from "./pool.mjs";
 import { mergeGeos, paint, placed } from "./geom.mjs";
@@ -126,6 +127,40 @@ export function primeHarbourside(model) {
 // Light on what lies under the water (caustics, like the classic basin's: pool.mjs), and on the deck its paint and its contact
 // shadows: one addition to every material of the venue, so they all stay one program each.
 // (the caustics stay in the pool's own box: the ground outside the club lies below the water's level too; the model's basin, which
+// Round a narrow lesson pool the floor's paint and baked shading are read where they were round the big one, as the surround was
+// moved in (buildHarbourside, uNarrow = its half width, the width lost, how far out, how far along). The same for a dragged
+// station's shade, whose places are world places (2 January 2027: it was given the shifted place, so the old shade stayed and
+// the new one came out sideways).
+const NARROW_GLSL = `
+#define still(p) (all(greaterThan(p, uStill.xy)) && all(lessThan(p, uStill.zw)))
+vec2 harbourAt(vec2 floorAt, out float bare, out float unpainted) {
+  bare = 0.0;
+  unpainted = 0.0;
+  // (the fin station stays where it is, by the waiting line, and its shade with it: uStill)
+  if (uNarrow.y > 0.0 && abs(floorAt.y) <= uNarrow.w && abs(floorAt.x) <= uNarrow.z && !still(floorAt)) {
+    float side = floorAt.x < 0.0 ? -1.0 : 1.0;
+    // (the width lost: plain floor. It was read at the strip's outer edge, and the fin station's shade there was drawn out
+    // into a dark smear three metres long, 26 December 2026)
+    if (abs(floorAt.x) > uNarrow.z - uNarrow.y) bare = unpainted = 1.0;
+    else if (abs(floorAt.x) >= uNarrow.x - 0.05 || abs(floorAt.y) < 8.25) floorAt.x += side * uNarrow.y;
+    else {
+      floorAt.x -= uNarrow.y;
+      // (no lane number nor NO DIVING mark at the shallow end: they lay half under the medallion and the blue line)
+      unpainted = step(0.0, floorAt.y);
+    }
+    if (still(floorAt)) bare = 1.0;
+  }
+  return floorAt;
+}
+float narrowShade(vec2 p) {
+  float bare, unpainted;
+  vec2 q = harbourAt(p, bare, unpainted);
+  vec2 uv = vec2((q.x - uPaintRect.x) / uPaintRect.z, 1.0 - (q.y - uPaintRect.y) / uPaintRect.z);
+  return mix(textureLod(uFloorAO, uv, 0.0).r, 1.0, bare);
+}
+#define SHADE_READ(p) narrowShade(p)
+`;
+
 // a lesson's narrow pool is cut from, when there is one)
 function harbourBox(w) {
   const b = w.venue?.builtBasin || w.venue?.pool;
@@ -154,6 +189,7 @@ function venueShader(material, w, { deck = false, set = null, flat = null } = {}
       shader.uniforms.uPaintRect = { value: new THREE.Vector3(P.x0, P.z0, P.span) };
       shader.uniforms.uNarrow = { value: w.narrowFloor || NO_NARROW };
       shader.uniforms.uStill = { value: STILL };
+      shadeUniforms(w, shader); // (a dragged station takes its shade with it: floor-shade.mjs)
     }
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vHarbour;")
@@ -166,7 +202,9 @@ function venueShader(material, w, { deck = false, set = null, flat = null } = {}
       "#include <common>\nvarying vec3 vHarbour;\nuniform vec4 uCausticBox[4];\n" +
         CAUSTIC_BOX_GLSL +
         (deck
-          ? "\nuniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;\nuniform vec4 uNarrow;\nuniform vec4 uStill;"
+          ? "\nuniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;\nuniform vec4 uNarrow;\nuniform vec4 uStill;" +
+            NARROW_GLSL +
+            SHADE_GLSL
           : ""),
     );
     if (deck)
@@ -174,25 +212,8 @@ function venueShader(material, w, { deck = false, set = null, flat = null } = {}
         .replace(
           "#include <map_fragment>",
           `#include <map_fragment>
-          // (round a narrow lesson pool the floor's paint and baked shading are read where they were round the big one, as the
-          // surround was moved in: buildHarbourside, uNarrow = its half width, the width lost, how far out, how far along)
-          vec2 floorAt = vHarbour.xz;
-          float bare = 0.0, unpainted = 0.0;
-          #define still(p) (all(greaterThan(p, uStill.xy)) && all(lessThan(p, uStill.zw)))
-          // (the fin station stays where it is, by the waiting line, and its shade with it: uStill)
-          if (uNarrow.y > 0.0 && abs(floorAt.y) <= uNarrow.w && abs(floorAt.x) <= uNarrow.z && !still(floorAt)) {
-            float side = floorAt.x < 0.0 ? -1.0 : 1.0;
-            // (the width lost: plain floor. It was read at the strip's outer edge, and the fin station's shade there was drawn out
-            // into a dark smear three metres long, 26 December 2026)
-            if (abs(floorAt.x) > uNarrow.z - uNarrow.y) bare = unpainted = 1.0;
-            else if (abs(floorAt.x) >= uNarrow.x - 0.05 || abs(floorAt.y) < 8.25) floorAt.x += side * uNarrow.y;
-            else {
-              floorAt.x -= uNarrow.y;
-              // (no lane number nor NO DIVING mark at the shallow end: they lay half under the medallion and the blue line)
-              unpainted = step(0.0, floorAt.y);
-            }
-            if (still(floorAt)) bare = 1.0;
-          }
+          float bare, unpainted;
+          vec2 floorAt = harbourAt(vHarbour.xz, bare, unpainted);
           vec2 paintUv = vec2((floorAt.x - uPaintRect.x) / uPaintRect.z, 1.0 - (floorAt.y - uPaintRect.y) / uPaintRect.z);
           vec4 paint = texture2D(uPaint, paintUv) * (1.0 - unpainted);
           ${w.surfaceU ? "" : "diffuseColor.rgb = mix(diffuseColor.rgb, paint.rgb, paint.a);"}`,
@@ -200,7 +221,7 @@ function venueShader(material, w, { deck = false, set = null, flat = null } = {}
         .replace(
           "#include <aomap_fragment>",
           `#include <aomap_fragment>
-          float floorAO = mix(texture2D(uFloorAO, paintUv).r, 1.0, bare);
+          float floorAO = movedShade(vHarbour.xz, mix(texture2D(uFloorAO, paintUv).r, 1.0, bare));
           reflectedLight.indirectDiffuse *= floorAO;
           reflectedLight.indirectSpecular *= floorAO;`,
         );

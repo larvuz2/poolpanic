@@ -9,6 +9,7 @@
 //
 // Nothing here moves the simulation: the water's flow, the waterfall, the flames, the fronds and the parrots only move in the
 // picture. The guests on their tubes are drawn by scene/river-view.mjs.
+import { ownBaked, inPart } from "./parts.mjs";
 import { CELL, placeFill, placeRim } from "./effects.mjs";
 import { THREE, COLORS } from "./kit.mjs";
 import { loadMacaws, macawModel, flyMacaw } from "./macaws.mjs";
@@ -945,7 +946,10 @@ function docks(ctx) {
 // The tube rack (the venue's `fins` station): bamboo posts and a rail, the guests' tubes standing in a row on their edges (one
 // for each tube on the rack: `finPairs`, shown while the rack has them).
 // (`rack: false`: the dressed model's rack; the tubes, the hit box and the label stay the game's)
-export function tubeRack(ctx, { rack = true } = {}) {
+export function tubeRack(ctx, opts) {
+  inPart(ctx.w, "fins", () => tubeRackHere(ctx, opts));
+}
+function tubeRackHere(ctx, { rack = true } = {}) {
   const { w, venue } = ctx,
     p = venue.stations.fins,
     f = venue.furniture.find((x) => x.kind === "tube-rack") || { hx: 0.6, hz: 1.1 },
@@ -959,7 +963,7 @@ export function tubeRack(ctx, { rack = true } = {}) {
     }
     w.box(0.9, 0.1, f.hz * 2 + 0.2, wood, 0, 0.1, 0, 0.03, g);
     w.rod([0, 1.38, -f.hz - 0.1], [0, 1.38, f.hz + 0.1], 0.06, BAMBOO, g);
-  }
+  } else ownBaked(w, "rack", { x: p.x, z: p.z, hx: f.hx, hz: f.hz + 0.1, maxY: 2, reach: 0.15 });
   w.finPairs = [];
   for (let i = 0; i < count; i++) {
     const tube = tubeObject(w, i, 0.82);

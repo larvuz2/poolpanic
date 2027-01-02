@@ -168,7 +168,11 @@ function liveParts(w, venue, root, info) {
   dressedFinStation(w, root, venue);
   station(w, "chlorine", S.chlorine, 0, "", Math.PI / 2, { body: false });
   station(w, "relief", S.relief, 0, "", Math.PI, { body: false });
-  medkitCabinet(w, F.medkit, { cabinet: false });
+  // (the white housing the model builds round the cabinet goes with it)
+  medkitCabinet(w, F.medkit, {
+    cabinet: false,
+    own: { x: F.medkit.x - 0.2, z: F.medkit.z, hx: 0.45, hz: 0.75, maxY: 2.3, reach: 0.2 },
+  });
   sanitationCorner(w, venue, { board: false, bin: false });
   rescueStations(w, venue, { mounts: false });
   w.ringAt = ringsFromModel(venue, info);

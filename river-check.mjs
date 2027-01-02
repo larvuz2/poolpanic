@@ -471,7 +471,7 @@ for (const kind of ["poo", "pee"]) {
   frames(1);
   assert.equal(w.people.get(p.id).visible, false, "gone round the loop: out of the picture");
   for (let i = 0; i < 60 * 40 && p.status !== "gone"; i++) frames(1);
-  const drop = [...w.drops.values()][0];
+  const drop = [...w.handsView.live.values()][0];
   assert.ok(drop, "the used tube on the deck");
   assert.ok(Math.abs(RIDE.board - 1.1) < 1e-9 && Math.abs(RIDE.climb - 1.0) < 1e-9);
 }

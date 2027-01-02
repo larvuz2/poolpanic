@@ -1,5 +1,7 @@
 // Splash Park (the resort venue): an open-air five-lane pool with its changing rooms' doors in the hotel's facade, palms, a snack kiosk and a trampoline tower
 // whose splash zone lands in the last lane. Same toy palette as the club, warmer and sunnier.
+import { ownBaked, inPart, partOf } from "./parts.mjs";
+import { whenThings, placeThing } from "./things.mjs";
 import { THREE, COLORS } from "./kit.mjs";
 import { buildPool, buildDeck } from "./pool.mjs";
 import { plasterTexture, grassTexture, glowTexture, mosaicTexture } from "./textures.mjs";
@@ -204,12 +206,17 @@ function balustrades(w, venue) {
 
 // (`top`: the counter's height, when it is not the kiosk's 1.24 m: the Aquatic Centre's officials' table, the beach's shack; `out`:
 // how far toward the pool its top lies from the plan's place)
-export function kioskTreats(w, p, { top = 1.24, out = 0.55 } = {}) {
+export function kioskTreats(w, p, opts) {
+  return inPart(w, "treats", () => treatsOnCounter(w, p, opts));
+}
+function treatsOnCounter(w, p, { top = 1.24, out = 0.55, own = null } = {}) {
   const jar = carriedModel("carry-treats", treatsObject(w)); // (as the coach will hold it)
   jar.position.set(p.x + out, top + 0.21, p.z);
   jar.rotation.y = -Math.PI / 2;
   w.scene.add(jar);
   w.liveProps.push(jar);
+  // (`own`: the dressed model's cart or crates under the jar, which go with it; on a counter, a table of the jar's own)
+  if (!own || !ownBaked(w, "treats", own)) spareTable(w, p, jar);
   stationHit(w, { kind: "fixture", item: "treats" }, p, 1.4, 1.8);
   w.labels.push({
     text: "E · DOG TREATS",
@@ -218,6 +225,19 @@ export function kioskTreats(w, p, { top = 1.24, out = 0.55 } = {}) {
     z: p.z,
     when: (s) => !!s.dog && s.dog.stage !== "gone",
   });
+}
+
+// A table of their own for the treats once they are dragged off the counter (parts.mjs `stand`).
+export function spareTable(w, p, jar, y = 1.19) {
+  const part = partOf(w);
+  if (!part) return;
+  let show = null;
+  whenThings(w, () => {
+    const { batch, id } = placeThing(w, "treat-table", { x: p.x, z: p.z });
+    batch.setVisibleAt(id, part.moved);
+    show = (on) => batch.setVisibleAt(id, on);
+  });
+  part.stand = { item: jar, y, show: (on) => show?.(on) };
 }
 
 function lawn(w, venue) {

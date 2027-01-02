@@ -1,3 +1,4 @@
+import { inStation, dry } from "./layout.mjs";
 import { ENTRY, COACH_TUNING as T } from "./spatial.mjs";
 import { riverServicePoint, riverWaterPoint } from "./river-ride.mjs";
 import { batherInReach, batherServicePoint } from "./wave-pool.mjs";
@@ -10,6 +11,18 @@ import { springAt, ONSEN_WATER } from "./onsen-plan.mjs";
 import { onsenServicePoint, onsenWaterPoint } from "./onsen.mjs";
 import { tubRim, tubWaterPoint } from "./dive.mjs";
 import { TUB_LANE } from "./dive-plan.mjs";
+import {
+  dropOn,
+  putDown,
+  throwItem,
+  takeUp,
+  fullHands,
+  canLet,
+  nearestPoint,
+  thingName,
+  HANDS,
+  lyingOne,
+} from "./hands.mjs";
 const names = {
   fins: "fins",
   chlorine: "chlorine",
@@ -220,7 +233,13 @@ export class CoachController {
     // Sliding collision resolution keeps diagonals and tight passages responsive. At the Lazy River a coach in the air can sail over
     // the water (the stepping stones' jumps); where he comes down is another matter (below).
     const air = !!this.venue.river && (c.y > 0 || c.vy > 0),
-      free = (x, z) => this.isDeck(x, z) || (air && this.overRiver(x, z)) || this.wadeable(x, z);
+      // (And one who is somehow inside a station may always walk out of it, never into the water: layout.mjs.)
+      stuck = !!this.fun?.stepOut && !this.isDeck(c.x, c.z) && inStation(this.venue, c.x, c.z),
+      free = (x, z) =>
+        this.isDeck(x, z) ||
+        (air && this.overRiver(x, z)) ||
+        this.wadeable(x, z) ||
+        (stuck && dry(this.venue, x, z) && inStation(this.venue, x, z));
     // (On a rolling ship the deck carries him downhill too: ship.mjs.)
     const drift = this.ship ? coachDrift(this) : 0;
     const slices = Math.max(1, Math.ceil((Math.max(Math.abs(c.vx), Math.abs(c.vz + drift)) * dt) / 0.12));
@@ -338,10 +357,27 @@ export class CoachController {
     });
   }
   // Anything underfoot that trips walkers: dropped fins here (a tube on the ground is easy to step round); wet puddles are added by
-  // the chaos layer.
-  slipperyAt(x, z, reach = 0.6) {
-    if (this.tubes()) return false;
-    return this.clutter.some((f) => f.type === "fins" && Math.hypot(x - f.x, z - f.z) < reach);
+  // the chaos layer. With the drop rule (hands.mjs) what a coach put down never trips a coach, and guests (`guest`) trip over every
+  // lying thing in a way of their own (`tripThing`).
+  slipperyAt(x, z, reach = 0.6, guest = false) {
+    if (this.tubes() || (guest && dropOn(this))) return false;
+    return this.clutter.some((f) => f.type === "fins" && !f.put && Math.hypot(x - f.x, z - f.z) < reach);
+  }
+  // E and its prompt: everything on offer here (with full hands, hands.mjs adds what empty hands would be offered).
+  gather(options) {
+    this.collectInteractions(options);
+    if (this.coach.carry && dropOn(this)) fullHands(this, options);
+  }
+  // Inputs (2 January 2027): what the coach holds goes down at his feet, or flies to a point (none: straight ahead).
+  putDown() {
+    return dropOn(this) ? putDown(this) : this.dropCarriedFins();
+  }
+  throwItem(x, z) {
+    return dropOn(this) ? throwItem(this, x, z) : false;
+  }
+  // Putting down what he holds before taking something else (never said "Hands full" with the drop rule): false when he cannot now.
+  swap() {
+    return !this.coach.carry || (dropOn(this) && putDown(this));
   }
   // The fins' plumbing carries tubes instead (the Lazy River, the Wave Pool).
   tubes() {
@@ -390,8 +426,8 @@ export class CoachController {
     // The rescue's last step: the ring by the bench, then its hook (24 December 2026: only a line of words said it).
     if (this.lessonCrampDone && !this.rescue) {
       const held = this.coach.carry === "lifering",
-        ring = held ? this.lifeRing : this.lifeRings.find((r) => r.state === "deck");
-      if (ring && held)
+        ring = held ? this.lifeRing : this.lifeRings.find((r) => r.state === "deck" && !r.put);
+      if (ring && held && !dropOn(this))
         alerts.push({
           kind: "ring",
           icon: "🛟",
@@ -427,14 +463,15 @@ export class CoachController {
   }
   // The one problem that gets the loud marker: most urgent first, then nearest. (`inView`: without the ones that are pointed out only
   // while they are out of view, `away`, a kid on the run.)
-  loudestAlert(inView = false) {
+  // (`said`: whether one is already on the screen some other way, a guest's own tag: app.mjs.)
+  loudestAlert(inView = false, said = null) {
     if (this.status !== "playing") return null;
     const alerts = [],
       c = this.coach;
     this.collectAlerts(alerts);
     return (
       alerts
-        .filter((a) => Number.isFinite(a.x) && Number.isFinite(a.z) && !(inView && a.away))
+        .filter((a) => Number.isFinite(a.x) && Number.isFinite(a.z) && !(inView && a.away) && !said?.(a))
         .sort((a, b) => b.urgency - a.urgency || distance(c, a) - distance(c, b))[0] || null
     );
   }
@@ -499,7 +536,7 @@ export class CoachController {
   nearestInteraction() {
     if (!this.canInteract()) return null;
     const options = [];
-    this.collectInteractions(options);
+    this.gather(options);
     // Coach Cam: among comparable options, E prefers what is in front of the player over what is behind.
     const c = this.coach;
     if (c.lookAngle != null)
@@ -606,17 +643,23 @@ export class CoachController {
         });
     }
     if (!c.carry)
-      for (const f of this.clutter)
-        if (distance(c, f) <= 1.45)
+      for (const f of this.clutter) {
+        // (a long thing is picked up anywhere along it: hands.mjs)
+        const at = nearestPoint(f, c.x, c.z);
+        if (at.d <= HANDS.pick)
           options.push({
             kind: "pickup",
             id: f.id,
-            label: f.type === "fins" && this.tubes() ? "Pick up the tube" : "Pick up " + names[f.type],
-            x: f.x,
-            z: f.z,
-            rank: distance(c, f) + 0.3,
+            label:
+              f.type === "fins" && this.tubes()
+                ? "Pick up the tube"
+                : "Pick up " + (names[f.type] || "the " + thingName(this, f.type)),
+            x: at.x,
+            z: at.z,
+            rank: at.d + 0.3,
             run: () => this.pickup(f.id),
           });
+      }
     if (c.carry === "fins")
       options.push({
         kind: "drop-fins",
@@ -635,6 +678,15 @@ export class CoachController {
     const mate = this.lastHelp;
     if (
       !option &&
+      mate &&
+      mate.coach !== (this.actor || 0) &&
+      this.arrivalTime - mate.at < 1.5 &&
+      distance(this.coach, mate) < 4
+    )
+      return false;
+    // (co-op: nor does a press meant for the job a mate has just finished throw away what this coach holds)
+    if (
+      option?.kind === "put-down" &&
       mate &&
       mate.coach !== (this.actor || 0) &&
       this.arrivalTime - mate.at < 1.5 &&
@@ -662,6 +714,7 @@ export class CoachController {
   dropCarriedFins() {
     const c = this.coach;
     if (!this.canInteract() || c.carry !== "fins") return false;
+    if (dropOn(this)) return putDown(this);
     let x = c.x - Math.sin(c.angle) * 0.5,
       z = c.z - Math.cos(c.angle) * 0.5;
     if (!this.isDeck(x, z)) {
@@ -686,12 +739,16 @@ export class CoachController {
     const station = this.venue.stations[item];
     if (this.status !== "playing" || !station) return false;
     const c = this.coach;
-    if (c.carry) {
-      this.emit("toast", {
-        text: "Hands full. Deliver your " + names[c.carry] + " or return it to its station.",
-      });
+    if (c.carry && (!dropOn(this) || c.carry === item)) {
+      if (!dropOn(this))
+        this.emit("toast", {
+          text: "Hands full. Deliver your " + names[c.carry] + " or return it to its station.",
+        });
       return false;
     }
+    // (no pair left on the rack and one lying about: to that one, hands.mjs)
+    const lies = item === "fins" && !this.finsAvailable && dropOn(this) && lyingOne(this, "fins");
+    if (lies) return this.pickup(lies.id);
     if (distance(c, station) > T.reach)
       return this.guideTo(
         station,
@@ -717,6 +774,7 @@ export class CoachController {
       });
       return false;
     }
+    if (c.carry && !this.swap()) return false;
     if (item === "fins") this.finsAvailable--;
     c.carry = item;
     c.carryOwner = null;
@@ -792,6 +850,14 @@ export class CoachController {
     }
     if (!this.canInteract()) return false;
     const item = c.carry;
+    this.handOver(p, item);
+    c.carry = null;
+    c.carryOwner = null;
+    this.feedback("handoff", { id: p.id, item, to: { x: p.x, z: p.z } });
+    return true;
+  }
+  // What a guest gets from the thing they wanted, from the coach's hand or caught out of the air (hands.mjs).
+  handOver(p, item) {
     if (item === "fins") {
       p.hasFins = true;
       if (p.problem === "fins") p.problem = null;
@@ -804,10 +870,6 @@ export class CoachController {
       p.problem = null;
       p.h = Math.min(100, p.h + 8);
     }
-    c.carry = null;
-    c.carryOwner = null;
-    this.feedback("handoff", { id: p.id, item, to: { x: p.x, z: p.z } });
-    return true;
   }
   deliverWater(lane) {
     const c = this.coach;
@@ -843,17 +905,17 @@ export class CoachController {
   pickup(id) {
     const c = this.coach,
       f = this.clutter.find((f) => f.id === id);
-    if (!f || c.carry || !this.canInteract()) return false;
-    if (distance(c, f) > 1.45) return this.guideTo(f, "Walk to the dropped gear and press E.");
-    this.clutter = this.clutter.filter((a) => a !== f);
-    c.carry = f.type;
-    c.carryOwner = f.owner ?? null;
+    if (!f || (c.carry && !dropOn(this)) || !this.canInteract()) return false;
+    const at = nearestPoint(f, c.x, c.z);
+    if (at.d > HANDS.pick)
+      return this.guideTo({ x: at.x, z: at.z }, "Walk to the " + thingName(this, f.type) + " and press E.");
+    if (!takeUp(this, f)) return false;
     this.feedback();
     return true;
   }
   tidy() {
     if (this.status !== "playing") return false;
-    if (this.coach.carry) {
+    if (this.coach.carry && !dropOn(this)) {
       this.emit("toast", { text: "Deliver or return your item before picking up more." });
       return false;
     }
@@ -881,13 +943,13 @@ export class CoachController {
       this.emit("toast", { text: "Select a swimmer with cramp or lost goggles." });
       return false;
     }
-    if (this.coach.carry) {
+    if (this.coach.carry && !(dropOn(this) && canLet(this))) {
       this.emit("toast", { text: "Free your hands to assist " + p.name + "." });
       return false;
     }
     if (!this.swimmerInReach(p))
       return this.guideTo(this.servicePoint(p), "Meet " + p.name + " at the starting-block end and press E.");
-    if (!this.canInteract()) return false;
+    if (!this.canInteract() || !this.swap()) return false;
     p.problem = null;
     p.h = Math.min(100, p.h + 12);
     this.feedback("helped", { id: p.id });

@@ -27,9 +27,11 @@ import { DRILLS } from "./drills.mjs";
 import { offerBookings, BOOKINGS } from "./bookings.mjs";
 import { LevelMap } from "./map.mjs";
 import { guidanceState, cuePulse, laneVerdict } from "./guidance.mjs";
+import { thingName } from "./hands.mjs";
 import { incidentCards, stickerUrl, STICKERS } from "./incident-cards.mjs";
-import { TIPS } from "./tips.mjs";
 import { Tutor } from "./tutorial.mjs";
+import { HandGuide } from "./hand-guide.mjs";
+import { HandView } from "./hand-view.mjs";
 import {
   PoolSimulation,
   TYPES,
@@ -118,6 +120,7 @@ import { installTitle, normalizeSettings, volumesOf, grainOpacity, motionReduced
 import { installFreePlay } from "./free-ui.mjs";
 import { installDevMenu, forceStep, FORCE_AT, crampCandidate as devCrampCandidate } from "./dev-menu.mjs";
 import { freePlayShift, freeLevel, POOLS, RULES } from "./week.mjs";
+import { installStations } from "./stations-app.mjs";
 import { installCoop } from "./coop-ui.mjs";
 import { CoopGuest, Predictor } from "./net.mjs";
 import { coachInfo } from "./crew.mjs";
@@ -156,11 +159,11 @@ import { passMark } from "./week.mjs";
 import { RIDE, ROUTES as RIVER_ROUTES } from "./river-ride.mjs";
 import { waveBoard } from "./waves.mjs";
 import { BATHE } from "./wave-pool.mjs";
-import { CHILL, GUEST_KIND, nextDrop, SEATS, seatVerdict, wishWord } from "./rooftop.mjs";
+import { intentOf, kindOf, newIntent, RANK } from "./intent.mjs";
+import { findPlace, noteHead, noteWall, OVER, LEFT, RIGHT, startLayout, takePlace } from "./tag-layout.mjs";
+import { carryPicture, pictureHTML, pictureName, showPicture } from "./pictures.mjs";
+import { CHILL, nextDrop, SEATS, seatVerdict } from "./rooftop.mjs";
 import { ROOF_BEDS } from "./roof-plan.mjs";
-import { SOAK } from "./onsen.mjs";
-import { HEIGHTS, TUB_LANE } from "./dive-plan.mjs";
-import { SKILL, shownType } from "./dive.mjs";
 import { Achievements } from "./achievements.mjs";
 import { isDesktop, quitGame, richPresence, unlockAchievement } from "./platform.mjs";
 import * as hunts from "./bisect.mjs";
@@ -329,6 +332,7 @@ let input,
   devUi = null, // the DEV menu's window (dev-menu.mjs, dev mode only)
   coopUi = null, // PLAY WITH FRIENDS' window (coop-ui.mjs)
   // A co-op shift being played (net.mjs): { session, shift, predictor }. Its shift never pauses, nobody's machine slows it.
+  stations = null, // the stations the player moves (stations-app.mjs)
   coop = null,
   freeChoice = null, // the pool and difficulty of the free-play shift being played (play again plays it again)
   level = 1,
@@ -492,7 +496,10 @@ function targetLabel(d) {
     return v ? (v.kind === "dog" ? "The dog" : v.name || "Visitor") : "";
   }
   if (d.kind === "trampoline") return "Trampoline tower";
-  if (d.kind === "clutter") return "Dropped gear · E";
+  if (d.kind === "clutter") {
+    const f = sim.clutter.find((a) => a.id === d.id);
+    return f ? "Pick up the " + thingName(sim, f.type) : "";
+  }
   return "";
 }
 // Incident moments: stings, stamps and the loud alert (no slow motion nor hit-stop since 24 December 2026). The first sighting of each incident is remembered per
@@ -663,6 +670,23 @@ function showPayoff(pay) {
 // area when that target is off screen (or behind the Coach Cam).
 let markerHalf = 0,
   markerWatch = null;
+const alertBox = [0, 0, 0, 0]; // the marker's place on screen, which the tags keep off
+// While a guest's own tag is in the picture, no marker says the same thing again over it.
+function tagSpeaks(a) {
+  const people = sim.people;
+  for (let i = 0; i < people.length; i++) {
+    const p = people[i];
+    if (a.id === p.id || (a.x === p.x && a.z === p.z)) {
+      const b = bubbles.get(p.id);
+      if (b && b._p?.seen.hidden === false && !b._hide && !b._behind && inPicture(b)) return true;
+    }
+  }
+  return false;
+}
+function inPicture(b) {
+  const view = windowSize();
+  return b._sx >= 0 && b._sx <= view.w && b._sy >= 0 && b._sy <= view.h;
+}
 function noAlert(marker, arrow) {
   putFlag(marker, "hidden", true);
   putFlag(arrow, "hidden", true);
@@ -671,7 +695,8 @@ function noAlert(marker, arrow) {
 function updateAlert() {
   const marker = $("alert-marker"),
     arrow = $("alert-arrow");
-  let a = mode === "playing" ? sim.loudestAlert() : null;
+  alertBox[2] = alertBox[0] = 0;
+  let a = mode === "playing" ? sim.loudestAlert(false, tagSpeaks) : null;
   if (!a) return noAlert(marker, arrow);
   const b = world.cameraBounds(),
     rect = { left: b.left + 28, right: b.right - 28, top: b.top + 28, bottom: b.bottom - 28 };
@@ -679,13 +704,14 @@ function updateAlert() {
     edge = edgeArrow(p, rect);
   // (`away`: one whose own tag says it all is pointed out only while out of view; in view, the next thing is)
   if (a.away && !edge) {
-    a = sim.loudestAlert(true);
+    a = sim.loudestAlert(true, tagSpeaks);
     if (!a) return noAlert(marker, arrow);
     p = world.screenPoint(a.x, a.y ?? 1.8, a.z);
     edge = edgeArrow(p, rect);
   }
   const far = Math.hypot(a.x - sim.coach.x, a.z - sim.coach.z),
-    label = a.label + (far > (a.near ?? 4) ? " · " + Math.round(far) + " m" : ""),
+    // (the name and the metres only when the thing is out of the picture: in view the marker is its picture alone)
+    label = edge ? a.label + (far > (a.near ?? 4) ? " · " + Math.round(far) + " m" : "") : "",
     tone = a.urgency >= 85 ? " danger" : "",
     key = (edge ? "edge|" : "mark|") + a.icon + "|" + label + "|" + tone,
     width = windowSize().w;
@@ -694,7 +720,7 @@ function updateAlert() {
   const el = edge ? arrow : marker;
   if (key !== alertKey) {
     alertKey = key;
-    put(part(el, "b"), a.icon);
+    showPicture(part(el, "b i"), a.kind === "rescue" && a.icon === "🛟" ? "ring" : pictureName(a.icon));
     put(part(el, "span:not(.alert-chip)"), label);
     // (its words changed: the observer below hands over the new width after the browser's own layout; until then the last one stands)
   }
@@ -709,13 +735,19 @@ function updateAlert() {
     putStyle(arrow, "left", edge.x + "px");
     putStyle(arrow, "top", edge.y + "px");
     putStyle(arrow, "--angle", edge.angle + "rad");
+    // (the badge and its words under it, or over it at the bottom edge: no tag may cover them either)
+    const low = Math.sin(edge.angle) > 0.6;
+    alertBox[0] = edge.x - 48;
+    alertBox[1] = edge.y - (low ? 58 : 30);
+    alertBox[2] = edge.x + 48;
+    alertBox[3] = edge.y + (low ? 30 : 58);
   } else {
     // A person or visitor already wears a tag: the marker sits just above it rather than on top of it. Where the tag is comes
     // from where it was put this frame (placeTags: its middle at `_left`, its foot at `_top`, a quiet one drawn at 0.8), not
     // from the page, which would have to lay itself out to say (every frame of every incident, until 13 November 2026).
     const tag = a.id != null && bubbles.get(a.id),
       over = tag && tag._w && tag._p?.seen.hidden === false ? tag : null,
-      look = "alert-marker" + tone;
+      look = "alert-marker bare" + tone;
     if (marker.className !== look) marker.className = look;
     // (its own width comes from a ResizeObserver, after the browser's layout, never asked for in a frame: 24 December 2026; the
     // first frame guesses from the words' length)
@@ -730,16 +762,21 @@ function updateAlert() {
       markerWatch.watching = true;
       markerWatch.observe(marker);
     }
-    if (!markerHalf) markerHalf = 24 + label.length * 3.4;
-    putStyle(
-      marker,
-      "left",
-      Math.max(markerHalf, Math.min(width - markerHalf, over ? over._left : p.x)) + "px",
-    );
-    putStyle(marker, "top", (over ? over._top - over._h * (over._p.seen.cQuiet ? 0.8 : 1) - 4 : p.y) + "px");
+    if (!markerHalf) markerHalf = 22;
+    const x = Math.max(markerHalf, Math.min(width - markerHalf, over ? over._left : p.x)),
+      y = over ? over._top - (over._ph || over._h) - 4 : p.y;
+    putStyle(marker, "left", x + "px");
+    putStyle(marker, "top", y + "px");
+    // (no tag of anybody's may cover it)
+    alertBox[0] = x - markerHalf;
+    alertBox[1] = y - 50;
+    alertBox[2] = x + markerHalf;
+    alertBox[3] = y;
   }
 }
 const bubbles = new Map();
+const tagIntent = newIntent(), // (written into for every guest, every frame: intent.mjs)
+  cardIntent = newIntent();
 let tagSizes = null; // (the tags' ResizeObserver, `tagWatch`: declared here, where `clearBubbles` may already ask for it at launch)
 let stationLabels = [];
 const STATION_LABEL_NEAR = 6,
@@ -1977,13 +2014,16 @@ const laneWord = (sim) => (sim?.venue?.class ? "Zone" : sim?.venue?.onsen ? "Spr
 // few choices that are not a place in the pool, as small chips that show only when they are of use: the river's two ways
 // round and the rooftop's seats (while a waiting guest is selected), the bar (while a drink is ordered), the wave machine.
 const chip = (extra, attrs, icon, key, label) =>
-  `<button class="lane-btn chip ${extra}" ${attrs} aria-label="${label}" title="${label}"><span class="chip-icon" aria-hidden="true">${icon}</span><span class="lane-mode"></span><span class="lane-count"></span><span class="lane-caps"></span><kbd>${key}</kbd></button>`;
+  `<button class="lane-btn chip ${extra}" ${attrs} aria-label="${label}" title="${label}"><span class="chip-icon" aria-hidden="true" data-picture="${pictureName(icon)}">${pictureHTML(pictureName(icon))}</span><span class="lane-mode"></span><span class="lane-count"></span><span class="lane-caps"></span><kbd>${key}</kbd></button>`;
 function renderLaneControls(venue) {
   // The kit's names: the Lazy River's rack and the Wave Pool's hut hold tubes, not fins.
   const tubes = venue.river || venue.waves;
   $("fins").innerHTML = tubes
-    ? '<span>🛟</span>Tubes <b id="fin-count">' + (venue.tubes ?? 3) + "</b><kbd>F</kbd>"
-    : '<span>🦶</span>Fins <b id="fin-count">3</b><kbd>F</kbd>';
+    ? '<span></span>Tubes <b id="fin-count">' + (venue.tubes ?? 3) + "</b><kbd>F</kbd>"
+    : '<span></span>Fins <b id="fin-count">3</b><kbd>F</kbd>';
+  showPicture($("fins").firstElementChild, tubes ? "tube" : "fins");
+  for (const id of ["chlorine", "relief", "mop"])
+    showPicture($(id).firstElementChild, id === "relief" ? "drops" : id);
   $("fins").title = tubes ? "Tubes" : "Fins";
   const bar = chip("bar-btn", 'data-lane="bar" hidden', "🍹", "B", "A tray of margaritas from the bar");
   let chips = "";
@@ -1998,7 +2038,8 @@ function renderLaneControls(venue) {
       SEATS.map((s, i) =>
         chip("seat-btn when-ready", `data-lane="seat" data-seat="${i}"`, s.icon, i + 1, s.name.toLowerCase()),
       ).join("") + bar;
-    $("fins").innerHTML = '<span>🍹</span>Tray <b id="fin-count">3</b><kbd>F</kbd>';
+    $("fins").innerHTML = '<span></span>Tray <b id="fin-count">3</b><kbd>F</kbd>';
+    showPicture($("fins").firstElementChild, "drink");
     $("fins").title = "A tray of margaritas";
   }
   // (The Wave Pool's machine: stopped, or started again.)
@@ -2291,6 +2332,7 @@ function leaveCoop() {
 function startNow(bookingId = null, week = null) {
   audio.stopMenu(1);
   freeChoice = week?.free ? { pool: week.free.pool, level: week.free.level } : null;
+  week = stations.dress(week); // (the pool as the player left it: stations-app.mjs)
   weekShift = week;
   audio.panic = false;
   clearTimeout(toastTimer);
@@ -2811,6 +2853,7 @@ document.addEventListener("pointerdown", skipCinematic, { capture: true });
 function pause() {
   if (!["playing", "countdown"].includes(mode)) return;
   fillPauseShift();
+  stations.pauseMenu();
   // (a co-op shift goes on for the others: the menu opens over it, as the settings)
   if (coop) {
     releaseMouse();
@@ -3257,6 +3300,49 @@ function finish() {
   if (r.stars > 0) world.confetti();
   if (chunkDone) audio.cheer(2); // a chunk cleared is worth a crowd cheer of its own
 }
+// The first time a tool's job is done with the tool still in hand, once for good: it can be thrown anywhere (hands.mjs, 2
+// January 2027). `toolUsed` is the tool whose job this coach was on.
+const TOOL_JOBS = {
+  mop: (s) => s.wetSpots.length > 0,
+  skimmer: (s) => ["floating", "caught"].includes(s.cleanup?.stage),
+  fishnet: (s) => ["loose", "netted", "returning"].includes(s.fish?.stage),
+  flashlight: (s) => ["flicker", "dark"].includes(s.outage?.stage),
+  medkit: (s) => s.people.some((p) => p.status === "injured"),
+  lifering: (s) => !!s.rescue,
+};
+const THROW_KEY = "pool-panic.throwtip.v1";
+let toolUsed = null,
+  throwTold = null;
+function throwTip() {
+  throwTold ??= localStorage.getItem(THROW_KEY) === "1";
+  const c = sim.coach,
+    job = TOOL_JOBS[c.carry];
+  if (throwTold || mode !== "playing" || !sim.fun?.drop || !job || sim.config.tutorial) {
+    toolUsed = null;
+    return;
+  }
+  if (job(sim)) toolUsed = c.carry;
+  else if (toolUsed === c.carry) {
+    throwTold = true;
+    localStorage.setItem(THROW_KEY, "1");
+    toast("You can throw it anywhere. Mind the guests' feet!");
+  }
+}
+function swimmersLeft() {
+  for (const f of sim.clutter) if (!f.put) return true;
+  return false;
+}
+// The chip's picture is the thing held, its words for a screen reader what it is.
+let chipSays = null;
+function throwChip(c) {
+  if (!c.carry) return (chipSays = null);
+  const tube = c.carry === "fins" && (sim.venue.river || sim.venue.waves),
+    says = "Throw: " + carryName(c);
+  if (says === chipSays) return;
+  chipSays = says;
+  showPicture($("carry-icon"), carryPicture(c.carry, tube) || "📦");
+  $("return-item").setAttribute("aria-label", says);
+}
 const CARRY_NAMES = {
   lifering: "life ring",
   relief: "eye relief",
@@ -3271,231 +3357,6 @@ function carryName(c) {
   if (c.carry === "fins" && (sim?.venue?.river || sim?.venue?.waves)) return "a tube 🛟";
   if (c.carry === "tray") return "a tray · " + (c.tray || 0) + " 🍹";
   return CARRY_NAMES[c.carry] || c.carry;
-}
-function moodColor(h) {
-  return h > 70 ? "#73b65b" : h > 40 ? "#e6b445" : "#eb7754";
-}
-function problemIcon(p) {
-  if (p.problem === "injured") return "🤕";
-  if (p.status === "trampoline") return p.jumpStage === "waiting" && p.jumpPatience < 5 ? "😤" : "🤸";
-  if (p.status === "switch") return "↔️";
-  if (p.annoyedTime > 0) return "😠";
-  if (sim.rescue && p.status === "swim" && p.problem !== "cramp") return "😱";
-  if (p.stomachWarning) return p.sickKind === "pee" ? "🚽" : "💩";
-  if (p.ask && p.status === "swim" && !p.problem) return "📣";
-  // (the asks on the deck, incidents/asks.mjs)
-  if (p.highTen > 0 && !p.cheering) return "🙌";
-  if (p.nervous > 0) return "😰";
-  // (Waiting by the lift on the roof: what they would like, Phase 3.)
-  if (sim.venue.roof && p.status === "queue") return { pool: "💬", bed: "🛏️", cabana: "👑" }[p.wish] || "💬";
-  if (p.problem === "dizzy") return "💫";
-  // (The Rooftop Pool: an order, a selfie on the edge, overboard, and a tipsy guest.)
-  if (p.status === "overboard") return "🆘";
-  if (p.problem === "selfie") return "📸";
-  if (p.problem === "drink") return "🍹";
-  if (p.status === "fell-in") return "🆘";
-  if ((sim.venue.roof || p.chill) && p.goal === "waitbed" && p.status === "enter") return "🛏️";
-  if (p.problem === "cramp" && p.under) return "🌊";
-  if (p.status === "panic" || p.status === "evacuating" || p.status === "fleeing") return "😱";
-  if (p.status === "queue" && sim.fish?.stage === "loose") return "😱";
-  // (The hot springs: a monkey in their spring, or freezing in the snow.)
-  if (p.monkeyScare && p.status === "swim") return "😱";
-  if (sim.venue.onsen && p.status === "queue" && (p.cold || 0) > SOAK.coldFrom) return "🥶";
-  // (The Jumping Pool: a line-cutter, a scared diver at the edge, one waiting for the water to clear, in the air, a bored Pro.)
-  if (p.status === "dive") {
-    if (p.cutter && sim.dive?.cut?.id === p.id) return "😤";
-    if (p.dive === "edge" && p.jump?.scared && p.hesitate > 0) return "😰";
-    if (p.dive === "edge" && p.edgeWait > 1) return "⏳";
-    if (p.dive === "air") return p.jump?.flail ? "😱" : p.jump?.ball ? "💣" : "🤸";
-    if (
-      ["walk", "line", "climb", "out", "edge"].includes(p.dive) &&
-      p.board != null &&
-      skillOfShown(p) > p.board % 3
-    )
-      return "😒";
-  }
-  return p.problem === "fins"
-    ? sim.venue.river || sim.venue.waves
-      ? "🛟"
-      : "🦶"
-    : p.problem === "eyes"
-      ? "👁️🔥"
-      : p.problem === "goggles"
-        ? "🥽"
-        : p.problem === "cramp"
-          ? "🦵"
-          : p.queasy && (p.status === "queue" || p.sicknessTimer < 9)
-            ? "🤢"
-            : p.blocked > 2
-              ? "💢"
-              : p.h < 30
-                ? "😡"
-                : p.h < 60
-                  ? "😐"
-                  : p.tipsy
-                    ? "🥴"
-                    : p.status === "queue"
-                      ? roofLook(p).icon
-                      : "🙂";
-}
-// What a guest says they are, as a height (a show-off says Pro until checked).
-const skillOfShown = (p) => SKILL[shownType(p)] ?? 1;
-function cardStatus(p) {
-  // The Jumping Pool: what they say they are and where to send them, the board they are on, a show-off to check, the hot tub.
-  if (sim.venue.dive && !p.stomachWarning) {
-    const H = (h) => HEIGHTS[h].name;
-    if (p.status === "queue")
-      return p.tubOnly
-        ? "Hot tub ♨️ · send them to the tub (4)"
-        : p.bluff && !p.revealed
-          ? "Says they're a Pro 😎 · check them (E beside them)?"
-          : roofLook(p).label + " · best on " + H(SKILL[p.type]) + " (" + (SKILL[p.type] + 1) + ")";
-    if (p.status === "dive") {
-      const b = p.board % 3,
-        word = {
-          walk: "Off to",
-          line: "In line for",
-          climb: "Climbing",
-          out: "Out on",
-          edge: "On the edge of",
-          bounce: "Bouncing on",
-          air: "Off",
-          under: "In",
-          swimOut: "Swimming out",
-          ladder: "Climbing out",
-          down: "Climbing down",
-        }[p.dive];
-      return p.dive === "swimOut" || p.dive === "ladder" || p.dive === "under"
-        ? word + (p.diveResult === "clean" ? " · clean dive ✨" : "")
-        : word + " the " + H(b) + " board" + (p.jump?.scared && p.dive === "edge" ? " · 😰 terrified" : "");
-    }
-    if (p.status === "enter" && p.lane === TUB_LANE) return "Off to the hot tub ♨️";
-    if (p.status === "swim" && p.lane === TUB_LANE) return "Soaking in the hot tub ♨️";
-    if (p.status === "swim" && p.diveFail) return "Winded after a failed jump · ring!";
-  }
-  // The hot springs: how cold they are getting in the snow, where they are off to, a monkey in their spring.
-  if (sim.venue.onsen && !p.stomachWarning && !p.problem) {
-    const cold = p.cold || 0;
-    if (p.status === "queue")
-      return (
-        roofLook(p).label +
-        (cold > 0.75
-          ? " · ❄️ FREEZING! Send them to a spring"
-          : cold > SOAK.coldFrom
-            ? " · ❄️ getting cold"
-            : "")
-      );
-    if (p.status === "enter") return "Off to Spring " + (p.lane + 1);
-    if (p.status === "swim")
-      return "Spring " + (p.lane + 1) + (p.monkeyScare ? " · 🐒 A MONKEY! Panicking" : " · soaking ♨️");
-  }
-  if (p.status === "queue")
-    return p.type === "daredevil"
-      ? "Daredevil · wants the trampoline"
-      : p.finsFirst && !p.hasFins
-        ? roofLook(p).label + (sim.venue.river ? " · wants a tube" : " · wants fins first")
-        : p.finsFirst && sim.venue.river
-          ? roofLook(p).label + " · has a tube: send them down the river"
-          : p.wheelchair && !p.chairParked
-            ? roofLook(p).label + " · ♿ in a wheelchair"
-            : roofLook(p).label;
-  if (p.status === "injured") return p.healing ? "Being bandaged…" : "Hurt · needs the med kit";
-  if (p.status === "fell-in") return "In the pool! · help them out at the edge (E)";
-  if (sim.venue.roof || p.chill) return roofStatus(p);
-  // (The Wave Pool's guests on their way down to the beach: the coach's chance to hand them a tube.)
-  if (p.status === "enter" && sim.venue.waves)
-    return (
-      roofLook(p).label +
-      (p.hasFins ? " · has a tube" : p.needsFins ? " · heading in · hand them a tube!" : " · heading in")
-    );
-  const where = sim.venue.waves
-    ? "In the waves"
-    : sim.venue.river
-      ? p.away
-        ? p.route === "rapids"
-          ? "Shooting the rapids!"
-          : "Round the bend"
-        : p.route === "rapids"
-          ? "Back from the rapids"
-          : "On the lazy loop"
-      : p.lane == null
-        ? "In the pool"
-        : laneWord(sim) + " " + (p.lane + 1);
-  return (
-    where +
-    " · " +
-    (p.stomachWarning
-      ? "Stomach trouble"
-      : p.problem === "injured"
-        ? "Hurt · needs a ring"
-        : p.problem === "fins"
-          ? sim.venue.river
-            ? "Needs a tube"
-            : "Needs fins"
-          : p.problem === "eyes"
-            ? "Sore eyes"
-            : p.problem === "cramp"
-              ? p.under
-                ? "Knocked under!"
-                : "Cramp"
-              : p.problem === "dizzy"
-                ? "Dizzy! Get them out"
-                : "Lost goggles")
-  );
-}
-// The Rooftop Pool's line on a guest's card: where they are, and what they want.
-function roofStatus(p) {
-  const kind = roofLook(p).label;
-  if (p.status === "overboard") return "OVERBOARD! Haul them back (E at the edge)";
-  if (p.problem === "selfie") return "📸 Selfie on the edge! Stop them";
-  if (p.stomachWarning)
-    return (p.sickKind === "pee" ? "Needs a wee" : "Stomach trouble") + " · send them home";
-  const where =
-    p.status === "lounge"
-      ? ROOF_BEDS_CABANA(p)
-      : p.status === "swim"
-        ? "In the pool"
-        : p.status === "enter"
-          ? p.goal === "waitbed"
-            ? sim.venue.cruise
-              ? "Waiting for a lounger!"
-              : "Waiting for a free sunbed!"
-            : p.goal === "bed"
-              ? sim.venue.cruise
-                ? "Off to a lounger"
-                : "Off to a sunbed"
-              : "Off to the water"
-          : p.status === "queue"
-            ? "Waiting by the lift · wants " +
-              wishWord(p) +
-              " (" +
-              ({ pool: "1", bed: "2", cabana: "3" }[p.wish] || "1") +
-              ")"
-            : kind;
-  return (
-    where +
-    (p.problem === "drink"
-      ? " · wants a margarita! 🍹"
-      : p.problem === "eyes"
-        ? " · sore eyes"
-        : p.tipsy
-          ? " · tipsy 🥴"
-          : "")
-  );
-}
-const ROOF_BEDS_CABANA = (p) =>
-  sim.venue.cruise
-    ? sim.roof?.beds[p.bed]?.adrift
-      ? "On a lounger adrift! · straighten the row"
-      : "On a lounger"
-    : p.vip && p.bed >= 12
-      ? "In a cabana 👑"
-      : "On a sunbed";
-// What a guest is up on the roof: a sunbather, a socialite or a party animal (rooftop.mjs GUEST_KIND), a VIP of one of those.
-function roofLook(p) {
-  const look = baseSwimmerLook(p);
-  if (!(sim?.venue?.roof || p.chill) || !GUEST_KIND[p.type]) return look;
-  return { ...look, label: (p.vip ? "VIP · " : "") + GUEST_KIND[p.type] };
 }
 function formatTime(t) {
   const s = Math.max(0, Math.ceil(t));
@@ -3518,48 +3379,18 @@ function updateQueue() {
       !!(sim.rescue && p.status === "swim"),
   );
   if (p) {
-    const profile = roofLook(p);
+    // (the name, and the same picture and word as the tag over them; a guest who wants nothing: who they are)
+    const intent = intentOf(sim, p, cardIntent),
+      who = kindOf(sim, p),
+      says = intent.tone === "want" || intent.tone === "trouble";
     putHTML(
       $("selected-detail"),
       "<b>" +
         p.name +
-        " · " +
-        profile.label +
         "</b><span>" +
-        Math.round(p.h) +
-        "% happy · " +
-        (p.type === "daredevil"
-          ? "Trampoline only"
-          : p.type === "child"
-            ? p.status === "queue"
-              ? "Caught!"
-              : "Splashing about"
-            : sim.venue.roof || p.chill
-              ? (p.status === "lounge"
-                  ? "Lounging"
-                  : p.status === "swim"
-                    ? p.chatting
-                      ? "Chatting in the pool"
-                      : "Chilling in the pool"
-                    : sim.venue.cruise
-                      ? "On deck"
-                      : "On the roof") +
-                (p.drinks ? " · " + p.drinks + " 🍹" : "") +
-                (p.tipsy ? " · tipsy 🥴" : "")
-              : p.status === "swim" && !p.problem && sim.venue.waves
-                ? (p.hasFins ? "Riding the waves in a tube" : "Riding the waves") +
-                  ((p.dizzy || 0) >= BATHE.woozy ? " · 💫 woozy" : "")
-                : p.status === "swim" && !p.problem
-                  ? sim.venue.river
-                    ? p.lap
-                      ? "Floating to the exit dock"
-                      : "Riding the river"
-                    : sim.venue.onsen
-                      ? "Soaking in Spring " + (p.lane + 1) + ((p.cold || 0) > 0.1 ? " · warming up" : "")
-                      : "Swimming"
-                  : profile.speed
-                    ? profile.speed + "× pace"
-                    : "Aqua class") +
+        pictureHTML(says ? intent.icon : who.icon) +
+        " " +
+        ((says && intent.word) || who.word) +
         "</span>",
     );
   }
@@ -3602,7 +3433,8 @@ function updateWavesButton(b) {
     bathers
       .slice(0, 12)
       .map(
-        (q) => '<i style="background:' + (q.problem === "dizzy" ? "#ef5a4a" : roofLook(q).color) + '"></i>',
+        (q) =>
+          '<i style="background:' + (q.problem === "dizzy" ? "#ef5a4a" : baseSwimmerLook(q).color) + '"></i>',
       )
       .join(""),
   );
@@ -3660,19 +3492,23 @@ function updateUI() {
     $("carry"),
     sim.coach.job ? sim.coach.state : sim.coach.carry ? "Holding " + carryName(sim.coach) : "Empty hands",
   );
-  putFlag($("return-item"), "hidden", !sim.coach.carry || !!sim.coach.job);
+  putFlag($("return-item"), "hidden", !sim.coach.carry || !!sim.coach.job || sim.coach.carry === "hammer");
+  throwChip(sim.coach);
+  throwTip();
+  // (with the drop rule a full hand is no bar: what he holds goes down and the next thing is taken, hands.mjs)
+  const handsFull = !!sim.coach.carry && !sim.fun?.drop;
   ["fins", "chlorine", "relief"].forEach((item) => {
     $(item).classList.toggle("busy-btn", sim.coach.carry === item || sim.coach.job?.item === item);
-    putFlag($(item), "disabled", mode !== "playing" || !!sim.coach.carry);
+    putFlag($(item), "disabled", mode !== "playing" || handsFull);
   });
-  putFlag($("clean"), "disabled", mode !== "playing" || !!sim.coach.job || !!sim.coach.carry);
+  putFlag($("clean"), "disabled", mode !== "playing" || !!sim.coach.job || handsFull);
   $("clean").classList.toggle("busy-btn", sim.clutter.length > 0);
   // The mop (incidents/wet.mjs): how many wet spots are on the deck, and whether the coach has it.
   const wet = sim.wetSpots?.length || 0;
   putFlag(
     $("mop"),
     "disabled",
-    mode !== "playing" || !!sim.coach.job || (!!sim.coach.carry && sim.coach.carry !== "mop"),
+    mode !== "playing" || !!sim.coach.job || (handsFull && sim.coach.carry !== "mop"),
   );
   $("mop").classList.toggle("busy-btn", wet > 0 || sim.coach.carry === "mop");
   putFlag($("wet-count"), "hidden", !wet);
@@ -3682,7 +3518,8 @@ function updateUI() {
   // their keys (R, X, Q) always work.
   const holding = (item) => sim.coach.carry === item || sim.coach.job?.item === item;
   putFlag($("relief"), "hidden", !holding("relief") && !sim.people.some((p) => p.problem === "eyes"));
-  putFlag($("clean"), "hidden", !sim.clutter.length);
+  // (only for what a swimmer left: what a coach threw is nothing the HUD need say)
+  putFlag($("clean"), "hidden", !swimmersLeft() || (!!sim.coach.carry && !!sim.fun?.drop));
   putFlag($("mop"), "hidden", !wet && !holding("mop"));
   // Only what the coach needs now (5 November 2026, the creator: "we don't need to see that chlorine always there. We just need to
   // see it when we have a problem… in hands, empty hands, there's no need for that… too much UI"). The Water Check and the
@@ -3699,7 +3536,7 @@ function updateUI() {
   putFlag($("water-check"), "hidden", !waterTrouble);
   putFlag($("chlorine"), "hidden", !waterTrouble);
   putFlag($("fins"), "hidden", !gearWanted);
-  putFlag($("coach-state"), "hidden", !sim.coach.carry && !sim.coach.job);
+  putFlag($("coach-state"), "hidden", !sim.coach.carry || !!sim.coach.job || sim.coach.carry === "hammer");
   putFlag(
     $("care-actions"),
     "hidden",
@@ -3711,7 +3548,7 @@ function updateUI() {
     mode === "menu" || ["water-check", "care-actions", "coach-state"].every((id) => $(id).hidden),
   );
   putFlag($("assist"), "disabled", mode !== "playing");
-  put(part($("assist"), ".interact-label"), sim.nearestInteraction()?.label || "Interact");
+  put(part($("assist"), ".interact-label"), world.offer(sim)?.label || "Interact");
   // (No lane buttons to keep up since 13 November 2026: a lane's state is in the pool itself. The chips that are left follow.)
   const p = sim.get(sim.selected);
   // The Lazy River's one button: who is riding, who is round the loop, and whether the selected guest has a tube yet.
@@ -3756,7 +3593,7 @@ function updateUI() {
       part(riverBtn, ".lane-caps"),
       riding
         .slice(0, 10)
-        .map((q) => '<i style="background:' + roofLook(q).color + '"></i>')
+        .map((q) => '<i style="background:' + baseSwimmerLook(q).color + '"></i>')
         .join(""),
     );
     putFlag(riverBtn, "disabled", mode !== "playing" || !!sim.rescue);
@@ -3991,7 +3828,9 @@ function updateContext() {
   const floater = $("scoop-target"),
     q = sim.cleanup,
     active = mode === "playing",
-    near = active ? sim.nearestInteraction() : null,
+    // (putting down what he holds is not news: no prompt for it, nor a ring round him, hands.mjs)
+    offered = active ? world.offer(sim) : null,
+    near = offered?.kind === "put-down" ? null : offered,
     scooping = active && q?.stage === "floating" && sim.coach.carry === "skimmer";
   putFlag(floater, "hidden", !scooping);
   if (scooping) {
@@ -4124,18 +3963,10 @@ const laneButton = (key) => $("lane-controls").querySelector('[data-lane="' + ke
 // nothing but its `hidden`, and the tags that changed are measured together, after every write and before any is moved.
 function tagParts(b) {
   return (b._p ||= {
-    marker: b.querySelector(".rescue-marker"),
     ring: b.querySelector(".ring"),
     ringText: b.querySelector(".ring b"),
     icon: b.querySelector(".type-icon"),
     label: b.querySelector(".type-label"),
-    mood: b.querySelector(".mood-icon"),
-    hp: b.querySelector(".hp"),
-    hpFill: b.querySelector(".hp i"),
-    stomach: b.querySelector(".stomach-meter"),
-    stomachFill: b.querySelector(".stomach-meter i"),
-    stomachText: b.querySelector(".stomach-meter b"),
-    name: b.querySelector(".label-name"),
     seen: {},
     resize: true, // its text changed (or it was hidden): measure it before it is placed
   });
@@ -4176,48 +4007,88 @@ function tagWatch() {
       ? new ResizeObserver((entries) => {
           for (const e of entries) {
             const box = e.borderBoxSize?.[0];
-            if (!box || box.inlineSize < 1) continue; // (a hidden tag is 0 wide: its last size stands)
+            // (a hidden tag is 0 wide, and one shrunk to its icon is a known size: its last whole size stands)
+            if (!box || box.inlineSize < 1 || e.target._mini) continue;
             e.target._w = Math.round(box.inlineSize);
             e.target._h = Math.round(box.blockSize);
           }
         })
       : { observe() {}, unobserve() {} });
 }
-// The tags to place this frame (shown ones only), with where their guest is on screen.
+// The tags to place this frame (shown ones only), with where their guest is on screen, and how much each matters (intent.mjs
+// RANK): when there is no room for all of them the less important shrink to their icon.
 const tagQueue = [];
-function queueTag(b, screen, x, z) {
+function queueTag(b, screen, x, z, rank) {
   b._wx = x;
   b._wz = z;
   b._sx = screen.x;
   b._sy = screen.y;
+  b._rank = b._hover ? 9 : rank;
   tagQueue.push(b);
 }
-// Each over its person, kept on screen and below the top margin, in whole pixels: measured first (one layout for all that
-// changed), then moved.
+// A tag under the mouse is whole and placed first.
+function hoverTag(e) {
+  e.currentTarget._hover = e.type === "pointerenter";
+}
+// The tags' one size factor, from the window's height (0.85 at 720 pixels, 1 at 900, 1.45 at the most): written on the tags' own
+// container when the window changes, never in a frame otherwise.
+let tagScale = 1,
+  tagScaleHeight = 0;
+function scaleTags() {
+  const h = windowSize().h;
+  if (h === tagScaleHeight) return;
+  tagScaleHeight = h;
+  tagScale = Math.max(0.85, Math.min(1.45, h / 900));
+  $("world-labels").style.setProperty("--tag", tagScale.toFixed(3));
+  for (const b of bubbles.values()) b._w = 0;
+}
+const TAG_MINI = 56; // px at a factor of 1: a tag without its word (style.css `.bubble.mini`)
+// Each over its person, kept on screen and below the top margin, in whole pixels, the most important first, and none over another
+// where there is room (tag-layout.mjs): measured first (one layout for all that changed), then moved.
+const poolOnScreen = { x: 0, y: 0, visible: false };
 function placeTags(tagTop) {
   for (let i = 0; i < tagQueue.length; i++) {
-    const b = tagQueue[i],
-      parts = b._p;
+    const b = tagQueue[i];
     // The size comes from the tags' ResizeObserver (`tagWatch`), which hands it over after the browser's own layout: asking the
     // page for it here laid the whole page out inside the frame a guest or an incident arrived in (24 December 2026). Until its first
     // answer a guess from the text's length stands; the tag is placed by its centre, so a better size moves nothing but the clamps.
     if (!b._w) {
-      b._w = Math.min(220, 44 + 7.5 * b.textContent.length);
-      b._h = 44;
+      b._w = Math.round(tagScale * Math.min(200, 56 + 9 * b.textContent.length));
+      b._h = Math.round(tagScale * 46);
     }
+  }
+  // (the most important first; an insertion sort, which makes nothing and keeps the order of equals)
+  for (let i = 1; i < tagQueue.length; i++) {
+    const b = tagQueue[i];
+    let j = i - 1;
+    while (j >= 0 && tagQueue[j]._rank < b._rank) {
+      tagQueue[j + 1] = tagQueue[j];
+      j--;
+    }
+    tagQueue[j + 1] = b;
   }
   const view = windowSize(),
     width = view.w,
     boxes = hudBoxes(),
+    small = Math.round(TAG_MINI * tagScale),
     // (the Coach Cam: the people near the eye, whose faces and fronts no tag of somebody else may cover)
     cover = world.tagCover?.() || null;
+  startLayout(boxes, width, tagTop);
+  if (alertBox[2] > alertBox[0]) noteWall(alertBox[0], alertBox[1], alertBox[2], alertBox[3]);
+  // (which side of each guest is away from the pool, on screen)
+  const pool = world.projectTo(poolOnScreen, 0, 0, 0);
   for (let i = 0; i < tagQueue.length; i++) {
-    const b = tagQueue[i],
-      left = Math.round(Math.max(b._w / 2 + 8, Math.min(width - b._w / 2 - 8, b._sx)));
-    let top = Math.round(Math.max(tagTop + b._h, b._sy)),
+    const b = tagQueue[i];
+    if (b._head) noteHead(b._head.x, b._head.y, Math.max(7, (b._head.y - b._sy) * 0.4));
+  }
+  for (let i = 0; i < tagQueue.length; i++) {
+    const b = tagQueue[i];
+    let left = Math.round(Math.max(b._w / 2 + 8, Math.min(width - b._w / 2 - 8, b._sx))),
+      top = Math.round(Math.max(tagTop + b._h, b._sy)),
       hide = false;
-    // A tag never lies under or over the coins, the clock or the chips by them (24 December 2026): one that touches them with its
-    // guest in the picture steps up out of the way; with its guest behind the HUD or off the screen it is not drawn.
+    // A tag never lies under or over the coins, the clock, the chips by them or the column on the left (24 December 2026): one
+    // that touches them with its guest in the picture steps out of the way; with its guest behind the HUD or off the screen it is
+    // not drawn.
     for (let pass = 0; pass < 3 && !hide; pass++) {
       let moved = false;
       for (let k = 0; k < boxes.length; k += 4) {
@@ -4239,7 +4110,11 @@ function placeTags(tagTop) {
             b._sy >= boxes[k + 1] - 30 &&
             b._sy <= boxes[k + 3]
           );
-        if (!inPicture || boxes[k + 1] - 2 - b._h < tagTop) hide = true;
+        // (beside the left column: out to its right)
+        if (inPicture && boxes[k] < 40 && b._sx > boxes[k + 2]) {
+          left = Math.round(boxes[k + 2] + b._w / 2 + 2);
+          moved = true;
+        } else if (!inPicture || boxes[k + 1] - 2 - b._h < tagTop) hide = true;
         else {
           top = Math.round(boxes[k + 1] - 2);
           moved = true;
@@ -4247,14 +4122,54 @@ function placeTags(tagTop) {
       }
       if (!moved) break;
     }
+    // Beside or over its guest's head, touching it, with its word; else the picture alone at the same places; else over its
+    // own guest, overlapping a neighbour (the more important is in front). Trouble and the selected guest keep their word.
+    const head = b._head || null;
+    let w = b._w,
+      mini = false,
+      spot = OVER,
+      x = left,
+      y = top;
+    const h = b._h;
+    if (!hide) {
+      let at = null;
+      if (head) {
+        const hx = head.x,
+          hy = head.y,
+          reach = Math.max(7, (hy - b._sy) * 0.4) + 7 * tagScale,
+          away = hx < pool.x ? LEFT : RIGHT;
+        at = findPlace(left, top, hx, hy, reach, w, h, b._inLine, away, b._spot);
+        if (!at && b._rank < RANK.selected && w > small) {
+          mini = true;
+          w = small;
+          at = findPlace(left, top, hx, hy, reach, w, h, b._inLine, away, b._spot);
+        }
+      }
+      if (at) {
+        spot = at.spot;
+        x = at.left;
+        y = at.top;
+      }
+      takePlace(x, y, w, h);
+    }
+    b._ph = h;
+    if (b._mini !== mini) {
+      b._mini = mini;
+      b.classList.toggle("mini", mini);
+    }
+    if (b._spot !== spot) {
+      b._spot = spot;
+      b.classList.toggle("at-left", spot === LEFT);
+      b.classList.toggle("at-right", spot === RIGHT);
+    }
     // (faded out, not removed: it comes back as the person in front walks on)
     const behind =
       !!cover &&
       cover.covers(
-        left - b._w / 2,
-        top - b._h,
-        left + b._w / 2,
-        top,
+        x - w / 2,
+        y - h,
+        x + w / 2,
+        y,
         b._wx,
         b._wz,
         !b._p.ring?.hidden || b._sy >= tagTop + b._h,
@@ -4267,13 +4182,13 @@ function placeTags(tagTop) {
       b._hide = hide;
       b.style.visibility = hide ? "hidden" : "";
     }
-    if (b._left !== left) {
-      b._left = left;
-      b.style.left = left + "px";
+    if (b._left !== x) {
+      b._left = x;
+      b.style.left = x + "px";
     }
-    if (b._top !== top) {
-      b._top = top;
-      b.style.top = top + "px";
+    if (b._top !== y) {
+      b._top = y;
+      b.style.top = y + "px";
     }
   }
   tagQueue.length = 0;
@@ -4291,6 +4206,7 @@ const HUD_KEEP_OFF = [
   "#coach-state",
   "#care-actions > *",
   "#lane-controls > *",
+  "#hud-rail > *", // (the column on the left: the stickers, the tip, the streak, the toasts, the selected guest)
 ];
 function measureHud() {
   hudRects.length = 0;
@@ -4306,7 +4222,7 @@ function hudBoxes() {
     hudWatch = typeof ResizeObserver === "function" ? new ResizeObserver(measureHud) : { none: true };
     if (!hudWatch.none) {
       for (const el of document.querySelectorAll(
-        ".brand,#hud-coins,#hud-clock,#coach-state,#care-actions,#lane-controls",
+        ".brand,#hud-coins,#hud-clock,#coach-state,#care-actions,#lane-controls,#hud-rail > *",
       ))
         hudWatch.observe(el);
       hudWatch.observe(document.body);
@@ -4317,18 +4233,19 @@ function hudBoxes() {
 }
 // A guest's tag, made once and cloned for each who comes (24 December 2026: parsing its HTML at every arrival was a cost of that frame).
 let tagBlank = null;
+// One picture and at most one word (intent.mjs), and the hold-E wheel when an incident puts one on a tag.
+const TAG_HTML =
+  '<div class="ring" hidden><b></b><span class="team"></span></div><div class="face"><span class="type-icon"></span><span class="type-label"></span></div>';
 function tagTemplate() {
   if (!tagBlank) {
     tagBlank = document.createElement("button");
     tagBlank.type = "button";
     tagBlank.className = "bubble";
-    tagBlank.innerHTML =
-      '<span class="rescue-marker" hidden>🛟</span><div class="ring" hidden><b></b><span class="team"></span></div><div class="face"><span class="type-icon"></span><span class="type-label"></span><span class="mood-icon"></span></div><div class="hp"><i></i></div><span class="stomach-meter" hidden><i></i><b></b></span><span class="label-name"></span>';
+    tagBlank.innerHTML = TAG_HTML;
   }
   return tagBlank;
 }
-const TAG_OUT = new Set(["exit", "enter", "evacuating", "panic", "recovering"]),
-  TAG_PICKABLE = new Set(["queue", "swim", "injured"]),
+const TAG_PICKABLE = new Set(["queue", "swim", "injured"]),
   tagIds = new Set();
 // The scoreboard's foot (the tags stay under it), read at most twice a second: reading it after the tags had moved made the
 // browser lay the page out again in the middle of the frame (3 November 2026).
@@ -4377,110 +4294,84 @@ function updateBubbles() {
     $("world-labels").hidden = true;
     return;
   }
+  scaleTags();
   const ids = tagIds,
     tagTop = scoreboardBottom() + 12,
-    // (the pools where where a guest goes is no choice of who they are: every guest to the same thing)
-    tagFree = !!(sim.venue.class || sim.venue.waves || sim.venue.kids || sim.venue.onsen || sim.venue.river),
     guidedId = guidanceState(sim).swimmerId,
-    victims = sim.rescue?.victims,
     coachView = world.viewMode === "coach",
     // (this machine's coach down in the leak's plant room: the deck's people are not in his picture, so no tag floats over it)
     below = !!sim.coach?.below,
     playing = mode === "playing";
   ids.clear();
   tagQueue.length = 0;
+  // Every guest on the deck or in the water wears one, in every pool (2 January 2027): what it says is intent.mjs's.
   for (const p of sim.people) {
-    if (
-      p.status === "gone" ||
-      p.away || // (round the Lazy River's loop, out of sight)
-      (TAG_OUT.has(p.status) && !(p.annoyedTime > 0) && !(p.highTen > 0))
-    )
-      continue;
+    const intent = intentOf(sim, p, tagIntent),
+      tone = intent.tone;
+    if (tone === "none") continue; // (no tag: walking off, leaving, behind a door)
     ids.add(p.id);
     let b = bubbles.get(p.id);
     if (!b) {
       b = tagTemplate().cloneNode(true); // (parsed once: a guest's arrival is not an HTML parse)
       tagWatch().observe(b);
       b.dataset.swimmer = String(p.id);
+      b.onpointerenter = b.onpointerleave = hoverTag;
       $("world-labels").appendChild(b);
       bubbles.set(p.id, b);
     }
     const parts = tagParts(b),
       selected = p.id === sim.selected,
       guided = p.id === guidedId,
-      rescuing =
-        !!victims &&
-        victims.includes(p.id) &&
-        !p.rescueRecover &&
-        (p.status === "swim" || p.status === "switch"),
-      own = sim.personTag?.(p) || null,
-      jumpWait = p.status === "trampoline" && p.jumpStage === "waiting",
-      asking = !!p.ask && p.status === "swim" && !p.problem && !p.stomachWarning,
-      // (a high ten or a nervous guest's word, incidents/asks.mjs: the icon and its glow, and no countdown, for nothing hangs on it)
-      waits = p.nervous > 0 || (p.highTen > 0 && !p.cheering);
-    // A tag only where it helps (5 November 2026, the creator: "for levels like the Aqua Disco… we have no lanes, so remove the
-    // tags that are on top because all of them are going to the same activity. Same for the Lazy River and the Wave Pool"). Where
-    // the coach chooses where a guest goes by who they are (the lanes, the boards, the trampoline, the rooftop's seats) a waiting
-    // guest keeps their tag; elsewhere a guest has one only while they need the coach: a problem, a meter running, a wheel, a
-    // rescue, a sore mood, or selected. (At the Lazy River a waiting guest keeps the icon alone, ⚡ or 🌴, for the way round.)
-    const needsCoach =
-        // (every guest at the Lazy River wants a tube: no reason for a tag of its own)
-        (!!p.problem && !(sim.venue.river && p.problem === "fins")) ||
-        !!p.stomachWarning ||
-        asking ||
-        waits ||
-        jumpWait ||
-        rescuing ||
-        own?.ring !== undefined ||
-        own?.patience !== undefined ||
-        p.status === "injured" ||
-        p.annoyedTime > 0 ||
-        p.h < 45 ||
-        selected ||
-        guided,
-      wanted = needsCoach || !tagFree || (sim.venue.river && p.status === "queue"),
-      // (where they are on screen: worked out only for a tag that is wanted)
-      screen =
-        wanted && !below
-          ? world.project(
-              p.x,
-              p.status === "swim"
-                ? p.type === "aqua"
-                  ? 1.15
-                  : 0.8
-                : p.status === "injured"
-                  ? 1.15
-                  : p.status === "massage" && p.massage !== "walk"
-                    ? 1.55
-                    : 2 + (p.y || 0),
-              p.z,
-            )
-          : null,
+      // (where they are on screen: over a standing guest's head, lower for one in the water or lying down; the head under it)
+      high =
+        p.status === "swim"
+          ? p.type === "aqua"
+            ? 1.15
+            : 0.8
+          : p.status === "injured" || p.status === "lounge"
+            ? 1.15
+            : p.status === "massage" && p.massage !== "walk"
+              ? 1.55
+              : 2.1 + (p.y || 0),
+      screen = below ? null : world.projectTo((b._screen ||= { x: 0, y: 0, visible: false }), p.x, high, p.z),
       hidden =
-        !wanted ||
-        below ||
-        !screen.visible ||
-        (coachView && Math.hypot(p.x - sim.coach.x, p.z - sim.coach.z) > 16);
+        below || !screen.visible || (coachView && Math.hypot(p.x - sim.coach.x, p.z - sim.coach.z) > 16);
     tagHidden(b, parts, hidden);
     // (a hidden tag is not there for the player nor the keyboard: it is written again in full when it comes back)
     if (hidden) continue;
-    const look = roofLook(p);
+    const own = sim.personTag?.(p) || null,
+      quiet = tone === "calm" && !selected && !guided,
+      says = intent.word || kindOf(sim, p).word;
     tagProp(parts, "disabled", b, "disabled", !playing || !TAG_PICKABLE.has(p.status));
-    if (parts.seen.ariaName !== p.name || parts.seen.ariaLabel !== look.label) {
+    if (parts.seen.ariaName !== p.name || parts.seen.ariaLabel !== says) {
       parts.seen.ariaName = p.name;
-      parts.seen.ariaLabel = look.label;
-      b.setAttribute("aria-label", "Select " + p.name + ", " + look.label);
+      parts.seen.ariaLabel = says;
+      b.setAttribute("aria-label", "Select " + p.name + ", " + says);
     }
     if (parts.seen.pressed !== selected) {
       parts.seen.pressed = selected;
       b.setAttribute("aria-pressed", String(selected));
     }
-    tagClass(parts, "cRescue", b, "rescue-victim", rescuing);
-    tagProp(parts, "marker", parts.marker, "hidden", !rescuing);
-    tagClass(parts, "cStomach", b, "stomach-warning", !!p.stomachWarning);
-    tagClass(parts, "cInjured", b, "injured", p.status === "injured");
+    tagProp(parts, "tone", b.dataset, "tone", tone);
+    tagClass(parts, "cSelected", b, "selected", selected);
+    tagClass(parts, "cGuided", b, "guided", guided);
+    if (parts.seen.cQuiet !== quiet) {
+      parts.seen.cQuiet = quiet;
+      b.classList.toggle("quiet", quiet);
+    }
+    // One picture and at most one word; time running out is the edge's colour, and a shake in the last five seconds.
+    if (parts.seen.icon !== intent.icon) {
+      parts.seen.icon = intent.icon;
+      parts.resize = true;
+      showPicture(parts.icon, intent.icon);
+    }
+    tagText(parts, "label", parts.label, intent.word);
+    tagClass(parts, "cWarm", b, "warm", intent.urgency >= 0.55 && intent.urgency < 0.75);
+    tagClass(parts, "cHot", b, "hot", intent.urgency >= 0.75);
+    tagClass(parts, "cSoon", b, "soon", intent.urgency >= 0.95);
+    tagClass(parts, "cGold", b, "gold", intent.gold);
     // An incident's wheel on the guest's own tag (the massage table: the hold-E wheel with the coaches' faces on it, as on
-    // Karen's, incidents/massage.mjs) and its patience as the countdown bar.
+    // Karen's, incidents/massage.mjs).
     const ring = parts.ring;
     tagProp(parts, "ring", ring, "hidden", own?.ring === undefined);
     if (own?.ring !== undefined) {
@@ -4494,72 +4385,15 @@ function updateBubbles() {
       tagText(parts, "ringText", parts.ringText, holding ? "✋" : "E");
       teamWheel(ring, own.team || []);
     }
-    tagClass(parts, "cEdgy", b, "massage-edgy", !!own?.edgy);
-    // One countdown bar: stomach trouble, a daredevil losing patience on the tower, or a guest on the massage table.
-    const waiting = own?.patience !== undefined,
-      stomach = parts.stomach,
-      meter = !!p.stomachWarning || jumpWait || asking || waiting;
-    tagProp(parts, "stomach", stomach, "hidden", !meter);
-    tagClass(parts, "cJump", stomach, "jump-meter", jumpWait || waiting);
-    tagClass(parts, "cTip", stomach, "tip-meter", asking);
-    tagClass(parts, "cAsking", b, "asking", asking || waits);
-    if (meter) {
-      const left = waiting
-          ? own.left
-          : jumpWait
-            ? p.jumpPatience
-            : asking
-              ? TIPS.limit - p.ask.t
-              : p.sicknessTimer,
-        total = waiting
-          ? own.left / Math.max(0.001, own.patience)
-          : jumpWait
-            ? sim.config.jumpPatience || 15
-            : asking
-              ? TIPS.limit
-              : p.sicknessDuration;
-      tagStyle(
-        parts,
-        "stomachW",
-        parts.stomachFill,
-        "width",
-        Math.round(Math.max(0, (left / total) * 100)) + "%",
-      );
-      tagText(parts, "stomachText", parts.stomachText, Math.ceil(left) + "s");
-    }
-    tagClass(parts, "cSelected", b, "selected", selected);
-    tagClass(parts, "cGuided", b, "guided", guided);
-    // A calmer pool (Phase 1): a swimmer happily swimming, with nothing wrong, keeps a small faded tag (the icon only), so the
-    // tags that stand out are the ones that need the coach. Still clickable, to move them to another lane.
-    const quiet =
-      (sim.venue.river && p.status === "queue" && !needsCoach) ||
-      (p.status === "swim" &&
-        !p.problem &&
-        !p.stomachWarning &&
-        !p.ask &&
-        !rescuing &&
-        !selected &&
-        p.h >= 55 &&
-        !p.vip &&
-        !p.star);
-    if (parts.seen.cQuiet !== quiet) {
-      parts.seen.cQuiet = quiet;
-      b.classList.toggle("quiet", quiet);
-      parts.resize = true; // (the quiet tag is the icon alone)
-    }
-    tagText(parts, "icon", parts.icon, look.icon);
-    tagText(parts, "label", parts.label, look.label);
-    const statusIcon = problemIcon(p);
-    tagText(parts, "mood", parts.mood, statusIcon !== look.icon && statusIcon !== "🙂" ? statusIcon : "");
-    tagStyle(parts, "hpW", parts.hpFill, "width", Math.round(Math.max(0, p.h)) + "%");
-    tagStyle(parts, "hpColor", parts.hpFill, "background", moodColor(p.h));
-    tagText(parts, "name", parts.name, p.name);
-    if (parts.seen.nameHidden !== !selected) {
-      parts.seen.nameHidden = !selected;
-      parts.name.hidden = !selected;
-      parts.resize = true;
-    }
-    queueTag(b, screen, p.x, p.z);
+    world.projectTo((b._head ||= { x: 0, y: 0, visible: false }), p.x, high - 0.45, p.z);
+    b._inLine = p.status === "queue" || p.status === "arriving" ? 1 : 0;
+    queueTag(
+      b,
+      screen,
+      p.x,
+      p.z,
+      selected || guided ? Math.max(RANK.selected, RANK[tone]) : RANK[tone] + intent.urgency,
+    );
   }
   for (const v of sim.visitors || []) {
     const tag = sim.visitorTag(v);
@@ -4569,8 +4403,7 @@ function updateBubbles() {
     if (!b) {
       b = document.createElement("div");
       b.className = "bubble visitor-tag";
-      b.innerHTML =
-        '<div class="ring" hidden><b></b><span class="team"></span></div><div class="face"><span class="type-icon"></span><span class="type-label"></span></div><div class="hp"><i></i></div>';
+      b.innerHTML = TAG_HTML;
       $("world-labels").appendChild(b);
       bubbles.set(v.id, b);
       tagWatch().observe(b);
@@ -4581,7 +4414,11 @@ function updateBubbles() {
     tagHidden(b, parts, hidden);
     if (hidden) continue;
     tagClass(parts, "cUrgent", b, "urgent", !!tag.urgent);
-    tagText(parts, "icon", parts.icon, tag.icon);
+    if (parts.seen.icon !== tag.icon) {
+      parts.seen.icon = tag.icon;
+      parts.resize = true;
+      showPicture(parts.icon, pictureName(tag.icon));
+    }
     tagText(parts, "label", parts.label, tag.label || "");
     // The hold-E wheel (calming Karen), Overcooked style: it fills clockwise, with no numbers (E to start, a hand while it
     // fills). In a crew, each coach holding E on it has their face on the wheel in their colour, and once two are on it the
@@ -4599,18 +4436,11 @@ function updateBubbles() {
       tagText(parts, "ringText", parts.ringText, holding ? "✋" : "E");
       teamWheel(ring, tag.team || []);
     }
-    tagProp(parts, "meter", parts.hp, "hidden", tag.meter === undefined);
-    if (tag.meter !== undefined) {
-      tagStyle(parts, "hpW", parts.hpFill, "width", Math.round(tag.meter * 100) + "%");
-      tagStyle(
-        parts,
-        "hpColor",
-        parts.hpFill,
-        "background",
-        tag.meter > 0.7 ? "#eb7754" : tag.meter > 0.4 ? "#e6b445" : "#73b65b",
-      );
-    }
-    queueTag(b, screen, v.x, v.z);
+    // (how soon they are on the coach: the edge warms, as a guest's does when time runs out)
+    const near = tag.meter || 0;
+    tagClass(parts, "cWarm", b, "warm", near >= 0.4 && near < 0.7);
+    tagClass(parts, "cHot", b, "hot", near >= 0.7);
+    queueTag(b, screen, v.x, v.z, tag.urgent ? RANK.trouble : RANK.want);
   }
   // An incident's wheel over a place rather than a person (the leaking tank, incidents/leak.mjs `wheel`): the same hold-E wheel.
   for (const system of sim.systems || []) {
@@ -4622,8 +4452,7 @@ function updateBubbles() {
     if (!b) {
       b = document.createElement("div");
       b.className = "bubble visitor-tag";
-      b.innerHTML =
-        '<div class="ring" hidden><b></b><span class="team"></span></div><div class="face"><span class="type-icon"></span><span class="type-label"></span></div><div class="hp" hidden><i></i></div>';
+      b.innerHTML = TAG_HTML;
       $("world-labels").appendChild(b);
       bubbles.set(id, b);
       tagWatch().observe(b);
@@ -4633,7 +4462,11 @@ function updateBubbles() {
       hidden = !screen.visible || mode === "menu";
     tagHidden(b, parts, hidden);
     if (hidden) continue;
-    tagText(parts, "icon", parts.icon, tag.icon || "");
+    if (parts.seen.icon !== tag.icon) {
+      parts.seen.icon = tag.icon;
+      parts.resize = true;
+      showPicture(parts.icon, pictureName(tag.icon || ""));
+    }
     tagText(parts, "label", parts.label, tag.label || "");
     const ring = parts.ring,
       fill = Math.round(tag.ring * 360),
@@ -4646,7 +4479,7 @@ function updateBubbles() {
     tagClass(parts, "cHolding", ring, "holding", holding);
     tagText(parts, "ringText", parts.ringText, holding ? "✋" : "E");
     teamWheel(ring, tag.team || []);
-    queueTag(b, screen, tag.x, tag.z);
+    queueTag(b, screen, tag.x, tag.z, RANK.trouble);
   }
   placeTags(tagTop);
   if (bubbles.size !== ids.size)
@@ -4731,7 +4564,16 @@ function offerHighlight() {
   b.textContent = "🎬 Watch the highlight · " + best.title;
   b.onclick = () => playHighlight(best);
   if (best.weight >= HIGHLIGHT.auto && !reducedMotion.matches && !params.has("noreplay"))
-    setTimeout(() => mode === "results" && !clip && $("results-dialog").open && playHighlight(best), 900);
+    // (never over the reward's window: a player quick to the results' button is choosing)
+    setTimeout(
+      () =>
+        mode === "results" &&
+        !clip &&
+        $("results-dialog").open &&
+        !$("reward-dialog").open &&
+        playHighlight(best),
+      900,
+    );
 }
 function playHighlight(best) {
   if (clip || mode !== "results") return;
@@ -4969,6 +4811,7 @@ function events() {
       else if (!isNoisy(e)) crashlog.crumb("event", describeEvent(e));
       if (e.type === "save" && mode !== "replay") achievements.save(e.kind); // (not the highlight's replay of a shift)
       world.coachMoment?.(e.type); // (his face and his jolt: scene.mjs)
+      stations.event(e);
       if (e.type === "countdown") {
         $("countdown-number").textContent = e.value;
         if (!reducedMotion.matches)
@@ -5080,7 +4923,9 @@ function events() {
         queueKey = "";
       } else if (e.type === "serve") {
         world.handoff({ x: e.x, z: e.z }, e.to, "margarita");
-        $("carry").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 150 });
+        $("return-item").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], {
+          duration: 150,
+        });
         queueKey = "";
       } else if (
         e.type === "order" ||
@@ -5124,11 +4969,21 @@ function events() {
         queueKey = "";
       } else if (e.type === "blackout") {
         world.kick(0.25);
+      } else if (e.type === "thing-land" || e.type === "thing-down") world.handsView?.onEvent(e);
+      else if (e.type === "trip") {
+        world.handsView?.onEvent(e);
+        world.kick(0.1);
+      } else if (e.type === "tray-spill") {
+        for (let k = 0; k < 3; k++) world.splash(e.x - 0.3 + k * 0.3, 0.1, e.z, 7, true, 0xcfe86a);
       } else if (e.type === "handoff") {
         world.handoff({ x: e.x, z: e.z }, e.to, e.item);
-        $("carry").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 150 });
+        $("return-item").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], {
+          duration: 150,
+        });
       } else if (e.type === "pickup") {
-        $("carry").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 150 });
+        $("return-item").animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], {
+          duration: 150,
+        });
       } else if (e.type === "assigned") {
         queueKey = "";
         updateUI();
@@ -5216,6 +5071,42 @@ function events() {
     } catch {}
   }
   if (tutor) renderTutor(tutor.update(sim, batch));
+}
+// The big cartoon hand of the guided shifts (2 January 2027, hand-guide.mjs says where it points, hand-view.mjs draws it):
+// never in co-op, the Coach Cam, a replay, the countdown, a pause or behind a dialog. In the first guided shift what it points
+// at also shines more (scene.mjs `handFocus`).
+const handGuide = new HandGuide();
+let handView = null;
+function updateHand(dt) {
+  handView ||= new HandView({
+    el: $("hand-guide"),
+    put,
+    putStyle,
+    putFlag,
+    windowSize,
+    reduced: reducedMotion,
+  });
+  const on =
+      !!tutor &&
+      !tutor.skipped &&
+      mode === "playing" &&
+      !coop &&
+      !replayRun &&
+      world.viewMode !== "coach" &&
+      !document.querySelector("dialog[open]"),
+    aim = on ? handGuide.update(tutor, sim) : null;
+  world.handFocus = on && tutor.set === 1 ? aim : null;
+  handView.draw(aim, sim, world, dt);
+  // (said once: while the hand and its words are up in the first guided shift the tip on the left is only its step and Skip,
+  // through the ✓ too; the well done at the end waits for that ✓, and once it is there it stays)
+  const finale = $("tutor").classList.contains("finale");
+  quietTutor(on && tutor.set === 1 && !!aim.target && (!finale || (aim.target === "done" && tutorQuiet)));
+}
+let tutorQuiet = false;
+function quietTutor(quiet) {
+  if (quiet === tutorQuiet) return;
+  tutorQuiet = quiet;
+  $("tutor").classList.toggle("quiet", quiet);
 }
 // The guided first shift's tip (tutorial.mjs): one line at a time, at the top of the screen, with a way to skip the tips.
 function renderTutor(tip) {
@@ -5538,6 +5429,7 @@ function frame(t) {
     // is 1; with a switch back on it is the share of real time the game runs at.)
     speed = mode === "playing" && !coop ? moments.timeScale(seconds()) : 1;
   previous = t;
+  if (mode === "playing") stations.frame(dt);
   // What the frame draws: the time the world's animations and the camera move on (made of ticks, never of the screen's jitter, so it is
   // even where the screen is), and how far between the simulation's last two ticks (0 to 1; -1: as it is, a screen whose frames fall
   // on ticks). pace.mjs.
@@ -5649,6 +5541,9 @@ function frame(t) {
     }
   }
   viewClock += worldDt;
+  // (the ticks are done: what E would do holds for the rest of the frame, scene.mjs offer)
+  world.offering = true;
+  world.offered = undefined;
   if (!covered) {
     // (The crash hunt's two last suspects: `nosync` leaves the 3D scene alone, neither updated nor drawn, `norender` updates it
     // and draws nothing. The simulation, the page and the sound go on in both.)
@@ -5668,12 +5563,16 @@ function frame(t) {
       );
   }
   stage("sound", soundFrame);
-  if (mode === "replay") return; // (the highlight: no HUD, no tags, no log of its own)
+  if (mode === "replay") {
+    world.offering = false;
+    return; // (the highlight: no HUD, no tags, no log of its own)
+  }
   // (the E prompt under the coach's feet follows his drawn body between two ticks, like the tags and the alert: on a 75, 144 or 165 Hz
   // screen it stepped 5 to 7 px behind it, 24 December 2026; the prompt's words read nothing the blend would change)
   blended(alpha, () => {
     stage("context", updateContext);
     stage("alert", updateAlert);
+    stage("hand", () => updateHand(dt));
   });
   if (!covered) {
     uiClock += dt;
@@ -5682,6 +5581,7 @@ function frame(t) {
       stage("ui", updateUI);
     }
   }
+  world.offering = false;
   // The log's own housekeeping: what the shift looks like now (every 2 s) and how the GPU and heap are doing (10 s).
   logClock += dt;
   perfClock += dt;
@@ -5713,6 +5613,7 @@ function bind() {
     crumb: (kind, text) => crashlog.crumb(kind, text),
     presence: richPresence,
     celebrate: () => world.confetti(),
+    rewardSound: () => audio.cheer(1),
   });
   weekUi.menu();
   // Free play: the map of the levels the run has opened. The week card's link shows it, "The week" goes back.
@@ -5790,7 +5691,8 @@ function bind() {
     updateUI();
   };
   ["chlorine", "fins", "relief"].forEach((item) => ($(item).onclick = () => sim.fetch(item)));
-  $("return-item").onclick = () => sim.returnItem();
+  // (Throw, since 2 January 2027: hands.mjs; without the rule, an old shift, it returns the item as before)
+  $("return-item").onclick = () => (sim.fun?.drop ? sim.throwItem() : sim.returnItem());
   $("clean").onclick = () => sim.tidy();
   $("tutor-skip").onclick = () => skipTutor();
   $("mop").onclick = () => sim.mop();
@@ -5942,6 +5844,8 @@ function bind() {
   };
   $("next-level").onclick = () => {
     if (weekUi?.pending) {
+      // (a reward to choose first: its window opens over the results, which Esc goes back to: reward-ui.mjs)
+      if (weekUi.rewardDue) return weekUi.openReward();
       $("results-dialog").close();
       return weekUi.next();
     }
@@ -6025,7 +5929,11 @@ function bind() {
       if (key === "c") sim.fetch("chlorine");
       if (key === "f") sim.fetch("fins");
       if (key === "r") sim.fetch("relief");
-      if (key === "x") sim.tidy();
+      // (X with full hands aims, and letting it go throws; with empty hands it picks up, as before: hands.mjs)
+      if (key === "x") {
+        if (sim.fun?.drop && sim.coach.carry) world.aim = { ahead: true, key: true };
+        else sim.tidy();
+      }
       if (key === "q") sim.mop();
       if (key === "g") sim.assist();
     },
@@ -6042,10 +5950,17 @@ function bind() {
     }
     if (!$("cinematic").open) input.keyDown(e);
   });
-  document.addEventListener("keyup", (e) => input.keyUp(e));
+  document.addEventListener("keyup", (e) => {
+    input.keyUp(e);
+    if (e.code === "KeyX" && world.aim?.key) {
+      world.aim = null;
+      if (mode === "playing") sim.throwItem();
+    }
+  });
   window.addEventListener("blur", () => {
     input.clear();
     sim.clearInput();
+    world.aim = null;
     if (mode === "playing" || mode === "countdown") pause();
   });
   document.querySelectorAll("[data-move]").forEach((b) => {
@@ -6196,6 +6111,27 @@ try {
   );
   if (!(await lettering)) crashlog.crumb("venue", "the signs' font is not in: a stand-in letters them");
   world = new PoolWorld($("world"), pick);
+  stations = installStations({
+    $,
+    sim: () => sim,
+    mode: () => mode,
+    coop: () => coop,
+    shift: () => weekShift,
+    ui: () => weekUi,
+    sound: (type, x, z) => audio.effect?.(type, { x, z }),
+    idle: whenIdle,
+  });
+  world.drag = stations.drag;
+  $("reset-stations").onclick = () => stations.reset();
+  // (the right button let go: the thing flies to where the mouse points, scene.mjs bindInput)
+  world.onThrow = (point) => {
+    if (mode !== "playing") return;
+    act("throw" + (point ? " at the mouse" : ""));
+    if (point) sim.throwItem(point.x, point.z);
+    else sim.throwItem();
+    updateUI();
+  };
+  world.canThrow = () => mode === "playing" && !!sim.fun?.drop && !!sim.coach.carry;
   launchCrumb("the 3D world built");
   // (the scene reads Reduce motion from the same place as the page: Settings' switch, or the system's on Auto)
   world.reducedMotion = reducedMotion;

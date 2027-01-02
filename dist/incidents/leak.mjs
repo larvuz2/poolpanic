@@ -15,6 +15,7 @@
 // out every tick from his input, so a recording replays it and a crew plays it in step (net.mjs). A coach down here is `below`; his
 // `y` is his height over what he stands on (`ground`), as on the deck it is his height over the deck, so a jump and a landing mean
 // what they always did. The view draws the room (scene/leak-view.mjs).
+import { dropOn, letFall } from "../hands.mjs";
 import { teamTime, joinTeam, teamTag } from "../teamwork.mjs";
 import {
   LEAK_BASE,
@@ -415,6 +416,8 @@ export function leakDoor(sim, c) {
   return true;
 }
 function goDown(sim, c) {
+  // (nothing goes down below with him: it stays on the deck, hands.mjs)
+  if (dropOn(sim) && c.carry && c.carry !== "hammer") letFall(sim);
   const door = sim.venue.leak.door;
   c.below = true;
   c.x = wx(SPAWN.x);

@@ -259,10 +259,10 @@ export const CannonballCarl = {
   tag(sim, v) {
     const k = sim.carl;
     if (!k || v.kind !== "carl") return null;
-    if (["carded", "leaving"].includes(v.status)) return { icon: "🟥😤", label: k.name };
-    if (v.status === "windup" || v.status === "charge") return { icon: "💣‼️", label: k.name, urgent: true };
+    if (["carded", "leaving"].includes(v.status)) return { icon: "🟥", label: k.name };
+    if (v.status === "windup" || v.status === "charge") return { icon: "💣", label: k.name, urgent: true };
     if (["flying", "floating", "swimming", "climbing"].includes(v.status))
-      return { icon: "💦😂", label: k.name };
+      return { icon: "💦", label: k.name };
     return { icon: "💣", label: k.name, urgent: true, meter: approachMeter(v) };
   },
 };

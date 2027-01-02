@@ -28,6 +28,7 @@
 //               the challenges (`CHALLENGES`: counted over every run, each adds perks and day rules to the decks) and the
 //               scrapbook (`SCRAP`).
 
+import { KEYS as STATION_KEYS } from "./layout.mjs";
 import { SHIFTS, MARCO, STAR_CHANCE } from "./sim.mjs";
 import { VENUES } from "./spatial.mjs";
 import { planBig, bigTime } from "./big-moment.mjs";
@@ -880,6 +881,7 @@ const SCORE_SCALE = {
 
 // ---- the shop --------------------------------------------------------------------------------------------------------
 
+// (`down`, 2 January 2027: the sentence of a perk's line that is its catch, marked on its card: reward-ui.mjs.)
 // What the coach can buy between shifts, for the rest of the week, out of the Date Fund (Phase 2: one money; until 19 October 2026
 // the shop took tips, a second money that never touched the fund). `price` is in dollars in week 1 and grows with the week's pay
 // (`perkPrice`), so a perk always costs about half a shift's pay: spend now to earn more, or save for the date. `sim` perks are read
@@ -980,6 +982,7 @@ export const PERKS = {
     text: "The streak climbs twice as fast. No making it up after it breaks",
     price: 35,
     catch: true,
+    down: "No making it up after it breaks",
     sim: { streakStep: 2, noMakeUp: true },
   },
   secondwind: {
@@ -995,6 +998,7 @@ export const PERKS = {
     text: "Twice the VIPs, each worth double. They wait half as long",
     price: 40,
     catch: true,
+    down: "They wait half as long",
     vips: 2,
     sim: { vipScore: 2, vipPatience: 0.5 },
   },
@@ -1013,6 +1017,7 @@ export const PERKS = {
     text: "The coach is 30% faster. He slides like on ice",
     price: 30,
     catch: true,
+    down: "He slides like on ice",
     sim: { speed: 1.3, ice: true },
   },
   mopwheels: {
@@ -1021,6 +1026,7 @@ export const PERKS = {
     text: "A wet spot mopped scores triple. Twice as many swimmers drip",
     price: 25,
     catch: true,
+    down: "Twice as many swimmers drip",
     sim: { mop: 3, drip: 2 },
     challenge: "mops",
   },
@@ -1030,6 +1036,7 @@ export const PERKS = {
     text: "A quarter more guests in every shift",
     price: 35,
     catch: true,
+    down: "A quarter more guests in every shift",
     crowd: 1.25,
   },
   members: {
@@ -1038,6 +1045,7 @@ export const PERKS = {
     text: "A quarter fewer guests, each worth a third more. They wait less",
     price: 40,
     catch: true,
+    down: "They wait less",
     crowd: 0.75,
     sim: { score: 1.35, patience: 0.8 },
     challenge: "threes",
@@ -1077,6 +1085,7 @@ export const PERKS = {
     text: "Karen comes every shift. Calming her tips $15 for the date",
     price: 30,
     catch: true,
+    down: "Karen comes every shift",
     needs: "karen",
     must: ["karen"],
     pays: { calmed: 15 },
@@ -1087,6 +1096,7 @@ export const PERKS = {
     text: "The dog comes every shift. Leading it out tips $10 for the date",
     price: 25,
     catch: true,
+    down: "The dog comes every shift",
     needs: "dog",
     must: ["dog"],
     pays: { dogs: 10 },
@@ -1098,6 +1108,7 @@ export const PERKS = {
     text: "The cannonball man comes every shift. A red card tips $15 for the date",
     price: 30,
     catch: true,
+    down: "The cannonball man comes every shift",
     needs: "carl",
     must: ["carl"],
     pays: { carded: 15 },
@@ -1109,6 +1120,7 @@ export const PERKS = {
     text: "One more incident every shift. Trouble stopped in time tips $5",
     price: 30,
     catch: true,
+    down: "One more incident every shift",
     budget: 1,
     pays: { prevented: 5 },
   },
@@ -1118,6 +1130,7 @@ export const PERKS = {
     text: "★★★ pays double. Under ★★ pays nothing",
     price: 40,
     catch: true,
+    down: "Under ★★ pays nothing",
     highRoller: true,
     challenge: "threes",
   },
@@ -1135,6 +1148,7 @@ export const PERKS = {
     text: "Marina's wishes pay triple. A missed wish costs $10",
     price: 30,
     catch: true,
+    down: "A missed wish costs $10",
     wishes: 3,
     wishMiss: 10,
     challenge: "wishes",
@@ -2363,6 +2377,7 @@ export function shiftPay(stars, chapter, card) {
 // What the simulation plays by in every shift of a week and of free play (`config.fun`; a shift recorded before has none, and
 // replays as it was): the last call, making it up, and the director's hold, breath and fill (sim.mjs, chaos.mjs).
 export const FUN = {
+  drop: true, // whatever a coach holds can be put down or thrown anywhere, and guests fall over what lies about (hands.mjs)
   lastCall: 25, // the last seconds of a shift, when everything scores more
   lastCallScale: 1.5,
   makeUp: 12, // seconds to make up for a broken streak: the next good thing pays double and gives half the streak back
@@ -2372,27 +2387,30 @@ export const FUN = {
   // Always something to do (25 December 2026, flow.mjs): the director that starts a small job when the deck is quiet and holds the
   // arrivals when it is full, guests to the last seconds, and nobody content lost at the whistle. (It takes over from `calm`.)
   flow: true,
+  // A coach found inside a station may walk out of it (2 January 2027, layout.mjs): stations can be moved onto where he is.
+  stepOut: true,
 };
 // The star targets of each pool with the flow director (25 December 2026): a shift with something to do to the last second scores
 // more, and by how much depends on the pool. Measured with a coach bot at a person's pace (`node tools/flow-stars.mjs`, which
 // prints the numbers that give it 2.5 stars on average in every pool; a slower, clumsier player gets about 2). The crew's own
 // factor is crew.mjs CREW_FLOW.stars.
+// (measured again 2 January 2027, with things thrown and dropped about the deck for guests to fall over, hands.mjs)
 export const FLOW_SCALE = {
-  club: 1.82,
-  resort: 2.18,
-  lagoon: 1.97,
-  aquatic: 1.29,
-  disco: 1.66,
-  kids: 1.62,
-  senior: 2.73,
-  river: 1.9,
-  wave: 1.71,
-  beach: 2.51,
-  roof: 1.32,
-  cruise: 1.92,
-  onsen: 1.33,
-  dive: 1.4,
-  arena: 1.84,
+  club: 1.8,
+  resort: 1.85,
+  lagoon: 1.71,
+  aquatic: 1.15,
+  disco: 1.56,
+  kids: 1.5,
+  senior: 2.23,
+  river: 1.98,
+  wave: 1.57,
+  beach: 1.92,
+  roof: 1.42,
+  cruise: 1.89,
+  onsen: 1.29,
+  dive: 1.19,
+  arena: 1.77,
 };
 // What the last call and making it up add to a shift's points, measured with the coach bots (tools/fun-report.mjs): the star
 // targets of every shift played by these rules are raised by as much.
@@ -2553,6 +2571,23 @@ export const chapterOfDate = (id) => {
 // The fun plan (14 November 2026) adds the run's build (`build`), what a week left over (`carry`), Marina's gift (`gift`), the
 // overtime used (`overtimeUsed`), the pools whose intro cinematic the run has shown (`shown`), and what lasts: the challenges'
 // counts and the ones done (`tally`, `done`), the scrapbook (`scrap`) and the gold dates (`gold`).
+// Only known pools and stations, each a pair of sensible numbers to the centimetre: a spoiled save arranges nothing.
+function savedLayouts(saved) {
+  const out = {};
+  for (const [pool, places] of Object.entries(saved && typeof saved === "object" ? saved : {})) {
+    if (!Object.hasOwn(POOLS, pool) || !places || typeof places !== "object") continue;
+    const kept = {};
+    for (const key of STATION_KEYS) {
+      const x = places[key]?.x,
+        z = places[key]?.z;
+      if (typeof x === "number" && typeof z === "number" && Math.abs(x) < 100 && Math.abs(z) < 100)
+        kept[key] = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 };
+    }
+    if (Object.keys(kept).length) out[pool] = kept;
+  }
+  return out;
+}
+
 export function normalizeWeekSave(saved = {}) {
   const s = saved && typeof saved === "object" ? saved : {};
   const known = Array.isArray(s.known) ? s.known.filter((k) => INCIDENTS[k]) : [];
@@ -2636,6 +2671,9 @@ export function normalizeWeekSave(saved = {}) {
   }
   return {
     v: 2,
+    // The pools as the player has arranged their stations (layout.mjs), and whether they have been told they can.
+    layouts: savedLayouts(s.layouts),
+    dragTip: !!s.dragTip,
     chapter: s.v === 2 ? chapter : 1,
     known: [...new Set(known)],
     dates: s.v === 2 ? dates : [],

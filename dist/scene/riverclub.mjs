@@ -137,7 +137,10 @@ function liveParts(w, venue, root, info, ctx) {
   const torch = info.anchors?.Flashlight?.[0];
   flashlightHolder(w, F.flashlight, { post: false, at: torch && { x: torch[0], y: torch[1], z: torch[2] } });
   fuseBox(w, F.fuseBox);
-  kioskTreats(w, F.treats);
+  // (the treats' place is the pile of crates: it goes with the jar)
+  kioskTreats(w, F.treats, {
+    own: { x: F.treats.x + 0.1, z: F.treats.z + 0.02, hx: 0.65, hz: 0.45, maxY: 1.3 },
+  });
   const t = r.docks.tubeReturn;
   w.labels.push({ text: "TUBE RETURN", x: t.x, y: 2.1, z: t.z });
   for (const [name, side] of [

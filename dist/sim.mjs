@@ -1,4 +1,6 @@
+import { dropOn, makeRoom, tripThing, trippedOver } from "./hands.mjs";
 import { crewConfig, normalCrew } from "./crew.mjs";
+import { canPlace, fitting, rearranged, slideRound, freeSpot } from "./layout.mjs";
 import { prepareDeck, resolveDeck, deckHeading } from "./deck-physics.mjs";
 import { waitingInWater, heldInWater } from "./rescue.mjs";
 import { ChaosController, HOLD_LIMIT } from "./chaos.mjs";
@@ -532,6 +534,16 @@ const LESSON_PATIENCE = 45;
 // (the second guided shift's fins guest, still coming in or waiting for a lane: tickLessons, lessonsDone)
 const finsWaiting = (p) => !!p && (p.status === "arriving" || p.status === "queue");
 
+// (a walker's step round a moved station, and the points of a plan a coach may be walking to)
+const slid = { x: 0, z: 0 };
+const PLAN_POINTS = [
+  ...["fins", "chlorine", "relief"].map((k) => (v) => v.stations[k]),
+  (v) => v.sanitation.rack,
+  (v) => v.sanitation.bin,
+  ...[0, 1, 2].map((i) => (v) => v.ringMounts[i]),
+  ...["mop", "fishNet", "treats", "flashlight", "medkit"].map((k) => (v) => v.fixtures[k]),
+];
+
 export class PoolSimulation extends ChaosController {
   // `options.booking` (a booking or its id) folds a booking's extra trouble into the shift; `options.config` plays a
   // custom shift (a drill) at the feature tier `level`.
@@ -603,6 +615,11 @@ export class PoolSimulation extends ChaosController {
     this.crew = crew;
     this.coach.look = crew[0];
     for (const look of crew.slice(1)) this.addCoach(look);
+    // A shift that starts with its stations where the player left them (2 January 2027, layout.mjs); what no longer fits stays home.
+    if (this.config.layout) {
+      const places = fitting(this.venue, this.config.layout);
+      if (Object.keys(places).length) this.setPlan(rearranged(this.venue, places));
+    }
     this.stats = {
       served: 0,
       happy: 0,
@@ -624,6 +641,66 @@ export class PoolSimulation extends ChaosController {
     this.nextArrival = 0;
     this.warnedWater = false;
   }
+  // The player drags a station somewhere else (2 January 2027, layout.mjs): free, as far as they like, at any moment.
+  moveStation(key, x, z) {
+    x = Math.round(x * 100) / 100;
+    z = Math.round(z * 100) / 100;
+    if (!canPlace(this, key, x, z)) return false;
+    const was = this.venue;
+    this.setPlan(rearranged(was, { ...was.places, [key]: { x, z } }));
+    makeRoom(this, was); // (what lay there moves aside)
+    this.emit("station-moved", { key, x, z });
+    return true;
+  }
+  // Everything back where the venue drew it.
+  resetStations() {
+    const was = this.venue;
+    if (!was.places) return false;
+    this.setPlan(was.base);
+    makeRoom(this, was);
+    this.emit("stations-reset");
+    return true;
+  }
+  // The plan changes: the rings hanging on it go with their boards, and a walk to where a thing was goes to where it is.
+  setPlan(plan) {
+    const was = this.venue;
+    this.venue = plan;
+    for (const ring of this.lifeRings) {
+      const mount = plan.ringMounts[ring.id];
+      if (ring.mount === mount) continue;
+      ring.mount = mount;
+      if (ring.state === "wall") Object.assign(ring, mount);
+    }
+    this.stepOut(was);
+    for (const c of this.coaches) {
+      if (!c.goal) continue;
+      for (const pick of PLAN_POINTS) {
+        const from = pick(was),
+          to = pick(plan);
+        if (from !== to && from && to && from.x === c.goal.x && from.z === c.goal.z) {
+          c.goal = { ...c.goal, x: to.x, z: to.z };
+          break;
+        }
+      }
+    }
+  }
+  // Whoever was standing on free deck and is not any more (a station set down on them, or put back onto them, or a shift that
+  // starts with one on the coach's spot) steps out to the nearest that is (2 January 2027).
+  stepOut(was) {
+    for (const list of [this.coaches, this.people, this.visitors])
+      for (const a of list || []) {
+        if (a.below || !was.isDeck(a.x, a.z, this.level)) continue;
+        this.standClear(a);
+      }
+  }
+  standClear(a) {
+    if (this.venue.isDeck(a.x, a.z, this.level)) return;
+    const spot = freeSpot(this.venue, this.level, a.x, a.z);
+    if (!spot) return;
+    a.x = spot.x;
+    a.z = spot.z;
+    a.deckRest = null;
+  }
   // Co-op (22 October 2026): another coach for another player, beside the first coach's start, in the look that player picked
   // ("waters", "senior", "sunny"). Returns the coach's index. Call before the shift starts.
   addCoach(look = "waters") {
@@ -644,6 +721,7 @@ export class PoolSimulation extends ChaosController {
       }
     c.index = i;
     c.look = look;
+    this.standClear(c);
     this.coaches.push(c);
     return i;
   }
@@ -1364,9 +1442,8 @@ export class PoolSimulation extends ChaosController {
     if (this.coach.carry === "chlorine" && p?.status !== "queue" && p?.status !== "swim") {
       return this.deliverWater(lane);
     }
-    // (Where every guest goes to the same thing, the Aqua Disco's zones and the springs, and they wear no tags to click (app.mjs
-    // updateBubbles), a place with nobody selected takes the guest who has waited longest: 5 November 2026. Not the Kids Pool,
-    // where the coach catches a kid first.)
+    // (Where every guest goes to the same thing, the Aqua Disco's zones and the springs, a place with nobody selected takes
+    // the guest who has waited longest: 5 November 2026. Not the Kids Pool, where the coach catches a kid first.)
     if (p?.status !== "queue" && p?.status !== "swim" && (this.venue.class || this.venue.onsen)) {
       const next = this.people
         .filter(
@@ -1759,6 +1836,12 @@ export class PoolSimulation extends ChaosController {
           z = entity.z;
         }
       }
+      // Round a station the player has set down in the way (2 January 2027).
+      if (this.venue.places) {
+        slideRound(this.venue, entity.x, entity.z, x, z, speed * dt, target.x, target.z, slid);
+        x = slid.x;
+        z = slid.z;
+      }
       // A passing sidestep on the return route must also stay outside the water (the river's routes go round it themselves).
       const P = this.venue.pool;
       if (
@@ -1808,14 +1891,17 @@ export class PoolSimulation extends ChaosController {
     const wet = wetSpotAt(this, p.x, p.z),
       // (and the influencer filming in the middle of the deck: they walk straight into them, incidents/influencer.mjs)
       snap = wet ? null : influencerAt(this, p);
-    if (!p.stunned && (wet || snap || this.slipperyAt(p.x, p.z, 0.6))) {
+    // (and whatever lies about the deck, hands.mjs: a fall over it costs points, and the thing skids out of the way)
+    const thing = !p.stunned && !wet && !snap && dropOn(this) ? tripThing(this, p) : null;
+    if (!p.stunned && (thing || wet || snap || this.slipperyAt(p.x, p.z, 0.6, true))) {
       p.slipTime = 0.65;
       p.stunned = 3;
       p.annoyedTime = 0.85;
       p.deckPenalty = (p.deckPenalty || 0) + 6;
       p.h = Math.max(0, p.h - 6);
       this.emit("slip", { id: p.id, x: p.x, z: p.z });
-      if (wet) slippedInWet(this, p, wet);
+      if (thing) trippedOver(this, p, thing);
+      else if (wet) slippedInWet(this, p, wet);
       else if (snap) trippedOverInfluencer(this, p, snap);
       return true;
     }

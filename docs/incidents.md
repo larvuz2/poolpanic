@@ -39,7 +39,7 @@ prevent the incident; otherwise the recovery is the coach's job. The points are 
 | Incident | Levels | What happens |
 | --- | --- | --- |
 | 🦈 **Shark sighting** | Sharkfin Beach reserves the first incident window on ordinary shifts. The fin waits for a swimmer offshore. | Follow the bell marker to the tower and press E to call swimmers into shallow water (+150). If the shark reaches its target, a swimmer panics (−100). Take a life ring and swim out to them. The shark leaves if another rescue or evacuation begins. |
-| 🆘 **Cramp** | 2 and up, about 1 swimmer in 4 (more at Senior Aqua Fit) | The lanes freeze, a ring icon marks the victim. Take a wall ring, dive in, swim it to them, climb out, hang the ring back. Slow: the lanes stay frozen while the queue loses patience. Spaced out since 19 October 2026: none within 30 s of the last, at most one per 50 s of shift (`rescue.mjs`). |
+| 🆘 **Cramp** | 2 and up, about 1 swimmer in 4 (more at Senior Aqua Fit) | The lanes freeze, a ring icon marks the victim. Take a wall ring, dive in, swim it to them, climb out (the ring is thrown out of the way or hung back: nothing waits for it, README "Drop it, throw it"). Slow: the lanes stay frozen while the queue loses patience. Spaced out since 19 October 2026: none within 30 s of the last, at most one per 50 s of shift (`rescue.mjs`). |
 | 💩 **Tummy trouble** | 3 and up, a few a shift (more at the Kids Pool: `sickRate`) | A 10-second meter over a swimmer. Send them to the locker in time (a bonus; sending a healthy one home costs points). Missed: a mess floats in the water, everyone evacuates and panics, the streak breaks and the clock holds until skimmer, bin and chlorine are done. |
 | 🚽 **A wee** (16 October 2026) | 3 and up, a third of the tummy troubles (half at the Kids Pool) | The same mechanic as the poo with a 🚽 tag: send them home in time. Missed: a yellow cloud spreads and the whole pool turns yellow, everyone out, −500, and the clock holds; nothing to scoop, chlorine alone clears it (one dose or two), then the water settles and the pool opens. |
 | 💢 **Collisions and lost goggles** | any level; goggles from 2 | A fast swimmer stuck behind a slow one collides (−50, happiness drops). About 1 in 4 loses goggles; carry them back to their owner. Prevented by lane choice and lane moves. |
@@ -162,6 +162,8 @@ Pool, where nobody is sent from a line.
 module: `open(sim)`, how many things of its own want a coach's body now (without it, one while it is active), and, when the director
 may start it by itself, a `filler` (`weight`, `quick` when it fits the last 20 s, `can(sim)`, `start(sim)`). Then run
 `node tools/flow-report.mjs --crews 1,2,3 --bots person,casual`.
+
+**Recovery since 2 January 2027:** no incident waits for a tool to go home. The skimmer, net, torch, medical kit, treats, mop and life rings may be dropped or thrown anywhere, and a guest who walks over one falls (README "Drop it, throw it, grab the next thing").
 
 ## 3. Level by level (what a level has today)
 

@@ -57,7 +57,7 @@ export const CREW = {
 // so it gets fewer of them than it did, and more to do from more kinds of incident instead. Both against the shift one coach plays.
 export const CREW_FLOW = {
   guests: [1, 1.35, 1.6],
-  stars: [1, 1.27, 1.29],
+  stars: [1, 1.33, 1.33],
   // the Lazy River has its ten tubes however many coaches there are: fewer guests again
   venue: { river: [1, 1.25, 1.5] },
 };

@@ -1,10 +1,12 @@
 // The wet spots and the mop on screen (incidents/wet.mjs). The mop's yellow bucket stands at `venue.fixtures.mop` in every pool,
 // with the mop in it while it is not in the coach's hands; a wet spot is a thick cartoon puddle on the deck whose edge breathes
 // with light so it is seen, and it goes the moment it is mopped.
+import { inPart } from "./parts.mjs";
 import { THREE } from "./kit.mjs";
 import { carriedModel, propModel } from "./prop-models.mjs";
 import { stationHit } from "./props.mjs";
 import { puddleMesh } from "./effects.mjs";
+import { away } from "../hands.mjs";
 
 const BUCKET = 0xf2c230,
   HANDLE = 0xc98a3c,
@@ -35,6 +37,9 @@ export function wetWarmCopy(w) {
 }
 
 export function buildMopStation(w, venue) {
+  inPart(w, "mop", () => mopStation(w, venue));
+}
+function mopStation(w, venue) {
   const p = venue.fixtures.mop;
   if (!p) return;
   const g = w.group(p.x, 0, p.z, w.scene, p.angle || 0);
@@ -70,7 +75,7 @@ export function buildMopStation(w, venue) {
 // Every frame: a puddle for each wet spot (scene/effects.mjs: made when it appears, gone when it is mopped, a lather left where it
 // was), the mop in its bucket or not.
 export function syncWetSpots(w, sim, time) {
-  if (w.mopRack) w.mopRack.visible = sim.mopState?.state !== "coach";
+  if (w.mopRack) w.mopRack.visible = !away(sim, "mop");
   const spots = sim.wetSpots || [],
     meshes = (w.wetMeshes ||= new Map()),
     alive = new Set();

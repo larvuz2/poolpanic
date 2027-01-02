@@ -42,6 +42,7 @@ import {
 } from "./props.mjs";
 import { carriedModel, loadProp, propAsked, propReady, CARRY_PROPS } from "./prop-models.mjs";
 import { itemGlow, GLOW } from "./item-glow.mjs";
+import { away } from "../hands.mjs";
 import { hammerObject } from "./leak-view.mjs";
 import { warmTubes } from "./river-view.mjs";
 import { chairObject } from "./senior-view.mjs";
@@ -200,9 +201,10 @@ export class IncidentView {
     this.syncOutage(sim, time, dt);
     this.syncSplashZone(sim, time);
     this.syncDizzy(sim, time);
-    if (w.fishNetRack) w.fishNetRack.visible = sim.fishNet?.state !== "coach";
-    if (w.flashlightRack) w.flashlightRack.visible = sim.flashlight?.state !== "coach";
-    if (w.medkitRack) w.medkitRack.visible = !(sim.coaches || [sim.coach]).some((c) => c.carry === "medkit");
+    // (a hook is empty while its thing is in someone's hands, in the air or lying about: hands.mjs)
+    if (w.fishNetRack) w.fishNetRack.visible = !away(sim, "fishnet");
+    if (w.flashlightRack) w.flashlightRack.visible = !away(sim, "flashlight");
+    if (w.medkitRack) w.medkitRack.visible = !away(sim, "medkit");
     const leading = sim.dog?.stage === "following";
     const pulse = 0.5 + 0.5 * Math.sin(time * 4);
     // (a beacon that is not lit is not drawn: it was, at an opacity of nothing, a transparent draw call each, every frame; 24 December 2026)
@@ -647,7 +649,7 @@ export class IncidentView {
     if (v.status === "leap") y = Math.sin(v.leapT * Math.PI) * 0.9 - 0.55 * v.leapT;
     else if (v.status === "climb") y = Math.sin(v.leapT * Math.PI) * 0.6 - 0.55 * (1 - v.leapT);
     else if (inWater) y = -0.55;
-    else if (!w.venue.isDeck(v.x, v.z, sim.level, 0.05)) y = reduced ? 0 : 0.5; // hop over furniture
+    else if (!sim.venue.isDeck(v.x, v.z, sim.level, 0.05)) y = reduced ? 0 : 0.5; // hop over furniture
     // (the model, as soon as it is in: the shift's warm-up has drawn it already, so it costs nothing new here)
     if (!u.dogModel && dogReady() && !w.headless) attachDogModel(g);
     const speed = u.lastAt ? Math.hypot(v.x - u.lastAt.x, v.z - u.lastAt.z) / Math.max(dt, 1e-3) : 0;

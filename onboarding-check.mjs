@@ -180,14 +180,14 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   const first = s.people.find((p) => p.status === "queue");
   s.select(first.id);
   assert.equal(tip().id, "lane", "then: a lane");
-  assert.equal(tip().text, "Now click the lane in the pool: it glows.");
+  assert.equal(tip().text, "Click the lane.");
   assert.ok(s.assign(0), "sent to the lane");
   assert.equal(s.assign(1), false, "there is no second lane");
   assert.ok(
     until(s, () => tip()?.id === "more", 40, tip),
     "then: keep sending them",
   );
-  assert.equal(tip().text, "That's the job! Send each swimmer in as they come.");
+  assert.equal(tip().text, "Send each swimmer in as they come.");
   let sent = 1;
   const done = until(
     s,
@@ -348,8 +348,8 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     Math.hypot(guest().x - rack.x, guest().z - rack.z) < 5,
     "a few steps from the rack (" + Math.hypot(guest().x - rack.x, guest().z - rack.z).toFixed(1) + " m)",
   );
-  assert.match(tip().text, new RegExp(guest().name + " won't swim without fins"));
-  assert.match(tip().text, /right by the line/);
+  assert.match(tip().text, new RegExp(guest().name + " needs fins"));
+  assert.match(tip().text, /by the line/);
   // Like the life ring's, the fins have a marker with metres (only in this lesson): the rack first, then the guest.
   const finsAlert = () => s.loudestAlert();
   assert.equal(finsAlert()?.kind, "fins");
@@ -453,15 +453,13 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
   go(s, ring.x, ring.z);
   assert.ok(s.interact());
   assert.equal(s.coach.carry, "lifering");
-  assert.match(tip().text, /Hang the life ring back/);
-  assert.deepEqual(
-    [s.loudestAlert()?.label, s.loudestAlert()?.x, s.loudestAlert()?.z],
-    ["Its hook", ring.mount.x, ring.mount.z],
-    "then on its hook",
-  );
-  go(s, ring.mount.x, ring.mount.z);
-  wait(() => s.returnItem() || ring.state === "wall", 5);
-  assert.equal(ring.state, "wall");
+  // (2 January 2027, hands.mjs: nothing has to go back to its hook: the tip teaches the throw, and no hook is pointed at)
+  assert.match(tip().text, /Throw the ring anywhere: press X/);
+  assert.notEqual(s.loudestAlert()?.label, "Its hook");
+  assert.ok(s.throwItem());
+  wait(() => s.flying.length === 0, 5);
+  assert.equal(ring.state, "deck");
+  wait(() => tip()?.id === "finale", 5);
   assert.equal(tip()?.id, "finale", "then the well done");
   assert.match(tip().text, /real lifeguard/);
   assert.ok(s.lessonsDone() && s.summary().lessons, "the lessons done: the summary says so");
@@ -654,7 +652,7 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     const tutor = new Tutor(2, true),
       tip = () => tutor.update(s, s.events.splice(0));
     assert.ok(until(s, () => tip()?.id === "sorted-again", 40, tip));
-    assert.match(tip().text, /Keep them sorted/);
+    assert.match(tip().text, /beginners in one.*Pros in the other/);
     const q = s.people.find((x) => x.status === "queue");
     s.select(q.id);
     s.assign(0);
@@ -950,7 +948,8 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     app,
     /putFlag\(\$\("relief"\), "hidden", !holding\("relief"\) && !sim\.people\.some\(\(p\) => p\.problem === "eyes"\)\)/,
   );
-  assert.match(app, /putFlag\(\$\("clean"\), "hidden", !sim\.clutter\.length\)/);
+  // (2 January 2027, hands.mjs: only for what a swimmer left: what a coach threw lights nothing)
+  assert.match(app, /putFlag\(\$\("clean"\), "hidden", !swimmersLeft\(\)/);
   assert.match(app, /putFlag\(\$\("mop"\), "hidden", !wet && !holding\("mop"\)\)/);
   assert.match(app, /b\.classList\.toggle\(\s*"quiet"/);
   assert.match(css, /\.bubble\.quiet \{/);
@@ -969,7 +968,8 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     /putFlag\(\$\("water-check"\), "hidden", !waterTrouble\);\s*putFlag\(\$\("chlorine"\), "hidden", !waterTrouble\);/,
   );
   assert.match(app, /putFlag\(\$\("fins"\), "hidden", !gearWanted\)/);
-  assert.match(app, /putFlag\(\$\("coach-state"\), "hidden", !sim\.coach\.carry && !sim\.coach\.job\)/);
+  // (2 January 2027, hands.mjs: the chip shows only with a thing in the hands)
+  assert.match(app, /putFlag\(\$\("coach-state"\), "hidden", !sim\.coach\.carry \|\|/);
   assert.match(app, /\["water-check", "care-actions", "coach-state"\]\.every\(\(id\) => \$\(id\)\.hidden\)/);
   assert.match(html, /<button id="assist"[^>]*hidden>/);
   // (no status box at all since 13 November 2026: an incident is a sticker in the column on the left, stickers-check.mjs)
@@ -1007,13 +1007,12 @@ assert.ok(GUIDED[2].lanes === 2 && GUIDED[3].lanes === 2 && GUIDED[1].lanes === 
     app,
     /sim\.config\.thresholds\.map\(\(at, i\) => \(\{ label: "★"\.repeat\(i \+ 1\), at \}\)\)/,
   );
-  // Tags only where they help: where every guest goes to the same thing, a guest has one only while they need the coach.
-  assert.match(
-    app,
-    /tagFree = !!\(sim\.venue\.class \|\| sim\.venue\.waves \|\| sim\.venue\.kids \|\| sim\.venue\.onsen \|\| sim\.venue\.river\)/,
-  );
-  assert.match(app, /wanted = needsCoach \|\| !tagFree \|\| \(sim\.venue\.river && p\.status === "queue"\)/);
-  // With no tags to click, a zone or a spring with nobody selected takes the guest who has waited longest; not the Kids Pool's
+  // Every guest out wears a tag, in every pool (2 January 2027, the creator: "people need to know the intention of every
+  // swimmer"): the content ones the small calm icon, which keeps the pool in view as the tags-only-where-they-help rule of
+  // 5 November did. What each says is intent.mjs's (intent-check.mjs).
+  assert.match(app, /const intent = intentOf\(sim, p, tagIntent\),/);
+  assert.match(app, /quiet = tone === "calm" && !selected && !guided/);
+  // A zone or a spring with nobody selected takes the guest who has waited longest; not the Kids Pool's
   // POOL (a kid is caught first), and never a lane pool's lane (who goes where is the choice there).
   for (const [venue, takes] of [
     ["disco", true],

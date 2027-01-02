@@ -267,6 +267,39 @@ function riverPlace(spec) {
   return place;
 }
 
+// Walkable deck test for a coach-sized body. Level-gated furniture (the waste bin) is absent early on.
+function deckTest(d, obstacles, river, onsen, dive) {
+  return (x, z, level = 3, radius = COACH_TUNING.radius) => {
+    if (x < d.minX || x > d.maxX || z < d.minZ || z > d.maxZ) return false;
+    return (
+      !obstacles.some(
+        (b) =>
+          (!b.minLevel || level >= b.minLevel) &&
+          Math.abs(x - b.x) < b.hx + radius &&
+          Math.abs(z - b.z) < b.hz + radius,
+      ) &&
+      (!river || river.walkable(x, z, radius)) &&
+      (!onsen || onsenWalkable(x, z, radius)) &&
+      (!dive || diveWalkable(x, z, radius))
+    );
+  };
+}
+// A plan with its furniture standing elsewhere (2 January 2027: the player drags stations about, layout.mjs): the same pool, doors,
+// routes and everything else, with this deck test over `obstacles` (and, at the Jumping Pool, routes round `furniture`).
+export function refurnished(base, furniture, obstacles) {
+  const plan = {
+    ...base,
+    furniture,
+    obstacles,
+    isDeck: deckTest(base.deck, obstacles, base.river, base.onsen || null, base.dive || null),
+  };
+  if (base.dive) {
+    const walk = makeDiveRoute([...furniture, ...massageBlocks(base.fixtures)]);
+    plan.route = (from, to) => walk(from, to);
+  }
+  return plan;
+}
+
 // Where the mop bucket stands (incidents/wet.mjs) when a venue does not say: a free corner of the deck by the starting-block
 // end, right of the lockers, in every one of the first six pools.
 const MOP_SPOT = { x: 12.6, z: -11.6 };
@@ -332,22 +365,7 @@ function makeVenue(spec) {
     laneCount: spec.lanes.length,
     // What the way out is called in a toast: the locker doors, or the Aqua Disco's one door.
     doorWord: spec.doorWord ?? (spec.lockers.length ? "a locker door" : "the door"),
-    // Walkable deck test for a coach-sized body. Level-gated furniture (the waste bin) is absent early on.
-    isDeck(x, z, level = 3, radius = COACH_TUNING.radius) {
-      const d = spec.deck;
-      if (x < d.minX || x > d.maxX || z < d.minZ || z > d.maxZ) return false;
-      return (
-        !obstacles.some(
-          (b) =>
-            (!b.minLevel || level >= b.minLevel) &&
-            Math.abs(x - b.x) < b.hx + radius &&
-            Math.abs(z - b.z) < b.hz + radius,
-        ) &&
-        (!river || river.walkable(x, z, radius)) &&
-        (!onsen || onsenWalkable(x, z, radius)) &&
-        (!dive || diveWalkable(x, z, radius))
-      );
-    },
+    isDeck: deckTest(spec.deck, obstacles, river, onsen, dive),
     // Out of the doorway and on the deck (a guest or a visitor who came in has cleared the door).
     pastDoor(v) {
       if (arrival.alongZ) return Math.abs(v.z) <= arrival.outsideZ + 0.2;

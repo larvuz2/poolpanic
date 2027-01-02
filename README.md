@@ -505,7 +505,7 @@ scenes; `week-check.mjs`). The main screen has **one START** (CONTINUE when a we
   before it and ticked on the results: each one met pays extra into the Date Fund (never in a shift that served nobody). Marina never walks onto the deck: she is in her texts,
   her wishes and the full-screen scenes.
 - **The shop: one money** (Phase 2, 19 October 2026, the creator's choice; until then perks cost tips, a second money that never
-  touched the fund). **Since 14 November 2026 the shop is a pick on the results** (three perks after every shift passed, one to
+  touched the fund). **Since 14 November 2026 the shop is a pick after a shift** (three perks after every shift passed, one to
   take, a build of six that lasts the run: "The fun plan, built"); what follows is the shop as it was, whose twelve perks are
   still in the deck at their prices. Between shifts the pool shop sells three perks for the rest of the week (running shoes, turbo whistle, shady
   benches, stretching poster, tummy alarm, megaphone, a No dogs or No bombs sign (offered only once that incident has been met), a
@@ -593,7 +593,7 @@ three, over Steam.
   is); every input method is unchanged and `inputAs(i, name, …)` plays another player's; each incident's per-tick part runs as the
   coach carrying its item or the nearest (`focus`), the deck physics and the monkeys see every coach, the life rings remember who holds
   each. A single coach plays and replays exactly as before (replay-check's hashes unchanged).
-- **A player who leaves** mid-shift: their coach stands where he is until they come back, and what he held goes back to its place
+- **A player who leaves** mid-shift: their coach stands where he is until they come back, and what he held falls where he stands
   (`standDown`, an input of the host's; chaos.mjs `letGo`; until 25 December 2026 it stayed in his hands, and with it the only mop). A
   slip or a fall in the river is told only on the screen of the player whose coach it was, and every player's own record of the shift
   plays again, so guests see their highlight too (`tickShift`: a guest's recorder counted every tick twice). All in `net-check.mjs`.
@@ -789,7 +789,7 @@ fun game."
 - **A decision in every pool.**
   - The lane pools had one (which lane for which swimmer). Now **coaching tips** 📣 (`dist/tips.mjs`, the `CoachTips` system) give
     every quiet moment something worth doing: from level 2, now and then a lap swimmer asks for a tip (*How's my stroke?*, *Time my
-    lap!*, a VIP's *Watch this, coach!*; 42% of them at level 2, 62% at level 20, a 10 s meter on the tag). The coach goes to the
+    lap!*, a VIP's *Watch this, coach!*; 42% of them at level 2, 62% at level 20, 10 s, the tag's edge warming). The coach goes to the
     end of their lane and presses E as they come by: *High elbows!*, +40 (a VIP +80), happier, 12% faster for the rest of the
     workout, and one more for the streak. Unanswered, the ask lapses (−5 happiness). Not at the Kids Pool, the disco, the river,
     the Wave Pool, the rooftop, the Hot Springs or on the ship (busy enough already).
@@ -959,8 +959,8 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
     (beginner, Pro, Pro, beginner, beginner, Pro, 4 s apart). In this lesson two of different speeds in one lane share one line
     (`config.sorting`: sim.mjs `updateLane` makes them swim in a circle, as three to a lane always do), so a Pro behind a beginner
     is held up, loses mood and collides, and the verdict over a swimmer sent says so for two (*Stuck behind slower swimmers 😬*).
-    The tips: two speeds, *give the Pro the other lane*, *Keep them sorted: 🐢 with 🐢, ⚡ with ⚡. Mix them up and you won't
-    score enough to pass!*, then *Sorted!* The pass is its own (`passScore` 1,100, the one-star target): sorted, 1,518 to 1,656
+    The tips, as short as they go since 2 January 2027: *🐢 slow, ⚡ fast: one lane each*, *⚡ Gus is a Pro: the other lane*,
+    *🐢 with 🐢, ⚡ with ⚡, or you won't pass*, then *Sorted!* The pass is its own (`passScore` 1,100, the one-star target): sorted, 1,518 to 1,656
     points (three stars) whether each guest is sent at once or after 10 s, over in under a minute; every lane mixed 165 to 1,025;
     one swimmer in the wrong lane 340 to 1,245. Played once, passed or not: not passed, it pays nothing, and lesson 3 (two lanes, two speeds too) says the sorting again at its
     start (`save.sortingMissed`, `config.sortingReminder`).
@@ -1001,7 +1001,7 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
 - **One meaning per key**: the numbers only send someone to a place; the wave machine is Z and the bar B (they were 1 and 3, which
   also meant lanes).
 - **A calmer HUD**: eye relief, clean-up and the mop show only when something needs them (or the coach holds one); a happy swimmer
-  with nothing to say wears a small faded tag; the deck heading and the status line sit on a cream pill, readable on any floor.
+  with nothing to say wears its small picture; the deck heading and the status line sit on a cream pill, readable on any floor.
 - **Less UI** (5 November 2026, the creator: "we don't need to see that chlorine always there. We just need to see it when we have
   a problem… for levels like the Aqua Disco… remove the tags… in hands, empty hands, there's no need for that. And the E to
   interact, also remove that. Too much UI"). In every pool (`updateUI`, `updateBubbles`, `updateContext` in app.mjs):
@@ -1016,18 +1016,8 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
     keys' reminder are gone, except in the first lesson.
   - **The floor's station names** (E · FIN RACK…) show within 6 m of the coach (`STATION_LABEL_NEAR`); **over the coach** nothing
     shows unless it has something to say (never just COACH, nor what he carries).
-  - **Tags only where they help.** Where who goes where is the coach's choice by who the guest is (the lanes, the Jumping Pool's
-    boards, the trampoline, the rooftop's seats), a waiting guest keeps their tag and a swimmer their small faded one. At the
-    Aqua Disco, the Wave Pool, the Kids Pool, the Mountain Hot Springs and the Lazy River (`tagFree`), a guest has a tag only
-    while they need the coach: a problem, a meter running, a wheel, a rescue, a mood under 45, or selected. At the Lazy River a
-    waiting guest keeps the icon alone (⚡ or 🐢), for the way round. With no tags to click, a ZONE or SPRING button with nobody
-    selected sends the guest who has waited longest (`sim.assign`; not the Kids Pool, where a kid is caught first).
-- **The HUD the Overcooked way** (5 November 2026, the creator: "like Overcooked, where in the lower right corner we have like the
-  time with a progress bar and numeric… in the lower left… the currency or the points… green label whenever we add more points,
-  very, very subtle. Or red… It is not until we pause the game that we see the name of the venue and how many points to get
-  certain stars… remove all of the HUD from the upper center"). Nothing is over the top of the pool in a shift any more: no
-  scoreboard, and no ⚙ (Esc, or the small ❚❚ on the clock, pauses). Two slanted navy plaques at the bottom corners
-  (`.hud-plaque` in style.css, `#hud-coins` and `#hud-clock` in index.html):
+  - **A tag says one thing** (2 January 2027, "What every guest wants" below; until then some pools showed tags only for a guest
+    who needed the coach). A zone or a spring clicked with nobody selected still takes the guest who has waited longest.
   - **Splash Coins** (the game's name for a shift's points) at the bottom left: a gold coin with a blue splash on it, the number,
     and under it SPLASH COINS, or the streak's multiplier (STREAK ×1.5) while it counts. A change rises from it as a small
     **+N in green or −N in red**, fading in a second, and the plaque glows faintly the same colour (`coinChange` in app.mjs:
@@ -1045,6 +1035,25 @@ The diagnostic of 19 October found that nothing taught the game and the first ho
 
 Checked by `onboarding-check.mjs`, which plays the tutorial through with a script. **Not verified:** whether a new player reads the
 tips and learns the game from them; only a first-time player can say.
+
+### The hand that shows where to click (2 January 2027)
+
+The creator: "at least the very first play, we have to actually show a hand, like click on the swimmer and then click on the
+lane… very graphic on where to click". In the guided shifts a big cartoon hand (`dist/assets/hud/hand.webp`, made by
+`tools/hud/hand.mjs`) taps the waiting swimmer, and once they are picked glides to the lane and taps that, with as few words
+as there can be beside it: **Click the swimmer**, **Click the lane** ("Tap" after a touch), then a **✓** (the creator:
+"minimalist"). It is said once: while the hand is up in the first shift, the tip on the left is only its step and Skip tips.
+
+- **First guided shift**: the first guest as soon as they stand in the waiting line, the second after 1.5 s in which the player
+  did nothing useful, the third and fourth after 4 s. Their ring and the lane's glow are plainly stronger while it points.
+- **Second and third**: only after 3 s of nothing, swimmer first, then the lane of their speed or the empty one, never one the
+  game would call wrong. Never the fins guest before they have their fins, and nothing during the cramp.
+- Never outside the guided shifts, with the tips skipped, in co-op, the Coach Cam, a replay, the countdown, a pause or behind a
+  dialog. With reduced motion the hand and its ring stand still.
+
+`dist/hand-guide.mjs` decides (it only reads the tutor and the simulation), `dist/hand-view.mjs` draws (a transform a frame,
+the tap in CSS), `updateHand` in `dist/app.mjs` wires them, `handFocus` in `dist/scene.mjs` is the stronger ring and glow.
+`hand-guide-check.mjs` plays the three guided shifts with it.
 
 ## Core loop
 
@@ -2454,13 +2463,25 @@ The coach has **one carrying slot**. Inventory and ownership must survive assign
 | Eye relief | Carry to an affected swimmer and deliver within reach. |
 | Goggles | Recover dropped goggles and return them to the correct owner. |
 | Pool skimmer | Pick up, scoop waste, empty at the bin, and return to wall hooks before chemical recovery. |
-| Life rings | Three individually tracked rings. Carry one through rescue, recover it from the bench, and return it to its own hook. |
-| Fish net | Hangs on its wall hook. Grab it when a fish is loose, dive in, net the fish, hand it back to the kid, hang it up. |
+| Life rings | Three individually tracked rings. Carry one through rescue and recover it from the bench; throw it anywhere or hang it back. |
+| Fish net | Hangs on its wall hook. Grab it when a fish is loose, dive in, net the fish, hand it back to the kid. |
 | Dog treats | A jar on a table (club) or at the kiosk (Splash Park). Lures a loose dog; the treat is spent when the dog leaves. |
-| Flashlight | Needed to find the right breakers in a blackout. Return it to its holder afterwards. |
-| Medical kit | Splash Park cabinet. Carry it to each crash victim lying on the deck, kneel (E or click) to bandage them, then put it back. |
+| Flashlight | Needed to find the right breakers in a blackout. Afterwards it may be thrown anywhere. |
+| Medical kit | Splash Park cabinet. Carry it to each crash victim lying on the deck, kneel (E or click) to bandage them. |
 
-Equipment handoff reach is 3.6 world units; ordinary station interaction is generally 1.8. Service supports either end of each lane and side access for the outer lanes. E delivers fins when possible and otherwise drops them, including near the rack; the explicit return action handles rack return. Clicking distant equipment provides guidance, not remote fulfillment.
+Equipment handoff reach is 3.6 world units; ordinary station interaction is generally 1.8. Service supports either end of each lane and side access for the outer lanes. E delivers fins when possible; at their own rack it puts them back, elsewhere it puts them down ([Drop it, throw it](#drop-it-throw-it-grab-the-next-thing-2-january-2027)). Clicking distant equipment provides guidance, not remote fulfillment.
+
+## Drop it, throw it, grab the next thing (2 January 2027)
+
+The creator: "I need to be able to drop it anywhere. Same for all of the articles and things… people are getting mad that they have to go all the way back and put the broom in the same place. They should just be able to throw it and grab the next thing… It's chaos. And of course, if a swimmer walks over any item, they fall and we have minus points for that."
+
+- **Anything in the hands goes down or flies** (fins, tubes, goggles, chlorine, eye drops, skimmer, life ring, mop, fish net, dog treats, torch, medical kit, tray; not the leak's hammer, and not while swimming, wading, sliding or busy). **X** throws it 3 m ahead; **hold the right mouse button** to aim (a dotted arc and a ring, gold on a guest who wants it) and let go; the chip by the hand says **Throw**. A throw reaches 5 m and never lands in water, off the deck or out of a coach's reach (over furniture if need be).
+- **Caught:** a guest who wants just that (fins, tube, eye drops, their own goggles, a margarita off a tray) gets it as if handed over; in co-op a coach with free hands catches it. A thrown tray that nobody catches spills (a wet spot).
+- **Taken again** by anyone: walk to it and press E, press its station's key (it swaps), or click it. E with full hands uses what he holds, puts it back if he stands at its station, does a job that wants empty hands (he drops it first), or takes another thing; else he puts it down.
+- **Nothing walks home:** after the bin, chlorine; the fish net, torch, medical kit and life rings wait for nobody. A hint or marker for a tool points at where it lies. One mop, skimmer, net, torch and kit, three pairs of fins, as before; chlorine, eye drops, treats and trays are endless, at most ten lie about.
+- **Guests fall over it:** −25 points, their mood and the streak, like a wet spot; the thing skids aside. Long things are fallen over along their length, and the same guest never twice over the same thing. Coaches only fall over what swimmers left (their fins), and inner tubes that riders leave trip nobody. On the Cruise Ship lying things slide with the swell; the dog may carry off small ones.
+- **A station that is moved** (`makeRoom`) pushes what lies where it lands to the nearest free floor.
+- **In the code:** `dist/hands.mjs` (the rules), `dist/scene/hands-view.mjs` (lying and flying things, the arc; built ahead), switched on by `FUN.drop` (an older shift or recording plays as before); `putDown` and `throwItem` are replayed and shared inputs. Checked by `node hands-check.mjs`.
 
 ## Incidents and recovery
 
@@ -2488,7 +2509,7 @@ Level 2 introduces an early cramp-prone swimmer. Later shifts vary susceptibilit
 4. Swim with normal movement controls, holding the floating ring ahead. It transfers automatically within reach of the victim.
 5. The coach swims back to an edge and climbs out, anywhere along it (where there is no room to stand, a step along: `EDGE_STEPS`, 25 December 2026). The victim floats to an end, climbs out, and walks to the recovery bench.
 6. The pool resumes when the victim climbs out. The victim rests for four seconds, then returns to their original lane and unfinished workout with equipment preserved.
-7. Retrieve the ring beside the bench and return it to its original hook.
+7. Retrieve the ring beside the bench, and throw it out of the way or hang it on its hook.
 
 During rescue, water swimmers' workout, sickness, and frustration progression pause; the shift clock and arrivals continue. Ordinary lane assignment is blocked during the rescue. Water entry is a mission-specific capability (a life ring during a rescue, or the net while a fish is loose), not general free swimming. Rescue must not count as a completed customer or create duplicate score.
 
@@ -2504,7 +2525,7 @@ If the warning expires:
 2. Swimmers evacuate to the deck and panic with raised hands/jumping. The affected swimmer returns to the locker. Others retain their workout, equipment, and original lane.
 3. Music changes to a faster, dissonant alarm arrangement.
 4. Fetch the wall skimmer, approach the water within reach of the drifting floater, and press E or SCOOP. A cast takes 0.42 seconds and can miss if the target or coach leaves the valid range.
-5. Carry the loaded skimmer to the waste bin, empty it, then return it to its hooks.
+5. Carry the loaded skimmer to the waste bin and empty it; the skimmer can be dropped anywhere.
 6. Fetch chlorine and treat the water only after the skimmer workflow is complete. Incident doses add 22 chlorine and remove 60 contamination. The displayed chlorine target is 40–65.
 7. Once contamination is at most 25, chlorine is at least 40, and evacuation is complete, allow a three-second settling period before reentry.
 8. Swimmers return to their original lanes and resume unfinished workouts. Excess chlorine does not block reopening; it can create subsequent eye-treatment work.
@@ -2515,7 +2536,7 @@ There is no automatic timed cleanup. The player must perform the complete recove
 
 ### Wet spots and the mop (every pool, 16 October 2026)
 
-The creator: "a probability that each swimmer that goes out of the pool leaves a wet spot… one out of five… it's always there, I can go grab a mop… if kids slip or walk or run over the wet spots they get mad and we don't get as much points" (`dist/incidents/wet.mjs`, `dist/scene/wet-view.mjs`). **One swimmer in five climbing out drips a wet spot** where they got out (`WET_TUNING.chance`, from a random stream of its own so the rest of the shift is the same), a glossy blue puddle with a rim that pulses; spots close together merge, there are never more than ten, and **a spot never dries**. A guest (a kid above all) who walks or runs over one **slips**, falls on their back, is cross (−12 mood) and it costs 25 points ("Slipped on a wet spot!"). **The coach slips in one too** (the creator, 17 October 2026: "if the coach steps over them, the coach needs to slip… a second or a second and a half"): on his back for 1.3 s (`WET_TUNING.coachSlip`), unable to move, then up again, and he can step off the spot he fell in without falling again; it costs time, not points. **Jumping over a spot** (Space) is safe, or go round it. **The mop** stands in a yellow bucket on every deck (`fixtures.mop`, a solid obstacle; the mop and its bucket are Tripo models): grab it with E at the bucket or with **Q** (the 🧽 Mop button, which shows how many spots are out and walks you to the bucket), walk onto a spot and press E to mop it (0.8 s, +10, "SQUEAKY CLEAN!"), and put the mop back in the bucket. The first spot of a shift is announced ("WET SPOT!"); it is a chore, never counted as one of the incidents a shift may run at once. The coach bot mops when it is coaching well.
+The creator: "a probability that each swimmer that goes out of the pool leaves a wet spot… one out of five… it's always there, I can go grab a mop… if kids slip or walk or run over the wet spots they get mad and we don't get as much points" (`dist/incidents/wet.mjs`, `dist/scene/wet-view.mjs`). **One swimmer in five climbing out drips a wet spot** where they got out (`WET_TUNING.chance`, from a random stream of its own so the rest of the shift is the same), a glossy blue puddle with a rim that pulses; spots close together merge, there are never more than ten, and **a spot never dries**. A guest (a kid above all) who walks or runs over one **slips**, falls on their back, is cross (−12 mood) and it costs 25 points ("Slipped on a wet spot!"). **The coach slips in one too** (the creator, 17 October 2026: "if the coach steps over them, the coach needs to slip… a second or a second and a half"): on his back for 1.3 s (`WET_TUNING.coachSlip`), unable to move, then up again, and he can step off the spot he fell in without falling again; it costs time, not points. **Jumping over a spot** (Space) is safe, or go round it. **The mop** stands in a yellow bucket on every deck (`fixtures.mop`, a solid obstacle; the mop and its bucket are Tripo models): grab it with E at the bucket or with **Q** (the 🧽 Mop button, which shows how many spots are out and walks you to the bucket), walk onto a spot and press E to mop it (0.8 s, +10, "SQUEAKY CLEAN!"), and drop the mop where you like. The first spot of a shift is announced ("WET SPOT!"); it is a chore, never counted as one of the incidents a shift may run at once. The coach bot mops when it is coaching well.
 
 ## Chaos incidents — level 4 onward
 
@@ -2523,7 +2544,7 @@ Each shift from level 4 schedules incidents from a seeded plan (`chaos` entries 
 
 | Incident | Warning and prevention | If missed | Recovery |
 | --- | --- | --- | --- |
-| 🐟 Fish Kid | A kid walks in carrying a bucket with a big fish and dodges once. Catch the kid on the deck and press E (+100). | The fish goes in (−200). Everyone races to the walls, leaps out and runs around in panicked circles. The pool closes and the shift clock holds while queue patience keeps draining. | Grab the fish net and walk to the edge to dive in. The fish flees, darts when cornered and tires; cut it off and net it (+75). Swimmers return to their lanes and unfinished workouts. Hand the fish back to the kid (+50) and hang up the net. |
+| 🐟 Fish Kid | A kid walks in carrying a bucket with a big fish and dodges once. Catch the kid on the deck and press E (+100). | The fish goes in (−200). Everyone races to the walls, leaps out and runs around in panicked circles. The pool closes and the shift clock holds while queue patience keeps draining. | Grab the fish net and walk to the edge to dive in. The fish flees, darts when cornered and tires; cut it off and net it (+75). Swimmers return to their lanes and unfinished workouts. Hand the fish back to the kid (+50). |
 | 🐕 Loose Dog | A dog trots in and starts sniffing around. | It steals fins and clutter (fins stay counted), bowls walkers over, jumps in and shakes out slippery puddles, and gets the zoomies. | Grab the treats; the dog follows while you keep them close. Lead it to a locker door (+150). |
 | 😡 Karen | A woman in a pink tank top storms out of a locker door and marches **straight at the coach**, shouting. Everyone on deck within 3.3 m of her stops, covers their ears and loses points (−20 and 6 happiness each, once per person; the streak breaks). Run to her and hold E (+100, +50 if nobody was annoyed). | She never swims and never gives up: she follows the coach round the deck (to the pool edge when the coach is in the water) and keeps annoying everyone she passes. | Hold E beside her for eight seconds while the ring over her head fills (five with two coaches, three with three). Let go or step away and it drains. Calmed, she sighs and leaves through a locker door. See [Karen](#karen--level-4-onward). |
 | 💣 Cannonball Carl | Carl (or the leopard man, on every other level) barrels toward the edge yelling. Red-card him first (E, +100) and he joins the queue as an ordinary customer. | Each cannonball costs 60 and breaks the streak, stalls nearby swimmers, knocks goggles onto the deck and floods the edge with puddles. While he is in the water the swimmers in the pool stand still and everyone idle on the deck panics. He climbs out and runs to a new spot. | Red-card him on dry land (+150) and he leaves. |
@@ -2551,7 +2572,7 @@ Both reuse Splash Park's floor plan exactly (`RESORT_SPEC` in `spatial.mjs`): th
 
 ### VIP guests — levels 17 to 20
 
-A VIP is an ordinary lap swimmer in a gold suit with a crown (the crimson sash went on 4 November 2026, the creator's; `vipAt` in `SHIFTS` lists where in the arrivals they come; a VIP never takes a daredevil's slot). They tip big: **+150** on top of a served swimmer's points, before the streak multiplier. But they wait less (75% of the normal patience) and in the water being blocked, crowded or in dirty water costs their happiness 1.4× faster. A VIP who storms out costs **−300** instead of −100. They never come with sickness, cramps or a fin request. The swimmer tag shows 👑 and "VIP · Pro" (`swimmerLook` in `dist/sim.mjs`); since 2 November 2026 a VIP, Marco too, just appears (a chime, their tag), with no message (the creator: "remove the … unnecessary text!!!"). Golden hour introduces them; the results screen counts them (`stats.vips`).
+A VIP is an ordinary lap swimmer in a gold suit with a crown (the crimson sash went on 4 November 2026, the creator's; `vipAt` in `SHIFTS` lists where in the arrivals they come; a VIP never takes a daredevil's slot). They tip big: **+150** on top of a served swimmer's points, before the streak multiplier. But they wait less (75% of the normal patience) and in the water being blocked, crowded or in dirty water costs their happiness 1.4× faster. A VIP who storms out costs **−300** instead of −100. They never come with sickness, cramps or a fin request. Their tag has a gold edge, no word (2 January 2027; the crown is on their head); it shows their level (`swimmerLook` in `dist/sim.mjs`); since 2 November 2026 a VIP, Marco too, just appears (a chime, their tag), with no message (the creator: "remove the … unnecessary text!!!"). Golden hour introduces them; the results screen counts them (`stats.vips`).
 
 ### Storm — level 19 and the Storm drill
 
@@ -2646,6 +2667,43 @@ cutting salad animation!! … add this massage table in some venues !! not all!!
   the table and holds E. Seen in Chromium with software drawing (the table, a guest lying on it, a coach massaging: pictures sent to
   the creator); not yet on the creator's machines.
 
+### What every guest wants (the tags, 2 January 2027)
+
+The creator: "we need to show more the intent of every swimmer, maybe a little bit bigger", and on the first try, which said
+more: "too much information!! Only that they want to swim and the level! Or the intent!! Minimalist". So **a tag says one thing:
+one picture and at most one word** (12 letters), a cream pill with a dark-teal edge, the picture on the left and the word on the
+right:
+
+- **Wants to swim** (out of the door, and in line): only their level, Beginner, Intermediate, Pro.
+- **Wants something else**: only that, instead of the level (Fins, Tube, Eye drops, Goggles, Drink, Sunbed, Cabana, Rapids,
+  Lazy, Massage, a Tip, Nervous, High ten, Clear lane, Cutting). When they have it, the level is back.
+- **Wants nothing**: in the water the small picture alone. Walking off after being sent, or leaving: no tag. Nor behind a door.
+- **Trouble** (sick, hurt, stranded, running): a red pill, one word.
+- **Where everybody wants the same** (kids and seniors: Swim; the disco: Dance; the springs: Hot tub), one tag speaks for all:
+  the guest who has waited longest says it. The others say nothing until their patience is under half, or they are selected, or
+  want something of their own. A **tube** is something the coach brings to each, so in the Lazy River and the Wave Pool every
+  guest without one keeps the picture, and the longest waiting has the word.
+
+Time running out is the edge, dark teal to orange to red, and a little shake in the last 5 seconds: no bar, no numbers, no name
+over the head, no second badge. A VIP or a golden guest has a gold edge. The selected guest's tag glows, and their card says
+their name and the same picture and word, with **Send home** (the happiness and pace line went). The visitors (Karen, the dog,
+Carl) wear the same pill, one picture each; a running kid's says **Running!**.
+
+**A tag never leaves its guest**: it stands over their head or beside it, its tail touching (beside first for one in line, on
+the side away from the pool), and it never has a stem. When there is no room for the word the picture stands alone at the same
+places; when there is none for that either, it stands over its own guest and overlaps, the more important in front. Tags keep
+off the coins, the clock, the chips, the left column and the marker; and **while a guest's own tag is in the picture no marker
+points at them**. One factor sizes them (`--tag`: 0.85 at a 720 px high window, 1 at 900, up to 1.45).
+
+**The pictures are the game's own** (`dist/assets/hud/pictures.webp`, made by `tools/hud/pictures.mjs`; `dist/pictures.mjs`
+names the cells and shows them), on the tags, the chips by the clock, the markers and the card, so a wish and the place that
+answers it look the same; emoji stand in only until the sheet has loaded, or if it fails.
+
+`dist/intent.mjs` alone decides what a tag says (`intentOf`: `{ icon, word, tone, urgency, gold }`, reading the simulation and
+making nothing new); `dist/tag-layout.mjs` where it goes; `app.mjs` only draws. A new state, wish or incident is a line in
+`intent.mjs` and in `intent-check.mjs`, which holds the rules. Seen in Chromium with software drawing, not on the creator's
+machines, and not from a sofa.
+
 ### Stickers, and no lane bar (the HUD, 13 November 2026)
 
 The creator: "I don't think we need to display all of the pool lanes. On the bottom of this screen, let's remove that. Instead,
@@ -2696,6 +2754,9 @@ over the sticker… 'Find Karen and calm her down'… Do not add the 'Press E to
   192 px WebP in `dist/assets/hud/stickers/` (406 kB in all), fetched when the game is up so the first sting has its picture; an
   incident's emoji stands in if a file is missing. A new incident needs its sticker (`STICKERS` in both files) and its words
   (`WORDS`, and `STING_LINES` for its sting) in incident-cards.mjs: the check fails without them.
+- **The pictures for the tags over the guests** (`dist/assets/hud/pictures.webp`, 8 × 6 cells of 96 px, the order in `ORDER`)
+  are made by `tools/hud/pictures.mjs`: what each guest wants, one bold shape each, drawn several to a picture (the game's
+  characters from their stickers, as heads) so that they read at 34 px, and alike on every computer.
 
 Checked by `stickers-check.mjs` (headless) and played in Chromium at the Community Pool, the Lazy River, the Rooftop Pool, the
 Wave Pool, the Kids Pool, the Mountain Hot Springs and the Jumping Pool (pictures looked at: the glow with a guest selected and
@@ -2776,9 +2837,33 @@ anything; a lost run restarted at its dullest; after week 1 nothing was new. Wha
   the results. After the story's ending, **an endless week's conditions**, taken on before Monday (`HEAT_RULES`: short tempers,
   double trouble, a packed house; a tenth more pay each, and two make a gold date). **Not built: the Daily Shift**, which waits
   for the Steam work (the creator's choice among the five).
-- **8. The reward's feel**: a week's results sit beside the score, with the pick and the next day's doors under the fund, so the
-  next decision is one click from the last star; the shop's window is gone (it is Marina's gift now); a pool's intro cinematic
-  plays the first time the pool comes in a run, not before every shift.
+- **8. The reward's feel**: a week's results sit beside the score, with the next day's doors under the fund; the pick has a
+  window of its own (below); the shop's window is gone; a pool's intro cinematic plays the first time the pool comes in a run, not
+  before every shift.
+
+#### The reward's window
+
+The creator (2 January 2027): "make the text bigger when we finish a run and have to choose between three different rewards.
+That should be the biggest text size… the main and big thing because people are struggling to read." The pick was three small
+cards squeezed into the results (a 10 px title, what each perk does at 10.5 px). Now the results stay short and their main
+button says **Choose your reward →**, which opens a full window over them (`dist/reward-ui.mjs`; `week-ui.mjs` decides what each
+press does, `week.mjs` the rules, unchanged):
+
+- the title, then three big cards: the icon, the name, what it does, and the price on a pill (**FREE** in green; what it takes
+  from the Date Fund otherwise; one the fund cannot pay is greyed and says *$20 more*). A perk with a catch says **With a catch**
+  and has the sentence that is the catch in another colour (`down` in `PERKS`). At 1600x900 the names are 56 px and the lines 40 (four lines at most);
+  at 1280x720, 45 and 32; at 1024x600, 36 and 26; on a phone the cards stand one under the other;
+- a slim line under them: the Date Fund, the build so far, **Three others** and **No thanks**;
+- nothing is chosen when it opens; keys: 1, 2, 3, the arrows (or Tab) and Enter; **Esc** goes back to the results, where the pick waits. A press in the first third of a
+  second is ignored (the end of the last screen's double click);
+- a card taken jumps and is stamped, the others fade, and the next day's screen follows: two clicks, as before;
+- **the build full**: *Which one makes room?*, the new one big, the six beside it; *Keep my build*;
+- **a gift** (a veteran's Monday, Marina's after a deluxe date) is the same window; Esc keeps it for the next START;
+- **a pick left behind** (Back to the menu, or the game closed) is not lost: the next START offers it first;
+- with Reduce motion nothing jumps. The results' own small print is 14 px or more on a window of 901x700 and up.
+
+`reward-check.mjs` presses it all through (taken and paid once, three others, no thanks, the full build, Esc, a reload, the
+gift).
 
 **The goals were raised** (`GOAL_SHARE`; and brought part of the way down again two days later, to $260, $470, $650, $860, $990:
 "Every pool from the first run", below): a run now earns more as it goes, so the bots ended every week of the old goals at two
@@ -2978,14 +3063,19 @@ know the game; a person does not, so read the numbers against each other:
 | | nothing to do | longest gap | kinds of job a shift | guests lost | stars | shifts passed |
 | --- | --- | --- | --- | --- | --- | --- |
 | one coach, before (`person`) | 31% | 19 s | 5 | 26% | | |
-| one coach (`person`) | 9% | 4 s | 10 | 4% | 2.54 | 100% |
-| one coach (`casual`) | 6% | 3 s | 10 | 6% | 2.11 | 100% |
+| one coach (`person`) | 11% | 4 s | 10 | 4% | 2.49 | 100% |
+| one coach (`casual`) | 8% | 4 s | 10 | 5% | 2.21 | 100% |
 | two, before (`person`) | 25% | 15 s | | 29% | 2.44 | |
-| two (`person`) | 2% | 2 s | 13 | 7% | 2.53 | 100% |
-| two (`casual`) | 2% | 2 s | 13 | 9% | 2.21 | 100% |
+| two (`person`) | 3% | 2 s | 13 | 7% | 2.53 | 100% |
+| two (`casual`) | 2% | 2 s | 13 | 9% | 2.04 | 99% |
 | three, before (`person`) | 24% | 14 s | | 28% | 2.69 | |
-| three (`person`) | 1% | 1 s | 13 | 11% | 2.38 | 100% |
-| three (`casual`) | 1% | 1 s | 14 | 12% | 2.09 | 99% |
+| three (`person`) | 1% | 1 s | 13 | 10% | 2.47 | 100% |
+| three (`casual`) | 1% | 1 s | 14 | 13% | 2.11 | 100% |
+
+(The numbers without "before" are of 2 January 2027, with things put down and thrown about the deck ("Drop it, throw it"): nothing has to be
+carried back, which gives a coach alone a second or two more with nothing to do, and the test players' guests fall over what they leave
+lying, so the targets were measured again and are lower in thirteen of the fifteen pools, most of all at Sharkfin Beach, Senior Aqua Fit, the Jumping
+Pool and Splash Park. Somebody who takes care where they throw gets more stars than these players do: look again once people have played.)
 
 A third test player, `beginner` (3 s to see a job, one guest in four sent wrong), passes 91% of one coach's shifts at 1.5 stars. In whole
 runs (`tools/fun-report.mjs --bots person,casual,beginner`) all three make every date of the season, most of them by Wednesday or
@@ -2993,6 +3083,52 @@ Thursday: **the week's goals were left as the creator set them** on 16 November 
 `flow-check.mjs` holds the limits. Before it went live four independent testers went through it (the first evening of a new player, crews of
 two and three, all fifteen pools in the real page, the code), and what they found is in it. **Not verified**: how any of it feels to a
 person, on a real graphics card, or over Steam; the new sounds were not listened to.
+
+### Arrange the deck: drag any station (2 January 2027)
+
+The creator: "If I want to bring the broom closer, I can just grab it and bring it closer. And same for every station… Same as
+Overcooked." In every pool, at any moment of a shift (a closed pool too: that is when the chlorine or the net is wanted nearer),
+the fin station, chlorine, eye care, mop, skimmer, bin, life rings, fishing net, dog treats, torch and medical kit can be picked
+up with the mouse and set down somewhere else. There is no menu, mode or pause.
+
+- **The hand** (`dist/scene/station-drag.mjs`): press a station and drag it (24 px at once, or 10 px after 0.15 s, so a hurried
+  click on a ring is still a click), or hold it 0.2 s. It lifts, wobbles and follows the pointer; its footprint on the floor is
+  green where it will land and red where it cannot (let go up to 3 m from a free spot, it lands there). On the rolling cruise ship
+  the pointer is read on the leaning deck (`floorUnder` in `scene.mjs`, for a throw too). A lane or a diving board in front of a
+  station is looked past (the Jumping Pool's mop stands behind the HIGH board), a guest is not; a short click is still the
+  lane's. Let go: a thump and a puff. Nowhere to stand: it slides home. Esc or the right button puts it back. In the Coach Cam,
+  hold the button on it, look where it goes (12 m at most) and let go.
+- **Where it may stand** (`dist/layout.mjs`, pure): 0.7 m from other things, furniture and water; clear of doors, queue places,
+  lane ends, docks, ladders, boards and evacuation spots. A station that is part of the building stays (the surf park's tube hut,
+  the towel racks of the hot springs and the Jumping Pool). Moved boards turn to face the camera, and so do moved stations.
+- **The shift** (`sim.moveStation`, `sim.resetStations`, inputs like any other, so replays and co-op follow): the plan the coach
+  and guests walk by is rebuilt with the new furniture (`refurnished` in `spatial.mjs`; `setPlan` in `sim.mjs` is the only place
+  the plan changes), and a walker slides round a moved thing. With nothing moved the plan is the venue's own object, so old
+  recordings replay to the last bit.
+- **The view** (`dist/scene/parts.mjs`): every station's builder records what it added (`inPart`), and `arrange` moves it
+  rigidly. The pool is never rebuilt and nothing is made mid-shift. A new station must be built inside `inPart`.
+- **Remembered** (`save.layouts`, by pool): week shifts and Free Play start arranged. Guided shifts start as drawn; co-op starts as
+  drawn and shares moves live without keeping them. The pause menu's **Put the stations back** (shown once something moved)
+  resets and forgets. Help has a line, and once in a save, after a walk of 8 m or more to a station, a card says *Too far? Drag a
+  station closer.* (`dist/stations-app.mjs`).
+- **Nobody is left inside a station.** When the plan changes (a shift starting with a saved arrangement, a move, Put the stations
+  back), whoever stood on free deck and does not any more steps out to the nearest that is (`freeSpot`, the simulation's
+  `stepOut`); a coach somehow inside one may walk out of it (`FUN.stepOut`).
+- **Where somebody must stand stays free** (`usePlaces` in `layout.mjs`: the plant room's door and stairs, the massage tables, the
+  selfie spots, the water's edge and the rest); `layout-check.mjs` sets every station down round each of them.
+- **The next runner's lap** of a new arrangement is worked out in idle time (`prepareRunnerLap`), not in the frame the kid arrives.
+- **A dressed model's own pieces go too** (2 January 2027: the Lazy River's tube rack stayed behind under nothing). Where a model
+  bakes a part of a station into its furniture (the river's tube rack and TUBES sign, the treats' ice-cream cart, crates and tea
+  trolley, the torches' pedestals, the ship's medicine cupboard), `takeBaked` (`dressed.mjs`) lifts those triangles out once as
+  the venue loads and `ownBaked` (`parts.mjs`) puts them, with the venue's material, into the station's part.
+- **A kid already running goes round a station** set down in the way, a little faster until back on their lap
+  (`incidents/runner.mjs`).
+- **The floor's painted shade** goes with a station (`dist/scene/floor-shade.mjs`: the dressed floors' shader is told where each
+  one stood and stands).
+
+Checks: `layout-check.mjs` (every pool: free places, whole shifts with things moved, replays, crews, co-op, the save) and
+`layout-view-check.mjs` (every pool's scene: each station's parts move in one piece and nothing else does, and what is left
+standing in its home box is on the check's named list of the venue's own furniture).
 
 ### The intro cinematic (every pool, 5 November 2026)
 
@@ -3596,6 +3732,12 @@ Self-contained static browser game using ES modules, locally included **Three.js
 | `dist/scene/figure-pose.mjs` | The cannonball man's clip from the incident: the Cannonball clip's time through the wind-up, charge and flight, the swim from the splash until he is out, and how far he lies on the water (pure) |
 | `dist/scene/fish-model.mjs` | The fish (`dist/assets/fish.glb`): loads it, stands it in a group of the fish's size, dresses the classic koi `fishObject` builds with it (now or when it arrives), and gives each fish its own swim wave in the vertex shader |
 | `dist/input.mjs` | Keyboard/touch intents and held input |
+| `dist/intent.mjs`, `dist/tag-layout.mjs` | What every guest's tag says (one picture, at most one word), and where the tags go |
+| `dist/pictures.mjs`, `dist/assets/hud/pictures.webp`, `tools/hud/pictures.mjs` | The one sheet of little pictures the HUD uses (what a guest wants, what is in the hands, what a marker points at): a cell by name or by emoji, the emoji itself until the sheet has loaded, and the tool that made it |
+| `dist/hand-guide.mjs`, `dist/hand-view.mjs`, `dist/assets/hud/hand.webp`, `tools/hud/hand.mjs` | The hand that shows where to click in the guided shifts: what it points at and when (reads the tutor and the simulation, moves nothing), and drawing it |
+| `dist/hands.mjs`, `dist/scene/hands-view.mjs` | Putting down and throwing what a coach holds: the rules (where it lands, how long it lies, who catches it, who falls over it, `FUN.drop`), and the lying and flying things on screen, built ahead |
+| `dist/layout.mjs`, `dist/stations-app.mjs`, `dist/scene/station-drag.mjs`, `dist/scene/parts.mjs`, `dist/scene/floor-shade.mjs` | Moving stations during a shift: which move and where they may stand, the rearranged plan (`rearranged`), each pool's layout kept in the week save; the page's side; the drag; what belongs to each station on screen, and its soft shade on the floor |
+| `dist/reward-ui.mjs` | The reward's own window after a shift: three big cards and no thanks |
 | `dist/guidance.mjs` | Shared world/HUD guidance state and pulse |
 | `tools/flow-report.mjs`, `tools/flow-jobs.mjs`, `tools/flow-stars.mjs` | The flow report: test players at a person's pace play every pool alone and as a crew, and it prints how much of a shift had nothing to do, the longest gap, the guests lost and the stars; what counts as a job; the star targets that give the average asked for |
 | `tools/fun-report.mjs` | The fun report: the coach bots play whole runs taking doors and perks, and it prints what the loop's numbers do (stars, idle, pressure, the day a week is decided, deluxe dates, how alike two runs are, how many different pools a run sees and how big its crowds are; `--lost 3` plays as a coach who has lost runs). Run before and after anything that touches them |
@@ -4380,7 +4522,11 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node kids-check.mjs` | The Kids Pool: its floor plan (three open zones, a gate, no lockers, its toys and song, every station reachable), only kids each in a look of their own, kids running all over the deck (never into the water or a bench) on a stream of their own, one POOL button to the emptiest part, chaotic paddling inside the walls and out when their time is up, a packed pool past ten (room for the party while it is on), a kid's points by their mood and the bot waiting for room, no Marco, more wees, its star targets, and the bot through a shift |
 | `node progress-check.mjs` | A run worth repeating (Phase 2): the pool ladder (since 16 November 2026 every pool open from the first run, the arena the finale), the week's pools (the old draw from a list: a new pool at once, never two days running; the rotation in a run: six different pools, two weeks running sharing none, every pool by week 3, six lost runs that never start at the same pool, a week under way redrawn, an older save), difficulty by week and the smoothed levels, the first visit at the band's foot, the season finale, one money (perks out of the Date Fund, the tip jar and sponsors into it, Marina's texts once), the coach's gear by stars, what a run leaves and what a game over keeps, an older save carried over, the album's stills and scenes, the ending and its credits, and the screens wired |
 | `node phase3-check.mjs` | Depth and feel (Phase 3): the happy streak's tiers (to ×2.5), saves and tips feeding it, its breaks with who broke it and the guest putting it at risk; coaching tips (asked once a workout from their own stream, the coach's E at the lane's end, faster and happier, lapsing); the big moment (scheduled at about two thirds of a shift, never too near either end, one kind for each pool, announced, graded and stamped, waiting for a rescue); the race played start to finish (the lane kept clear, the whistle, the starter going alone, the pile-up); the Lazy River's two ways round (the rapids quicker, loved by thrill-seekers, a chiller's wipeout, too many at once); the rooftop's seating (wishes, verdicts, the cabanas, a VIP's tip in one); and a highlight played from a shift's real record, matching it tick for tick |
-| `node onboarding-check.mjs` | The first ten minutes: a card and an easier first visit for every new pool (never the first Monday), the pools seen and the tutorial kept in the save; the three guided shifts (29 November 2026) as `guidedShift` builds them (the Community Pool's pool one lane wide or two, their own guests, over when they have gone, no VIP, Marco, golden guest or incident, the door's lesson card) and played through by a script: one lane and four beginners (select, lane, more, well done; over in under a minute with three stars; no fins guest, no wet spot), two lanes and two speeds (sorted it passes at once or slowly, mixed three ways it does not, the verdict says so for two of different speeds; the tips in order), two lanes with fins (the station within 4 m of the line, fins with their marker on the station then the guest, lane, then the cramp: ring, dive, swim, climb out, ring back on its hook, well done; no incident; passed); `guidedDue` in the week (the first shift, then the second until passed, then the third until done, never a veteran's Monday, the finale Saturday or the overtime; the save keeps `tutorial`, `sorting`, `lesson2`); an older shift without lanes plays the club's three; no fins marker outside the lesson; skipping; the lane verdicts; one meaning per key; the main screen without the old map and the one-card start; the calmer HUD; less UI (the Water Check, the fins and the hand only when needed, no Interact button, the status box with news only, station names near the coach, tags only where they help, a zone or spring taking the longest-waiting guest) |
+| `node intent-check.mjs` | What a tag says, in every pool: one picture and at most one word of 12 letters, one speaking for all where all want the same, the rare states by hand; the pictures' cells; the tags always at their guest |
+| `node hand-guide-check.mjs` | The hand that shows where to click, through the three guided shifts: the first guest at once, the swimmer, then the lane, the ✓; the later guests after 1.5 s and 4 s, only after 3 s in the second and third lessons; never a lane the game would call wrong, never the fins guest before their fins nor in the cramp; nothing outside the lessons, in co-op, the Coach Cam, a replay, a pause or a dialog; the shift is the same with and without it |
+| `node layout-check.mjs` | Moving stations: in every pool each has plenty of places and is refused the water, the doors, the queue, the furniture and the others; its box, reach and use go with it; put back, the plan is the drawn one; whole shifts with things moved into the guests' way every few seconds leave nobody stuck; replays, crews, two games over the network and the save |
+| `node layout-view-check.mjs` | The same on screen, in all 15 pools built as a shift has them: each station goes in one piece with its boards, signs, labels and clicks, nothing else stirs, nothing new is made, in a few milliseconds |
+| `node onboarding-check.mjs` | The first ten minutes: a card and an easier first visit for every new pool (never the first Monday), the pools seen and the tutorial kept in the save; the three guided shifts (29 November 2026) as `guidedShift` builds them (the Community Pool's pool one lane wide or two, their own guests, over when they have gone, no VIP, Marco, golden guest or incident, the door's lesson card) and played through by a script: one lane and four beginners (select, lane, more, well done; over in under a minute with three stars; no fins guest, no wet spot), two lanes and two speeds (sorted it passes at once or slowly, mixed three ways it does not, the verdict says so for two of different speeds; the tips in order), two lanes with fins (the station within 4 m of the line, fins with their marker on the station then the guest, lane, then the cramp: ring, dive, swim, climb out, ring back on its hook, well done; no incident; passed); `guidedDue` in the week (the first shift, then the second until passed, then the third until done, never a veteran's Monday, the finale Saturday or the overtime; the save keeps `tutorial`, `sorting`, `lesson2`); an older shift without lanes plays the club's three; no fins marker outside the lesson; skipping; the lane verdicts; one meaning per key; the main screen without the old map and the one-card start; the calmer HUD; less UI (the Water Check, the fins and the hand only when needed, no Interact button, the status box with news only, station names near the coach, a tag on every guest, a zone or spring taking the longest-waiting guest) |
 | `node wet-check.mjs` | Wet spots and the mop: a bucket in every pool, one in five swimmers climbing out dripping a spot (its own random stream), a spot that never dries, a slip and lost points for a guest, the coach down for 1.3 s when he steps in one (not again on his way off it; a jump clears it), the mop grabbed, used and put back (E or Q), spots that merge, and the bot mopping in every pool |
 | `node pee-check.mjs` | The wee: a third of sick guests (half at the Kids Pool), the 🚽 warning and its prevention, a missed one turning the water yellow, emptying the pool and costing as much as a poo, cleared with chlorine alone; a poo still a poo |
 | `node disco-check.mjs` | The Aqua Disco: its floor plan (four zones, no blocks, a stage past the pool, no locker rooms but one door in the back wall that guests and a dog come in and leave by, every station, fixture and queue spot reachable), a class of aqua dancers whatever the level wrote (Marco and the VIPs too, Marco's toast a dancer's), rows down a zone facing the stage with the front row by it, four to a zone comfortable and six packed (moods fall, one toast, in zones), zones not lanes in toasts and stings, the dance routine |
@@ -4396,6 +4542,7 @@ Generated media costs fal credits per run. Commit finished assets under `dist/as
 | `node runner-check.mjs` | The runner: the way round of every pool on dry deck (never water, a wall or a counter) and long enough; in every pool a coach on foot at a person's pace can stop one; left alone, the fall with its points, moods and wet spot; two playing tag stopped by one whistle, a crew, the director's limits; nothing else moved |
 | `node asks-check.mjs` | High tens and nervous guests: a nervous guest will not go in, gets over it alone or with a word; a high ten stops the guest, missed they walk on; in every pool a coach on foot can give one, never where they do not fit; the director's limits; nothing else moved |
 | `node fun-check.mjs` | The fun plan of 14 November 2026: the third star's pay; the day's doors (a later pool swaps the two days, never two days running, every rule fits its pool) and what each day rule makes of a shift; the pick (one free with a catch, six slots, a build that lasts the run) and what a build pays; overtime, the carry, a deluxe date and Marina's gift; a veteran's Monday; the challenges and the scrapbook; an endless week's conditions; the last call, making it up, the golden guest, the perks the simulation reads, the director's hold, breath and fill, the crossovers; a built shift played the same twice and a bot through a week of doors and picks; the page wired to it |
+| `node reward-check.mjs` | The reward's window (2 January 2027): offered from the results' button, taken and paid once, three others, no thanks, the full build, Esc and a reload keeping the pick, Marina's gift in the same window, every perk's catch marked, the type sizes' floors |
 | `node stickers-check.mjs` | The HUD of 13 November 2026: 25 stickers with their pictures, made by the tool from the game's own characters; a sticker and one line for every sting; one card an incident pending (three at once, the rescue first), a name and one short line that never names a key, in bot-played shifts in all 14 venues; the page with the stickers' row and card and no banner, status box or steps; no lane buttons, the chips that are left, and in every venue a place to click that glows softly while a waiting guest is selected and answers the mouse. |
 | `node pace-check.mjs` | The game's clock: the limit counted in frames at every screen rate (60 to 240 Hz, with jitter), the rate measured from the frames, exactly k ticks a frame on a locked screen, steps even (under 2%) at every other rate, a dropped frame, a stall, a pause and a hidden page forgiven, the in-between values exact and restored (also when the draw throws), and every pool played with them on keeping the same hash at every tick |
 | `node spawn-check.mjs` | Nothing made when something arrives: the stocks of bodies made ahead and what a spare may not be in (the lists of what can be clicked, over ten shifts), the warm-up leaving everything as it was, late models never seen, the props asked for before the shift, a body whose model fails given a plain one, the walk planner's budget |

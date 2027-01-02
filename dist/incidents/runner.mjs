@@ -13,6 +13,7 @@
 // The kid runs a lap on a way worked out once a venue, when the shift is made (never in the frame the kid arrives): a grid of the
 // deck a coach can walk (`venue.isDeck`), so it never crosses water, a wall or a counter, in any of the pools.
 import { addWetSpot } from "./wet.mjs";
+import { slideRound } from "../layout.mjs";
 
 export const RUNNER = {
   perShift: 2, // the director's limit for one coach…
@@ -72,7 +73,7 @@ const CELL = 0.35,
 const laps = new WeakMap();
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-function deckGrid(venue) {
+function* deckGrid(venue) {
   const d = venue.deck,
     nx = Math.floor((d.maxX - d.minX) / CELL) + 1,
     nz = Math.floor((d.maxZ - d.minZ) / CELL) + 1,
@@ -86,6 +87,7 @@ function deckGrid(venue) {
   for (let k = 0; k < open.length; k++) {
     const p = grid.at(k);
     open[k] = venue.isDeck(p.x, p.z, 3, CLEAR) ? 1 : 0;
+    if (k % 150 === 149) yield;
   }
   return grid;
 }
@@ -130,7 +132,7 @@ function nearestCell(grid, p, among = grid.open) {
   return { k: best, d: far };
 }
 // A* over the grid, then pulled straight wherever the straight line stays on the deck.
-function walkWay(venue, grid, from, to) {
+function* walkWay(venue, grid, from, to) {
   const cost = new Float32Array(grid.open.length).fill(Infinity),
     prev = new Int32Array(grid.open.length).fill(-1),
     goal = grid.at(to),
@@ -160,7 +162,8 @@ function walkWay(venue, grid, from, to) {
       }
       return top;
     };
-  while (heap.length) {
+  for (let popped = 1; heap.length; popped++) {
+    if (popped % 60 === 0) yield;
     const k = pop()[1];
     if (k === to) break;
     const a = grid.at(k);
@@ -179,7 +182,7 @@ function walkWay(venue, grid, from, to) {
   const out = [cells[0]];
   for (let i = 0; i < cells.length - 1;) {
     let j = cells.length - 1;
-    while (j > i + 1 && !straight(venue, cells[i], cells[j])) j--;
+    for (; j > i + 1 && !straight(venue, cells[i], cells[j]); j--) if (j % 2 === 0) yield;
     out.push(cells[j]);
     i = j;
   }
@@ -240,29 +243,57 @@ function measured(pts) {
 export function runnerLap(venue) {
   let lap = laps.get(venue);
   if (lap) return lap;
-  const grid = deckGrid(venue),
+  const steps = laying.get(venue) || lay(venue);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return laps.get(venue);
+  }
+}
+// The same a few milliseconds at a time (2 January 2027): a station moved makes a new plan, and the whole lap worked out in the
+// frame the next runner arrived in took 60 ms. The page calls this from its idle time until it says true; a runner who comes
+// first finishes it.
+const laying = new WeakMap();
+export function prepareRunnerLap(venue, budget = 3) {
+  if (laps.has(venue)) return true;
+  let steps = laying.get(venue);
+  if (!steps) laying.set(venue, (steps = lay(venue)));
+  const from = performance.now();
+  do if (steps.next().done) return true;
+  while (performance.now() - from < budget);
+  return false;
+}
+function* lay(venue) {
+  const grid = yield* deckGrid(venue),
     door = venue.arrival,
     starts = [-1, 1].map((side) => nearestCell(grid, door.at(side, "outside")).k),
     reach = component(grid, starts[0]),
     cells = [];
+  yield;
   for (const a of anchors(venue)) {
     const near = nearestCell(grid, a, reach);
+    yield;
     if (near.k >= 0 && near.d < 3.6 && near.k !== cells.at(-1)) cells.push(near.k);
   }
   const loop = [];
   for (let i = 0; i < cells.length; i++) {
-    const way = walkWay(venue, grid, cells[i], cells[(i + 1) % cells.length]);
+    yield;
+    const way = yield* walkWay(venue, grid, cells[i], cells[(i + 1) % cells.length]);
     if (way) loop.push(...way.slice(loop.length ? 1 : 0));
   }
   if (loop.length > 1 && gap(loop[0], loop.at(-1)) < 0.05) loop.pop();
   const routes = {};
   for (const [s, side] of [-1, 1].entries())
     for (const dir of [-1, 1]) {
+      yield;
       const out = door.at(side, "outside");
-      let start = nearestCell(grid, out, component(grid, starts[s])).k,
+      const own = component(grid, starts[s]);
+      yield;
+      let start = nearestCell(grid, out, own).k,
         join = 0;
       for (let i = 1; i < loop.length; i++) if (gap(loop[i], out) < gap(loop[join], out)) join = i;
-      const lead = walkWay(venue, grid, start, nearestCell(grid, loop[join], reach).k) || [loop[join]],
+      const lead = (yield* walkWay(venue, grid, start, nearestCell(grid, loop[join], reach).k)) || [
+          loop[join],
+        ],
         pts = [{ x: out.x, z: out.z }, ...lead];
       for (let n = 1; n < loop.length * 2; n++) {
         const p = loop[(((join + dir * n) % loop.length) + loop.length) % loop.length];
@@ -270,9 +301,7 @@ export function runnerLap(venue) {
       }
       routes[side + "," + dir] = measured(pts);
     }
-  lap = { loop, routes };
-  laps.set(venue, lap);
-  return lap;
+  laps.set(venue, { loop, routes });
 }
 // The point `s` metres along a route, into `v` (its angle the way it goes), with nothing made: `r.seg` remembers where it was.
 function place(v, r, s) {
@@ -287,6 +316,51 @@ function place(v, r, s) {
   v.x = a.x + (b.x - a.x) * k;
   v.z = a.z + (b.z - a.z) * k;
   v.angle = Math.atan2(b.x - a.x, b.z - a.z);
+}
+
+// Round a station the player has set down in the way (2 January 2027: a kid already running went straight through it). The
+// way round the pool stays as it was (`r.s` runs on along it); while its point is inside a moved thing's box, or the kid is off
+// it, the kid's body makes for the next clear point of it, stepping round the box, a little faster than running, and is on the
+// route again once it has caught up. With nothing moved, the kid is the route's own point, to the last bit.
+const ROOM = 0.26, // (a walker's half width, as layout.mjs slides them round)
+  CHASE = 1.35;
+const at = { x: 0, z: 0, angle: 0 },
+  slid = { x: 0, z: 0 };
+function blocked(venue, x, z) {
+  const boxes = venue.boxes;
+  for (let i = 0; i < boxes.length; i++)
+    if (Math.abs(x - boxes[i].x) < boxes[i].hx + ROOM && Math.abs(z - boxes[i].z) < boxes[i].hz + ROOM)
+      return true;
+  return false;
+}
+function run(sim, r, v, dt) {
+  const venue = sim.venue;
+  if (!venue.places) {
+    r.off = false;
+    return place(v, r, r.s);
+  }
+  place(at, r, r.s);
+  const inside = blocked(venue, at.x, at.z);
+  if (!inside && !r.off) return place(v, r, r.s);
+  // The next point of the way that is clear (looked for ahead without losing the kid's place on it).
+  const seg = r.seg;
+  for (let ahead = 0.25; ahead <= 6 && blocked(venue, at.x, at.z); ahead += 0.25) place(at, r, r.s + ahead);
+  r.seg = seg;
+  const dx = at.x - v.x,
+    dz = at.z - v.z,
+    d = Math.hypot(dx, dz),
+    move = runnerSpeed(sim.level) * CHASE * dt;
+  if (d <= move && !inside) {
+    r.off = false;
+    return place(v, r, r.s);
+  }
+  r.off = true;
+  if (d < 1e-6) return;
+  const k = Math.min(1, move / d);
+  slideRound(venue, v.x, v.z, v.x + dx * k, v.z + dz * k, move, at.x, at.z, slid);
+  if (slid.x !== v.x || slid.z !== v.z) v.angle = Math.atan2(slid.x - v.x, slid.z - v.z);
+  v.x = slid.x;
+  v.z = slid.z;
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------
@@ -319,7 +393,7 @@ function spawn(sim, side, dir, lag, name, pair) {
   });
   sim.chaosSeed = seed; // (the incidents' stream is left as it was)
   v.path = [];
-  sim.runners.push({ id: v.id, route, seg: 0, s: 0, stage: "entering", t: 0, lag });
+  sim.runners.push({ id: v.id, route, seg: 0, s: 0, stage: "entering", t: 0, lag, off: false });
 }
 
 // The whistle: every runner near enough to this coach skids to a stop.
@@ -400,7 +474,7 @@ function step(sim, r, v, dt) {
     case "running":
       r.t += dt;
       r.s += runnerSpeed(sim.level) * dt;
-      place(v, r, r.s);
+      run(sim, r, v, dt);
       if (r.t >= runnerFuse(sim.level)) {
         r.stage = v.status = "flying";
         r.t = 0;
@@ -410,13 +484,13 @@ function step(sim, r, v, dt) {
     case "flying":
       r.t += dt;
       r.s += runnerSpeed(sim.level) * 0.8 * dt;
-      place(v, r, r.s);
+      run(sim, r, v, dt);
       if (r.t >= T.fly) fall(sim, r, v);
       return;
     case "skid":
       r.t += dt;
       r.s += runnerSpeed(sim.level) * Math.max(0, 1 - r.t / T.skid) * dt;
-      place(v, r, r.s);
+      run(sim, r, v, dt);
       if (r.t >= T.skid) {
         r.stage = v.status = "sheepish";
         r.t = 0;
@@ -565,14 +639,15 @@ export const Runner = {
     const r = sim.runners.find((q) => q.id === v.id);
     if (!r) return null;
     if (RUNNING.has(r.stage)) {
-      // (two playing tag, one behind the other: one tag with both names, or theirs would sit on each other)
+      // (two playing tag, one behind the other: one tag for both, or theirs would sit on each other. It says what is wanted of
+      // the coach, not who they are, 2 January 2027: the well-done tip and the prompt under the coach's feet name the kid.)
       const mate = sim.runners.find((q) => q !== r && RUNNING.has(q.stage)),
         m = mate && sim.visitor(mate.id),
         close = m && gap(m, v) < T.tagTogether;
       if (close && v.pair) return null;
       return {
         icon: "🏃",
-        label: close ? v.name + " & " + m.name : v.name,
+        label: "Running!",
         meter: r.stage === "running" ? Math.min(1, r.t / runnerFuse(sim.level)) : 0,
         urgent: true,
       };

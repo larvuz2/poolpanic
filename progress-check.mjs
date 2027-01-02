@@ -547,8 +547,8 @@ function playWeek(save, starsEach = 3) {
   assert.equal(scene("raincheck", chapterFor(1), "short").panels.length, 1, "the rain check as before");
 }
 
-// 10) On screen: the coach's locker (pools, gear, album) from the main screen; the shop with the fund, prices in dollars and what
-// a perk leaves; the picker with the gear worn and the finale; the results with gear opened and the new pool.
+// 10) On screen: the coach's locker (pools, gear, album) from the main screen; the reward's window with the fund and prices in
+// dollars; the picker with the gear worn and the finale; the results with gear opened and the new pool.
 {
   for (const id of [
     "wk-locker",
@@ -558,16 +558,15 @@ function playWeek(save, starsEach = 3) {
     "locker-album",
     "locker-close",
     "locker-stars",
-    "shop-money",
-    "shop-fill",
-    "shop-pace",
+    "reward-dialog",
+    "rw-fund",
   ])
     assert.ok(html.includes(`id="${id}"`), id + " is on the page");
   assert.ok(!html.includes('id="shop-tips"') && !html.includes('id="wd-tips"'), "no tips left on screen");
   assert.ok(!/tips\b.*pocket money/i.test(html), "Help says one money");
   assert.match(html, /paid out of\s+the\s+Date Fund/);
   assert.match(ui, /\$\("wk-locker"\)\.onclick = openLocker/);
-  assert.match(ui, /PICK ONE · IT STAYS FOR THE RUN/);
+  assert.match(ui, /CHOOSE YOUR REWARD/);
   assert.match(ui, /Start the finale 🏆/);
   assert.match(ui, /New gear in the locker/);
   assert.match(ui, /NEW POOL: /);

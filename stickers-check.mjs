@@ -359,7 +359,7 @@ function sound(c, where) {
   assert.match(effects, /mesh\.renderOrder = 6; \/\/ \(after the water/);
   assert.match(scene, /this\.hoverLane = over\?\.kind === "lane" \? over\.lane : -1;/);
   assert.match(scene, /canvas\.addEventListener\("pointerleave", \(\) => \(this\.hoverLane = -1\)\);/);
-  assert.match(read("dist/tutorial.mjs"), /Now click a lane in the pool: they glow\./);
+  assert.match(read("dist/tutorial.mjs"), /"Click the lane\." : "Click a lane\."/);
 
   // In every venue: somewhere in the world to click that sends a guest, and a glow for it.
   const runtime = process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES;
@@ -434,12 +434,12 @@ console.log(
     " stickers with their pictures, each made by the tool from the game's own characters; a sticker and one line for every sting; one card an incident pending (three at once, the rescue first), a name and one short line that never names a key, in bot-played shifts in all 14 venues; the page with the stickers' row and card and no banner, status box or steps; no lane buttons, the chips that are left, and in every venue a place to click that glows softly while a waiting guest is selected and answers the mouse.",
 );
 
+// (Throw's chip shows the thing held, set as it is taken, app.mjs throwChip; not a drawn button, 2 January 2027)
 // The HUD's controls are drawn, never characters a font may change (26 December 2026: the pause button's two bars were one square on a Mac).
 {
   const html = readFileSync(new URL("./dist/index.html", import.meta.url), "utf8");
   for (const id of [
     'id="pause-btn"',
-    'id="return-item"',
     'data-move="0,-1"',
     'data-move="-1,0"',
     'data-move="1,0"',

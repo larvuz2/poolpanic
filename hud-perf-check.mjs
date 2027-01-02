@@ -63,7 +63,7 @@ for (const name of ["tier-up", "broken", "bump", "team-pop"])
 // 3) tags: one parsed template, cloned
 assert.match(app, /tagTemplate\(\)\.cloneNode\(true\)/);
 assert.equal(
-  app.split('<span class="rescue-marker" hidden>').length - 1,
+  app.split('<div class="face"><span class="type-icon">').length - 1,
   1,
   "the tag's HTML is written once",
 );

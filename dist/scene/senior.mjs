@@ -12,6 +12,8 @@
 // pattern across the deck, and slanting shafts of light with dust in them hang in the air. The glass roof itself, its ribs, cresting
 // and brass pendant lamps are for the Coach Cam only (like every indoor hall). Nothing here moves gameplay: the bubbles, the steam,
 // the notes and the motes are the picture's alone.
+import { ownBaked, inPart } from "./parts.mjs";
+import { spareTable } from "./resort.mjs";
 import { THREE, fetchPicture, letterPlate } from "./kit.mjs";
 import { buildPool, buildDeck } from "./pool.mjs";
 import { mosaicTexture, plasterTexture, grassTexture, beamTexture } from "./textures.mjs";
@@ -795,7 +797,10 @@ function hoist(ctx, f) {
 
 // The tea trolley: the dog treats are the biscuits in the tin on its top tier.
 // (`body: false`: the dressed model's trolley; the tin of treats, its hit box and its label stay the game's)
-export function teaTrolley(ctx, f, { body = true } = {}) {
+export function teaTrolley(ctx, f, opts) {
+  inPart(ctx.w, "treats", () => trolley(ctx, f, opts));
+}
+function trolley(ctx, f, { body = true } = {}) {
   const { w } = ctx;
   if (body) {
     const g = live(w, w.group(f.x, 0, f.z, w.scene, Math.PI / 2));
@@ -813,6 +818,9 @@ export function teaTrolley(ctx, f, { body = true } = {}) {
   tin.position.set(f.x - 0.18, 1.05, f.z + 0.3);
   w.scene.add(tin);
   w.liveProps.push(tin);
+  // (the dressed model's trolley goes with the tin; one drawn here is already the station's)
+  if (!body && !ownBaked(w, "trolley", { x: f.x, z: f.z, hx: 0.4, hz: 0.6, maxY: 1.3 }))
+    spareTable(w, f, tin, 1.13);
   stationHit(w, { kind: "fixture", item: "treats" }, f, 1.3, 1.6);
   w.labels.push({
     text: "E · DOG TREATS",

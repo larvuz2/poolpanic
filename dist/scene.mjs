@@ -1,5 +1,8 @@
 // Presentation layer: builds a venue with Three.js and mirrors simulation state every frame. Rendering never
 // advances gameplay; cosmetic motion (bobbing, flapping, wagging) never feeds back into the simulation.
+import { arrange, carried } from "./scene/parts.mjs";
+import { StationHand, HAND } from "./scene/station-drag.mjs";
+import { clearShade } from "./scene/floor-shade.mjs";
 import { LooseProps } from "./scene/loose.mjs";
 import { planCinematic, cinematicAt, COACH_SHOTS, FADE_OUT } from "./scene/intro-cinematic.mjs";
 import { buildMopStation } from "./scene/wet-view.mjs";
@@ -66,6 +69,8 @@ import { carriedModel, propModel, propReady, loadProp, propAsked, CARRY_HD } fro
 import { furnish } from "./scene/furniture.mjs";
 import { buildDoorways } from "./scene/doorways.mjs";
 import { itemGlow, GLOW } from "./scene/item-glow.mjs";
+import { HandsView } from "./scene/hands-view.mjs";
+import { away } from "./hands.mjs";
 import { roofPose, roofFloorAt } from "./scene/roof-view.mjs";
 import { surfaceAt } from "./waves.mjs";
 import { seatState, seated, syncWheelchairs, clearWheelchairs, stockChairs } from "./scene/senior-view.mjs";
@@ -756,6 +761,10 @@ function trialPost(tuning) {
   return Object.keys(off).length ? () => ({ ...plan(), ...off }) : plan;
 }
 
+// The floor, and a spot for where a point of the screen meets it (PoolWorld floorUnder, aimAt).
+const FLOOR = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+  FLOOR_SPOT = new THREE.Vector3();
+
 export class PoolWorld extends SceneKit {
   constructor(container, onPick, { headless = false, venue = CLUB, lighting } = {}) {
     super();
@@ -768,11 +777,16 @@ export class PoolWorld extends SceneKit {
     this.brightness = 1; // Settings' brightness (setBrightness)
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 180);
     this.raycaster = new THREE.Raycaster();
+    this.floorRay = new THREE.Ray(); // (floorUnder)
+    this.unturn = new THREE.Matrix4();
     this.pointer = new THREE.Vector2();
     this.zoom = 1;
     this.autoZoom = 1;
     // "overview" is the classic across-the-pool camera; "coach" is the first-person Coach Cam.
     this.viewMode = "overview";
+    // The player's hand on the stations (scene/station-drag.mjs). `drag` is the app's: which shift, whether it may, the move, the sounds.
+    this.hand = new StationHand(this);
+    this.drag = null;
     this.effectSeed = 719;
     this.clock = 0;
     this.version = 0;
@@ -829,6 +843,7 @@ export class PoolWorld extends SceneKit {
     for (const chair of this.chairSpare || []) chair.traverse?.((o) => o.geometry?.dispose());
     for (const shape of this.castShapes || []) shape.dispose();
     this.castShapes = null;
+    this.handsView?.dispose();
     for (const rings of this.waterTargets || []) rings.dispose(); // (the water's ripple targets, scene/water.mjs)
     this.waterTargets = [];
   }
@@ -898,6 +913,10 @@ export class PoolWorld extends SceneKit {
     this.clearBaked = null; // (a dressed pool sets it: scene/dressed.mjs)
     this.boards = null; // (the hanging boards placed: scene/stations.mjs)
     this.thingLamps = null;
+    this.parts = null; // (what belongs to each station, and the plan they stand by: scene/parts.mjs)
+    this.partKey = null;
+    this.arranged = null;
+    clearShade(this);
     this.bunting = false;
     this.things = null; // (the shared things of this pool, one batch: scene/things.mjs)
     this.signBoard = null;
@@ -906,7 +925,8 @@ export class PoolWorld extends SceneKit {
     this.scene = new THREE.Scene();
     this.clickables = [];
     this.people = new Map();
-    this.drops = new Map();
+    this.handsView = null;
+    this.aim = null;
     this.particles = [];
     this.dropHitShape();
     this.chairSpare = []; // (wheelchairs made ahead: scene/senior-view.mjs stockChairs)
@@ -947,6 +967,7 @@ export class PoolWorld extends SceneKit {
     // (a garden sky behind the conservatory's glass, where there was one flat colour)
     this.backdrop = venue.id === "senior" ? backdrop(this, SENIOR_SKY) : null;
     if (this.backdrop) this.scene.add(this.backdrop);
+    this.hand.build();
     this.fx = new Effects(this); // (after the batching: its two meshes are its own, scene/effects.mjs)
     // (the Aquatic Centre's windows throw their light across its deck, with the pipeline)
     if (this.picture && venue.id === "aquatic") this.layLight(sunPatches(AQUATIC_SUN));
@@ -1004,6 +1025,8 @@ export class PoolWorld extends SceneKit {
       });
     this.buildGuidance();
     this.incidentView = new IncidentView(this);
+    // (the throw's arc, ring and puffs: on the scene from here, so its list does not grow in a shift; hands.mjs)
+    this.handsView = new HandsView(this);
     const look = this.coachCam && {
       yaw: this.coachCam.yaw,
       pitch: this.coachCam.pitch,
@@ -1023,12 +1046,30 @@ export class PoolWorld extends SceneKit {
   }
   setVenue(venue, lighting) {
     lighting ||= defaultLighting(venue);
+    // A pool is always built as the venue drew it; stations the player has dragged are then moved to where they are
+    // (scene/parts.mjs), so a move never rebuilds it.
+    const base = venue.base || venue;
     // (the same venue and light, unless a venue's model came in since: Splash Park, scene/splashpark.mjs)
-    if (venue === this.venue && lighting === this.lightingName && this.dressed === dressedFor(venue))
+    if (base === this.venue && lighting === this.lightingName && this.dressed === dressedFor(base)) {
+      if (venue !== this.arranged) this.rearrange(venue);
       return false;
-    this.build(venue, lighting);
+    }
+    this.build(base, lighting);
+    this.rearrange(venue);
     this.resize();
     return true;
+  }
+  // Every station where `venue` (the simulation's plan) has it.
+  rearrange(venue) {
+    // (what somebody else moved, a crew mate or "put the stations back", glides there: scene/station-drag.mjs)
+    const was = this.arranged ? [...(this.parts?.values() || [])].map((p) => [p, p.x, p.z]) : [];
+    if (!arrange(this, venue)) return;
+    for (const [part, x, z] of was)
+      if ((part.x !== x || part.z !== z) && !this.hand.eases.has(part.key))
+        this.hand.easeFrom(part.key, x, z);
+    // (the shadows that never move are drawn again with the station where it is now; `drop` would stop them being kept at all)
+    if (this.picture) this.picture.shadows.key = null;
+    if (this.loose) this.loose.makeRoom(venue);
   }
 
   // Settings' brightness (1 = as made): the exposure of every venue's light.
@@ -1441,6 +1482,10 @@ export class PoolWorld extends SceneKit {
     const began = performance.now();
     this.clock = time;
     this.realDt = realDt;
+    // (a station dragged somewhere else, by this player or a crew mate)
+    if (sim.venue !== this.arranged && (sim.venue.base || sim.venue) === this.venue)
+      this.rearrange(sim.venue);
+    this.hand.update(sim, realDt);
     if (this.moment) this.moment.left -= realDt;
     this.shake = Math.max(0, (this.shake || 0) - dt * 1.4);
     for (const door of this.lockerDoors)
@@ -1500,6 +1545,15 @@ export class PoolWorld extends SceneKit {
       this.selection.position.set(selected.x, selected.status === "swim" ? -0.11 : 0.035, selected.z);
       this.selection.scale.setScalar(1 + Math.sin(time * 5) * 0.08);
     }
+    // (2 January 2027: in the first guided shift, what the big hand points at shines more, app.mjs updateHand: the guest's
+    // ring, wider, and their lane's glow below)
+    const pointed = this.handFocus,
+      shown = pointed?.target === "swimmer" ? sim.get(pointed.id) : null;
+    if (shown) {
+      this.selection.visible = true;
+      this.selection.position.set(shown.x, 0.035, shown.z);
+      this.selection.scale.setScalar(1.4 + Math.sin(time * 5) * 0.16);
+    }
     const focus = sim.get(guide.swimmerId);
     this.guideAura.visible = !!focus;
     if (focus) {
@@ -1529,16 +1583,20 @@ export class PoolWorld extends SceneKit {
           open &&
           !danger &&
           (i === this.hoverLane || (this.laneHighlights.length === 1 && this.hoverLane >= 0)),
-        unhappy = !danger && !open && unhappyIn[i];
+        unhappy = !danger && !open && unhappyIn[i],
+        // (the lane the big hand points at: its frame at its strongest, the fill as any open lane's, so the water keeps its colour)
+        aimed = open && !danger && pointed?.target === "lane" && pointed.lane === i;
       m.material.opacity = danger
         ? 0.1 + pulse * 0.16
-        : hot
-          ? 0.8
-          : open
-            ? 0.32 + pulse * 0.12
-            : unhappy
-              ? 0.07
-              : 0;
+        : aimed
+          ? 0.3 + pulse * 0.12
+          : hot
+            ? 0.8
+            : open
+              ? 0.32 + pulse * 0.12
+              : unhappy
+                ? 0.07
+                : 0;
       // (a glow that is not there is not drawn: it was, with an opacity of nothing, a transparent draw call for every lane in every frame;
       // the colour is worked out when it changes, not 3 powers a lane a frame; 24 December 2026. The warm-up draws it, as it does all that is hidden.)
       m.visible = m.material.opacity > 0.001;
@@ -1550,11 +1608,12 @@ export class PoolWorld extends SceneKit {
       const rim = this.laneRims[i];
       if (rim) {
         rim.visible = open && !danger;
-        rim.material.opacity = hot ? 1 : 0.22 + pulse * 0.2;
+        rim.material.opacity = aimed ? 0.72 + pulse * 0.28 : hot ? 1 : 0.22 + pulse * 0.2;
       }
     }
     this.fx.begin();
-    this.syncClutter(sim);
+    this.clock = time;
+    this.syncClutter(sim, dt);
     this.updateEnvironment(sim, time, dt);
     this.loose?.update(sim, dt);
     if (this.cinematic) this.updateCinematic(this.realDt ?? dt);
@@ -2167,7 +2226,8 @@ export class PoolWorld extends SceneKit {
       this.coachHalo.position.set(cg.position.x, (c.below ? c.ground || 0 : 0) + 0.034, cg.position.z);
       this.coachHalo.scale.setScalar(c.dashTime > 0 ? 1.18 : 1);
       this.coachHalo.visible = sim.status !== "ready" && !firstPerson && !this.cinematic;
-      const nearby = sim.nearestInteraction(),
+      const offered = this.offer(sim),
+        nearby = offered?.kind === "put-down" ? null : offered,
         marker = nearby || c.goal;
       this.actionHalo.visible = !!marker && sim.status === "playing";
       if (marker) {
@@ -2330,15 +2390,22 @@ export class PoolWorld extends SceneKit {
         hit = this.ringHits[r.id],
         glow = this.ringGlows[r.id],
         light = this.ringLights[r.id];
-      g.visible = r.state !== "coach";
+      g.visible = r.state !== "coach" && r.state !== "air"; // (in the air: scene/hands-view.mjs)
       g.rotation.set(0, 0, 0);
       g.scale.setScalar(1);
       const pulse = this.reducedMotion.matches ? 1 : 0.5 + 0.5 * Math.sin(time * 5);
       const needed = !!sim.rescue && sim.rescue.stage === "stranded";
       if (r.state === "wall") {
         // (where the venue's board holds it, when its builder says: scene/harbourside.mjs; else on the classic mount)
-        const at = this.ringOwn?.[r.id] || this.ringAt?.[r.id];
+        // (a board dragged somewhere else takes its ring: parts.mjs)
+        const at = this.ringOwn?.[r.id] || this.ringAt?.[r.id],
+          part = this.parts?.get("ring" + r.id);
         g.position.set(at?.x ?? r.mount.x, at?.y ?? 1.65, at?.z ?? r.mount.z);
+        if (part?.moved) {
+          // (the mount is the board's own point now; the ring keeps its place before the board)
+          const was = this.venue.ringMounts[r.id];
+          carried(part, at?.x ?? was.x, at?.z ?? was.z, g.position);
+        }
         g.rotation.y = r.mount.angle;
         if (needed) g.scale.setScalar(1.04 + pulse * 0.08);
       } else if (r.state === "deck") {
@@ -2372,41 +2439,37 @@ export class PoolWorld extends SceneKit {
     }
   }
 
-  syncClutter(sim) {
-    const dropIds = new Set();
-    for (const f of sim.clutter) {
-      dropIds.add(f.id);
-      if (!this.drops.has(f.id)) {
-        const tube = f.type === "fins" && (this.venue.river || this.venue.waves);
-        // (what the coach picks up looks as it will in his hands: the carried items' models, prop-models.mjs)
-        const g = new THREE.Group();
-        if (tube) g.add(tubeObject(this, f.id, 0.9));
-        else if (f.type === "fins") g.add(carriedModel("carry-fins", finsObject(this)));
-        else if (f.type === "goggles") g.add(carriedModel("carry-goggles", gogglesObject(this, COLORS.blue)));
-        g.position.set(f.x, 0.08, f.z);
-        if (!tube) {
-          g.rotation.x = -Math.PI / 2;
-          g.rotation.z = 0.5;
-        } else g.rotation.y = f.id * 1.3;
-        const hit = new THREE.Mesh(this.dropHitShape(), new THREE.MeshBasicMaterial({ visible: false }));
-        hit.userData = { kind: "clutter", id: f.id };
-        g.add(hit);
-        g.userData.hit = hit;
-        this.clickables.push(hit);
-        this.scene.add(g);
-        this.drops.set(f.id, g);
-      }
-      const g = this.drops.get(f.id);
-      g.position.set(f.x, (this.venue.river || this.venue.waves) && f.type === "fins" ? 0.17 : 0.08, f.z);
-    }
-    for (const [id, g] of this.drops)
-      if (!dropIds.has(id)) {
-        this.scene.remove(g);
-        this.clickables = this.clickables.filter((x) => x !== g.userData.hit);
-        this.drops.delete(id);
-      }
+  // What lies about the deck and what is in the air (hands.mjs), and where a throw would land while the player aims
+  // (scene/hands-view.mjs).
+  syncClutter(sim, dt) {
+    const view = (this.handsView ||= new HandsView(this));
+    view.prepare();
+    view.sync(sim, this.clock, dt);
   }
-
+  // Where the mouse points on the floor, or the guest under it: where a thrown thing goes (the right button, app.mjs).
+  aimAt(x, y) {
+    const floor = this.floorUnder(x, y, FLOOR_SPOT),
+      over = this.raycaster.intersectObjects(this.clickables, false)[0]?.object;
+    if (over?.userData.kind === "swimmer") {
+      // (their place in the scene's own space, as the floor's is)
+      const p = this.scene.worldToLocal(over.getWorldPosition(FLOOR_SPOT));
+      return { x: p.x, z: p.z };
+    }
+    if (!floor || this.floorRay.direction.y > -0.05) return null; // (above the floor's horizon: straight ahead)
+    return { x: floor.x, z: floor.z };
+  }
+  // The floor under (x, y) of the screen (-1 to 1) in the scene's own space, into `out`; null where the ray never comes down to it.
+  // The cruise ship's roll is the scene's own turn, so the ray is taken into the scene before it meets the floor (2 January 2027: met
+  // with the world's floor, a throw and a dragged station landed up to 2 m beside the pointer on a rolling deck). `this.camera` is
+  // the eye of the view in use, the Coach Cam's too. `raycaster` is left aimed in the world's space, for picking.
+  floorUnder(x, y, out) {
+    this.pointer.set(x, y);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const ray = this.floorRay.copy(this.raycaster.ray),
+      turn = this.scene.rotation;
+    if (turn.x || turn.y || turn.z) ray.applyMatrix4(this.unturn.copy(this.scene.matrixWorld).invert());
+    return ray.intersectPlane(FLOOR, out);
+  }
   showIncident(x, z) {
     if (!this.incident) {
       this.incident = pooObject(this);
@@ -2419,7 +2482,7 @@ export class PoolWorld extends SceneKit {
     const q = sim.cleanup,
       c = sim.coach;
     this.sanitationGroup.visible = sim.level >= 3;
-    this.skimmerRack.visible = c.carry !== "skimmer";
+    this.skimmerRack.visible = !away(sim, "skimmer");
     if (q?.stage === "floating") {
       this.showIncident(q.x, q.z);
       this.incident.position.y = (this.floatY ?? -0.15) + Math.sin(time * 3) * 0.065;
@@ -3085,10 +3148,49 @@ export class PoolWorld extends SceneKit {
       ];
     };
     const locked = () => document.pointerLockElement === canvas;
+    // Where the hand is: the pointer, or the crosshair once the mouse is captured.
+    const aim = (e) => (this.viewMode === "coach" && locked() ? [0, 0] : ndc(e));
+    const letGo = () => {
+      this.hand.cancel();
+      start = null;
+    };
     canvas.addEventListener("pointerdown", (e) => {
       start = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: 0 };
+      if (e.button === 0 && this.hand.down(...aim(e), e.clientX, e.clientY) && !locked())
+        try {
+          canvas.setPointerCapture?.(e.pointerId);
+        } catch {}
     });
+    canvas.addEventListener("pointercancel", letGo);
+    window.addEventListener("blur", letGo); // (a button let go while the window was away is never heard of)
+    // (Esc and the right button put what is in hand back, and do nothing else: ahead of the pause menu's Esc)
+    window.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key !== "Escape" || !this.hand.held) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        letGo();
+      },
+      { capture: true },
+    );
+    window.addEventListener(
+      "mousedown",
+      (e) => {
+        if (e.button !== 2 || !this.hand.held) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        letGo();
+      },
+      { capture: true },
+    );
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("pointerup", (e) => {
+      if (e.button > 0) return;
+      if (this.hand.up(...aim(e))) {
+        start = null;
+        return;
+      }
       if (this.viewMode === "coach") {
         // Coach Cam: with the mouse captured, a click acts on whatever the crosshair names. Otherwise a click
         // captures the mouse for looking around, and a tap acts on what was tapped.
@@ -3106,11 +3208,13 @@ export class PoolWorld extends SceneKit {
         start = null;
         return;
       }
-      if (!start || Math.hypot(start.x - e.clientX, start.y - e.clientY) > 10) return;
+      const slop = this.hand.sloppy ? HAND.far : 10;
+      if (!start || Math.hypot(start.x - e.clientX, start.y - e.clientY) > slop) return;
       this.pickAt(...ndc(e));
       start = null;
     });
     canvas.addEventListener("pointermove", (e) => {
+      const holding = this.hand.move(...aim(e), e.clientX, e.clientY, this.viewMode !== "coach");
       if (this.viewMode === "coach") {
         if (locked()) this.coachCam.look(e.movementX || 0, e.movementY || 0);
         else if (start && (e.buttons || e.pointerType !== "mouse")) {
@@ -3129,10 +3233,16 @@ export class PoolWorld extends SceneKit {
         canvas.style.cursor = locked() ? "none" : "grab";
         return;
       }
+      if (holding) {
+        canvas.style.cursor = "grabbing";
+        this.hoverLane = -1;
+        return;
+      }
+      const grab = this.hand.pick(...ndc(e));
       this.pointer.set(...ndc(e));
       this.raycaster.setFromCamera(this.pointer, this.camera);
       const over = this.raycaster.intersectObjects(this.clickables, false)[0]?.object.userData;
-      canvas.style.cursor = over ? "pointer" : "default";
+      canvas.style.cursor = grab ? "grab" : over ? "pointer" : "default";
       // (the lane, zone, spring or board under the mouse: its glow answers, sync)
       this.hoverLane = over?.kind === "lane" ? over.lane : -1;
     });
@@ -3144,6 +3254,43 @@ export class PoolWorld extends SceneKit {
         this.zoomBy(e.deltaY < 0 ? 1.035 : 0.966);
       },
       { passive: false },
+    );
+    // 🧹 Throwing (hands.mjs, 2 January 2027): the right button held aims at the floor under the mouse (or the guest under it),
+    // let go and it flies. These listen first (capture) and keep the right button from the clicks above.
+    const right = (e) => e.button === 2,
+      screen = (e) => (this.viewMode === "coach" && locked() ? [0, 0] : ndc(e));
+    canvas.addEventListener(
+      "pointerdown",
+      (e) => {
+        // (a station being dragged is put back by the right button: that listener's, not a throw)
+        if (!right(e) || this.hand?.held) return;
+        e.stopImmediatePropagation();
+        if (!this.canThrow?.()) return;
+        this.aim = { screen: screen(e) };
+        try {
+          canvas.setPointerCapture?.(e.pointerId);
+        } catch {}
+      },
+      true,
+    );
+    canvas.addEventListener(
+      "pointermove",
+      (e) => {
+        if (this.aim?.screen) this.aim.screen = screen(e);
+      },
+      true,
+    );
+    canvas.addEventListener(
+      "pointerup",
+      (e) => {
+        if (!right(e) || this.hand?.held) return;
+        e.stopImmediatePropagation();
+        const aim = this.aim;
+        if (!aim?.screen) return;
+        this.aim = null;
+        this.onThrow?.(this.aimAt(...screen(e)));
+      },
+      true,
     );
   }
   // A light that is not a number (from anywhere) would turn every lit thing black: the venue's own are put back. And the
@@ -3295,6 +3442,14 @@ export class PoolWorld extends SceneKit {
   // every hidden thing shown, nothing left out for being off screen, and one of everything an incident brings (warmCast), then
   // the frame is drawn again as it really is before the page shows it. The shaders are kept (a material is never thrown away),
   // so nothing compiles mid-shift.
+  // What E would do, asked once in a frame and handed to everyone who draws it (with full hands the list is built twice over,
+  // hands.mjs). The frame opens it after its ticks and shuts it when drawn (app.mjs frame): at any other time it is asked
+  // afresh, so a click or a tick is never answered with what was true before it.
+  offer(sim) {
+    if (!this.offering) return sim.nearestInteraction();
+    if (this.offered === undefined) this.offered = sim.nearestInteraction();
+    return this.offered;
+  }
   warmShaders() {
     const t0 = performance.now(),
       before = this.renderer.info.programs?.length ?? 0;
@@ -3308,6 +3463,7 @@ export class PoolWorld extends SceneKit {
     // middle of the view, taking the clicks of the lanes behind them)
     const clickable = new Set(this.clickables);
     const cast = this.incidentView?.warmCast?.() || [];
+    cast.push(...(this.handsView?.warm() || [])); // (and what can be put down or thrown, off the scene again after: hands.mjs)
     const ahead = new THREE.Vector3();
     this.camera.getWorldDirection(ahead);
     ahead.multiplyScalar(8).add(this.camera.position);

@@ -8,6 +8,7 @@
 // The venue's shader: caustics on whatever lies under the water; on the deck its paint and its contact shadows (elsewhere the vertex
 // colours' alpha, on the ambient light only); the lamps' light on everything near them after dusk (`uLamps`, the 24 strongest of
 // the model's Light_* places); by day the shade of slow clouds over the sun's light.
+import { shadeUniforms, SHADE_GLSL } from "./floor-shade.mjs";
 import { thickenWires } from "./wires.mjs";
 import { strip } from "./trial.mjs";
 import { THREE } from "./kit.mjs";
@@ -222,6 +223,7 @@ export function dressModel(w, model, { look, name, deckSet, hour = false, causti
   root.userData.material = material; // (its classes' materials, lent to the shared props it stands with: the fin station)
   // (a shared station takes this model's own out of the way: scene/stations.mjs)
   w.clearBaked = (area, how) => cutBaked(root, area, how);
+  w.takeBaked = (name, area) => takeBaked(root, name, area);
   w.thingLamps = U; // (the shared things take them too: scene/things.mjs)
   root.userData.lamps = U; // (and its lamps, for the plants round it: scene/plants.mjs)
   w.anchors = info.anchors;
@@ -411,6 +413,78 @@ export function cutBaked(
     done.set(key, cut - before);
   });
   return cut;
+}
+
+// A station's own piece of a dressed model, taken out of it so it can be dragged with the station (2 January 2027: the Lazy
+// River's tube rack stayed behind): the whole pieces with their middle in the box `area` (x, z, hx, hz, as cutBaked's), ending
+// below `maxY` and no bigger than the box and `reach` more, made into meshes of their own (the same triangles, the venue's own
+// material, not yet in the scene) and collapsed where they were. The shapes are kept beside the model's, which a venue played
+// again shares. Done as the venue loads, never in a frame; freed with the scene.
+export function takeBaked(root, name, { x, z, hx, hz, maxY = 2.4, reach = 0.1 }) {
+  root.updateMatrixWorld(true);
+  const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert(),
+    m = new THREE.Matrix4(),
+    b = new THREE.Box3(),
+    out = [];
+  root.traverse((o) => {
+    const g = o.isMesh && o.geometry;
+    if (!g?.index || !g.attributes.position) return;
+    const taken = (g.userData.takenBaked ||= new Map());
+    if (!taken.has(name)) {
+      m.multiplyMatrices(toRoot, o.matrixWorld);
+      const { of, boxes } = piecesOf(g),
+        go = new Set();
+      for (const [k, box] of boxes) {
+        b.copy(box).applyMatrix4(m);
+        if (Math.abs((b.min.x + b.max.x) / 2 - x) >= hx || Math.abs((b.min.z + b.max.z) / 2 - z) >= hz)
+          continue;
+        if (b.max.y > maxY || b.max.y <= 0.02) continue;
+        if ((b.max.x - b.min.x) / 2 > hx + reach || (b.max.z - b.min.z) / 2 > hz + reach) continue;
+        go.add(k);
+      }
+      taken.set(name, go.size ? lifted(g, of, go) : null);
+      if (go.size) PIECES.delete(g);
+    }
+    const shape = taken.get(name);
+    if (!shape) return;
+    const mesh = new THREE.Mesh(shape, o.material);
+    o.matrixWorld.decompose(mesh.position, mesh.quaternion, mesh.scale);
+    mesh.castShadow = o.castShadow;
+    mesh.receiveShadow = o.receiveShadow;
+    mesh.renderOrder = o.renderOrder;
+    mesh.customDepthMaterial = o.customDepthMaterial;
+    out.push(mesh);
+  });
+  return out;
+}
+// The triangles of the pieces `go` as a shape of their own; they collapse to nothing in the shape they came from.
+function lifted(g, of, go) {
+  const index = g.index.array,
+    to = new Map(),
+    list = [];
+  for (let t = 0; t < of.length; t++) {
+    const i = t * 3;
+    if (!go.has(of[t]) || (index[i] === index[i + 1] && index[i] === index[i + 2])) continue;
+    for (let c = 0; c < 3; c++) {
+      let n = to.get(index[i + c]);
+      if (n === undefined) to.set(index[i + c], (n = to.size));
+      list.push(n);
+    }
+    index[i + 1] = index[i + 2] = index[i];
+  }
+  g.index.needsUpdate = true;
+  const shape = new THREE.BufferGeometry();
+  for (const [key, a] of Object.entries(g.attributes)) {
+    const source = a.isInterleavedBufferAttribute ? a.data.array : a.array,
+      stride = a.isInterleavedBufferAttribute ? a.data.stride : a.itemSize,
+      offset = a.offset || 0,
+      array = new source.constructor(to.size * a.itemSize);
+    for (const [was, n] of to)
+      for (let c = 0; c < a.itemSize; c++) array[n * a.itemSize + c] = source[was * stride + offset + c];
+    shape.setAttribute(key, new THREE.BufferAttribute(array, a.itemSize, a.normalized));
+  }
+  shape.setIndex(list);
+  return shape;
 }
 
 // (the rails of the model's ladders, round: scene/ladders.mjs)
@@ -636,6 +710,7 @@ function venueShader(material, w, U, model, { deck = false, set = null, flat = n
       shader.uniforms.uPaint = { value: T.floor_paint };
       shader.uniforms.uFloorAO = { value: T.floor_ao };
       shader.uniforms.uPaintRect = { value: new THREE.Vector3(P.x0, P.z0, P.span) };
+      shadeUniforms(w, shader); // (a dragged station takes its shade with it: floor-shade.mjs)
     }
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vDressed;\nuniform mat4 uFrame;")
@@ -660,7 +735,7 @@ function venueShader(material, w, U, model, { deck = false, set = null, flat = n
         f = f * f * (3.0 - 2.0 * f);
         return mix(mix(cloudHash(i), cloudHash(i + vec2(1, 0)), f.x), mix(cloudHash(i + vec2(0, 1)), cloudHash(i + vec2(1, 1)), f.x), f.y);
       }
-      ${deck ? "uniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;" : ""}`,
+      ${deck ? "uniform sampler2D uPaint;\nuniform sampler2D uFloorAO;\nuniform vec3 uPaintRect;" + SHADE_GLSL : ""}`,
     );
     if (deck)
       fragment = fragment
@@ -674,7 +749,7 @@ function venueShader(material, w, U, model, { deck = false, set = null, flat = n
         .replace(
           "#include <aomap_fragment>",
           `#include <aomap_fragment>
-          float floorAO = texture2D(uFloorAO, paintUv).r;
+          float floorAO = movedShade(vDressed.xz, texture2D(uFloorAO, paintUv).r);
           reflectedLight.indirectDiffuse *= floorAO;
           reflectedLight.indirectSpecular *= floorAO;
           float contact = floorAO;
