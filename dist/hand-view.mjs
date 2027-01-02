@@ -23,8 +23,10 @@ export class HandView {
     this.words = { w: 0, h: 0 };
     this.at = { x: 0, y: 0 };
     this.from = { x: 0, y: 0 };
-    this.key = null;
+    this.point = { x: 0, y: 0, visible: false };
+    this.target = null; // (what the hand is on: "swimmer", "lane" or "done", with the guest and the lane)
     this.id = null;
+    this.lane = null;
     this.z = null;
     this.glide = 1;
     this.touch = false;
@@ -41,17 +43,17 @@ export class HandView {
   }
   hide() {
     this.putFlag(this.el, "hidden", true);
-    this.key = this.id = null;
+    this.target = this.id = this.lane = null;
   }
   // `aim` is hand-guide.mjs's answer, or null.
   draw(aim, sim, world, dt) {
     if (!aim?.target) return this.hide();
     const guest = aim.target === "swimmer" ? sim.get(aim.id) : null;
-    const key = aim.target + ":" + aim.id + ":" + aim.lane;
-    if (aim.target === "lane") this.z = laneSpot(sim, aim.lane, this.key === key ? this.z : null);
+    const moved = aim.target !== this.target || aim.id !== this.id || aim.lane !== this.lane;
+    if (aim.target === "lane") this.z = laneSpot(sim, aim.lane, moved ? null : this.z);
     const p = guest
-      ? world.project(guest.x, CHEST, guest.z)
-      : world.project(sim.lanes[aim.lane] ?? 0, WATER, this.z ?? 0);
+      ? world.projectTo(this.point, guest.x, CHEST, guest.z)
+      : world.projectTo(this.point, sim.lanes[aim.lane] ?? 0, WATER, this.z ?? 0);
     const { w, h } = this.windowSize();
     if (this.sized !== h) {
       this.sized = h;
@@ -62,28 +64,25 @@ export class HandView {
       this.putStyle(this.el, "--words", s.font + "px");
     }
     const still = this.reduced.matches;
-    if (key !== this.key) {
+    if (moved) {
       // (from the swimmer to their lane the hand glides; anything else it is simply there)
-      const glides = !still && aim.target === "lane" && this.id === aim.id && this.key?.startsWith("swimmer");
+      const glides = !still && aim.target === "lane" && this.id === aim.id && this.target === "swimmer";
       this.glide = glides ? 0 : 1;
       if (glides) Object.assign(this.from, this.at);
-      this.key = key;
+      this.target = aim.target;
       this.id = aim.id;
+      this.lane = aim.lane;
     }
     if (this.glide < 1) this.glide = Math.min(1, this.glide + dt / GLIDE_SECONDS);
     const k = this.glide * this.glide * (3 - 2 * this.glide),
       x = this.glide < 1 ? this.from.x + (p.x - this.from.x) * k : p.x,
       y = this.glide < 1 ? this.from.y + (p.y - this.from.y) * k : p.y;
     // (written only when it moved by more than half a pixel)
-    if (Math.abs(x - this.at.x) > 0.5 || Math.abs(y - this.at.y) > 0.5) {
+    if (moved || Math.abs(x - this.at.x) > 0.5 || Math.abs(y - this.at.y) > 0.5) {
       this.at.x = x;
       this.at.y = y;
+      this.putStyle(this.el, "transform", "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)");
     }
-    this.putStyle(
-      this.el,
-      "transform",
-      "translate(" + this.at.x.toFixed(1) + "px," + this.at.y.toFixed(1) + "px)",
-    );
     const verb = this.touch ? "Tap" : "Click";
     this.put(
       this.label,

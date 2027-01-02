@@ -70,27 +70,21 @@ const SORTING = [
     id: "speeds",
     ready: (sim) => queued(sim).length > 0,
     done: (sim, seen) => seen.assigned > 0,
-    text: (sim) =>
-      "Two lanes now, and two speeds: 🐢 beginners swim slowly, ⚡ Pros swim fast. Send " +
-      (queued(sim)[0]?.name || "this swimmer") +
-      ": click them, then a lane.",
+    text: () => "🐢 slow, ⚡ fast: one lane each.",
   },
   {
     id: "pro",
     ready: (sim, seen) => seen.assigned > 0 && !seen.pros && pros(sim).length > 0,
     done: (sim, seen) => seen.pros > 0,
     skip: (sim, seen) => seen.pros > 0,
-    text: (sim) =>
-      "⚡ " +
-      pros(sim)[0].name +
-      " is a Pro! Give them the other lane: stuck behind a beginner, a Pro gets grumpy.",
+    text: (sim) => "⚡ " + pros(sim)[0].name + " is a Pro: the other lane.",
   },
   {
     id: "sort",
     ready: (sim, seen) => seen.pros > 0 && queued(sim).length > 0,
     done: (sim, seen) => seen.assigned >= guests(sim),
     skip: (sim, seen) => seen.assigned >= guests(sim),
-    text: () => "Keep them sorted: 🐢 with 🐢, ⚡ with ⚡. Mix them up and you won't score enough to pass!",
+    text: () => "🐢 with 🐢, ⚡ with ⚡, or you won't pass.",
   },
 ];
 
