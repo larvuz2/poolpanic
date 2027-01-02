@@ -305,11 +305,38 @@ export async function palms(stage) {
     [582, 0.25],
     [1472, -0.5],
   ]) {
-    const palm = gltf.scene.clone();
+    const palm = gltf.scene.clone(),
+      uniforms = { uPush: { value: new THREE.Vector2() }, uAge: { value: 0 }, uAmp: { value: 0 } };
+    palm.traverse((o) => o.isMesh && (o.material = bending(stage, o.material, uniforms)));
     palm.position.set(at(px, IMG.floor, 0.32)[0], 0, 0.32);
     palm.rotation.y = turn;
     stage.scene.add(palm);
+    stage.palms.push({ x: palm.position.x, z: 0.32, turn, uniforms });
   }
+}
+// A palm that bends when it is pushed (2 January 2027, menu-play.mjs): above the pot, more the higher, the leaves' tips a
+// moment behind the stem, swinging about `uPush` and dying away. At rest (`uAmp` 0) it stands exactly as modelled.
+function bending(stage, material, uniforms) {
+  const m = stage.own(material.clone());
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader =
+      "uniform vec2 uPush;\nuniform float uAge;\nuniform float uAmp;\n" + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+      {
+        float h = clamp((position.y - 0.68) / 1.27, 0.0, 1.0);
+        float late = length(position.xz) * 0.24 + h * 0.08;
+        float a = max(uAge - late, 0.0);
+        float s = uAmp * exp(-a * 2.1) * sin(a * 8.0);
+        transformed.xz += uPush * s * h * (0.35 + 0.65 * h);
+        transformed.y -= abs(s) * h * 0.22;
+      }`,
+    );
+  };
+  m.customProgramCacheKey = () => "menu-palm";
+  return m;
 }
 
 // ---- the coach's light -----------------------------------------------------------------------------------------------------
@@ -384,12 +411,15 @@ export async function cornerThings(stage) {
     return mesh;
   };
   put(new THREE.Mesh(stage.own(new RoundedBoxGeometry(0.06, 0.13, 1.7, 2, 0.02)), wood), wall, 2.12, 2.45);
+  stage.towels = [];
   [
     [0xc4553a, 0xf0e3c4, 0.82, 1.92],
     [0xe9dcbc, 0x2f7f7c, 0.95, 2.45],
     [0x2f7f7c, 0xd9a84c, 0.74, 2.98],
   ].forEach(([color, stripe, length, z]) => {
-    put(new THREE.Mesh(towel(stage, color, stripe, length), cloth), wall + 0.1, 2.1 - length / 2, z);
+    stage.towels.push(
+      put(new THREE.Mesh(towel(stage, color, stripe, length), cloth), wall + 0.1, 2.1 - length / 2, z),
+    );
     put(new THREE.Mesh(stage.own(new THREE.SphereGeometry(0.04, 10, 8)), wood), wall + 0.12, 2.11, z);
   });
   const { GLTFLoader } = await import("../assets/GLTFLoader.js");
@@ -430,4 +460,5 @@ export async function cornerThings(stage) {
   // (leant back against the wall beside it)
   mop.position.set(-4.62, mop.userData.span.y / 2 - 0.02, 0.36);
   mop.rotation.set(-0.16, 0, 0.1);
+  Object.assign(stage, { ring, bucket, mop });
 }

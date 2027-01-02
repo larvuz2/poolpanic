@@ -16,7 +16,19 @@
 import { waterPictures } from "./water.mjs";
 import { THREE } from "./kit.mjs";
 import { CLIPS, WALK_SPEED, RUN_SPEED } from "./coach-model.mjs";
-import { CAMERA, IMG, PX, at, wx, wy, hallGeometry, hallMaterial, leafGeometry } from "./menu-hall.mjs";
+import {
+  CAMERA,
+  IMG,
+  PX,
+  at,
+  wx,
+  wy,
+  hallGeometry,
+  hallMaterial,
+  leafGeometry,
+  signGeometry,
+} from "./menu-hall.mjs";
+import { MenuPlay, RIPPLES, SIGN } from "./menu-play.mjs";
 import {
   deckMaterial,
   poolsideGeometry,
@@ -156,6 +168,9 @@ const WATER_FRAGMENT = /* glsl */ `
   uniform vec3 uSurface;
   uniform vec2 uEdge; // the basin's walls: |x|, and the far end's z
   uniform sampler2D tFloor;
+  // rings where the water was touched (menu-play.mjs): (x, z, when, how strong), the live ones only
+  uniform vec4 uRip[${RIPPLES}];
+  uniform int uRips;
   varying vec4 vMirror;
   varying vec3 vWorld;
   uniform sampler2D tSurface;
@@ -166,14 +181,34 @@ const WATER_FRAGMENT = /* glsl */ `
     vec2 c = texture2D(tSurface, p / 9.0 + vec2(-0.006, 0.008) * t).rg - 0.5;
     return a * 0.9 + b * 0.55 + c * 0.8;
   }
+  // the slope the rings give the water here: a short train of waves running out from each place
+  vec2 rings(vec2 p, out float crest) {
+    vec2 slope = vec2(0.0);
+    crest = 0.0;
+    for (int i = 0; i < ${RIPPLES}; i++) {
+      if (i >= uRips) break;
+      vec2 d = p - uRip[i].xy;
+      float far = length(d), age = uTime - uRip[i].z, s = far - age * 1.1;
+      // (behind the front: a few rings; ahead of it: still water)
+      float train = exp(-s * s * (s > 0.0 ? 60.0 : 5.0));
+      float wave = sin(s * 24.0) * train * uRip[i].w * exp(-age * 1.15) / (1.0 + far * 0.8) * smoothstep(0.0, 0.08, age);
+      slope += d / max(far, 0.001) * wave;
+      crest += wave;
+    }
+    return slope;
+  }
   void main() {
     vec2 n = swell(vWorld.xz, uTime);
+    float crest = 0.0;
+    vec2 ring = vec2(0.0);
+    if (uRips > 0) ring = rings(vWorld.xz, crest);
     vec3 view = normalize(cameraPosition - vWorld);
     // Still by the far wall, where the mirror is crisp, and softer and more broken towards us.
     float near = smoothstep(uEdge.y + 0.3, uEdge.y + 5.5, vWorld.z);
     vec3 normal = normalize(vec3(n.x * 0.05, 1.0, n.y * 0.05));
     float fresnel = pow(1.0 - max(dot(view, normal), 0.0), 3.0);
-    vec2 uv = vMirror.xy / vMirror.w + n * vec2(0.006 + 0.014 * near, 0.014 + 0.05 * near);
+    normal = normalize(normal + vec3(ring.x, 0.0, ring.y) * 0.6);
+    vec2 uv = vMirror.xy / vMirror.w + n * vec2(0.006 + 0.014 * near, 0.014 + 0.05 * near) + ring * vec2(0.035, -0.07);
     float spread = 0.001 + 0.011 * near;
     vec3 mirror = texture2D(tMirror, uv).rgb * 0.4;
     mirror += (texture2D(tMirror, uv + vec2(0.0, spread)).rgb + texture2D(tMirror, uv - vec2(0.0, spread)).rgb) * 0.2;
@@ -191,6 +226,9 @@ const WATER_FRAGMENT = /* glsl */ `
     float edge = min(uEdge.x - abs(vWorld.x), vWorld.z - uEdge.y) + n.x * 0.008;
     color += vec3(0.3, 0.42, 0.45) * (1.0 - smoothstep(0.0, 0.035, edge)) * 0.45;
     color *= mix(0.62, 1.0, smoothstep(0.02, 0.4, edge) * 0.7 + 0.3);
+    // (on black water a bent mirror shows little: the rings catch the light too)
+    color += vec3(0.4, 0.52, 0.56) * max(crest, 0.0) * 0.42;
+    color *= 1.0 + min(crest, 0.0) * 0.45;
     gl_FragColor = vec4(color * uDim, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -293,6 +331,10 @@ export class MenuStage {
     this.maskView = new THREE.Matrix4();
     this.ready = false;
     this.disposables = [this.maskMaterial];
+    // what answers a click (menu-play.mjs), and the things it moves, as they are built
+    this.toys = null;
+    this.palms = [];
+    this.viewHeight = 720;
   }
 
   // Fetches the painting and, when it is loaded, uses the coach's model (`coachTemplate`, from coach-model.mjs). Resolves when
@@ -328,6 +370,7 @@ export class MenuStage {
       // (the palms are a model like the coach's: without models, neither)
       await Promise.all([palms(this).catch(() => {}), cornerThings(this).catch(() => {})]);
     }
+    this.toys = new MenuPlay(this, { HALL });
     this.ready = true;
     return this;
   }
@@ -350,6 +393,8 @@ export class MenuStage {
       uMaskTexel: { value: new THREE.Vector2(1 / 256, 1 / 256) },
       uMasked: { value: 0 },
       uTime: { value: 0 },
+      uWave: { value: new THREE.Vector3() },
+      uSignGone: { value: 0 },
     };
     this.shared = shared;
     this.wallMaterial = this.own(hallMaterial(shared, false));
@@ -358,6 +403,10 @@ export class MenuStage {
     hall.frustumCulled = false;
     s.add(hall);
     this.hands = clockHands(this);
+    const sign = signGeometry(SIGN.pivot);
+    this.sign = new THREE.Mesh(this.own(sign.geometry), this.wallMaterial);
+    this.sign.position.set(...sign.position);
+    s.add(this.sign);
 
     // The deck, the side decks, the pool's stone edge and its tiled walls, and the hall's sides.
     const deckMat = this.own(deckMaterial(this.surfaces.travertine, wallTexture, shared));
@@ -417,6 +466,8 @@ export class MenuStage {
           uTime: { value: 0 },
           uOpen: { value: 0 },
           uDim: { value: 1 },
+          uRip: { value: Array.from({ length: RIPPLES }, () => new THREE.Vector4()) },
+          uRips: { value: 0 },
           uDeep: { value: new THREE.Color(0x031219) },
           uSurface: { value: new THREE.Color(0x3a6c72) },
           uEdge: { value: new THREE.Vector2(HALL.poolHalf - 0.14, HALL.deck + 0.29) },
@@ -844,11 +895,12 @@ export class MenuStage {
     this.scene.add(root);
     const mixer = new THREE.AnimationMixer(model);
     const actions = {};
-    for (const key of ["idle", "scratch", "walk", "run"]) {
-      const clip = template.clips[CLIPS[key]];
+    // (and for a click on him, menu-coach-play.mjs: the jolt, and the swat at the fly if his file has it)
+    for (const key of ["idle", "scratch", "walk", "run", "startle", "swat"]) {
+      const clip = template.clips[CLIPS[key] || "SwatFly"];
       if (!clip) continue;
       const action = mixer.clipAction(clip);
-      if (key === "scratch") {
+      if (key === "scratch" || key === "startle" || key === "swat") {
         action.setLoop(THREE.LoopOnce, 1);
         action.clampWhenFinished = true;
       }
@@ -911,6 +963,7 @@ export class MenuStage {
   updateCoach(dt) {
     const c = this.coach;
     if (!c) return;
+    if (c.act) return c.act.drive(dt); // (answering a click: the pacing waits)
     if (c.planDelay > 0) {
       c.planDelay -= dt;
       c.mixer.update(dt);
@@ -973,6 +1026,7 @@ export class MenuStage {
   // stage cannot play it (not loaded), so the app goes straight on.
   openDoors({ then, flash = () => {}, sound = () => {} } = {}) {
     if (!this.ready || this.open) return false;
+    this.toys?.doorsOpening();
     this.open = { t: 0, then, flash, sound, phase: "walk", called: false, at: 0 };
     const c = this.coach;
     if (c) {
@@ -1047,6 +1101,7 @@ export class MenuStage {
   reset() {
     this.open = null;
     if (!this.ready) return;
+    this.toys?.reset();
     for (const leaf of this.leaves) leaf.rotation.y = 0;
     this.shared.uOpen.value = 0;
     this.waterMaterial.uniforms.uOpen.value = 0;
@@ -1099,6 +1154,15 @@ export class MenuStage {
     else cam.clearViewOffset();
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
+    this.viewHeight = height;
+  }
+  // A click on the stage and the pointer over it, in normalised device coordinates: the name of what is there, or null
+  // (menu-play.mjs; `calm`: Reduce motion; `sound(name, seconds)` plays its sound).
+  tap(x, y, options) {
+    return this.toys?.tap(x, y, options) ?? null;
+  }
+  hover(x, y) {
+    return this.toys?.pick(x, y).name ?? null;
   }
   updateMirror(renderer) {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -1144,8 +1208,15 @@ export class MenuStage {
     this.updateCoach(dt);
     this.updateDoors(dt);
     for (const g of this.guests) this.updateGuest(g, dt);
+    this.toys?.update(dt);
     this.shared.uTime.value = this.time;
     turnHands(this.hands, this.time);
+    const spin = this.toys?.spin;
+    if (spin) {
+      this.hands.hour.rotation.z += spin.hour;
+      this.hands.minute.rotation.z += spin.minute;
+      this.hands.second.rotation.z += spin.second;
+    }
     this.waterMaterial.uniforms.uTime.value = this.time;
     this.shaftMaterial.uniforms.uTime.value = this.time;
     this.dustMaterial.uniforms.uTime.value = this.time;
@@ -1154,7 +1225,9 @@ export class MenuStage {
     for (let i = 0; i < this.ropeBeads.length; i++) {
       const b = this.ropeBeads[i];
       const lift =
-        Math.sin(b.z * 1.3 + this.time * 0.9 + b.x) * 0.012 + Math.cos(b.z * 2.3 - this.time * 0.7) * 0.008;
+        Math.sin(b.z * 1.3 + this.time * 0.9 + b.x) * 0.012 +
+        Math.cos(b.z * 2.3 - this.time * 0.7) * 0.008 +
+        (this.toys ? this.toys.ropeLift(b) : 0);
       m.makeTranslation(b.x, HALL.water + 0.035 + lift, b.z);
       this.ropes.setMatrixAt(i, m);
     }
@@ -1179,13 +1252,15 @@ export class MenuStage {
     this.updateMirror(renderer);
     // Behind shut doors only their shadows show (the mask): they are drawn for real once each, as they arrive, so that nothing
     // of theirs is compiled or sent to the graphics card as the doors open.
-    this.outside.visible = !!this.open || !!this.unwarmed;
+    this.outside.visible = !!this.open || !!this.unwarmed || !!this.toys?.doorsAjar;
     this.unwarmed = false;
     if (picture) picture.render(this.scene, this.camera, { venue: "menu" });
     else renderer.render(this.scene, this.camera);
     renderer.toneMappingExposure = exposure;
   }
   dispose() {
+    this.toys?.reset();
+    this.toys = null;
     this.mirrorTarget?.dispose();
     this.mask?.dispose();
     for (const d of this.disposables) d.dispose?.();

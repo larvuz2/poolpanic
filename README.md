@@ -660,6 +660,22 @@ painting and the stage goes through the picture pipeline ([The new look](#the-ne
   tried for a gap the creator saw under him, and taken back the next day: "it broke the legs". Re-snapping his height each frame
   dropped the whole body by up to 2.5 cm whenever the lowest sole went from one shoe to the other, a jolt at every step. Do not
   ground him per frame; his clips stand on y = 0 at rest (measured) and lift up to 2.4 cm in the walk.
+- **Everything on the stage answers a click** (2 January 2027, `dist/scene/menu-play.mjs`). A click or a finger on the picture
+  (never on a button, the logo or an open window) does something small and physical, and every reaction ends by itself and leaves
+  the stage as it was. **The coach**: a fly comes in, buzzes round his head, he stops, follows it with head and eyes, swats,
+  misses, claps, opens his hands, and it sits on his cap until he shakes it off (`menu-coach-play.mjs`: the path is one table,
+  `FLIGHT`, timed to the clip `SwatFly`; without that clip his IdleScratch and Startle stand in); the next clicks are a start and a
+  wry look, then the fly again. **Palms** sway from where they were pushed and now and then drop a leaf; **the water** rings and
+  bends its mirror; a **lane rope** dips and the wave runs along its floats; the **mop** falls, and hops back after a click or nine
+  seconds; the **bucket** rocks and slops; the **clock's** hands whirl and come back with a ding; the **bunting** waves from the
+  place touched; the **ring** and **towels** swing; the **OPEN sign** drops off one screw and swings back; the **doors** rattle and
+  a guest or two comes closer; **birds** cross a window; a click on the **deck** sends the coach for a look; a **wall tile** tinks
+  and glints. Picking is the camera's ray against plain shapes, never the models; a hand cursor shows over what can be touched
+  (not the deck and the tiles, which are nearly everywhere). `dist/menu-tap.mjs` is the page's side, and in a browser the first
+  click both lets the sound begin and gets its reaction. With reduced motion the reactions are smaller and the clock does not
+  whirl. Its sounds go through `audio.menuTap(name)`: the recording `menu-<name>` when there is one, else a synthesised stand-in.
+  START ends them all (`reset()` restores); at rest nothing of it is drawn or stepped but the sign, which is now a slab of its own.
+  `menu-play-check.mjs` holds it: each thing hit on four screen shapes, each reaction ending and leaving the stage as it found it.
 - **START** (once the shift is chosen, from the week or from FREE PLAY): the coach runs to the doors and turns to them, the view
   glides back to the middle, the doors swing open (1.3 s) and there the guests are, as they are, lit by a warm fill from the hall; they
   turn to the doors and step up, casting shadows into the hall now, while the coach sees who is coming, spins round and runs at the

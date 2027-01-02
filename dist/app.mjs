@@ -116,6 +116,7 @@ import { BUILD } from "./version.mjs";
 import { devOn } from "./dev.mjs";
 import { installLookTuner, antialiasOff, LOOK_DEFAULTS } from "./look-tuner.mjs";
 import { MenuStage, GUESTS, GUEST_FIGURES } from "./scene/menu-stage.mjs";
+import { installMenuTap } from "./menu-tap.mjs";
 import { installTitle, normalizeSettings, volumesOf, grainOpacity, motionReduced } from "./title.mjs";
 import { installFreePlay } from "./free-ui.mjs";
 import { installDevMenu, forceStep, FORCE_AT, crampCandidate as devCrampCandidate } from "./dev-menu.mjs";
@@ -6190,6 +6191,15 @@ try {
         .catch(() => {});
     }
   }
+  // (everything on the menu's stage answers a click: menu-tap.mjs)
+  installMenuTap({
+    stage: () => menuStage,
+    canvas: () => world.renderer.domElement,
+    active: () =>
+      mode === "menu" && menuDrawn && !doorsOpening && !document.body.classList.contains("freeplay"),
+    calm: () => reducedMotion.matches,
+    audio,
+  });
   title = installTitle({
     $,
     audio,

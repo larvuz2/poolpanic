@@ -1774,6 +1774,121 @@ export class PoolAudio {
       () => {},
     );
   }
+  // A thing on the menu's stage that was clicked (scene/menu-play.mjs, 2 January 2027), on the interface's mix: its recording
+  // (`menu-<name>`, audio-files.mjs) when it is in, else a small synthesised stand-in. `seconds`: how long the fly is about.
+  // Returns a handle for what may have to be cut short (the fly, when START is pressed).
+  menuTap(name, seconds = 1) {
+    if (!this.ctx || !this.enabled || !this.uiBus) return null;
+    const t = this.ctx.currentTime,
+      key = "menu-" + ({ startle: "cloth", slide: "cloth", ding: "clock" }[name] || name);
+    // (the clock's recording is its whole whirl and ding; the other two have no recording of their own)
+    if (name === "ding" && this.sfxTakes?.[key]?.length) return null;
+    const voice = name === "startle" ? false : this.sfx(key, t, { bus: this.uiBus });
+    if (voice) {
+      if (name !== "fly" || voice === true) return null;
+      voice.s.loop = true;
+      voice.s.stop(t + seconds);
+      return { stop: () => this.steal(voice) };
+    }
+    const out = this.ctx.createGain();
+    out.connect(this.uiBus);
+    const nodes = [out];
+    const note = (freq, at, length, vol, type = "sine", to = null) => {
+      const o = this.ctx.createOscillator(),
+        g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t + at);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + at + length);
+      g.gain.setValueAtTime(0, t + at);
+      g.gain.linearRampToValueAtTime(vol, t + at + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, t + at + length);
+      o.connect(g);
+      g.connect(out);
+      o.onended = () => release(o, g);
+      o.start(t + at);
+      o.stop(t + at + length + 0.03);
+      return o;
+    };
+    // a puff of filtered hiss: rustles, cloth, water
+    const puff = (at, length, vol, freq, type = "bandpass", q = 0.8) => {
+      const s = this.ctx.createBufferSource(),
+        f = this.ctx.createBiquadFilter(),
+        g = this.ctx.createGain(),
+        hiss = this.hissBuffer();
+      s.buffer = hiss;
+      f.type = type;
+      f.frequency.value = freq;
+      f.Q.value = q;
+      g.gain.setValueAtTime(0, t + at);
+      g.gain.linearRampToValueAtTime(vol, t + at + length * 0.25);
+      g.gain.linearRampToValueAtTime(0, t + at + length);
+      s.connect(f);
+      f.connect(g);
+      g.connect(out);
+      s.onended = () => release(s, f, g);
+      s.start(t + at, Math.random() * Math.max(0, hiss.duration - length), length);
+    };
+    if (name === "fly") {
+      // a thin buzz that wavers as it goes round
+      const o = this.ctx.createOscillator(),
+        g = this.ctx.createGain(),
+        f = this.ctx.createBiquadFilter();
+      o.type = "sawtooth";
+      f.type = "lowpass";
+      f.frequency.value = 900;
+      for (let at = 0; at < seconds; at += 0.16) {
+        o.frequency.linearRampToValueAtTime(190 + Math.random() * 60, t + at);
+        g.gain.linearRampToValueAtTime(0.008 + Math.random() * 0.018, t + at);
+      }
+      g.gain.linearRampToValueAtTime(0, t + seconds);
+      o.connect(f);
+      f.connect(g);
+      g.connect(out);
+      o.onended = () => release(o, f, g, out);
+      o.start(t);
+      o.stop(t + seconds + 0.05);
+      return {
+        stop: () => {
+          out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+          o.stop(this.ctx.currentTime + 0.1);
+        },
+      };
+    }
+    if (name === "clap") puff(0, 0.07, 0.3, 1500, "bandpass", 1.4);
+    else if (name === "startle") note(420, 0, 0.16, 0.08, "triangle", 760);
+    else if (name === "rustle") for (let i = 0; i < 4; i++) puff(i * 0.09, 0.14, 0.07, 3600 - i * 300);
+    else if (name === "plop") {
+      note(320, 0, 0.14, 0.14, "sine", 880);
+      puff(0.02, 0.16, 0.05, 2400);
+    } else if (name === "mop") {
+      note(190, 0, 0.09, 0.16, "triangle", 90);
+      puff(0, 0.14, 0.12, 700);
+      note(160, 0.22, 0.07, 0.08, "triangle", 90);
+    } else if (name === "slide" || name === "cloth") puff(0, 0.28, 0.06, 1100);
+    else if (name === "bucket") {
+      note(620, 0, 0.22, 0.05, "triangle", 590);
+      puff(0.14, 0.3, 0.08, 1700);
+    } else if (name === "clock") for (let i = 0; i < 18; i++) puff(i * 0.09, 0.02, 0.1, 3200, "bandpass", 4);
+    else if (name === "ding") {
+      note(1568, 0, 0.9, 0.09);
+      note(2093, 0, 0.6, 0.035);
+    } else if (name === "knock")
+      for (const at of [0, 0.28]) {
+        note(150, at, 0.1, 0.22, "sine", 80);
+        puff(at, 0.05, 0.12, 900);
+      }
+    else if (name === "birds")
+      for (const [at, f] of [
+        [0.1, 2700],
+        [0.24, 3100],
+        [0.62, 2500],
+        [0.75, 2900],
+      ])
+        note(f, at, 0.09, 0.028, "sine", f * 1.25);
+    else if (name === "tile") note(1750, 0, 0.18, 0.06, "sine", 1700);
+    setTimeout(() => release(...nodes), 2500);
+    return null;
+  }
   toggle() {
     this.enabled = !this.enabled;
     if (this.master) this.master.gain.setTargetAtTime(this.masterLevel(), this.ctx.currentTime, 0.05);

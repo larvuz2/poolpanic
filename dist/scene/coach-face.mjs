@@ -137,6 +137,14 @@ export const EXPRESSIONS = {
     stache: [0.96, 1.08],
     blink: 0.1,
   },
+  // A click on the main menu (2 January 2027, menu-coach-play.mjs): a look at whoever did it with one brow up.
+  wry: {
+    curl: 12,
+    stache: [1.04, 1],
+    dart: 99,
+    L: { eye: [1.08, 1.08], lid: 104, browIn: [0, 0.017], browOut: [-0.002, 0.016] },
+    R: { lid: 56, low: -84, browIn: [0.003, -0.007], browOut: [0, 0] },
+  },
   // A save: soft half-lids, big pupils, the brows lifted softly, the moustache's ends up.
   relief: {
     lid: 58,
